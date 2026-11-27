@@ -1,0 +1,71 @@
+{
+  "title": "Accounts",
+  "subtitle": "Overview of all accounts you have set up",
+  "add": "Add account",
+  "loading": "Loading accounts",
+  "loadFailed": "The accounts could not be loaded",
+  "types": {
+    "Girokonto": "Current account",
+    "Tagesgeld": "Savings account",
+    "Depot": "Securities account"
+  },
+  "card": {
+    "defaultAccount": "Default account",
+    "sync": "Synchronise account \"{{name}}\"",
+    "edit": "Edit account \"{{name}}\"",
+    "delete": "Delete account \"{{name}}\"",
+    "lastSync": "Last sync: {{date}}",
+    "neverSynced": "Not synchronised yet",
+    "syncRunning": "Sync running …",
+    "syncFailed": "Last sync failed",
+    "showError": "Show error"
+  },
+  "delete": {
+    "title": "Delete account \"{{name}}\"?",
+    "message": "The account \"{{name}}\" is deleted together with all of its transactions and recurring bookings. A linked bank connection is deleted as well if it serves no other account. Your bank itself is not changed. This cannot be undone.",
+    "confirm": "Delete account",
+    "failed": "Account \"{{name}}\" could not be deleted"
+  },
+  "edit": {
+    "title": "Edit account",
+    "name": "Name",
+    "type": "Type",
+    "color": "Colour",
+    "colorOption": "Colour {{color}}",
+    "customColor": "Pick a custom colour",
+    "balance": "Balance",
+    "balancePh": "0.00",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveFailed": "The account could not be saved",
+    "bankConnection": "Bank connection",
+    "credentialsFixed": "Access data is fixed once the account exists. To change it, delete the connection and set it up again.",
+    "syncFailedTitle": "Last sync failed",
+    "rules": {
+      "amountChar": "Please enter a number, e.g. 1234.56 (found: \"{{char}}\").",
+      "amountIncomplete": "The number is not complete yet (example: 1234.56)."
+    }
+  },
+  "hints": {
+    "add": {
+      "title": "Add an account",
+      "body": "This is where you set up an account. Enter your online-banking access data and the IBAN, and Fluxo fetches the first transactions right away; get later ones with “Sync”."
+    },
+    "card": {
+      "title": "Your account card",
+      "body": "Each card shows one account with its type and the state of the last fetch. The trash can in the top right corner deletes the account after a confirmation."
+    },
+    "balance": {
+      "title": "Balance",
+      "body": "The current balance including pending and upcoming transactions, as your bank last reported it."
+    },
+    "sync": {
+      "title": "Synchronise the account",
+      "body": "Fetches the latest transactions from your bank. If the bank asks for a confirmation, Fluxo guides you through the step."
+    },
+    "edit": {
+      "title": "Edit the account",
+      "body": "Changes name, type, colour and balance. The bank access data stays as it is."
+    }
+  }
+}

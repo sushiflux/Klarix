@@ -1,0 +1,25 @@
+{
+  "hints": {
+    "tabs": { "title": "Areas", "body": "App administration is sorted by topic. The chosen area is part of the address, so reloading brings you back to the same place." },
+    "modules": { "title": "Modules", "body": "Switch savings goals, loans and budget on or off for every user of this installation." },
+    "announcement": { "title": "Announcement banner", "body": "A short notice that every signed-in user sees above the page, for example for maintenance work." },
+    "policy": { "title": "Password policy", "body": "Minimum length and character kinds for new passwords. Users see the rules while they type." },
+    "maintenance": { "title": "Maintenance mode", "body": "While it is on, only administrators can use the app. Everybody else sees your message." },
+    "save": { "title": "Save", "body": "Saves every area of this page together. The change affects all users, so Fluxo asks for your password again. You stay right where you are." }
+  },
+  "threshold": {
+    "range": "Enter a whole number from {{min}} to {{max}}.",
+    "order": "The critical threshold must be higher than the warning threshold.",
+    "unit": "in percent",
+    "saveFailed": "The thresholds could not be saved",
+    "aliasHint": "Optional. Replaces the drive name in the display.",
+    "save": "Save"
+  },
+  "server": {
+    "driveApp": "{{name}} (app)",
+    "thresholdsFailed": "The thresholds could not be loaded",
+    "loadingValues": "Loading values …",
+    "rings": "Load of CPU, memory and drives",
+    "percent": "{{value}} percent"
+  }
+}

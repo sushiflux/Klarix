@@ -1,0 +1,138 @@
+import axios, { isCancel, type AxiosError, type InternalAxiosRequestConfig } from 'axios'
+import { extractApiError, storeSessionNotice, takeSessionNotice, type ApiError } from './errors'
+import { clearStepUp, getStepUpToken } from './stepUp'
+
+export { takeSessionNotice }
+
+// Same origin in every real topology (Caddy, Vite proxy, IIS, the backend serving the build), so no withCredentials and no CORS.
+// The CSRF header is required by the server on every non-GET request (backend-api.md section 2); harmless on GET.
+const api = axios.create({ baseURL: '/api', headers: { 'X-Fluxo-Request': '1' } })
+
+type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean }
+
+// ── Window events (the frame listens, the building blocks react) ─────────────
+
+export const AUTH_SIGNAL_EVENT = 'fluxo:auth-signal'
+export const MAINTENANCE_EVENT = 'fluxo:maintenance'
+export const NETWORK_ERROR_EVENT = 'fluxo:network-error'
+
+export type AuthSignalDetail = { code: string; target: '/change-password' | '/setup-2fa' }
+
+const SAFE_METHODS = new Set(['get', 'head', 'options'])
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+// ── Refresh (one shared attempt for all requests that fail at the same time) ──
+
+type RefreshResult = { token: string } | { error: ApiError }
+let refreshPromise: Promise<RefreshResult> | null = null
+
+async function refreshOnce(): Promise<RefreshResult> {
+  try {
+    const r = await axios.post<{ token: string }>('/api/auth/refresh', {}, { headers: { 'X-Fluxo-Request': '1' } })
+    localStorage.setItem('fluxo_token', r.data.token)
+    return { token: r.data.token }
+  } catch (e) {
+    return { error: extractApiError(e) }
+  }
+}
+
+async function doRefresh(): Promise<RefreshResult> {
+  let result = await refreshOnce()
+  // Another tab rotated the cookie a moment ago: retry once after a short pause (backend-api.md section 1)
+  if ('error' in result && result.error.code === 'auth.refresh_conflict') {
+    await wait(300)
+    result = await refreshOnce()
+  }
+  return result
+}
+
+function endSession(notice?: ApiError) {
+  localStorage.removeItem('fluxo_token')
+  localStorage.removeItem('fluxo_user')
+  clearStepUp()
+  if (notice) storeSessionNotice({ code: notice.code, message: notice.message })
+  if (window.location.pathname.startsWith('/login')) return
+  try {
+    sessionStorage.setItem('fluxo_return_to', window.location.pathname + window.location.search)
+  } catch {
+    /* storage refused: the login simply starts at the start page */
+  }
+  window.location.href = '/login'
+}
+
+function signalAuthRequired(code: string, target: AuthSignalDetail['target']) {
+  if (window.location.pathname === target) return
+  const event = new CustomEvent<AuthSignalDetail>(AUTH_SIGNAL_EVENT, { detail: { code, target }, cancelable: true })
+  // A listener that navigates itself (router) calls preventDefault(); otherwise a hard navigation is the fallback.
+  if (window.dispatchEvent(event)) window.location.assign(target)
+}
+
+// ── Interceptors ─────────────────────────────────────────────────────────────
+
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('fluxo_token')
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  if (!SAFE_METHODS.has((config.method ?? 'get').toLowerCase())) {
+    const stepUp = getStepUpToken()
+    if (stepUp) config.headers['X-Fluxo-StepUp'] = stepUp
+  }
+  return config
+})
+
+api.interceptors.response.use(
+  (r) => r,
+  async (err: AxiosError) => {
+    if (isCancel(err)) return Promise.reject(err)
+
+    const original = err.config as RetriableConfig | undefined
+    const status = err.response?.status
+    const isAuthEndpoint = typeof original?.url === 'string' && original.url.startsWith('/auth/')
+
+    if (!err.response) {
+      window.dispatchEvent(new CustomEvent(NETWORK_ERROR_EVENT))
+      return Promise.reject(err)
+    }
+
+    const apiError = extractApiError(err)
+
+    // A 5xx that is not in the Fluxo error shape comes from a proxy or gateway in front of a dead backend (e.g. the dev proxy answering 500):
+    // let the status layer check whether the server is reachable at all.
+    if ((status ?? 0) >= 500 && apiError.code.startsWith('http.')) {
+      window.dispatchEvent(new CustomEvent(NETWORK_ERROR_EVENT))
+    }
+
+    if (status === 401 && !isAuthEndpoint && original) {
+      // Only an expired (or unknown/legacy) token is worth a refresh; a revoked session is not.
+      const refreshable = !original._retry && apiError.code !== 'auth.session_revoked'
+      if (refreshable) {
+        original._retry = true
+        refreshPromise ??= doRefresh().finally(() => {
+          refreshPromise = null
+        })
+        const result = await refreshPromise
+        if ('token' in result) {
+          original.headers.Authorization = `Bearer ${result.token}`
+          return api(original)
+        }
+        // "All sessions were ended" must be told to the user; the other refresh failures are a plain expiry.
+        endSession(result.error.code === 'auth.refresh_reused' ? result.error : undefined)
+        return Promise.reject(err)
+      }
+      endSession(apiError.code === 'auth.session_revoked' ? apiError : undefined)
+      return Promise.reject(err)
+    }
+
+    if (status === 403) {
+      if (apiError.code === 'auth.password_change_required') signalAuthRequired(apiError.code, '/change-password')
+      else if (apiError.code === 'auth.two_factor_setup_required') signalAuthRequired(apiError.code, '/setup-2fa')
+    }
+
+    if (status === 503 && apiError.code === 'maintenance') {
+      window.dispatchEvent(new CustomEvent(MAINTENANCE_EVENT, { detail: { message: apiError.message } }))
+    }
+
+    return Promise.reject(err)
+  },
+)
+
+export default api

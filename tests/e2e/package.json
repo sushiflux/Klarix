@@ -1,0 +1,23 @@
+{
+  "name": "fluxo-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "End-to-end suite of Fluxo: Playwright (official Docker image) against the real Release backend, a throwaway PostgreSQL and the built frontend.",
+  "author": "SushiFlux",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/run.ts",
+    "stack:up": "node scripts/stack.ts up",
+    "stack:down": "node scripts/stack.ts down",
+    "stack:build": "node scripts/stack.ts build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.15.5",
+    "pg": "^8.23.1",
+    "typescript": "^7.0.2"
+  }
+}

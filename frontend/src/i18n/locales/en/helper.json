@@ -1,0 +1,27 @@
+{
+  "label": "Live help",
+  "intro": {
+    "label": "Introduction to Fluxo",
+    "stepOf": "Step {{current}} of {{total}}",
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "start": "Let’s go",
+    "s1": { "title": "Welcome to Fluxo", "body": "Fluxo is your household ledger on your own server: accounts, transactions, budgets and savings goals in one place. This short tour shows you the first steps." },
+    "s2": { "title": "Create an account", "body": "Everything starts with an account, for example your current account. You create it under “Accounts”. The other areas become available afterwards." },
+    "s3": { "title": "Get your transactions in", "body": "Connect your bank through FinTS and Fluxo fetches the transactions for you. Get new ones at any time with “Sync” under “Transactions”. They cannot be entered by hand." },
+    "s4": { "title": "Sort into categories", "body": "Categories show you where your money goes. Fluxo assigns expenses automatically, and you manage the categories under “Categories”." },
+    "s5": { "title": "Plan budgets and savings goals", "body": "Set monthly budgets and follow your savings goals. The dashboard shows where you stand at any time." },
+    "s6": { "title": "Find help here", "body": "The question mark at the top right shows the hints of any page again. Under “My account” you restart this introduction and all hints." }
+  },
+  "hints": {
+    "label": "Hints for this page",
+    "stepOf": "Step {{current}} of {{total}}",
+    "next": "Next",
+    "back": "Back",
+    "finish": "Done",
+    "skip": "Skip",
+    "manual": "Open manual",
+    "empty": { "title": "Nothing to show here right now", "body": "No controls with hints are visible on this page at the moment. Open a page with content and press the question mark again." }
+  }
+}

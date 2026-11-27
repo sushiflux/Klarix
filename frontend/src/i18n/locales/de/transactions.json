@@ -1,0 +1,188 @@
+{
+  "title": "Transaktionen",
+  "subtitle": "Alle Einnahmen und Ausgaben aus deinen Bankverbindungen",
+  "dismissNotice": "Meldung schließen",
+  "type": { "income": "Einnahme", "expense": "Ausgabe" },
+  "pending": { "upcoming": "anstehend", "booked": "vorgemerkt" },
+  "load": {
+    "failedTitle": "Transaktionen konnten nicht geladen werden"
+  },
+  "sync": {
+    "button": "Synchronisieren",
+    "tooltip": "Alle verbundenen Konten synchronisieren",
+    "failedTitle": "Synchronisierung von „{{bank}}“ fehlgeschlagen",
+    "tanNeeded": "Die Bank verlangt eine TAN-Eingabe. Starte die Synchronisierung auf der Seite „Konten“, dort kannst du die TAN eingeben.",
+    "timeout": "Die Bank hat nicht innerhalb von 2 Minuten geantwortet. Versuche es später noch einmal oder starte die Synchronisierung auf der Seite „Konten“.",
+    "unknown": "Die Synchronisierung wurde ohne Fehlermeldung der Bank abgebrochen."
+  },
+  "recurring": {
+    "sectionLabel": "Wiederkehrende Transaktionen",
+    "prevMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "pin": "Kalender anpinnen",
+    "unpin": "Kalender loslösen",
+    "expand": "Kalender ausklappen",
+    "collapse": "Kalender einklappen",
+    "income": "Einnahmen",
+    "expense": "Ausgaben",
+    "difference": "Differenz",
+    "total": "Gesamt",
+    "viewLabel": "Ansicht der wiederkehrenden Transaktionen",
+    "viewCalendar": "Kalender",
+    "viewList": "Liste",
+    "empty": "Noch keine wiederkehrenden Transaktionen gespeichert. Wähle bei einer Transaktion unten das Wiederholungs-Symbol.",
+    "cols": {
+      "description": "Beschreibung",
+      "category": "Kategorie",
+      "account": "Konto",
+      "type": "Typ",
+      "amount": "Betrag",
+      "day": "Tag",
+      "active": "Aktiv",
+      "actions": "Aktionen"
+    },
+    "dayLabel": "{{day}}. {{month}}",
+    "dayCell_one": "{{date}}: eine wiederkehrende Transaktion, Summe {{net}}. Details anzeigen.",
+    "dayCell_other": "{{date}}: {{count}} wiederkehrende Transaktionen, Summe {{net}}. Details anzeigen.",
+    "toggleActive": "Wiederkehrende Transaktion „{{name}}“ ist aktiv",
+    "remove": "Wiederkehrende Transaktion „{{name}}“ entfernen",
+    "confirmRemove": {
+      "title": "Wiederkehrende Transaktion entfernen?",
+      "message": "„{{name}}“ wird aus dem Kalender und der Liste der wiederkehrenden Transaktionen entfernt. Bereits gebuchte Transaktionen bleiben unverändert. Du kannst sie später jederzeit wieder als wiederkehrend markieren.",
+      "confirm": "Entfernen"
+    },
+    "removeFailed": "„{{name}}“ konnte nicht entfernt werden",
+    "toggleFailed": "„{{name}}“ konnte nicht umgeschaltet werden"
+  },
+  "filter": {
+    "label": "Transaktionen filtern",
+    "search": "Suchen…",
+    "searchLabel": "Transaktionen durchsuchen",
+    "typeLabel": "Nach Typ filtern",
+    "typeAll": "Alle",
+    "typeIncome": "Einnahmen",
+    "typeExpense": "Ausgaben",
+    "allMonths": "Alle Monate",
+    "months_one": "{{count}} Monat",
+    "months_other": "{{count}} Monate",
+    "allAccounts": "Alle Konten",
+    "accounts_one": "{{count}} Konto",
+    "accounts_other": "{{count}} Konten",
+    "allCategories": "Alle Kategorien",
+    "categories_one": "{{count}} Kategorie",
+    "categories_other": "{{count}} Kategorien",
+    "monthLabel": "Monate",
+    "accountLabel": "Konten",
+    "categoryLabel": "Kategorien",
+    "reset": "Zurücksetzen"
+  },
+  "bulk": {
+    "none": "Nichts ausgewählt",
+    "selected": "{{count}} ausgewählt",
+    "categoryPlaceholder": "Kategorie wählen…",
+    "delete": "Löschen",
+    "clear": "Auswahl aufheben",
+    "confirmTitle": "Transaktionen löschen?",
+    "confirmDelete_one": "Eine Transaktion wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+    "confirmDelete_other": "{{count}} Transaktionen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.",
+    "confirmLocked_one": "Eine weitere ausgewählte Transaktion stammt aus einer Bankanbindung, ist gesperrt und bleibt erhalten.",
+    "confirmLocked_other": "{{count}} weitere ausgewählte Transaktionen stammen aus einer Bankanbindung, sind gesperrt und bleiben erhalten.",
+    "confirmButton": "Endgültig löschen",
+    "resultTitle": "Löschen abgeschlossen",
+    "deleted_one": "Eine Transaktion wurde gelöscht.",
+    "deleted_other": "{{count}} Transaktionen wurden gelöscht.",
+    "skipped_one": "Eine gesperrte Transaktion (Bankanbindung) wurde übersprungen.",
+    "skipped_other": "{{count}} gesperrte Transaktionen (Bankanbindung) wurden übersprungen.",
+    "deleteFailed": "Transaktionen konnten nicht gelöscht werden",
+    "categoryFailed": "Die Kategorie konnte nicht für die Auswahl geändert werden"
+  },
+  "table": {
+    "selectAll": "Alle angezeigten Transaktionen auswählen",
+    "deselectAll": "Auswahl der angezeigten Transaktionen aufheben",
+    "selectRow": "Transaktion „{{name}}“ auswählen",
+    "date": "Datum",
+    "description": "Beschreibung",
+    "category": "Kategorie",
+    "type": "Typ",
+    "amount": "Betrag",
+    "actions": "Aktionen",
+    "empty": "Keine Transaktionen gefunden.",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "changeCategory": "Kategorie von „{{name}}“ ändern",
+    "noCategory": "Keine Kategorie",
+    "acceptSuggestion": "Vorgeschlagene Kategorie „{{category}}“ für „{{name}}“ übernehmen",
+    "categoryFailed": "Die Kategorie von „{{name}}“ konnte nicht geändert werden",
+    "recurringSuggest": "Wiederkehrend?",
+    "recurringSuggestLabel": "„{{name}}“ wurde {{count}}× in Folge als wiederkehrend erkannt. Übernehmen.",
+    "dismissSuggestion": "Vorschlag „wiederkehrend“ für „{{name}}“ ausblenden",
+    "dismissFailed": "Der Vorschlag für „{{name}}“ konnte nicht ausgeblendet werden",
+    "markRecurring": "„{{name}}“ als wiederkehrend merken",
+    "moreActions": "Weitere Aktionen für „{{name}}“"
+  },
+  "menu": {
+    "label": "Aktionen für „{{name}}“",
+    "recurring": "Als wiederkehrend markieren",
+    "debt": "Als Kredit hinzufügen",
+    "details": "Details anzeigen",
+    "hideDetails": "Details ausblenden"
+  },
+  "detail": {
+    "iban": "Empfänger-IBAN",
+    "bic": "Empfänger-BIC",
+    "mandate": "Mandatsreferenz",
+    "creditor": "Gläubiger-ID",
+    "endToEnd": "Kundenreferenz (Ende-zu-Ende)",
+    "customerRef": "Kontoinhaber-Referenz",
+    "none": "Keine SEPA-Referenzen (IBAN/BIC/Mandatsreferenz/Gläubiger-ID): Die Bank hat sie bei dieser Buchung nicht mitgeliefert.",
+    "copy": "{{label}} kopieren",
+    "copied": "{{label}} kopiert",
+    "copyFailed": "{{label}} konnte nicht kopiert werden"
+  },
+  "form": {
+    "title": "Als wiederkehrend markieren",
+    "name": "Name (optional)",
+    "nameHint": "Leer lassen, um die Beschreibung der Transaktion zu übernehmen.",
+    "duration": "Dauer (optional)",
+    "noneHint": "Die Regel läuft unbegrenzt weiter, bis du sie entfernst.",
+    "durationNone": "Unbegrenzt",
+    "durationMonths": "Anzahl Monate",
+    "durationDate": "Enddatum",
+    "months": "Anzahl Monate",
+    "monthsPlaceholder": "z. B. 12",
+    "monthsInvalid": "Bitte eine ganze Zahl ab 1 eingeben (z. B. 12).",
+    "monthsTooBig": "Zu groß: Das Enddatum läge nach dem Jahr 9999.",
+    "endDate": "Enddatum",
+    "endDateInvalid": "Bitte ein gültiges Datum eingeben.",
+    "cancel": "Abbrechen",
+    "save": "Als wiederkehrend speichern",
+    "saveFailed": "Konnte nicht als wiederkehrend gespeichert werden"
+  },
+  "debt": {
+    "title": "Neuer Kredit",
+    "recurringFailedTitle": "Kredit angelegt, aber nicht als wiederkehrend gespeichert",
+    "recurringFailedMessage": "Der Kredit „{{name}}“ wurde angelegt. Die Transaktion konnte aber nicht als wiederkehrend hinterlegt werden. Du kannst sie in der Transaktionsliste selbst als wiederkehrend markieren."
+  },
+  "hints": {
+    "sync": {
+      "title": "Synchronisieren",
+      "body": "Holt neue Buchungen von allen verbundenen Banken. Die Liste darunter aktualisiert sich danach von selbst."
+    },
+    "calendar": {
+      "title": "Wiederkehrende Transaktionen",
+      "body": "Der Kalender zeigt, wann Gehalt, Miete und Abos jeden Monat fällig sind. Ein Klick auf einen Tag zeigt die Einträge und lässt dich einen entfernen."
+    },
+    "filters": {
+      "title": "Suchen und filtern",
+      "body": "Grenze die Liste nach Text, Typ, Monat, Konto oder Kategorie ein. Die Filter bleiben beim Neuladen der Seite erhalten."
+    },
+    "list": {
+      "title": "Deine Transaktionen",
+      "body": "Ein Klick auf eine Zeile zeigt die Bankdetails. Wähle Zeilen links aus, um sie gemeinsam einer Kategorie zuzuordnen. Buchungen aus der Bank sind gesperrt und lassen sich nicht löschen."
+    },
+    "rowActions": {
+      "title": "Aktionen pro Transaktion",
+      "body": "Markiere eine Buchung als wiederkehrend oder lege sie als Kredit an. Über die drei Punkte erreichst du außerdem die Details."
+    }
+  }
+}

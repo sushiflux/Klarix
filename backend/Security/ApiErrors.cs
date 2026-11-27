@@ -1,0 +1,209 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fluxo.Api.Security;
+
+// Stable, machine-readable error codes. The frontend keys behaviour (redirects, re-auth dialogs,
+// retry) on these, never on the German message text, so a code must never change meaning once
+// shipped. The full list is mirrored in the API contract for the frontend.
+public static class ErrorCodes
+{
+    // Generic
+    public const string BadRequest       = "bad_request";
+    public const string ValidationFailed = "validation_failed";
+    public const string NotFound         = "not_found";
+    public const string Conflict         = "conflict";
+    public const string ConcurrentChange = "concurrent_change";
+    public const string PayloadTooLarge  = "payload_too_large";
+    public const string UnsupportedMedia = "unsupported_media_type";
+    public const string MethodNotAllowed = "method_not_allowed";
+    public const string RateLimited      = "rate_limited";
+    public const string Internal         = "internal_error";
+    public const string Forbidden        = "forbidden";
+
+    // Request hardening
+    public const string CsrfHeaderMissing = "csrf_header_missing";
+    public const string HostNotAllowed    = "host_not_allowed";
+
+    // Authentication / session
+    public const string Unauthenticated         = "auth.unauthenticated";
+    public const string TokenExpired            = "auth.token_expired";
+    public const string SessionRevoked          = "auth.session_revoked";
+    public const string InvalidCredentials      = "auth.invalid_credentials";
+    public const string AccountLocked           = "auth.account_locked";
+    public const string AdminRequired           = "auth.admin_required";
+    public const string TwoFactorSessionExpired = "auth.two_factor_session_expired";
+    public const string TwoFactorInvalid        = "auth.two_factor_invalid";
+    public const string WebAuthnFailed          = "auth.webauthn_failed";
+    public const string RefreshMissing          = "auth.refresh_missing";
+    public const string RefreshInvalid          = "auth.refresh_invalid";
+    public const string RefreshReused           = "auth.refresh_reused";
+    public const string RefreshConflict         = "auth.refresh_conflict";
+    public const string PasswordChangeRequired  = "auth.password_change_required";
+    public const string TwoFactorSetupRequired  = "auth.two_factor_setup_required";
+    public const string StepUpRequired          = "auth.step_up_required";
+    public const string StepUpFailed            = "auth.step_up_failed";
+
+    // First-run setup
+    public const string SetupAlreadyDone     = "setup.already_done";
+    public const string SetupCodeInvalid     = "setup.code_invalid";
+    public const string SetupCodeUnavailable = "setup.code_unavailable";
+
+    // Passwords / users / 2FA
+    public const string PasswordPolicy        = "password.policy";
+    public const string PasswordCurrentWrong  = "password.current_wrong";
+    public const string UsernameTaken         = "user.username_taken";
+    public const string UsernameInvalid       = "user.username_invalid";
+    public const string RoleInvalid           = "user.role_invalid";
+    public const string LastAdmin             = "user.last_admin";
+    public const string SelfDelete            = "user.self_delete";
+    public const string TwoFactorNoSetup      = "two_factor.no_setup_pending";
+    public const string TwoFactorRequiredByAdmin = "two_factor.required_by_admin";
+
+    // Domain
+    public const string ForeignReference      = "reference.not_owned";
+    public const string TransactionLocked     = "transaction.locked";
+    public const string CategoryRule          = "category.rule_violation";
+    public const string BudgetSubcategory     = "budget.subcategory";
+    public const string ThresholdInvalid      = "threshold.invalid";
+    public const string BankSyncFailed        = "bank.sync_failed";
+    public const string BankUnreachable       = "bank.unreachable";
+    public const string BankTimeout           = "bank.timeout";
+    public const string BankTlsFailed         = "bank.tls_failed";
+    public const string BankHttpError         = "bank.http_error";
+    public const string BankInvalidResponse   = "bank.invalid_response";
+    public const string BankRejected          = "bank.rejected";
+    public const string BankCredentialsUnreadable = "bank.credentials_unreadable";
+    public const string BankUrlNotAllowed     = "bank.url_not_allowed";
+
+    // Instance state set by an administrator
+    public const string FeatureDisabled       = "feature.disabled";
+    public const string Maintenance           = "maintenance";
+}
+
+public sealed record AppError(string Code, string Message, int Status = StatusCodes.Status400BadRequest);
+
+public sealed record ApiErrorBody(
+    string Code,
+    string Message,
+    string ErrorId,
+    string? Details = null,
+    IReadOnlyDictionary<string, string>? Fields = null);
+
+public static class ApiError
+{
+    public const string LoggerCategory = "Fluxo.Api.Errors";
+    public const int DefaultRetryAfterSeconds = 60;
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        // Umlauts stay readable when an error is copied from the network tab or a log. HTML-
+        // sensitive characters are still escaped; responses are application/json, never HTML.
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All),
+    };
+
+    // Short enough to read out over the phone, long enough to be unique in a log file.
+    public static string NewErrorId() => Convert.ToHexString(RandomNumberGenerator.GetBytes(5));
+
+    private static bool IsAdmin(HttpContext ctx) =>
+        ctx.User.Identity?.IsAuthenticated == true &&
+        (ctx.User.IsInRole("Administrator") || ctx.User.FindFirst("role")?.Value == "Administrator");
+
+    // Single writer for every error response of the API (controllers, middleware, auth events,
+    // rate limiter). The raw exception only goes to the server log, referenced by the error id;
+    // "details" with the raw text is added for administrators only (multi-user server rule).
+    public static async Task WriteAsync(
+        HttpContext ctx, int status, string code, string message,
+        Exception? exception = null, IReadOnlyDictionary<string, string>? fields = null,
+        string? errorId = null, int? retryAfterSeconds = null)
+    {
+        errorId ??= NewErrorId();
+        var logger = ctx.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(LoggerCategory);
+        // 503 answers an administrator or the setup state caused on purpose (maintenance mode, missing
+        // setup code file) are state reports, not failures: no error-level line for them.
+        if (status == StatusCodes.Status503ServiceUnavailable && exception is null)
+            logger.Log(code == ErrorCodes.Maintenance ? LogLevel.Information : LogLevel.Warning,
+                "Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
+                errorId, status, code, ctx.Request.Method, ctx.Request.Path.Value);
+        else if (status >= 500)
+            logger.LogError(exception, "Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
+                errorId, status, code, ctx.Request.Method, ctx.Request.Path.Value);
+        else if (exception is not null)
+            logger.LogWarning(exception, "Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
+                errorId, status, code, ctx.Request.Method, ctx.Request.Path.Value);
+        else
+            logger.LogInformation("Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
+                errorId, status, code, ctx.Request.Method, ctx.Request.Path.Value);
+
+        if (ctx.Response.HasStarted) return;
+
+        var details = exception is not null && IsAdmin(ctx)
+            ? $"{exception.GetType().FullName}: {exception.Message}"
+            : null;
+
+        ctx.Response.StatusCode = status;
+        ctx.Response.Headers.CacheControl = "no-store";
+        // Every 429 tells the client how long to wait. An explicit value wins, then a header a
+        // caller already set (rate limiter), and only as a last resort a conservative default, so
+        // no 429 can leave without the header the contract promises.
+        if (status == StatusCodes.Status429TooManyRequests)
+        {
+            if (retryAfterSeconds is { } wait)
+                ctx.Response.Headers.RetryAfter = Math.Max(1, wait).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            else if (!ctx.Response.Headers.ContainsKey("Retry-After"))
+                ctx.Response.Headers.RetryAfter = DefaultRetryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        ctx.Response.ContentType = "application/json; charset=utf-8";
+        await ctx.Response.WriteAsJsonAsync(
+            new ApiErrorBody(code, message, errorId, details, fields), JsonOptions,
+            "application/json; charset=utf-8");
+    }
+}
+
+public sealed class ApiErrorResult(
+    int status, string code, string message,
+    Exception? exception = null, IReadOnlyDictionary<string, string>? fields = null,
+    int? retryAfterSeconds = null) : IActionResult
+{
+    public int Status { get; } = status;
+    public string Code { get; } = code;
+
+    public Task ExecuteResultAsync(ActionContext context) =>
+        ApiError.WriteAsync(context.HttpContext, Status, Code, message, exception, fields, retryAfterSeconds: retryAfterSeconds);
+}
+
+// Base class for all API controllers: one way to produce an error response, so no controller
+// can drift back into ad-hoc { message } / { error } / plain-string bodies.
+public abstract class ApiControllerBase : ControllerBase
+{
+    protected static IActionResult Fail(int status, string code, string message, Exception? exception = null) =>
+        new ApiErrorResult(status, code, message, exception);
+
+    protected static IActionResult Fail(AppError error, Exception? exception = null) =>
+        new ApiErrorResult(error.Status, error.Code, error.Message, exception);
+
+    // 429 with the Retry-After header (whole seconds, rounded up) the contract requires.
+    protected static IActionResult TooManyRequestsError(string code, string message, TimeSpan retryAfter) =>
+        new ApiErrorResult(StatusCodes.Status429TooManyRequests, code, message,
+            retryAfterSeconds: (int)Math.Ceiling(retryAfter.TotalSeconds));
+
+    protected static IActionResult BadRequestError(string code, string message) =>
+        new ApiErrorResult(StatusCodes.Status400BadRequest, code, message);
+
+    // 400 validation_failed with one message per field (same body as automatic model validation).
+    protected static IActionResult ValidationFailed(FieldErrors errors) =>
+        new ApiErrorResult(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed,
+            "Einige Eingaben sind ungültig. Die Hinweise stehen bei den jeweiligen Feldern.", fields: errors.Fields);
+
+    protected static IActionResult NotFoundError(string message) =>
+        new ApiErrorResult(StatusCodes.Status404NotFound, ErrorCodes.NotFound, message);
+
+    protected static IActionResult ForbiddenError(string code, string message) =>
+        new ApiErrorResult(StatusCodes.Status403Forbidden, code, message);
+
+    protected static IActionResult UnauthorizedError(string code, string message) =>
+        new ApiErrorResult(StatusCodes.Status401Unauthorized, code, message);
+}

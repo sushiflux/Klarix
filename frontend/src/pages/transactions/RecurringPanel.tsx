@@ -1,0 +1,168 @@
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, List, Pin, Trash2 } from 'lucide-react'
+import Segmented from '../../components/controls/Segmented'
+import Toggle from '../../components/controls/Toggle'
+import Tip from '../../components/Layout/Tip'
+import RecurringCalendar from './RecurringCalendar'
+import { dotColor, getDayItems, money, monthName, signed, type RT } from './shared'
+
+const PIN_KEY = 'fluxo_cal_pinned'
+
+function readPinned(): boolean {
+  try { return localStorage.getItem(PIN_KEY) === 'true' } catch { return false }
+}
+
+interface Props {
+  recurring: RT[]
+  loading: boolean
+  view: 'calendar' | 'list'
+  onViewChange: (view: 'calendar' | 'list') => void
+  year: number
+  month: number
+  onMonthStep: (delta: -1 | 1) => void
+  onDelete: (rt: RT) => void
+  onToggleActive: (rt: RT) => void
+  busyId: number | null
+}
+
+/** Card with the recurring transactions: month navigation, month totals, and the calendar or list view. */
+export default function RecurringPanel({ recurring, loading, view, onViewChange, year, month, onMonthStep, onDelete, onToggleActive, busyId }: Props) {
+  const { t } = useTranslation('transactions')
+  const [pinned, setPinned] = useState(readPinned)
+  const [expanded, setExpanded] = useState(readPinned)
+  const open = expanded || pinned
+
+  const togglePin = () => {
+    const next = !pinned
+    setPinned(next)
+    setExpanded(next)
+    try { localStorage.setItem(PIN_KEY, String(next)) } catch { /* storage refused: pin only lasts for this visit */ }
+  }
+
+  const daysInMonth = new Date(year, month + 1, 0).getDate()
+  let income = 0
+  let expense = 0
+  for (let day = 1; day <= daysInMonth; day++) {
+    for (const rt of getDayItems(recurring, day, daysInMonth, year, month)) {
+      if (rt.type === 'Income') income += rt.amount
+      else expense += rt.amount
+    }
+  }
+  const diff = income - expense
+
+  const pinLabel = pinned ? t('recurring.unpin') : t('recurring.pin')
+  const foldLabel = open ? t('recurring.collapse') : t('recurring.expand')
+
+  return (
+    <section className="cl-card cl-rec-card" aria-label={t('recurring.sectionLabel')} data-hint="calendar">
+      <div className="cl-cal-header">
+        <div className="cl-cal-nav">
+          <Tip label={t('recurring.prevMonth')}>
+            <button type="button" className="cl-tx-act" aria-label={t('recurring.prevMonth')} onClick={() => onMonthStep(-1)}><ChevronLeft size={16} aria-hidden /></button>
+          </Tip>
+          <span className="cl-cal-month-label" aria-live="polite">{monthName(month)} {year}</span>
+          <Tip label={t('recurring.nextMonth')}>
+            <button type="button" className="cl-tx-act" aria-label={t('recurring.nextMonth')} onClick={() => onMonthStep(1)}><ChevronRight size={16} aria-hidden /></button>
+          </Tip>
+        </div>
+        <div className="cl-cal-nav">
+          <Tip label={pinLabel}>
+            <button type="button" className={`cl-tx-act${pinned ? ' cl-tx-act--on' : ''}`} aria-label={pinLabel} aria-pressed={pinned} onClick={togglePin}><Pin size={15} aria-hidden /></button>
+          </Tip>
+          {!pinned && (
+            <Tip label={foldLabel}>
+              <button type="button" className="cl-tx-act" aria-label={foldLabel} aria-expanded={open} onClick={() => setExpanded((e) => !e)}>
+                {open ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
+              </button>
+            </Tip>
+          )}
+        </div>
+      </div>
+
+      <div className="cl-cal-summary-bar">
+        <div className="cl-cal-summary-text">
+          <span className="cl-sum income">{t('recurring.income')} <strong>+{money(income)}</strong></span>
+          <span className="cl-cal-summary-sep" aria-hidden>·</span>
+          <span className="cl-sum expense">{t('recurring.expense')} <strong>−{money(expense)}</strong></span>
+          <span className="cl-cal-summary-sep" aria-hidden>·</span>
+          <span className={`cl-sum ${diff >= 0 ? 'income' : 'expense'}`}>{t('recurring.difference')} <strong>{diff >= 0 ? '+' : '−'}{money(Math.abs(diff))}</strong></span>
+        </div>
+      </div>
+
+      {open && (
+        <>
+          <div className="cl-cal-view-bar">
+            <Segmented
+              size="sm"
+              value={view}
+              onChange={onViewChange}
+              ariaLabel={t('recurring.viewLabel')}
+              options={[
+                { value: 'calendar', label: t('recurring.viewCalendar'), icon: <CalendarDays size={14} aria-hidden /> },
+                { value: 'list', label: t('recurring.viewList'), icon: <List size={14} aria-hidden /> },
+              ]}
+            />
+          </div>
+          {loading ? (
+            <div className="cl-tx-loading"><div className="cl-spinner" /></div>
+          ) : view === 'calendar' ? (
+            <RecurringCalendar key={`${year}-${month}`} items={recurring} viewYear={year} viewMonth={month} onDelete={onDelete} />
+          ) : (
+            <table className="cl-table cl-rec-table">
+              <thead>
+                <tr>
+                  <th>{t('recurring.cols.description')}</th>
+                  <th>{t('recurring.cols.category')}</th>
+                  <th>{t('recurring.cols.account')}</th>
+                  <th>{t('recurring.cols.type')}</th>
+                  <th className="cl-num">{t('recurring.cols.amount')}</th>
+                  <th className="cl-center">{t('recurring.cols.day')}</th>
+                  <th>{t('recurring.cols.active')}</th>
+                  <th className="cl-num">{t('recurring.cols.actions')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recurring.length === 0 ? (
+                  <tr className="cl-tx-empty-row"><td colSpan={8}>{t('recurring.empty')}</td></tr>
+                ) : recurring.map((rt) => (
+                  <tr key={rt.id} className={rt.isActive ? '' : 'cl-rec-inactive'}>
+                    <td data-label={t('recurring.cols.description')} className="cl-rec-name">{rt.description}</td>
+                    <td data-label={t('recurring.cols.category')}>
+                      {rt.categoryName ? (
+                        <span className="cl-rec-cat"><span className="cl-dot" style={{ background: dotColor(rt) }} />{rt.categoryName}</span>
+                      ) : '—'}
+                    </td>
+                    <td data-label={t('recurring.cols.account')} className={rt.accountName ? undefined : 'cl-rec-muted'}>{rt.accountName ?? '—'}</td>
+                    <td data-label={t('recurring.cols.type')}>
+                      <span className={`cl-badge ${rt.type === 'Income' ? 'income' : 'expense'}`}>{rt.type === 'Income' ? t('type.income') : t('type.expense')}</span>
+                    </td>
+                    <td data-label={t('recurring.cols.amount')} className="cl-num">
+                      <span className={`cl-tx-amount ${rt.type === 'Income' ? 'income' : 'expense'}`}>{signed(rt.type, rt.amount)}</span>
+                    </td>
+                    <td data-label={t('recurring.cols.day')} className="cl-center">{rt.dayOfMonth != null ? `${rt.dayOfMonth}.` : '—'}</td>
+                    <td data-label={t('recurring.cols.active')}>
+                      <Toggle
+                        checked={rt.isActive}
+                        disabled={busyId === rt.id}
+                        aria-label={t('recurring.toggleActive', { name: rt.description })}
+                        onChange={() => onToggleActive(rt)}
+                      />
+                    </td>
+                    <td data-label={t('recurring.cols.actions')} className="cl-num">
+                      <Tip label={t('recurring.remove', { name: rt.description })} side="top">
+                        <button type="button" className="cl-tx-act cl-tx-act--danger" aria-label={t('recurring.remove', { name: rt.description })} disabled={busyId === rt.id} onClick={() => onDelete(rt)}>
+                          <Trash2 size={15} aria-hidden />
+                        </button>
+                      </Tip>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </section>
+  )
+}

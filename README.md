@@ -1,0 +1,138 @@
+<p align="center">
+  <img src="branding/logo.svg" alt="Fluxo" width="96">
+</p>
+
+# Fluxo
+
+**[Deutsch](#deutsch) · [English](#english)**
+
+---
+
+<a id="deutsch"></a>
+## Deutsch
+
+Fluxo ist eine Haushaltsbuch-App, die du selbst betreibst. Sie verbindet sich über FinTS direkt mit deiner
+deutschen Bank, deine Umsätze kommen also ohne Drittanbieter an. Du sortierst sie in Kategorien, planst
+Budgets, Sparziele und Schulden und behältst alles auf einem Dashboard im Blick.
+
+### Funktionen
+
+- Bankanbindung über FinTS/HBCI (häufige deutsche Banken vorausgewählt, jede andere Bank mit eigener FinTS-URL), auch mit App-Bestätigung
+  (Push-TAN)
+- Transaktionen mit Kategorien, wiederkehrenden Zahlungen und Auffälligkeiten
+- Budgets, Sparziele und Schuldenverwaltung
+- Dashboard mit Kennzahlen und Auswertungen
+- Mehrere Benutzer mit Rollen, Zwei-Faktor-Anmeldung (TOTP) sowie Sicherheitsschlüssel und Passkeys
+
+### Handbuch
+
+Das Handbuch beschreibt jede Seite, die Installation, die Datensicherung und den Datenschutz. Es ist in Fluxo selbst
+über das Buch-Symbol oben rechts erreichbar und liegt als PDF bei: [Handbuch (Deutsch)](docs/handbuch/de/HANDBUCH.md),
+[PDF](docs/handbuch/de/Fluxo-Handbuch.pdf).
+
+### Installation
+
+Fluxo braucht eine **PostgreSQL**-Datenbank (die Datenbank und ihr Benutzer müssen vor dem ersten Start
+existieren). Beim allerersten Aufruf richtest du das erste Administratorkonto mit einem **Setup-Code** ein, den Fluxo
+beim ersten Start in die Datei `setup-code.txt` im Datenordner schreibt. Der Standardport ist **8080**.
+
+| Ziel | Anleitung |
+|---|---|
+| Unraid | [deploy/unraid/HOW-TO-DEPLOY.md](deploy/unraid/HOW-TO-DEPLOY.md), Vorlage [deploy/unraid/fluxo.xml](deploy/unraid/fluxo.xml) |
+| Windows Server (IIS) | [deploy/windows_server/HOW-TO-DEPLOY.md](deploy/windows_server/HOW-TO-DEPLOY.md), Installer auf der Release-Seite |
+| Docker | Image `ghcr.io/sushiflux/fluxo` (siehe unten) |
+
+**Docker**, minimal:
+
+```bash
+docker run -d --name fluxo --restart unless-stopped \
+  --security-opt no-new-privileges:true --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID \
+  --read-only --tmpfs /tmp \
+  -p 8080:80 -v fluxo-data:/data \
+  -e DB_HOST=<postgres-host> -e DB_PORT=5432 -e DB_NAME=fluxo -e DB_USER=<user> -e DB_PASSWORD=<password> \
+  -e PUID=99 -e PGID=100 \
+  ghcr.io/sushiflux/fluxo:latest
+```
+
+Der Container läuft nie als root (`PUID`/`PGID`, `0` wird abgelehnt). Das Volume `/data` enthält die beim
+ersten Start erzeugten Schlüssel; sichere es zusammen mit der Datenbank. Rufst du Fluxo über einen Namen auf oder
+betreibst es hinter einem Reverse Proxy, setze `ALLOWED_HOSTS` (und `TRUSTED_PROXIES`); Einzelheiten stehen im Handbuch.
+
+### Kanäle und Versionen
+
+| Kanal | Docker-Tag | Inhalt |
+|---|---|---|
+| Release | `:latest` | nur vollständige Releases (Standard) |
+| Beta (β) | `:beta` | Betas und Releases |
+| Nightly (α) | `:nightly` | Nightlies und Releases |
+
+Zu jeder Version gibt es einen genauen Tag, z. B. `2026.11.12.13.557`. Was neu ist, steht in
+[CHANGELOG.md](CHANGELOG.md) (Release), [CHANGELOG.beta.md](CHANGELOG.beta.md) und
+[CHANGELOG.nightly.md](CHANGELOG.nightly.md).
+
+### Lizenz
+
+Fluxo ist source-available: Der Quelltext ist öffentlich, aber es ist kein „Open Source“ im Sinne der Open-Source-Definition. Der Code steht unter der [PolyForm Shield License 1.0.0](LICENSE). Kurz gefasst (eine einfache Zusammenfassung, keine Rechtsberatung; maßgeblich ist der Lizenztext):
+
+- Kostenlose Nutzung, privat und geschäftlich.
+- Änderungen für den eigenen Gebrauch sind erlaubt.
+- Ausgenommen ist das Anbieten eines Produkts, das mit Fluxo im Wettbewerb steht.
+- Ohne Gewährleistung.
+- Die Lizenz kann später offener werden. Von offen zu streng zu wechseln ist später schwerer als umgekehrt, deshalb steht die strengere Lizenz am Anfang.
+
+Pflichthinweise und eine Zusatzerlaubnis für die mitgelieferte Bibliothek libfintx (LGPL-3.0) stehen in [NOTICE](NOTICE). Der Name „Fluxo“ und das Logo gehören nicht zur Code-Lizenz. Die übrigen verwendeten Komponenten und ihre Lizenzen stehen in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+© 2026 SushiFlux
+
+---
+
+<a id="english"></a>
+## English
+
+Fluxo is a household budget app you run yourself. It connects directly to your German bank via FinTS, so your
+transactions arrive without a third-party service. Sort them into categories, plan budgets, savings goals and
+debts, and follow everything on a dashboard.
+
+### Features
+
+- Bank connection via FinTS/HBCI (common German banks preselected, any other bank with its own FinTS URL), including app confirmation (push TAN)
+- Transactions with categories, recurring payments and anomalies
+- Budgets, savings goals and debt tracking
+- Dashboard with key figures and analyses
+- Several users with roles, two-factor sign-in (TOTP), security keys and passkeys
+
+### Manual
+
+The manual describes every page, installation, backup and privacy. It opens inside Fluxo from the book symbol at the top
+right and comes as a PDF: [Handbook (English)](docs/handbuch/en/HANDBOOK.md), [PDF](docs/handbuch/en/Fluxo-Handbook.pdf).
+
+### Installation
+
+Fluxo needs a **PostgreSQL** database (the database and its user must exist before the first start). On the
+very first visit you set up the first administrator account with a **setup code** that Fluxo writes into the file
+`setup-code.txt` in the data folder on the first start. The default port is **8080**.
+
+- Unraid: [deploy/unraid/HOW-TO-DEPLOY.md](deploy/unraid/HOW-TO-DEPLOY.md) and the template
+  [deploy/unraid/fluxo.xml](deploy/unraid/fluxo.xml)
+- Windows Server (IIS): installer on the release page, see
+  [deploy/windows_server/HOW-TO-DEPLOY.md](deploy/windows_server/HOW-TO-DEPLOY.md) (German)
+- Docker: image `ghcr.io/sushiflux/fluxo`, command above
+
+The container never runs as root. Behind a reverse proxy, or when you open Fluxo by a name, set `ALLOWED_HOSTS` (and
+`TRUSTED_PROXIES`); the manual has the details. Channels: `:latest` (releases), `:beta`, `:nightly`. The changelogs are
+[CHANGELOG.md](CHANGELOG.md), [CHANGELOG.beta.md](CHANGELOG.beta.md) and
+[CHANGELOG.nightly.md](CHANGELOG.nightly.md).
+
+### License
+
+Fluxo is source-available: the code is public, but it is not open source in the sense of the Open Source Definition. It is licensed under the [PolyForm Shield License 1.0.0](LICENSE). In short (a plain summary, not legal advice; the license text decides):
+
+- Free use, private and commercial.
+- Changes for your own use are allowed.
+- Excluded is offering a product that competes with Fluxo.
+- No warranty.
+- The license may become more open later. Going from open to strict later is harder than the other way round, which is why the strict license comes first.
+
+Required notices and an additional permission for the bundled library libfintx (LGPL-3.0) are in [NOTICE](NOTICE). The name "Fluxo" and the logo are not covered by the code license. All other components and their licenses are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+© 2026 SushiFlux

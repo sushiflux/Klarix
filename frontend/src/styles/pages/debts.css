@@ -1,0 +1,31 @@
+/* ═══════════════ KREDITE ═══════════════
+   Card, meta strip, action row and forms are shared with the savings goals (goals.css). Only what is loan specific is here. */
+
+.cl-debt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1.25rem;
+  align-content: start;
+}
+
+/* Colour comes from the shared .cl-add-accent base (components.css), only layout and size here. */
+.cl-debt-add-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 280px;
+  border-radius: var(--r-md);
+  font-size: 0.85rem;
+}
+
+.cl-debt-card .cl-card-meta { grid-template-columns: 1fr 1fr; }
+
+/* Total cost line: always present, so the card keeps its height */
+.cl-debt-totals {
+  display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  padding: 0.625rem 1.25rem 0.625rem 1.5rem; border-top: 1px solid var(--c-border-l);
+  font-size: 0.75rem; color: var(--c-text-3);
+}
+.cl-debt-totals-interest { color: var(--c-expense); font-weight: 600; }

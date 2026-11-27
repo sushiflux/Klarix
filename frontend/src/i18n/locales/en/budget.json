@@ -1,0 +1,85 @@
+{
+  "title": "Budget planner",
+  "subtitle": "Set budgets for {{month}} and keep an eye on spending",
+  "loading": "Loading …",
+  "add": "Add budget",
+  "empty": {
+    "title": "No budget set for {{month}} yet.",
+    "text": "Set a monthly amount for a category. Fluxo then shows how much of it is already spent."
+  },
+  "kpi": {
+    "planned": "Planned budget",
+    "plannedSub": "Sum of all items",
+    "actual": "Actual spending",
+    "actualSub": "Current month",
+    "remaining": "Remaining",
+    "available": "Still available",
+    "over": "Budget exceeded"
+  },
+  "card": {
+    "unknownCategory": "Unknown category",
+    "spent": "spent",
+    "planned": "Planned",
+    "status": "Status",
+    "of": "{{percent}}% of {{planned}}",
+    "free": "{{amount}} left",
+    "overBy": "+{{amount}} over",
+    "progress": "Usage of the budget “{{name}}”",
+    "edit": "Edit budget “{{name}}”",
+    "editShort": "Edit",
+    "delete": "Delete budget “{{name}}”"
+  },
+  "status": {
+    "ok": "On track",
+    "warn": "Almost full",
+    "over": "Exceeded"
+  },
+  "dialog": {
+    "new": "New budget",
+    "edit": "Edit budget"
+  },
+  "form": {
+    "category": "Category",
+    "pickCategory": "Pick a category",
+    "alreadyPlanned": "Already planned",
+    "amount": "Monthly budget in € for {{month}}",
+    "amountPlaceholder": "e.g. 250 or 250.50",
+    "amountFormat": "Please enter an amount like 250 or 250.50: digits and one decimal separator only, no minus sign and no thousands separator.",
+    "amountDecimals": "Too many decimal places: at most 2 are allowed (e.g. 250.50). Leave out thousands separators, so 1000 instead of 1,000.",
+    "amountTooBig": "Too large: at most 16 digits before the decimal separator are possible.",
+    "noCategories": "There is no main category yet. Budgets always belong to a main category, so create one first.",
+    "allPlanned": "Every main category already has a budget for {{month}}. Use “Edit” to change an existing budget.",
+    "toCategories": "Go to categories",
+    "close": "Close",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "delete": {
+    "title": "Delete the budget for “{{name}}”?",
+    "message": "The budget of {{amount}} for {{month}} is deleted. The category and all transactions stay as they are. You can set a budget again at any time, but the previous amount is lost.",
+    "confirm": "Delete"
+  },
+  "errors": {
+    "load": "Budgets could not be loaded",
+    "save": "The budget could not be saved",
+    "delete": "The budget for “{{name}}” could not be deleted"
+  },
+  "hints": {
+    "kpis": {
+      "title": "Key figures",
+      "body": "At the top you see how much you planned for the month, how much is already spent and what is left."
+    },
+    "add": {
+      "title": "Add a budget",
+      "body": "Set a monthly amount for a main category. There is one budget per category and month."
+    },
+    "cards": {
+      "title": "Your budgets",
+      "body": "Each card shows a category with spending and plan. The trash can in the corner deletes the budget, “Edit” changes the amount."
+    },
+    "progress": {
+      "title": "Progress",
+      "body": "The bar shows how much of the budget is used. Above 80% it says “Almost full”, above 100% “Exceeded”."
+    }
+  }
+}

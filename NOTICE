@@ -1,0 +1,51 @@
+Fluxo
+=====
+
+Required Notice: Copyright 2026 SushiFlux (https://github.com/sushiflux/HomeTreasury)
+
+Fluxo is licensed under the PolyForm Shield License 1.0.0. The full terms are in the file LICENSE and at
+https://polyformproject.org/licenses/shield/1.0.0
+
+The line starting with "Required Notice:" above must stay with every copy of Fluxo or of any part of it that you pass
+on (see the section "Notices" of the license).
+
+
+Additional permission for the bundled library libfintx
+------------------------------------------------------
+
+Fluxo ships with libfintx (the NuGet package libfintx.FinTS and the libfintx packages it depends on,
+https://github.com/libfintx/libfintx). libfintx is licensed under the GNU Lesser General Public License version 3
+(LGPL-3.0). Section 4 of that license ("Combined Works") allows a work that uses such a library to be distributed under
+terms of the distributor's choice, provided that, in the license's words:
+
+    "the terms permit modification of the work for the customer's own use and reverse engineering for debugging such
+    modifications."
+
+To meet this condition, the licensor grants this additional permission, which applies to every copy of Fluxo:
+
+You may modify Fluxo for your own use, and you may reverse engineer Fluxo as far as that is needed to debug such
+modifications.
+
+Here, "Fluxo" means the program files that Fluxo's author wrote, together with the libfintx libraries named above.
+
+libfintx is used unmodified, as separate assemblies (DLL files) that Fluxo loads at run time. You can replace them with a
+compatible version of libfintx. Its source code is available at https://github.com/libfintx/libfintx. The text of the
+LGPL-3.0 and of the GNU General Public License version 3 that it refers to come with the files that Fluxo passes on
+(see THIRD-PARTY-NOTICES.md). libfintx remains under its own license; this file does not change it.
+
+This permission does not widen the PolyForm Shield License in any other way. In particular, it does not allow you to
+provide a product that competes with Fluxo (section "Noncompete" of the license).
+
+
+Third-party components
+----------------------
+
+All other components that Fluxo contains, with their licenses and copyright notices, are listed in the file
+THIRD-PARTY-NOTICES.md. They remain under their own licenses; the PolyForm Shield License does not apply to them.
+
+
+Name and logo
+-------------
+
+The name "Fluxo", the logo and the look of the program are not licensed under the PolyForm Shield License. Rules for
+using them will follow.

@@ -1,0 +1,29 @@
+import api from './client'
+
+export interface UpdateLatest {
+  tag: string
+  version: string
+  display: string
+  channel: string
+  publishedAt?: string
+  url?: string
+  notes?: string
+}
+
+export interface UpdateStatus {
+  status: 'disabled' | 'never' | 'up_to_date' | 'update_available' | 'error'
+  disabledReason?: 'dev' | 'switched_off'
+  currentVersion: string
+  currentDisplay: string
+  currentChannel: string
+  checkChannel?: string
+  checkedAt?: string
+  updateAvailable: boolean
+  latest?: UpdateLatest
+  error?: { code: string; message: string; errorId?: string; details?: string }
+  platform?: 'docker' | 'windows' | 'other'
+  command?: string
+}
+
+export const getUpdateStatus = () => api.get<UpdateStatus>('/updates').then((r) => r.data)
+export const checkForUpdates = () => api.post<UpdateStatus>('/updates/check').then((r) => r.data)

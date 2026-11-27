@@ -1,0 +1,144 @@
+{
+  "title": "Dashboard",
+  "greeting": {
+    "morning": "Guten Morgen, {{name}}!",
+    "day": "Guten Tag, {{name}}!",
+    "evening": "Guten Abend, {{name}}!"
+  },
+  "greetingNoName": {
+    "morning": "Guten Morgen!",
+    "day": "Guten Tag!",
+    "evening": "Guten Abend!"
+  },
+  "loading": "Dashboard wird geladen",
+  "loadFailed": "Das Dashboard konnte nicht vollständig geladen werden",
+  "saveFailed": "Die Einstellung konnte nicht gespeichert werden",
+  "chart": { "loading": "Diagramm wird geladen" },
+  "sync": {
+    "failed": "Die Synchronisierung ist fehlgeschlagen",
+    "tanNeeded": "Die Bank verlangt eine TAN, die hier nicht eingegeben werden kann. Der Abruf wurde abgebrochen. Synchronisiere dieses Konto auf der Seite „Konten“, dort kannst du die TAN eingeben.",
+    "unknown": "Die Bank hat den Abruf ohne genauere Angabe abgelehnt."
+  },
+  "empty": {
+    "title": "Noch kein Konto angelegt",
+    "text": "Das Dashboard zeigt dir Kontostand, Einnahmen, Ausgaben und Auswertungen deiner Konten. Sobald du dein erstes Konto angelegt hast, füllt sich diese Seite.",
+    "action": "Konto anlegen"
+  },
+  "accounts": {
+    "label": "Konto auswählen",
+    "all": "Alle Konten",
+    "balanceSettings": "Bilanz-Einstellungen",
+    "sync": "Synchronisieren",
+    "syncAll": "Alle synchronisieren"
+  },
+  "balance": {
+    "title": "Bilanz-Einstellungen",
+    "text": "Welche Konten fließen in die Gesamtbilanz ein? Die Auswahl gilt nur in diesem Browser.",
+    "toggle": "{{name}} in die Gesamtbilanz einbeziehen",
+    "total": "Bilanz"
+  },
+  "kpi": {
+    "balance": "Kontostand",
+    "net": "Bilanz (Monat)",
+    "netFor": "{{name}} · Bilanz",
+    "income": "Einnahmen (Monat)",
+    "expenses": "Ausgaben (Monat)",
+    "savings": "Sparrate",
+    "savingsSub": "Vom monatlichen Einkommen",
+    "debts": "Gesamtschulden",
+    "repaid": "{{pct}} getilgt",
+    "ytd": "{{month}} · {{amount}} im Jahr",
+    "bankAt": "Bank · {{date}}",
+    "accountCount": "{{included}} von {{total}} Konten",
+    "inclPending": "inkl. vorgemerkte Umsätze ({{amount}})",
+    "inclUpcoming": "inkl. anstehende Lastschriften ({{amount}})",
+    "inclRecurring": "inkl. wiederkehrende Transaktionen ({{amount}})"
+  },
+  "analytics": {
+    "title": "Analysen",
+    "currentMonth": "aktueller Monat",
+    "lastMonths": "letzte {{n}} Monate"
+  },
+  "period": {
+    "label": "Zeitraum der Analysen",
+    "months": "{{n}} M",
+    "custom": "Eigener Zeitraum"
+  },
+  "variant": {
+    "bar": "Balken",
+    "line": "Verlauf",
+    "share": "Anteil",
+    "rose": "Rose",
+    "donut": "Donut"
+  },
+  "legend": {
+    "income": "Einnahmen",
+    "expenses": "Ausgaben"
+  },
+  "trend": {
+    "title": "Einnahmen vs. Ausgaben",
+    "variants": "Darstellung von Einnahmen und Ausgaben",
+    "month": "Monat",
+    "empty": "Für diesen Zeitraum gibt es noch keine Transaktionen.",
+    "aria": "Einnahmen und Ausgaben über {{months}} Monate: zusammen {{income}} Einnahmen und {{expenses}} Ausgaben.",
+    "openList": "Alle Transaktionen „{{name}}“ anzeigen"
+  },
+  "cat": {
+    "title": "Ausgaben nach Kategorie",
+    "variants": "Darstellung der Ausgaben nach Kategorie",
+    "more": "Weitere ({{n}})",
+    "showAll": "Alle {{n}} Kategorien anzeigen",
+    "openSub": "Unterkategorien von „{{name}}“ anzeigen",
+    "category": "Kategorie",
+    "amount": "Betrag",
+    "share": "Anteil",
+    "empty": "Keine Ausgaben in diesem Zeitraum",
+    "aria": "Ausgaben in {{categories}} Kategorien, zusammen {{total}}.",
+    "allTitle": "Alle Kategorien",
+    "subTitle": "{{name}} – Unterkategorien"
+  },
+  "range": {
+    "title": "Eigener Zeitraum",
+    "from": "Von",
+    "to": "Bis",
+    "apply": "Anwenden",
+    "reset": "Zurücksetzen",
+    "reversed": "Das Enddatum liegt vor dem Startdatum. Wähle ein Enddatum am oder nach dem Startdatum."
+  },
+  "tx": {
+    "loadFailed": "Die Transaktionen konnten nicht geladen werden",
+    "empty": "Keine Transaktionen in diesem Zeitraum.",
+    "noCategory": "Keine Kategorie"
+  },
+  "recent": {
+    "title": "Letzte Transaktionen",
+    "titleFor": "Letzte Transaktionen · {{name}}",
+    "empty": "Noch keine Transaktionen."
+  },
+  "hints": {
+    "accounts": {
+      "title": "Konto wählen",
+      "body": "Hier schaltest du zwischen allen Konten und einem einzelnen Konto um. Über „Bilanz-Einstellungen“ legst du fest, welche Konten in die Gesamtbilanz zählen."
+    },
+    "kpis": {
+      "title": "Deine Zahlen",
+      "body": "Kontostand, Bilanz, Einnahmen, Ausgaben, Sparrate und Schulden auf einen Blick. Die Kacheln zeigen nur Werte, sie sind keine Schaltflächen."
+    },
+    "period": {
+      "title": "Zeitraum",
+      "body": "Wähle, über wie viele Monate die Analysen laufen, oder lege einen eigenen Zeitraum fest. Deine Wahl wird gemerkt."
+    },
+    "trend": {
+      "title": "Einnahmen und Ausgaben",
+      "body": "Vergleich pro Monat als Balken, Verlauf oder Anteil. Fährst du über das Diagramm, siehst du die genauen Beträge."
+    },
+    "categories": {
+      "title": "Ausgaben nach Kategorie",
+      "body": "Zeigt, wohin dein Geld geht. Kategorien mit Unterkategorien kannst du anklicken, um die Aufschlüsselung zu sehen."
+    },
+    "recent": {
+      "title": "Letzte Transaktionen",
+      "body": "Die neuesten Transaktionen des gewählten Kontos. Alle Transaktionen findest du unter „Transaktionen“."
+    }
+  }
+}

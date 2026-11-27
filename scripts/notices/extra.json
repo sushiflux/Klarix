@@ -1,0 +1,32 @@
+{
+  "components": [
+    {
+      "name": "Inter (font files, self-hosted)",
+      "version": "woff2 subsets latin and latin-ext, weights 400-800",
+      "license": "OFL-1.1",
+      "url": "https://github.com/rsms/inter",
+      "copyright": "Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter). Files frontend/src/assets/fonts/inter-*.woff2, served from the app itself; the copies in the HTML manual (dist/handbuch/<lang>/fonts/inter-*.woff2, taken from the npm package @fontsource/inter at build time); embedded subsets in the shipped manual PDFs (dist/handbuch/<lang>/*.pdf)."
+    },
+    {
+      "name": "JetBrains Mono (font, embedded in the manual PDFs)",
+      "version": "5.3.0 (@fontsource/jetbrains-mono, latin 400)",
+      "license": "OFL-1.1",
+      "url": "https://github.com/JetBrains/JetBrainsMono",
+      "copyright": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono). Only embedded as a subset in the PDF manuals (docs/handbuch/<lang>/*.pdf, shipped as dist/handbuch/<lang>/*.pdf); not a separate file in the image or installer."
+    },
+    {
+      "name": "Microsoft .NET runtime and ASP.NET Core",
+      "version": "10.0",
+      "license": "MIT",
+      "url": "https://github.com/dotnet/runtime",
+      "copyright": "(c) Microsoft Corporation and the .NET Foundation. Part of the container image; the Windows server installer downloads the ASP.NET Core Hosting Bundle from Microsoft."
+    },
+    {
+      "name": "Inno Setup runtime",
+      "version": "7.1.1",
+      "license": "Inno-Setup-License",
+      "url": "https://jrsoftware.org/isinfo.php",
+      "copyright": "Copyright (C) 1997-2026 Jordan Russell. Portions Copyright (C) 2000-2026 Martijn Laan. Contained in the Windows server installer only."
+    }
+  ]
+}

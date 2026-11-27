@@ -1,0 +1,94 @@
+{
+  "_comment": "Licence policy of skill haertung (Dependency licences). allowed: ship their texts in the notices. review: only after the owner decided (record it under decisions). disallowed: never in this product. lgplExceptions: LGPL is refused for every package except these exact ids (owner decision 2026-11-26: only libfintx). forbiddenInShipped: packages that make the generator fail when they are part of a shipped dependency set. overrides: licence looked up by hand where the package metadata has none; always with the source.",
+  "allowed": [
+    "MIT",
+    "MIT-0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Unlicense",
+    "Apache-2.0",
+    "PostgreSQL",
+    "Zlib",
+    "PSF-2.0",
+    "Python-2.0",
+    "CC0-1.0",
+    "OFL-1.1",
+    "CC-BY-3.0",
+    "CC-BY-4.0",
+    "BlueOak-1.0.0"
+  ],
+  "review": [
+    "MPL-2.0",
+    "EPL-*",
+    "Inno-Setup-License"
+  ],
+  "disallowed": [
+    "GPL-*",
+    "AGPL-*",
+    "LGPL-*",
+    "SSPL-*",
+    "RSAL",
+    "BUSL-*",
+    "Commons-Clause",
+    "Elastic-*",
+    "CC-BY-NC*",
+    "PolyForm-Noncommercial*",
+    "ApexCharts-*"
+  ],
+  "lgplExceptions": {
+    "libfintx.FinTS": {
+      "reason": "Owner decision 2026-11-26: only libfintx (LGPL-3.0) is accepted. The exception covers the package libfintx.FinTS and the four packages of the same library that it needs at run time.",
+      "includes": [
+        "libfintx.Globals",
+        "libfintx.Logger",
+        "libfintx.Sepa",
+        "libfintx.Swift"
+      ]
+    }
+  },
+  "forbiddenInShipped": {
+    "Microsoft.Data.SqlClient.SNI.runtime": "Proprietary Microsoft licence. SQL Server support was removed completely (owner decision 2026-11-27); this component must not return through a dependency into the Docker image, the Windows installer or any release artifact.",
+    "Microsoft.Identity.Client.NativeInterop": "Proprietary Microsoft licence. SQL Server support was removed completely (owner decision 2026-11-27); this component must not return through a dependency into the Docker image, the Windows installer or any release artifact."
+  },
+  "decisions": {
+    "libfintx.FinTS": {
+      "status": "accepted",
+      "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
+      "date": "2026-11-26",
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+    },
+    "libfintx.Globals": {
+      "status": "accepted",
+      "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
+      "date": "2026-11-26",
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+    },
+    "libfintx.Logger": {
+      "status": "accepted",
+      "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
+      "date": "2026-11-26",
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+    },
+    "libfintx.Sepa": {
+      "status": "accepted",
+      "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
+      "date": "2026-11-26",
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+    },
+    "libfintx.Swift": {
+      "status": "accepted",
+      "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
+      "date": "2026-11-26",
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+    },
+    "Inno Setup runtime": {
+      "status": "accepted",
+      "reason": "Listed as an allowed installer in skill release (windows-installer.md); licence re-checked on 2026-11-26: use for any purpose including commercial, notices must be kept.",
+      "date": "2026-11-26",
+      "notice": "Part of the Windows installer. Inno Setup is free software with its own permissive licence."
+    }
+  },
+  "overrides": {}
+}

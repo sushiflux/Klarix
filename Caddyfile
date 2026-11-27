@@ -1,0 +1,38 @@
+{
+	admin off
+	# The automatic HTTP->HTTPS redirect would drop the non-standard host port from the address; the :80 block below redirects with it.
+	auto_https disable_redirects
+}
+
+# Optional production-like entry in front of the native dev servers (docker compose profile "caddy", .\start.ps1 -Caddy).
+# Plain HTTP redirects to HTTPS - FLUXO_CADDY_HTTPS_PORT is the host port that is mapped to 443.
+:80 {
+	redir https://{host}:{$FLUXO_CADDY_HTTPS_PORT}{uri} permanent
+}
+
+# The host names must be explicit (not just ":443"): "tls internal" issues no certificate for a host-less match.
+# fluxo.localhost resolves to the loopback address in browsers and Windows without any setup; the port stays in the URL.
+localhost:443, fluxo.localhost:443 {
+	# No public domain name (local stack): Caddy issues its own, locally trusted certificate instead of asking Let's Encrypt.
+	# The browser shows a green lock once this local CA is trusted by the machine (.\start.ps1 -Caddy installs it).
+	tls internal
+
+	# The dev servers run natively on the host (loopback only), the container reaches them through host.docker.internal.
+	handle /api/* {
+		reverse_proxy host.docker.internal:{$FLUXO_BACKEND_PORT}
+	}
+
+	# Vite serves HTTPS itself (mkcert), its certificate is not known to this container
+	handle {
+		reverse_proxy https://host.docker.internal:{$FLUXO_FRONTEND_PORT} {
+			transport http {
+				tls_insecure_skip_verify
+			}
+		}
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

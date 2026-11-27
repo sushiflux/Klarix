@@ -1,0 +1,123 @@
+{
+  "title": "Savings goals",
+  "subtitle": "{{done}} of {{count}} goals reached · {{saved}} of {{target}} saved",
+  "subtitleEmpty": "Create your first savings goal",
+  "loadFailed": "Savings goals could not be loaded",
+  "empty": {
+    "title": "No savings goals yet",
+    "text": "Create your first savings goal and follow your progress.",
+    "add": "Create first goal"
+  },
+  "addTile": "New goal",
+  "stats": {
+    "saved": { "label": "Total saved", "sub_one": "{{count}} goal created", "sub_other": "{{count}} goals created" },
+    "target": { "label": "Total target", "sub": "targeted volume" },
+    "done": { "label": "Goals reached", "sub": "{{count}} still open" },
+    "progress": { "label": "Overall progress", "sub": "across all goals" }
+  },
+  "card": {
+    "saved": "{{amount}} saved",
+    "of": "of {{amount}}",
+    "remaining": "{{amount}} to go",
+    "reached": "Goal reached!",
+    "deadline": "Target date",
+    "noDate": "No date",
+    "remainingLabel": "Remaining",
+    "statusLabel": "Status",
+    "achieved": "Reached!",
+    "noDeadline": "–",
+    "days_one": "{{count}} day",
+    "days_other": "{{count}} days",
+    "dueToday": "Due today",
+    "over_one": "{{count}} day overdue",
+    "over_other": "{{count}} days overdue",
+    "edit": "Edit",
+    "editAria": "Edit savings goal “{{name}}”",
+    "deposit": "Deposit",
+    "depositAria": "Deposit into savings goal “{{name}}”",
+    "deleteAria": "Delete savings goal “{{name}}”",
+    "progressAria": "Progress of “{{name}}”"
+  },
+  "form": {
+    "newTitle": "New savings goal",
+    "editTitle": "Edit goal",
+    "name": "Name of the goal",
+    "namePlaceholder": "e.g. Emergency fund",
+    "target": "Target amount",
+    "current": "Already saved",
+    "deadline": "Target date (optional)",
+    "icon": "Symbol",
+    "color": "Colour",
+    "notes": "Notes",
+    "notesPlaceholder": "Optional",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create",
+    "saveFailed": "The savings goal could not be saved"
+  },
+  "deposit": {
+    "title": "Deposit · {{name}}",
+    "remaining": "{{amount}} to go until the goal",
+    "capped": "Only {{amount}} will be credited, then the goal is reached.",
+    "amount": "Deposit amount",
+    "submit": "Deposit",
+    "cancel": "Cancel",
+    "failed": "The deposit could not be booked"
+  },
+  "delete": {
+    "title": "Delete savings goal?",
+    "message": "The savings goal “{{name}}” with the saved amount of {{amount}} will be deleted. This cannot be undone. Accounts and transactions stay unchanged.",
+    "confirm": "Delete",
+    "failed": "The savings goal could not be deleted"
+  },
+  "icons": {
+    "savings": "Piggy bank",
+    "home": "House",
+    "directions_car": "Car",
+    "flight": "Travel",
+    "school": "Education",
+    "laptop": "Laptop",
+    "phone_android": "Smartphone",
+    "favorite": "Heart",
+    "beach_access": "Holiday",
+    "star": "Star"
+  },
+  "color": {
+    "option": "Colour {{hex}}",
+    "custom": "Choose a custom colour"
+  },
+  "rules": {
+    "notNumber": "That is not a number. Use digits and a decimal point, e.g. 1250.50.",
+    "positive": "The value must be greater than 0.",
+    "negative": "The value must not be negative.",
+    "atLeast": "The value must be at least {{min}}.",
+    "atMost": "The value must be at most {{max}}.",
+    "decimals_one": "At most {{count}} decimal place allowed.",
+    "decimals_other": "At most {{count}} decimal places allowed.",
+    "integer": "Please enter a whole number, e.g. 12.",
+    "yearTooSmall": "The year {{year}} is too early: {{min}} or later.",
+    "yearTooBig": "The year {{year}} is too late: {{max}} at the latest."
+  },
+  "hints": {
+    "add": {
+      "title": "New savings goal",
+      "body": "Create a savings goal here: a name, a target amount and, if you like, a target date."
+    },
+    "stats": {
+      "title": "Your overview",
+      "body": "These tiles show how much you have saved in total and how far along you are across all goals."
+    },
+    "card": {
+      "title": "One savings goal",
+      "body": "Each card shows progress, target date and the days left. “Edit” changes the goal."
+    },
+    "deposit": {
+      "title": "Deposit",
+      "body": "Book an amount to this goal. The saved amount grows until the target is reached."
+    },
+    "delete": {
+      "title": "Delete a goal",
+      "body": "The trash icon in the corner deletes the goal after asking you to confirm."
+    }
+  }
+}

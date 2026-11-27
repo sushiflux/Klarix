@@ -1,0 +1,19 @@
+{
+  "name": "Fluxo",
+  "publisher": "SushiFlux",
+  "description": {
+    "en": "Self-hosted household budget app with direct bank sync (FinTS).",
+    "de": "Selbst betriebene Haushaltsbuch-App mit direkter Bankanbindung (FinTS)."
+  },
+  "repository": "https://github.com/sushiflux/HomeTreasury",
+  "image": "ghcr.io/sushiflux/fluxo",
+  "colors": {
+    "logoGradientStart": "#FF367D",
+    "logoGradientEnd": "#EA20FF",
+    "wordmarkGradientStart": "#FF2C72",
+    "wordmarkGradientEnd": "#F12ECB"
+  },
+  "font": { "family": "Inter", "license": "OFL-1.1", "source": "https://github.com/rsms/inter" },
+  "logo": "logo.svg",
+  "wordmark": "wordmark.svg"
+}

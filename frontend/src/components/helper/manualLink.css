@@ -1,0 +1,7 @@
+/* "Open manual" link at the end of the live helper's tours: plain text link in the primary text colour with a book icon */
+.cl-helper-manual {
+  display: inline-flex; align-items: center; gap: 0.375rem; align-self: flex-start;
+  min-height: 2rem; color: var(--c-primary-text); font-size: 0.875rem; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; border-radius: var(--r-sm);
+}
+.cl-helper-manual:hover { color: var(--c-text); }

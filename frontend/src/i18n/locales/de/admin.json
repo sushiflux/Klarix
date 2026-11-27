@@ -1,0 +1,25 @@
+{
+  "hints": {
+    "tabs": { "title": "Bereiche", "body": "Die App-Administration ist nach Themen geordnet. Der gewählte Bereich steht in der Adresse, ein Neuladen bringt dich zurück an dieselbe Stelle." },
+    "modules": { "title": "Module", "body": "Hier schaltest du Sparziele, Kredite und Budget für alle Benutzer dieser Installation ein oder aus." },
+    "announcement": { "title": "Ankündigungs-Banner", "body": "Ein kurzer Hinweis, den alle angemeldeten Benutzer über der Seite sehen, zum Beispiel für Wartungsarbeiten." },
+    "policy": { "title": "Passwort-Richtlinie", "body": "Mindestlänge und Zeichenarten für neue Passwörter. Die Regeln sehen Benutzer schon beim Tippen." },
+    "maintenance": { "title": "Wartungsmodus", "body": "Solange er aktiv ist, können nur Administratoren die App benutzen. Alle anderen sehen deine Nachricht." },
+    "save": { "title": "Speichern", "body": "Speichert alle Bereiche dieser Seite zusammen. Die Änderung betrifft alle Benutzer, deshalb fragt Fluxo dein Passwort erneut ab. Du bleibst dabei an Ort und Stelle." }
+  },
+  "threshold": {
+    "range": "Gib eine ganze Zahl von {{min}} bis {{max}} ein.",
+    "order": "Die kritische Schwelle muss größer sein als die Warnschwelle.",
+    "unit": "in Prozent",
+    "saveFailed": "Die Schwellen konnten nicht gespeichert werden",
+    "aliasHint": "Optional. Ersetzt den Namen des Laufwerks in der Anzeige.",
+    "save": "Speichern"
+  },
+  "server": {
+    "driveApp": "{{name}} (App)",
+    "thresholdsFailed": "Die Schwellenwerte konnten nicht geladen werden",
+    "loadingValues": "Werte werden geladen …",
+    "rings": "Auslastung von CPU, Arbeitsspeicher und Laufwerken",
+    "percent": "{{value}} Prozent"
+  }
+}

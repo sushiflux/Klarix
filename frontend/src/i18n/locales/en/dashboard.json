@@ -1,0 +1,144 @@
+{
+  "title": "Dashboard",
+  "greeting": {
+    "morning": "Good morning, {{name}}!",
+    "day": "Good afternoon, {{name}}!",
+    "evening": "Good evening, {{name}}!"
+  },
+  "greetingNoName": {
+    "morning": "Good morning!",
+    "day": "Good afternoon!",
+    "evening": "Good evening!"
+  },
+  "loading": "Loading dashboard",
+  "loadFailed": "The dashboard could not be loaded completely",
+  "saveFailed": "The setting could not be saved",
+  "chart": { "loading": "Loading chart" },
+  "sync": {
+    "failed": "Synchronisation failed",
+    "tanNeeded": "The bank asks for a TAN that cannot be entered here. The fetch was cancelled. Synchronise this account on the Accounts page, where you can enter the TAN.",
+    "unknown": "The bank rejected the fetch without giving a reason."
+  },
+  "empty": {
+    "title": "No account yet",
+    "text": "The dashboard shows the balance, income, expenses and analyses of your accounts. Once you have created your first account, this page fills up.",
+    "action": "Create account"
+  },
+  "accounts": {
+    "label": "Choose account",
+    "all": "All accounts",
+    "balanceSettings": "Balance settings",
+    "sync": "Synchronise",
+    "syncAll": "Synchronise all"
+  },
+  "balance": {
+    "title": "Balance settings",
+    "text": "Which accounts count towards the total balance? The choice only applies in this browser.",
+    "toggle": "Include {{name}} in the total balance",
+    "total": "Balance"
+  },
+  "kpi": {
+    "balance": "Balance",
+    "net": "Net (month)",
+    "netFor": "{{name}} · Net",
+    "income": "Income (month)",
+    "expenses": "Expenses (month)",
+    "savings": "Savings rate",
+    "savingsSub": "Of monthly income",
+    "debts": "Total debts",
+    "repaid": "{{pct}} repaid",
+    "ytd": "{{month}} · {{amount}} this year",
+    "bankAt": "Bank · {{date}}",
+    "accountCount": "{{included}} of {{total}} accounts",
+    "inclPending": "incl. pending items ({{amount}})",
+    "inclUpcoming": "incl. upcoming direct debits ({{amount}})",
+    "inclRecurring": "incl. recurring transactions ({{amount}})"
+  },
+  "analytics": {
+    "title": "Analytics",
+    "currentMonth": "current month",
+    "lastMonths": "last {{n}} months"
+  },
+  "period": {
+    "label": "Period of the analytics",
+    "months": "{{n}}M",
+    "custom": "Custom range"
+  },
+  "variant": {
+    "bar": "Bars",
+    "line": "Trend",
+    "share": "Share",
+    "rose": "Rose",
+    "donut": "Donut"
+  },
+  "legend": {
+    "income": "Income",
+    "expenses": "Expenses"
+  },
+  "trend": {
+    "title": "Income vs. expenses",
+    "variants": "How income and expenses are shown",
+    "month": "Month",
+    "empty": "There are no transactions for this period yet.",
+    "aria": "Income and expenses over {{months}} months: {{income}} income and {{expenses}} expenses in total.",
+    "openList": "Show all “{{name}}” transactions"
+  },
+  "cat": {
+    "title": "Expenses by category",
+    "variants": "How expenses by category are shown",
+    "more": "Others ({{n}})",
+    "showAll": "Show all {{n}} categories",
+    "openSub": "Show sub-categories of “{{name}}”",
+    "category": "Category",
+    "amount": "Amount",
+    "share": "Share",
+    "empty": "No expenses in this period",
+    "aria": "Expenses in {{categories}} categories, {{total}} in total.",
+    "allTitle": "All categories",
+    "subTitle": "{{name}} – sub-categories"
+  },
+  "range": {
+    "title": "Custom range",
+    "from": "From",
+    "to": "To",
+    "apply": "Apply",
+    "reset": "Reset",
+    "reversed": "The end date is before the start date. Choose an end date on or after the start date."
+  },
+  "tx": {
+    "loadFailed": "The transactions could not be loaded",
+    "empty": "No transactions in this period.",
+    "noCategory": "No category"
+  },
+  "recent": {
+    "title": "Latest transactions",
+    "titleFor": "Latest transactions · {{name}}",
+    "empty": "No transactions yet."
+  },
+  "hints": {
+    "accounts": {
+      "title": "Choose an account",
+      "body": "Switch between all accounts and a single account here. “Balance settings” decides which accounts count towards the total balance."
+    },
+    "kpis": {
+      "title": "Your figures",
+      "body": "Balance, net, income, expenses, savings rate and debts at a glance. The tiles only show values, they are not buttons."
+    },
+    "period": {
+      "title": "Period",
+      "body": "Choose how many months the analytics cover, or set a custom range. Your choice is remembered."
+    },
+    "trend": {
+      "title": "Income and expenses",
+      "body": "A monthly comparison as bars, trend or share. Hover over the chart to see the exact amounts."
+    },
+    "categories": {
+      "title": "Expenses by category",
+      "body": "Shows where your money goes. Categories with sub-categories can be clicked to see the breakdown."
+    },
+    "recent": {
+      "title": "Latest transactions",
+      "body": "The newest transactions of the chosen account. All transactions are under “Transactions”."
+    }
+  }
+}

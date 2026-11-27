@@ -1,0 +1,129 @@
+{
+  "title": "Kredit-Tracker",
+  "subtitle_one": "{{count}} aktiver Kredit · {{amount}} Restbetrag gesamt",
+  "subtitle_other": "{{count}} aktive Kredite · {{amount}} Restbetrag gesamt",
+  "subtitleEmpty": "Erfasse deine Kredite und Finanzierungen",
+  "loadFailed": "Kredite konnten nicht geladen werden",
+  "empty": {
+    "title": "Keine Kredite erfasst",
+    "text": "Erfasse Kredite und verfolge Restschuld, Zinsen und Tilgungsfortschritt.",
+    "add": "Ersten Kredit erfassen"
+  },
+  "addTile": "Neuer Kredit",
+  "stats": {
+    "remaining": { "label": "Restschuld gesamt", "sub_one": "{{count}} Kredit erfasst", "sub_other": "{{count}} Kredite erfasst" },
+    "monthly": { "label": "Monatliche Belastung", "sub": "laufende Raten" },
+    "active": { "label": "Aktive Kredite", "sub": "{{count}} bereits abbezahlt" },
+    "rate": { "label": "Ø Zinssatz", "sub": "Jahreszins Ø" }
+  },
+  "card": {
+    "paid": "{{amount}} getilgt",
+    "of": "von {{amount}}",
+    "remaining": "Noch {{amount}}",
+    "repaid": "Abbezahlt!",
+    "rate": "Zinssatz",
+    "ratePerYear": "{{rate}} p. a.",
+    "rateIntro": "{{intro}} → {{rate}} p. a.",
+    "monthly": "Rate / Monat",
+    "start": "Start",
+    "payoff": "Abbezahlt ca.",
+    "done": "Erledigt",
+    "unknown": "–",
+    "totalCost": "Gesamtkosten: {{amount}}",
+    "totalInterest": "+{{amount}} Zinsen",
+    "edit": "Bearbeiten",
+    "editAria": "Kredit „{{name}}“ bearbeiten",
+    "pay": "Zahlung buchen",
+    "payAria": "Zahlung für Kredit „{{name}}“ buchen",
+    "deleteAria": "Kredit „{{name}}“ löschen",
+    "progressAria": "Tilgungsfortschritt von „{{name}}“"
+  },
+  "form": {
+    "newTitle": "Neuer Kredit",
+    "editTitle": "Kredit bearbeiten",
+    "name": "Bezeichnung",
+    "namePlaceholder": "z. B. Autokredit",
+    "lender": "Kreditinstitut",
+    "lenderNone": "— Keines —",
+    "original": "Ursprünglicher Betrag",
+    "paid": "Bereits bezahlt",
+    "remaining": "Restschuld",
+    "rate": "Jahreszinssatz (% p. a.)",
+    "rateRegular": "Jahreszinssatz regulär (% p. a.)",
+    "ratePlaceholder": "z. B. 3,99",
+    "ratePerMonth": "= {{value}} % pro Monat (Jahreszinssatz ÷ 12)",
+    "monthly": "Monatliche Rate",
+    "monthlyPlaceholder": "z. B. 250,00",
+    "intro": "Einführungszinssatz",
+    "introHint": "z. B. 0 % für die ersten Monate",
+    "introRate": "Einführungszinssatz (% p. a.)",
+    "introMonths": "Dauer (Monate)",
+    "totalRepayment": "Gesamtrückzahlung",
+    "totalInterest": "Davon Zinsen",
+    "duration": "Laufzeit",
+    "months_one": "{{count}} Monat",
+    "months_other": "{{count}} Monate",
+    "neverRepaid": "Mit dieser Rate wird der Kredit nicht getilgt: Die Zinsen betragen bereits {{interest}} im Monat.",
+    "startDate": "Startdatum",
+    "color": "Farbe",
+    "notes": "Notizen",
+    "notesPlaceholder": "Optional",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "create": "Anlegen",
+    "saveFailed": "Kredit konnte nicht gespeichert werden"
+  },
+  "pay": {
+    "title": "Zahlung · {{name}}",
+    "remaining": "Restschuld: {{amount}}",
+    "amount": "Zahlungsbetrag",
+    "special": "Sonderzahlung",
+    "specialHint": "geht vollständig auf die Schuld",
+    "interestPart": "Zinsanteil",
+    "principalPart": "Tilgungsanteil",
+    "submit": "Zahlung buchen",
+    "cancel": "Abbrechen",
+    "failed": "Zahlung konnte nicht gebucht werden"
+  },
+  "delete": {
+    "title": "Kredit löschen?",
+    "message": "Der Kredit „{{name}}“ mit einer Restschuld von {{amount}} wird gelöscht. Das lässt sich nicht rückgängig machen. Bereits gebuchte Transaktionen bleiben erhalten, verlieren aber die Zuordnung zu diesem Kredit.",
+    "confirm": "Löschen",
+    "failed": "Kredit konnte nicht gelöscht werden"
+  },
+  "color": {
+    "option": "Farbe {{hex}}",
+    "custom": "Eigene Farbe wählen"
+  },
+  "rules": {
+    "notNumber": "Das ist keine Zahl. Schreibe Ziffern und ein Komma, z. B. 1250,50.",
+    "positive": "Der Wert muss größer als 0 sein.",
+    "negative": "Der Wert darf nicht negativ sein.",
+    "atLeast": "Der Wert muss mindestens {{min}} sein.",
+    "atMost": "Der Wert darf höchstens {{max}} sein.",
+    "decimals_one": "Höchstens {{count}} Nachkommastelle erlaubt.",
+    "decimals_other": "Höchstens {{count}} Nachkommastellen erlaubt.",
+    "integer": "Bitte eine ganze Zahl eingeben, z. B. 12.",
+    "yearTooSmall": "Das Jahr {{year}} ist zu früh: ab {{min}}.",
+    "yearTooBig": "Das Jahr {{year}} ist zu spät: bis {{max}}.",
+    "paidTooHigh": "Mehr als der ursprüngliche Betrag: höchstens {{amount}}."
+  },
+  "hints": {
+    "add": {
+      "title": "Neuer Kredit",
+      "body": "Hier erfasst du einen Kredit oder eine Finanzierung mit Betrag, Zinssatz und monatlicher Rate."
+    },
+    "stats": {
+      "title": "Dein Überblick",
+      "body": "Diese Kacheln zeigen die gesamte Restschuld, die monatliche Belastung und den durchschnittlichen Zinssatz."
+    },
+    "card": {
+      "title": "Ein Kredit",
+      "body": "Die Karte zeigt Tilgungsfortschritt, Zinsen, Gesamtkosten und wann der Kredit voraussichtlich abbezahlt ist."
+    },
+    "pay": {
+      "title": "Zahlung buchen",
+      "body": "Buche eine Rate oder eine Sonderzahlung. Die Restschuld sinkt um den Tilgungsanteil."
+    }
+  }
+}

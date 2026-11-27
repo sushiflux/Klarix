@@ -1,0 +1,365 @@
+/* ═══════════════ SHELL ═══════════════
+   Sidebar + (top bar over main). The main area scrolls on its own, so the frame stays put. Neutral frame: the same height,
+   layout and colours on every page and in every theme; only the content area is themed. No footer when there is a sidebar. */
+
+.cl-layout {
+  display: flex;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--c-bg);
+}
+.cl-shell-main {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  position: relative;
+}
+.cl-main { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
+
+/* ═══════════════ SIDEBAR (tree with names; icon rail when collapsed; drawer on narrow screens) ═══════════════ */
+
+.cl-sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-sidebar-bg);
+  border-right: 1px solid var(--c-sidebar-border);
+  overflow: hidden;
+  transition: width 0.18s ease;
+  z-index: 40;
+}
+.cl-sidebar--rail { width: var(--sidebar-w-rail); }
+
+.cl-sidebar-head {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex; align-items: center;
+  padding: 0 0.5rem 0 1.125rem;
+  border-bottom: 1px solid var(--c-sidebar-border);
+}
+.cl-logo { display: flex; align-items: center; gap: 0.75rem; min-width: 0; color: var(--c-sidebar-name); text-decoration: none; }
+.cl-logo-img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
+.cl-logo-name { font-size: 1.125rem; font-weight: 600; color: var(--c-sidebar-name); letter-spacing: -0.02em; white-space: nowrap; }
+
+/* Collapse row: the collapse button (a search field would share this row) */
+.cl-sidebar-tools {
+  display: flex; align-items: center; justify-content: flex-end;
+  padding: 0.25rem 0.5rem;
+  flex-shrink: 0;
+}
+
+.cl-nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0.25rem 0; }
+
+/* Plain text rows: no boxes, frames or shadows. The active row carries ONE thin straight accent line on its left edge over the
+   full row height (square ends), plus its text colour. Hover colours only the text. Rows keep the 48 px target. */
+.cl-nav-item {
+  position: relative;
+  display: flex; align-items: center; gap: 0.75rem;
+  width: 100%; min-height: var(--target);
+  padding: 0 1rem 0 1.125rem;
+  color: var(--c-sidebar-text);
+  font-family: inherit; font-size: 0.875rem; font-weight: 500; text-align: left; text-decoration: none;
+  background: transparent; border: none; cursor: pointer;
+  transition: color 0.15s;
+}
+.cl-nav-item:hover { color: var(--c-sidebar-text-h); text-decoration: none; }
+.cl-nav-item.active { color: var(--c-sidebar-name); font-weight: 600; }
+.cl-nav-item.active::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+  width: var(--accent-w); background: var(--c-primary);
+}
+.cl-nav-item:focus-visible { outline-offset: -2px; }
+.cl-nav-item--disabled { cursor: not-allowed; opacity: 0.55; }
+.cl-nav-item--disabled:hover { color: var(--c-sidebar-text); }
+.cl-nav-icon { flex-shrink: 0; color: var(--c-sidebar-icon); }
+.cl-nav-item:hover .cl-nav-icon, .cl-nav-item.active .cl-nav-icon { color: var(--c-sidebar-text-h); }
+.cl-nav-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cl-nav-chevron { flex-shrink: 0; color: var(--c-sidebar-icon); transition: transform 0.18s ease; }
+.cl-nav-chevron.open { transform: rotate(90deg); }
+
+/* Sub-pages: indented on a thin 1px guide line; the accent line of the active child lies over that guide */
+.cl-nav-children {
+  margin-left: 1.625rem;
+  border-left: 1px solid var(--c-sidebar-border);
+}
+.cl-nav-item--child { padding-left: 1rem; }
+.cl-nav-item--child.active::before { left: -1px; }
+
+.cl-tip-wrap { display: inline-flex; }
+.cl-tip-wrap--block { display: block; width: 100%; }
+
+/* Rail: plain icons, names only in the own tooltip */
+.cl-sidebar--rail .cl-sidebar-head { padding: 0; justify-content: center; }
+.cl-sidebar--rail .cl-logo-name,
+.cl-sidebar--rail .cl-nav-label,
+.cl-sidebar--rail .cl-nav-chevron { display: none; }
+.cl-sidebar--rail .cl-sidebar-tools { justify-content: center; padding: 0.25rem 0; }
+.cl-sidebar--rail .cl-nav-item { padding: 0; justify-content: center; }
+
+/* Pinned at the bottom: app administration and the user area as two separate entries, then the small info icon */
+.cl-sidebar-pinned {
+  flex-shrink: 0;
+  border-top: 1px solid var(--c-sidebar-border);
+  padding-top: 0.25rem;
+}
+.cl-sidebar-info { display: flex; justify-content: flex-start; padding: 0 0.5rem 0.25rem; }
+.cl-sidebar--rail .cl-sidebar-info { justify-content: center; padding: 0 0 0.25rem; }
+.cl-info-btn.active { color: var(--c-text); background: var(--c-surface-2); }
+
+/* Icon buttons of the frame: 48 px target, frameless, visible focus ring (global :focus-visible) */
+.cl-sidebar .cl-icon-btn, .cl-topbar .cl-icon-btn {
+  width: var(--target); height: var(--target);
+  color: var(--c-sidebar-text);
+}
+.cl-sidebar .cl-icon-btn:hover, .cl-topbar .cl-icon-btn:hover { color: var(--c-text); background: var(--c-surface-2); }
+.cl-topbar .cl-icon-btn { color: var(--c-text-2); }
+.cl-topbar .cl-icon-btn.active { color: var(--c-text); background: var(--c-surface-2); }
+.cl-topbar .cl-icon-btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+.cl-topbar .cl-icon-btn[aria-disabled="true"]:hover { background: transparent; color: var(--c-text-2); }
+
+/* Drawer on narrow screens: the same tree, over the content */
+.cl-sidebar--drawer {
+  position: fixed; top: 0; left: 0; bottom: 0;
+  width: min(var(--sidebar-w), 86vw);
+  transform: translateX(-100%);
+  transition: transform 0.2s ease;
+  box-shadow: none;
+}
+.cl-sidebar--drawer.open { transform: translateX(0); box-shadow: var(--s-xl); }
+.cl-sidebar-backdrop { position: fixed; inset: 0; background: var(--c-scrim); z-index: 39; animation: fadeIn 0.15s ease; }
+
+/* ═══════════════ TOOLTIP (own, no browser title) ═══════════════ */
+
+.cl-tip {
+  position: fixed; z-index: 2000;
+  max-width: 280px; padding: 0.375rem 0.625rem;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 0.8rem; font-weight: 500; line-height: 1.4;
+  border-radius: var(--r-sm);
+  pointer-events: none;
+  animation: fadeIn 0.1s ease;
+}
+.cl-tip--right  { transform: translateY(-50%); }
+.cl-tip--bottom { transform: translateX(-50%); }
+.cl-tip--top    { transform: translate(-50%, -100%); }
+
+/* ═══════════════ TOP BAR ═══════════════ */
+
+.cl-topbar {
+  height: var(--topbar-h);
+  flex-shrink: 0;
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0 0.75rem 0 1rem;
+  background: var(--c-topbar-bg);
+  border-bottom: 1px solid var(--c-border);
+  z-index: 30;
+}
+.cl-topbar-brand { display: flex; align-items: center; text-decoration: none; }
+.cl-topbar-spacer { flex: 1; }
+.cl-topbar-actions { display: flex; align-items: center; gap: 0.25rem; }
+.cl-topbtn { flex-shrink: 0; }
+
+/* User group: name button + sign-out icon in ONE connected frame with a thin divider; the dropdown hangs flush under it */
+.cl-usergroup {
+  position: relative;
+  display: flex; align-items: stretch;
+  height: var(--target);
+  margin-left: 0.5rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong);
+  border-radius: var(--r-btn);
+}
+.cl-usergroup.open { border-bottom-color: var(--c-surface); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.cl-usergroup-name {
+  display: flex; align-items: center; gap: 0.625rem;
+  padding: 0 0.625rem 0 0.5rem;
+  min-width: 0;
+  background: transparent; border: none; cursor: pointer;
+  color: var(--c-text); font-family: inherit; text-align: left;
+  border-radius: var(--r-btn) 0 0 var(--r-btn);
+}
+.cl-usergroup-name:hover { background: var(--c-surface-2); }
+.cl-usergroup-name:focus-visible, .cl-usergroup-logout:focus-visible { outline-offset: 2px; }
+.cl-avatar {
+  width: 32px; height: 32px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--c-primary); color: var(--c-on-primary);
+  border-radius: var(--r-sm);
+  font-size: 0.75rem; font-weight: 600;
+}
+.cl-usergroup-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.cl-usergroup-display { font-size: 0.85rem; font-weight: 600; color: var(--c-text); max-width: 160px; overflow-wrap: anywhere; }
+.cl-usergroup-role { font-size: 0.72rem; color: var(--c-text-3); }
+.cl-usergroup-chevron { flex-shrink: 0; color: var(--c-text-3); transition: transform 0.18s ease; }
+.cl-usergroup.open .cl-usergroup-chevron { transform: rotate(180deg); }
+.cl-usergroup > .cl-tip-wrap { border-left: 1px solid var(--c-border); }
+.cl-usergroup-logout {
+  display: flex; align-items: center; justify-content: center;
+  width: var(--target); height: 100%;
+  background: transparent; border: none; cursor: pointer;
+  color: var(--c-text-2);
+  border-radius: 0 var(--r-btn) var(--r-btn) 0;
+}
+.cl-usergroup-logout:hover { background: var(--c-expense-bg); color: var(--c-expense); }
+
+/* Dropdown: top flush with the group's lower edge, exactly as wide as the group, one continuous outline */
+.cl-usermenu {
+  position: absolute; top: 100%; left: -1px; right: -1px;
+  z-index: 50;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border-strong); border-top: 1px solid var(--c-border);
+  border-radius: 0 0 var(--r-btn) var(--r-btn);
+  box-shadow: var(--s-lg);
+  padding: 0.25rem 0;
+  min-width: 220px;
+}
+.cl-usermenu-item {
+  display: flex; align-items: center; gap: 0.625rem;
+  min-height: var(--target); padding: 0 0.875rem;
+  color: var(--c-text); font-size: 0.875rem; font-weight: 500; text-decoration: none;
+}
+.cl-usermenu-item:hover { background: var(--c-surface-2); text-decoration: none; }
+.cl-usermenu-row { padding: 0.375rem 0.875rem 0.625rem; display: flex; flex-direction: column; gap: 0.375rem; }
+.cl-usermenu-label { font-size: 0.72rem; font-weight: 600; color: var(--c-text-3); letter-spacing: 0.02em; }
+
+/* Announcement banner: laid over the content, not inserted into the flow */
+.cl-announcement {
+  position: absolute; z-index: 25;
+  top: calc(var(--topbar-h) + 0.75rem); left: 50%; transform: translateX(-50%);
+  width: min(720px, calc(100% - 2rem));
+  display: flex; align-items: center; gap: 0.625rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
+  border: 1px solid; border-radius: var(--r-md);
+  box-shadow: var(--s-md);
+  font-size: 0.85rem; font-weight: 500;
+}
+.cl-announcement-text { flex: 1; overflow-wrap: anywhere; padding: 0.5rem 0; }
+.cl-announcement--info    { background: var(--c-info-bg);    color: var(--c-info);    border-color: var(--c-info); }
+.cl-announcement--warning { background: var(--c-warning-bg); color: var(--c-warning); border-color: var(--c-warning-bd); }
+.cl-announcement--error   { background: var(--c-expense-bg); color: var(--c-expense); border-color: var(--c-expense-bd); }
+.cl-announcement .cl-icon-btn { color: inherit; }
+.cl-announcement .cl-icon-btn:hover { background: transparent; opacity: 0.7; color: inherit; }
+
+/* ═══════════════ PAGE ═══════════════
+   Full width: no max-width on the page, a small even margin on all four sides. Only a single input or a long running text
+   may be limited inside its column. */
+
+.cl-page { padding: 1.5rem; }
+.cl-page-header {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.cl-page-title { font-size: 1.5rem; font-weight: 600; color: var(--c-heading); letter-spacing: -0.02em; line-height: 1.2; }
+.cl-page-sub   { font-size: 0.8rem; color: var(--c-text-3); margin-top: 0.3rem; font-weight: 400; }
+.cl-section-label {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--c-text-3); margin-bottom: 0.5rem;
+}
+/* A single input or a longer text stays readable: limited inside its own column */
+.cl-readable { max-width: 62ch; }
+.cl-field-narrow { max-width: 420px; }
+
+/* Credit line and version: small, calm */
+.cl-credit { display: inline-flex; align-items: center; gap: 0.3em; font-size: 0.85rem; color: var(--c-text-2); }
+.cl-credit-heart { color: var(--c-heart); font-size: 1.05em; line-height: 1; }
+.cl-version { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--c-text-3); min-height: 1.5em; }
+.cl-channel {
+  display: inline-flex; align-items: center; gap: 0.3em;
+  padding: 0.1rem 0.5rem; border: 1px solid; border-radius: var(--r-badge);
+  font-size: 0.72rem; font-weight: 600; line-height: 1.5;
+}
+.cl-channel--dev     { background: var(--c-ch-dev-bg);     color: var(--c-ch-dev-fg);     border-color: var(--c-ch-dev-bd); }
+.cl-channel--nightly { background: var(--c-ch-nightly-bg); color: var(--c-ch-nightly-fg); border-color: var(--c-ch-nightly-bd); }
+.cl-channel--beta    { background: var(--c-ch-beta-bg);    color: var(--c-ch-beta-fg);    border-color: var(--c-ch-beta-bd); }
+
+/* ═══════════════ MODAL ═══════════════ */
+
+.cl-modal-overlay {
+  position: fixed; inset: 0;
+  background: var(--c-scrim);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 1rem;
+  animation: fadeIn 0.15s ease;
+}
+.cl-modal {
+  background: var(--c-surface); border-radius: var(--r-lg);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--s-xl); width: 100%; max-height: 90vh;
+  display: flex; flex-direction: column;
+  animation: slideUp 0.22s cubic-bezier(0.34, 1.26, 0.64, 1);
+}
+.cl-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--c-border);
+}
+.cl-modal-title { font-size: 1rem; font-weight: 600; color: var(--c-text); letter-spacing: -0.01em; }
+.cl-modal-body { padding: 1.5rem; overflow-y: auto; }
+
+/* ═══════════════ RESPONSIVE ═══════════════ */
+
+/* Two-column split (base: one column, from xl two columns) */
+.cl-page-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* Two-column list (budget rows etc.) */
+.cl-list-2col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+}
+
+/* XL: 1920 px and wider */
+@media (min-width: 1920px) {
+  :root { --sidebar-w: 280px; }
+
+  .cl-page-split { grid-template-columns: 1fr 1fr; }
+  .cl-page-split--3070 { grid-template-columns: 3fr 7fr; }
+  .cl-page-split--2080 { grid-template-columns: 240px 1fr; }
+
+  .cl-list-2col { grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+  /* Budget rows in the 2-column grid: card-like instead of a divider */
+  .cl-list-2col > .cl-budget-row,
+  .cl-list-2col > .cl-budget-row:last-child {
+    border: 1px solid var(--c-border-l);
+    border-radius: var(--r-sm);
+    padding: 0.875rem 1rem;
+  }
+}
+
+/* XXL: 2560 px and wider */
+@media (min-width: 2560px) {
+  :root { --sidebar-w: 300px; }
+  .cl-page-split--2080 { grid-template-columns: 280px 1fr; }
+}
+
+@media (max-width: 900px) {
+  .cl-grid-6040 { grid-template-columns: 1fr; }
+  .cl-grid-2    { grid-template-columns: 1fr; }
+  .cl-login-brand { display: none; }
+  .cl-usergroup-text { display: none; }
+  .cl-usergroup-chevron { display: none; }
+  .cl-usergroup-name { padding: 0 0.5rem; }
+}
+/* The manual (a disabled placeholder until the docs wave) gives way first on narrow screens so the user group always fits */
+@media (max-width: 700px) {
+  .cl-topbar [data-hint="manual"] { display: none; }
+}
+@media (max-width: 600px) {
+  .cl-page   { padding: 1rem; }
+  .cl-topbar { padding: 0 0.5rem; }
+  .cl-topbar-actions { gap: 0; }
+  .cl-topbar-brand { display: none; }
+  .cl-topbar-actions .cl-tip-wrap:has([data-hint="manual"]) { display: none; }
+  .cl-usergroup { margin-left: 0.25rem; }
+  .cl-usermenu { min-width: 200px; left: auto; }
+}
+
+.cl-page-fill { min-height: 100%; }

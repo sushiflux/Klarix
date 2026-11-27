@@ -1,0 +1,106 @@
+import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ArrowRight, Sparkle, TrendDown, TrendUp } from '@phosphor-icons/react'
+import * as anomaliesApi from '../api/anomalies'
+import type { Anomaly } from '../api/anomalies'
+import { useDevMode } from '../context/DevModeContext'
+import { MOCK_ANOMALIES } from '../dev/mockData'
+import { formatDate, formatNumber } from '../i18n/format'
+import { useScreenHints } from '../components/helper/useScreenHints'
+import type { ScreenHints } from '../components/helper/types'
+import ErrorNotice from '../components/feedback/ErrorNotice'
+import { money } from './budget/amount'
+import { composeAnomaly } from './anomalies/compose'
+
+// Title and description are composed in the UI language from the server's structured fields (fallback: the server's German text)
+const percent = (n: number) => formatNumber(n, { maximumFractionDigits: 1 })
+const month = (period: string) => formatDate(`${period}-01T12:00:00`, { month: 'long', year: 'numeric' })
+
+const SCREEN_HINTS: ScreenHints = {
+  screen: 'anomalies',
+  steps: [
+    { id: 'intro', target: 'anomalies-intro', titleKey: 'anomalies:hints.intro.title', bodyKey: 'anomalies:hints.intro.body' },
+    { id: 'list', target: 'anomalies-list', titleKey: 'anomalies:hints.list.title', bodyKey: 'anomalies:hints.list.body' },
+    { id: 'kind', target: 'anomalies-kind', titleKey: 'anomalies:hints.kind.title', bodyKey: 'anomalies:hints.kind.body' },
+    { id: 'change', target: 'anomalies-change', titleKey: 'anomalies:hints.change.title', bodyKey: 'anomalies:hints.change.body' },
+  ],
+}
+
+export default function Anomalies() {
+  const { t } = useTranslation('anomalies')
+  const { isMockActive } = useDevMode()
+  useScreenHints(SCREEN_HINTS)
+
+  const [loaded, setLoaded] = useState<Anomaly[] | null>(null)
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [reloadKey, setReloadKey] = useState(0)
+
+  useEffect(() => {
+    if (isMockActive) return
+    let alive = true
+    anomaliesApi.getAll()
+      .then((items) => { if (alive) { setLoaded(Array.isArray(items) ? items : []); setLoadError(null) } })
+      .catch((err) => { if (alive) { setLoadError(err); setLoaded((prev) => prev ?? []) } })
+    return () => { alive = false }
+  }, [isMockActive, reloadKey])
+
+  // The developer mock replaces the server data without touching state; "loading" is derived, not stored.
+  const anomalies = isMockActive ? MOCK_ANOMALIES : (loaded ?? [])
+  const loading = !isMockActive && loaded === null
+  const retry = () => { setLoaded(null); setReloadKey((k) => k + 1) }
+
+  return (
+    <div className="cl-page">
+      <div className="cl-page-header">
+        <div data-hint="anomalies-intro">
+          <h1 className="cl-page-title">{t('title')}</h1>
+          <div className="cl-page-sub">{t('subtitle')}</div>
+        </div>
+      </div>
+
+      {loadError != null && !isMockActive && (
+        <div className="cl-an-notice"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
+      )}
+
+      {loading ? (
+        <div className="cl-an-loading"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
+      ) : anomalies.length === 0 ? (
+        loadError != null && !isMockActive ? null : (
+          <div className="cl-card cl-an-empty" data-hint="anomalies-list">
+            <Sparkle size={28} aria-hidden />
+            <div className="cl-an-empty-title">{t('empty.title')}</div>
+            <div className="cl-an-empty-text">{t('empty.text')}</div>
+          </div>
+        )
+      ) : (
+        <ul className="cl-an-list" data-hint="anomalies-list">
+          {anomalies.map((a, i) => {
+            const increase = a.type === 'SubscriptionPriceIncrease'
+            const text = composeAnomaly(a, { t: (key, options) => t(key, { ...options }), money, percent, month })
+            return (
+              <li key={`${a.type}-${a.categoryId ?? 'x'}-${a.detectedAt}-${i}`} className="cl-card cl-an-item" data-kind={a.type}>
+                <span className="cl-an-icon" aria-hidden>
+                  {increase ? <TrendUp size={20} /> : <TrendDown size={20} />}
+                </span>
+                <div className="cl-an-body">
+                  <div className="cl-an-kind" data-hint={i === 0 ? 'anomalies-kind' : undefined}>{t(increase ? 'kind.increase' : 'kind.spike')}</div>
+                  <div className="cl-an-title">{text.title}</div>
+                  <div className="cl-an-text">{text.description}</div>
+                  {a.oldAmount !== null && a.newAmount !== null && (
+                    <div className="cl-an-change" data-hint={i === 0 ? 'anomalies-change' : undefined}>
+                      <span className="cl-an-change-old">{money(a.oldAmount)}</span>
+                      <ArrowRight size={14} aria-hidden />
+                      <span>{money(a.newAmount)}</span>
+                      <span className="cl-sr-only">{t('change.sr', { old: money(a.oldAmount), now: money(a.newAmount) })}</span>
+                    </div>
+                  )}
+                  <div className="cl-an-date">{t('detected', { date: formatDate(a.detectedAt, { day: '2-digit', month: 'long', year: 'numeric' }) })}</div>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </div>
+  )
+}

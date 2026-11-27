@@ -1,0 +1,46 @@
+{
+  "since": "Since",
+  "until": "On",
+  "atTime": "at {{time}}",
+  "ago": "…ago",
+  "togo": "…to go",
+  "invalidDate": "The date of this entry is invalid: “{{date}}”.",
+  "unit": {
+    "year_one": "Year",
+    "year_other": "Years",
+    "month_one": "Month",
+    "month_other": "Months",
+    "day_one": "Day",
+    "day_other": "Days"
+  },
+  "rows": {
+    "months": { "label": "In months only", "unit_one": "month", "unit_other": "months" },
+    "days": { "label": "In days only", "unit_one": "day", "unit_other": "days" },
+    "hours": { "label": "In hours only", "unit_one": "hour", "unit_other": "hours" },
+    "minutes": { "label": "In minutes only", "unit_one": "minute", "unit_other": "minutes" },
+    "seconds": { "label": "In seconds only", "unit_one": "second", "unit_other": "seconds" },
+    "milliseconds": { "label": "In milliseconds only", "unit_one": "millisecond", "unit_other": "milliseconds" }
+  },
+  "note": "Note",
+  "select": "Choose an entry",
+  "entry": "Entry {{n}}",
+  "continue": "Continue to the app",
+  "hints": {
+    "main": {
+      "title": "Your countdown",
+      "body": "Here you see in years, months and days how long it is until your date, or how long ago it was."
+    },
+    "details": {
+      "title": "Everything in one unit",
+      "body": "The same time span on its own in months, days, hours, minutes, seconds and milliseconds."
+    },
+    "select": {
+      "title": "Several entries",
+      "body": "Choose here which countdown you want to see. The choice is kept when you reload the page."
+    },
+    "continue": {
+      "title": "Continue",
+      "body": "This button takes you to the app."
+    }
+  }
+}

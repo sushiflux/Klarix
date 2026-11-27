@@ -1,0 +1,60 @@
+{
+  "modal": {
+    "close": "Close window \"{{title}}\""
+  },
+  "session": {
+    "title": "Session about to expire",
+    "heading": "Are you still there?",
+    "text": "Your session is about to expire for security reasons. You will be signed out automatically in <b>{{time}}</b>.",
+    "continue": "Stay signed in"
+  },
+  "twofa": {
+    "intro": "Scan the QR code with an authenticator app (for example Google Authenticator or Authy) and confirm with the 6-digit code it shows.",
+    "introReplace": "Your current two-factor authentication stays active until you confirm the new code. Scan the new QR code with an authenticator app and confirm with the 6-digit code. After that, new recovery codes apply and the old ones expire.",
+    "qrAlt": "QR code for two-factor authentication",
+    "manualKey": "Manual key (if scanning is not possible)",
+    "code": "Code from the authenticator app",
+    "confirm": "Confirm and activate",
+    "startFailed": "Setup could not be started",
+    "confirmFailed": "The code could not be confirmed",
+    "activeTitle": "Two-factor authentication is active",
+    "recoveryText": "Keep these recovery codes safe. Each code works exactly once if you lose access to your authenticator app. They will not be shown a second time.",
+    "recoveryList": "Recovery codes",
+    "copyCodes": "Copy codes",
+    "done": "Done"
+  },
+  "webauthn": {
+    "name": "Name (optional)",
+    "namePlaceholder": "e.g. YubiKey, iPhone",
+    "defaultKey": "Security key",
+    "defaultPasskey": "Passkey",
+    "addKey": "Add security key",
+    "addPasskey": "Add passkey",
+    "waiting": "Confirm in the browser window with your key or your biometrics.",
+    "failed": "Registration failed or was cancelled",
+    "unsupportedTitle": "Not possible in this browser",
+    "unsupported": "This browser does not support security keys or passkeys. Use a current browser over HTTPS or on localhost."
+  },
+  "category": {
+    "label": "Category",
+    "none": "— None —",
+    "search": "Search category …",
+    "clearSearch": "Clear search",
+    "empty": "No categories found",
+    "create": "Create new category …",
+    "newName": "Category name",
+    "parent": "Parent category",
+    "noParent": "— None (main category) —",
+    "color": "Color",
+    "createSubmit": "Create",
+    "createFailed": "The category could not be created"
+  },
+  "icons": {
+    "group": "Icons",
+    "searchLabel": "Search icons",
+    "searchPlaceholder": "Search icons … (e.g. car, house, sport)",
+    "suggestion": "Suggestion",
+    "none": "No icons found.",
+    "limit": "Showing the first {{count}} matches. Search more precisely for more."
+  }
+}

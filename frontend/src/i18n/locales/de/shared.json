@@ -1,0 +1,60 @@
+{
+  "modal": {
+    "close": "Fenster „{{title}}“ schließen"
+  },
+  "session": {
+    "title": "Sitzung läuft ab",
+    "heading": "Bist du noch da?",
+    "text": "Deine Sitzung läuft aus Sicherheitsgründen in Kürze ab. Du wirst in <b>{{time}}</b> automatisch abgemeldet.",
+    "continue": "Angemeldet bleiben"
+  },
+  "twofa": {
+    "intro": "Scanne den QR-Code mit einer Authenticator-App (z. B. Google Authenticator oder Authy) und bestätige mit dem angezeigten 6-stelligen Code.",
+    "introReplace": "Deine bisherige Zwei-Faktor-Authentifizierung bleibt aktiv, bis du den neuen Code bestätigt hast. Scanne den neuen QR-Code mit einer Authenticator-App und bestätige mit dem 6-stelligen Code. Danach gelten neue Wiederherstellungscodes, die alten verfallen.",
+    "qrAlt": "QR-Code für die Zwei-Faktor-Authentifizierung",
+    "manualKey": "Manueller Schlüssel (falls Scannen nicht möglich ist)",
+    "code": "Code aus der Authenticator-App",
+    "confirm": "Bestätigen und aktivieren",
+    "startFailed": "Die Einrichtung konnte nicht gestartet werden",
+    "confirmFailed": "Der Code konnte nicht bestätigt werden",
+    "activeTitle": "Zwei-Faktor-Authentifizierung ist aktiv",
+    "recoveryText": "Bewahre diese Wiederherstellungscodes sicher auf. Jeder Code funktioniert genau einmal, falls du keinen Zugriff mehr auf deine Authenticator-App hast. Sie werden dir kein zweites Mal angezeigt.",
+    "recoveryList": "Wiederherstellungscodes",
+    "copyCodes": "Codes kopieren",
+    "done": "Fertig"
+  },
+  "webauthn": {
+    "name": "Name (optional)",
+    "namePlaceholder": "z. B. YubiKey, iPhone",
+    "defaultKey": "Sicherheitsschlüssel",
+    "defaultPasskey": "Passkey",
+    "addKey": "Sicherheitsschlüssel hinzufügen",
+    "addPasskey": "Passkey hinzufügen",
+    "waiting": "Bestätige im Browser-Fenster mit deinem Schlüssel oder deiner Biometrie.",
+    "failed": "Die Registrierung ist fehlgeschlagen oder wurde abgebrochen",
+    "unsupportedTitle": "Nicht möglich in diesem Browser",
+    "unsupported": "Dieser Browser unterstützt keine Sicherheitsschlüssel oder Passkeys. Verwende einen aktuellen Browser über HTTPS oder über localhost."
+  },
+  "category": {
+    "label": "Kategorie",
+    "none": "— Keine —",
+    "search": "Kategorie suchen …",
+    "clearSearch": "Suche leeren",
+    "empty": "Keine Kategorien gefunden",
+    "create": "Neue Kategorie anlegen …",
+    "newName": "Name der Kategorie",
+    "parent": "Oberkategorie",
+    "noParent": "— Keine (Hauptkategorie) —",
+    "color": "Farbe",
+    "createSubmit": "Anlegen",
+    "createFailed": "Die Kategorie konnte nicht angelegt werden"
+  },
+  "icons": {
+    "group": "Icons",
+    "searchLabel": "Icon suchen",
+    "searchPlaceholder": "Icon suchen … (z. B. auto, haus, sport)",
+    "suggestion": "Vorschlag",
+    "none": "Keine Icons gefunden.",
+    "limit": "Die ersten {{count}} Treffer werden gezeigt. Suche genauer für mehr."
+  }
+}

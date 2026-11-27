@@ -1,0 +1,123 @@
+{
+  "title": "Sparziele",
+  "subtitle": "{{done}} von {{count}} Zielen erreicht · {{saved}} von {{target}} gespart",
+  "subtitleEmpty": "Lege dein erstes Sparziel an",
+  "loadFailed": "Sparziele konnten nicht geladen werden",
+  "empty": {
+    "title": "Noch keine Sparziele",
+    "text": "Lege dein erstes Sparziel an und verfolge deinen Fortschritt.",
+    "add": "Erstes Ziel anlegen"
+  },
+  "addTile": "Neues Ziel",
+  "stats": {
+    "saved": { "label": "Gesamt gespart", "sub_one": "{{count}} Ziel angelegt", "sub_other": "{{count}} Ziele angelegt" },
+    "target": { "label": "Gesamt Ziel", "sub": "angestrebtes Volumen" },
+    "done": { "label": "Ziele erreicht", "sub": "{{count}} noch offen" },
+    "progress": { "label": "Gesamtfortschritt", "sub": "über alle Ziele" }
+  },
+  "card": {
+    "saved": "{{amount}} gespart",
+    "of": "von {{amount}}",
+    "remaining": "Noch {{amount}}",
+    "reached": "Ziel erreicht!",
+    "deadline": "Zieldatum",
+    "noDate": "Kein Datum",
+    "remainingLabel": "Verbleibend",
+    "statusLabel": "Status",
+    "achieved": "Erreicht!",
+    "noDeadline": "–",
+    "days_one": "{{count}} Tag",
+    "days_other": "{{count}} Tage",
+    "dueToday": "Heute fällig",
+    "over_one": "{{count}} Tag überfällig",
+    "over_other": "{{count}} Tage überfällig",
+    "edit": "Bearbeiten",
+    "editAria": "Sparziel „{{name}}“ bearbeiten",
+    "deposit": "Einzahlen",
+    "depositAria": "Auf Sparziel „{{name}}“ einzahlen",
+    "deleteAria": "Sparziel „{{name}}“ löschen",
+    "progressAria": "Fortschritt von „{{name}}“"
+  },
+  "form": {
+    "newTitle": "Neues Sparziel",
+    "editTitle": "Ziel bearbeiten",
+    "name": "Name des Ziels",
+    "namePlaceholder": "z. B. Notgroschen",
+    "target": "Zielbetrag",
+    "current": "Bereits gespart",
+    "deadline": "Zieldatum (optional)",
+    "icon": "Symbol",
+    "color": "Farbe",
+    "notes": "Notizen",
+    "notesPlaceholder": "Optional",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "create": "Anlegen",
+    "saveFailed": "Sparziel konnte nicht gespeichert werden"
+  },
+  "deposit": {
+    "title": "Einzahlen · {{name}}",
+    "remaining": "Noch {{amount}} bis zum Ziel",
+    "capped": "Es werden nur {{amount}} gutgeschrieben, danach ist das Ziel erreicht.",
+    "amount": "Einzahlungsbetrag",
+    "submit": "Einzahlen",
+    "cancel": "Abbrechen",
+    "failed": "Einzahlung konnte nicht gebucht werden"
+  },
+  "delete": {
+    "title": "Sparziel löschen?",
+    "message": "Das Sparziel „{{name}}“ mit dem gesparten Stand von {{amount}} wird gelöscht. Das lässt sich nicht rückgängig machen. Konten und Transaktionen bleiben unverändert.",
+    "confirm": "Löschen",
+    "failed": "Sparziel konnte nicht gelöscht werden"
+  },
+  "icons": {
+    "savings": "Sparschwein",
+    "home": "Haus",
+    "directions_car": "Auto",
+    "flight": "Reise",
+    "school": "Bildung",
+    "laptop": "Laptop",
+    "phone_android": "Smartphone",
+    "favorite": "Herz",
+    "beach_access": "Urlaub",
+    "star": "Stern"
+  },
+  "color": {
+    "option": "Farbe {{hex}}",
+    "custom": "Eigene Farbe wählen"
+  },
+  "rules": {
+    "notNumber": "Das ist keine Zahl. Schreibe Ziffern und ein Komma, z. B. 1250,50.",
+    "positive": "Der Wert muss größer als 0 sein.",
+    "negative": "Der Wert darf nicht negativ sein.",
+    "atLeast": "Der Wert muss mindestens {{min}} sein.",
+    "atMost": "Der Wert darf höchstens {{max}} sein.",
+    "decimals_one": "Höchstens {{count}} Nachkommastelle erlaubt.",
+    "decimals_other": "Höchstens {{count}} Nachkommastellen erlaubt.",
+    "integer": "Bitte eine ganze Zahl eingeben, z. B. 12.",
+    "yearTooSmall": "Das Jahr {{year}} ist zu früh: ab {{min}}.",
+    "yearTooBig": "Das Jahr {{year}} ist zu spät: bis {{max}}."
+  },
+  "hints": {
+    "add": {
+      "title": "Neues Sparziel",
+      "body": "Hier legst du ein Sparziel an: Name, Zielbetrag und auf Wunsch ein Zieldatum."
+    },
+    "stats": {
+      "title": "Dein Überblick",
+      "body": "Diese Kacheln zeigen, wie viel du insgesamt gespart hast und wie weit du über alle Ziele bist."
+    },
+    "card": {
+      "title": "Ein Sparziel",
+      "body": "Jede Karte zeigt Fortschritt, Zieldatum und die verbleibenden Tage. Mit „Bearbeiten“ änderst du das Ziel."
+    },
+    "deposit": {
+      "title": "Einzahlen",
+      "body": "Buche einen Betrag auf dieses Ziel. Der gesparte Stand wächst, bis der Zielbetrag erreicht ist."
+    },
+    "delete": {
+      "title": "Ziel löschen",
+      "body": "Das Papierkorb-Symbol in der Ecke löscht das Ziel nach einer Rückfrage."
+    }
+  }
+}

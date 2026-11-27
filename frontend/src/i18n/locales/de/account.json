@@ -1,0 +1,23 @@
+{
+  "appearance": {
+    "title": "Darstellung",
+    "design": "Design",
+    "classic": "Klassisch",
+    "light": "Leicht",
+    "designText": "Das Design gilt sofort und nur in diesem Browser. Hell und Dunkel bleibt unabhängig davon.",
+    "designSoon": "Das Design „Leicht“ folgt in einem späteren Update. Dann stellst du es hier ein, unabhängig von Hell und Dunkel."
+  },
+  "helper": {
+    "title": "Hilfe und Einführung",
+    "text": "Fluxo zeigt dir beim ersten Start eine kurze Einführung und auf jeder Seite einmal ihre Hinweise. Mit dem Fragezeichen oben rechts rufst du die Hinweise der aktuellen Seite jederzeit wieder auf.",
+    "restart": "Einführung und Hinweise neu starten"
+  },
+  "hints": {
+    "profile": { "title": "Dein Profil", "body": "Name, E-Mail, Dashboard-Animationen und Icon-Stil gehören dir. Änderungen gelten erst nach „Speichern“, du bleibst dabei auf dieser Seite." },
+    "appearance": { "title": "Darstellung", "body": "Hell oder Dunkel, Deutsch oder Englisch und das Design wirken sofort, nur in diesem Browser." },
+    "password": { "title": "Passwort ändern", "body": "Gib dein aktuelles Passwort einmal und das neue zweimal ein. Die Regeln siehst du schon beim Tippen." },
+    "twofa": { "title": "Zwei-Faktor-Schutz", "body": "Ein Code aus einer Authenticator-App schützt dein Konto zusätzlich zum Passwort. Du kannst ihn hier ein- und ausschalten." },
+    "restart": { "title": "Einführung neu starten", "body": "Hier startest du die Einführung und die Hinweise aller Seiten noch einmal von vorn." },
+    "helper": { "title": "Hinweise jederzeit", "body": "Das Fragezeichen zeigt dir auf jeder Seite ihre Hinweise noch einmal." }
+  }
+}

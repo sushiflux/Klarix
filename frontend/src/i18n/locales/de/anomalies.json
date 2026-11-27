@@ -1,0 +1,60 @@
+{
+  "title": "Auffälligkeiten",
+  "subtitle": "Automatisch erkannte Ausgaben-Ausreißer und Abo-Preissteigerungen, lokal berechnet und ohne Cloud-KI",
+  "loading": "Wird geladen …",
+  "kind": {
+    "spike": "Ausgaben-Ausreißer",
+    "increase": "Preissteigerung"
+  },
+  "change": {
+    "sr": "Von {{old}} auf {{now}}"
+  },
+  "kinds": {
+    "category_spike_up": {
+      "title": "Ungewöhnlich hohe Ausgaben bei „{{name}}“",
+      "description": "Im {{period}} hast du {{newAmount}} in „{{name}}“ ausgegeben, das sind {{percent}} % mehr als im Durchschnitt der letzten {{historyMonths}} Monate ({{oldAmount}})."
+    },
+    "category_spike_up_nopercent": {
+      "title": "Ungewöhnlich hohe Ausgaben bei „{{name}}“",
+      "description": "Im {{period}} hast du {{newAmount}} in „{{name}}“ ausgegeben, sonst waren es im Schnitt der letzten {{historyMonths}} Monate {{oldAmount}}."
+    },
+    "category_spike_down": {
+      "title": "Ungewöhnlich niedrige Ausgaben bei „{{name}}“",
+      "description": "Im {{period}} hast du nur {{newAmount}} in „{{name}}“ ausgegeben, das sind {{percent}} % weniger als im Durchschnitt der letzten {{historyMonths}} Monate ({{oldAmount}})."
+    },
+    "category_spike_down_nopercent": {
+      "title": "Ungewöhnlich niedrige Ausgaben bei „{{name}}“",
+      "description": "Im {{period}} hast du nur {{newAmount}} in „{{name}}“ ausgegeben, sonst waren es im Schnitt der letzten {{historyMonths}} Monate {{oldAmount}}."
+    },
+    "subscription_price_increase": {
+      "title": "„{{name}}“ ist teurer geworden",
+      "description": "Zuletzt wurden {{newAmount}} abgebucht statt der erwarteten {{oldAmount}}, eine Steigerung um {{percent}} %."
+    }
+  },
+  "detected": "Erkannt am {{date}}",
+  "empty": {
+    "title": "Keine Auffälligkeiten erkannt",
+    "text": "Fluxo prüft laufend auf ungewöhnliche Ausgaben und Abo-Preissteigerungen. Sobald genug Verlaufsdaten vorhanden sind, erscheinen Auffälligkeiten hier."
+  },
+  "errors": {
+    "load": "Auffälligkeiten konnten nicht geladen werden"
+  },
+  "hints": {
+    "intro": {
+      "title": "Was hier steht",
+      "body": "Fluxo erkennt ungewöhnlich hohe Ausgaben und teurer gewordene Abos. Alles wird lokal auf deinem Server berechnet, nichts geht an eine Cloud-KI."
+    },
+    "list": {
+      "title": "Die Liste",
+      "body": "Neue Auffälligkeiten erscheinen hier, sobald genug Verlaufsdaten vorhanden sind. Ist die Liste leer, ist nichts Ungewöhnliches aufgefallen."
+    },
+    "kind": {
+      "title": "Art der Auffälligkeit",
+      "body": "Ein Ausgaben-Ausreißer liegt deutlich über deinem üblichen Schnitt. Eine Preissteigerung betrifft ein regelmäßiges Abo."
+    },
+    "change": {
+      "title": "Vorher und jetzt",
+      "body": "Links der bisherige Betrag, rechts der aktuelle, damit du die Veränderung auf einen Blick siehst."
+    }
+  }
+}

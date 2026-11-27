@@ -1,0 +1,582 @@
+/* ═══════════════ ICON-PACKS ═══════════════ */
+
+/* Material Symbols Outlined ist ein "variables Font"-Format (im Gegensatz zur klassischen
+   material-icons-Ligatur-Schrift) — font-variation-settings ist die von Google empfohlene Art,
+   Füllung/Gewicht/Optical-Size einzustellen. font-size wird wie bei .material-icons weiterhin per
+   Inline-Style am jeweiligen <span> gesetzt, nicht hier. */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-size: inherit;
+}
+
+/* ═══════════════ CARDS ═══════════════ */
+
+.cl-card     { background: var(--c-surface); border-radius: var(--r-md); border: 1px solid var(--c-border); box-shadow: var(--s-sm); }
+.cl-card-pad { padding: 1.5rem; }
+.cl-card-title {
+  font-size: 0.72rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.07em;
+  margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;
+}
+.cl-card-title .material-icons { font-size: 1rem; color: var(--c-primary-text); }
+.cl-card-subtitle {
+  font-size: 0.68rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;
+}
+.cl-card-subtitle .material-icons { color: var(--c-text-4); }
+
+/* ═══════════════ STAT CARDS ═══════════════ */
+
+.cl-stat {
+  background: var(--c-surface); border-radius: var(--r-md); border: 1px solid var(--c-border);
+  padding: 1.5rem; box-shadow: var(--s-sm);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 130px;
+}
+.cl-stat-top   { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+.cl-stat-label { font-size: 0.7rem; font-weight: 600; color: var(--c-text-3); text-transform: uppercase; letter-spacing: 0.07em; }
+.cl-stat-icon  { width: 42px; height: 42px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cl-stat-icon .material-icons { font-size: 1.25rem; }
+.cl-stat-icon.green { background: var(--c-income-bg);  color: var(--c-income);  border: 1px solid var(--c-income-bd); }
+.cl-stat-icon.red   { background: var(--c-expense-bg); color: var(--c-expense); border: 1px solid var(--c-expense-bd); }
+.cl-stat-icon.blue  { background: var(--c-info-bg);    color: var(--c-info);    border: 1px solid color-mix(in srgb, var(--c-info) 35%, transparent); }
+.cl-stat-icon.amber { background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning-bd); }
+.cl-stat-body  { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+
+/* Kompakte Variante — weniger Padding, kleineres Icon, geringere Mindesthöhe */
+.cl-stat--sm { padding: 1rem; min-height: 0; }
+.cl-stat--sm .cl-stat-top { margin-bottom: 0.5rem; }
+.cl-stat--sm .cl-stat-icon { width: 34px; height: 34px; border-radius: var(--r-sm); }
+.cl-stat--sm .cl-stat-icon .material-icons { font-size: 1rem; }
+.cl-stat--sm .cl-stat-value { font-size: 1.35rem !important; margin-bottom: 0.2rem; }
+.cl-stat--sm .cl-stat-sub { font-size: 0.68rem; }
+.cl-stat-value { font-size: 1.875rem; font-weight: 600; color: var(--c-text); letter-spacing: -0.04em; line-height: 1; margin-bottom: 0.4rem; }
+.cl-stat-sub   { font-size: 0.72rem; color: var(--c-text-3); }
+
+/* ═══════════════ CREATE ACCENT (shared base) ═══════════════ */
+
+/* One look for every "this card/row adds something new" spot (accounts, budgets, goals, debts, categories, payment methods,
+   lenders, 2FA/passkey add buttons). The page-specific class carries only structure; the colour is the "create" role of the
+   action-colour scheme: one clean flat teal (--c-create), white text, no gradient, no coloured shadow, no hover lift. */
+.cl-add-accent {
+  background: var(--c-create);
+  border: none;
+  color: var(--c-on-accent);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.cl-add-accent:hover:not(:disabled) { background: var(--c-create-d); }
+
+/* ═══════════════ GRIDS ═══════════════ */
+
+/* Grid items may shrink below their content width: a wide child (a segmented bar, a table) must not push the page sideways */
+.cl-grid-4 > *, .cl-grid-2 > *, .cl-grid-6040 > * { min-width: 0; }
+
+/* .cl-grid-4: four tiles when there is room, two or one on narrow screens (no media queries needed) */
+.cl-grid-4    { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; align-items: stretch; }
+.cl-grid-2    { display: grid; grid-template-columns: 1fr 1fr;         gap: 1.25rem; margin-bottom: 1.5rem; align-items: stretch; }
+.cl-grid-6040 { display: grid; grid-template-columns: 3fr 2fr;         gap: 1.25rem; margin-bottom: 1.5rem; align-items: stretch; }
+
+/* ═══════════════ TRANSACTION LIST ═══════════════ */
+
+.cl-tx-amount   { font-size: 0.9rem; font-weight: 600; flex-shrink: 0; white-space: nowrap; }
+.cl-tx-amount.income  { color: var(--c-income); }
+.cl-tx-amount.expense { color: var(--c-expense); }
+
+/* ═══════════════ BADGES ═══════════════ */
+/* Alle Badges (Kategorie, Wiederkehrend, vorgemerkt/anstehend, Einnahme/Ausgabe) teilen sich einen
+   eigenen, deutlich kleineren Radius als Cards/Buttons/Inputs (--r-sm, 8px) — bewusst fast eckig
+   statt der sonst im Projekt üblichen runden Optik, auf Wunsch des Nutzers ("zu rund"). Als eigene
+   Variable statt hartkodierter Werte pro Klasse, damit künftige Badges automatisch konsistent
+   bleiben. */
+.cl-badge { display: inline-flex; align-items: center; padding: 0.2rem 0.625rem; border-radius: var(--r-badge); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em; }
+.cl-badge.income  { background: var(--c-income-bg);  color: var(--c-income);  border: 1px solid var(--c-income-bd);  }
+.cl-badge.expense { background: var(--c-expense-bg); color: var(--c-expense); border: 1px solid var(--c-expense-bd); }
+
+/* ═══════════════ BUDGET PROGRESS ═══════════════ */
+
+.cl-budget-row         { padding: 0.875rem 0; border-bottom: 1px solid var(--c-border-l); }
+.cl-budget-row:last-child { border-bottom: none; }
+.cl-budget-bar-track   { height: 7px; background: var(--c-border-l); border-radius: var(--r-sm); overflow: hidden; }
+.cl-budget-bar-fill    { height: 100%; border-radius: var(--r-sm); transition: width 0.5s ease; }
+
+/* ═══════════════ DOT ═══════════════ */
+
+.cl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+
+/* ═══════════════ TABLE ═══════════════ */
+
+.cl-table { width: 100%; border-collapse: collapse; }
+.cl-table thead tr { background: var(--c-surface-2); }
+.cl-table th {
+  padding: 0.875rem 1.125rem; text-align: left;
+  font-size: 0.68rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--c-border);
+  white-space: nowrap;
+}
+.cl-table td {
+  padding: 0.875rem 1.125rem; font-size: 0.875rem;
+  border-bottom: 1px solid var(--c-border-l);
+  vertical-align: middle;
+}
+.cl-table tbody tr { transition: background 0.1s; }
+.cl-table tbody tr:hover { background: var(--c-surface-2); }
+.cl-table tbody tr:last-child td { border-bottom: none; }
+.cl-table tbody tr.cl-row-selected { background: var(--c-primary-l); }
+.cl-table tbody tr.cl-row-selected:hover { background: var(--c-primary-l); }
+.cl-table tbody tr.cl-row-clickable { cursor: pointer; }
+
+.cl-tx-day-divider td {
+  padding: 0.5rem 1.125rem;
+  background: var(--c-surface-2);
+  font-size: 0.7rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--c-border);
+}
+.cl-tx-day-divider:hover { background: var(--c-surface-2); }
+.cl-tx-day-total { font-size: 0.72rem; font-weight: 600; text-transform: none; letter-spacing: normal; }
+.cl-tx-day-total.income  { color: var(--c-income); }
+.cl-tx-day-total.expense { color: var(--c-expense); }
+
+/* Klappmenü mit Transaktions-Metadaten (Konto, ID, SEPA-Referenzen) — öffnet sich als zusätzliche
+   Tabellenzeile direkt unter der Transaktion, siehe TransactionDetailRow. Betrag/Datum/
+   Verwendungszweck/Notiz stehen absichtlich NICHT nochmal hier drin. Referenzfelder sind
+   technische Nachschlage-/Kopierwerte (IDs, IBANs, Codes) — kein Formular-Grid mit Label über
+   Wert, sondern eine dichte Liste klickbarer Copy-Zeilen mit Icon+Monospace, wie man es aus
+   Entwickler-/Finance-Dashboards kennt (API-Key-Listen, Rechnungsdetails). Die führende
+   Spacer-Zelle lässt das Panel erst ab der Beschreibungs-Spalte beginnen statt ganz links bei
+   Checkbox/Datum, damit es optisch an der angeklickten Stelle andockt.
+   Vertikaler Rhythmus bewusst symmetrisch gehalten: die äußere <td> trägt oben UND unten denselben
+   Abstand (--tx-detail-gap) zur jeweiligen Nachbarzeile, die Card selbst hat kein zusätzliches
+   Außen-Padding — Header und Ref-Rows tragen ihre eigene, identische horizontale Polsterung
+   (--tx-detail-pad-x) und teilen sich eine gemeinsame vertikale Einheit (--tx-detail-pad-y), damit
+   Kopf und Liste optisch auf demselben Raster sitzen statt sich zu unterschiedlichen Blöcken zu
+   addieren. */
+.cl-tx-detail-row {
+  --tx-detail-gap: 0.625rem;
+  --tx-detail-pad-x: 0.85rem;
+  --tx-detail-pad-y: 0.6rem;
+}
+.cl-tx-detail-row td {
+  padding: 0;
+  border-bottom: none;
+}
+.cl-tx-detail-spacer { background: transparent; }
+.cl-tx-detail-row td:not(.cl-tx-detail-spacer) {
+  padding: var(--tx-detail-gap) 1.125rem;
+}
+.cl-tx-detail-panel {
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--s-xs);
+  /* Bewusst NICHT über die volle Zeilenbreite gezogen — die Werte (IDs, IBANs, Referenzen) sind
+     kurz genug, um in einer kompakten Card zu stehen; eine Card, die sich über Typ-/Betrag-Spalten
+     zieht, wirkt leer und unbalanciert. Breite orientiert sich an der Beschreibungs-Spalte. */
+  width: fit-content;
+  min-width: min(320px, 100%);
+  max-width: min(420px, 100%);
+  overflow: hidden;
+}
+.cl-tx-detail-account {
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: var(--tx-detail-pad-y) var(--tx-detail-pad-x);
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em; text-transform: uppercase;
+  color: var(--c-text-3);
+  background: var(--c-surface);
+  border-bottom: 1px solid var(--c-border-l);
+}
+.cl-tx-detail-account svg { color: var(--c-text-4); flex-shrink: 0; }
+.cl-tx-ref-list {
+  display: flex; flex-direction: column;
+  /* Gleiche Vertikaleinheit wie der Header, oben UND unten — dadurch schließt die Liste mit
+     derselben Luft ab, mit der sie unter dem Header beginnt (die einzelnen Rows selbst tragen nur
+     noch horizontales Padding, die Liste steuert den Blockabschluss). */
+  padding: calc(var(--tx-detail-pad-y) * 0.5) 0;
+}
+.cl-tx-ref-row {
+  display: flex;
+  align-items: flex-start; gap: 0.6rem;
+  width: 100%; padding: 0.5rem var(--tx-detail-pad-x);
+  background: none; border: none; cursor: default;
+  text-align: left; font: inherit;
+  transition: background 0.12s;
+}
+.cl-tx-ref-row:hover { background: var(--c-surface); }
+.cl-tx-ref-icon { color: var(--c-text-4); display: flex; flex-shrink: 0; }
+.cl-tx-ref-label { font-size: 0.76rem; color: var(--c-text-3); flex: 0 0 auto; white-space: normal; }
+.cl-tx-ref-value {
+  font-family: 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  font-size: 0.8rem; color: var(--c-text);
+  /* Values wrap and can be selected (never cut) */
+  min-width: 0; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; user-select: text;
+}
+.cl-tx-detail-empty-hint { padding: 0.4rem var(--tx-detail-pad-x) var(--tx-detail-pad-y); font-size: 0.75rem; color: var(--c-text-3); }
+
+.cl-badge-pending {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 0.1rem 0.5rem; border-radius: var(--r-badge);
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning-bd);
+}
+
+/* Unterscheidet sich von .cl-badge-pending nur in der Farbe (info-Blau statt warning-Gelb) — beide
+   zeigen eine noch nicht final gebuchte Position, "anstehend" (SEPA-Lastschrift, von der Bank
+   vorab angekündigt, noch nicht fällig, siehe BankSyncService.SyncOneAccountAsync) klar
+   unterscheidbar von "vorgemerkt" (bereits erfolgte Kartenzahlung, schon vom Guthaben abgezogen).
+   --c-info ist wie --c-warning eine feste Semantikfarbe (nicht themeabhängig wie --c-primary, das
+   im dark-Theme selbst grau ist) — kein eigenes --c-info-bd-Token vorhanden, daher --c-info direkt
+   mit reduzierter Deckkraft als Rahmenfarbe statt eines Border-Tokens.  */
+.cl-badge-upcoming {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 0.1rem 0.5rem; border-radius: var(--r-badge);
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  background: var(--c-info-bg); color: var(--c-info); border: 1px solid color-mix(in srgb, var(--c-info) 40%, transparent);
+}
+
+/* Kategorie-Zelle in der Transaktionsliste: bei einer Unterkategorie werden Ober- und
+   Unterkategorie als zwei Info-Badges nebeneinander mit Trennstrich gezeigt statt nur des
+   Unterkategorie-Namens, damit die Zuordnung zur Oberkategorie auf einen Blick sichtbar bleibt.
+   Kein Farbpunkt — die Kategoriefarbe steckt stattdessen im Rahmen (borderColor per Inline-Style). */
+/* --cat-color wird per Inline-Style von der jeweiligen Kategoriefarbe gesetzt (siehe
+   Transactions.tsx); der Rahmen leitet sich daraus ab statt die Farbe direkt inline zu setzen,
+   damit der Dark Mode sie unten gedämpft überschreiben kann — Kategoriefarben sind für helle
+   Hintergründe kalibriert und wirken auf dem dunklen Badge-Hintergrund sonst zu grell. Die
+   Textfarbe bleibt bewusst immer var(--c-text), unabhängig von der Kategoriefarbe. */
+.cl-cat-badge {
+  --cat-color: var(--c-text-2);
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 0.2rem 0.6rem; border-radius: var(--r-badge);
+  font-size: 0.78rem; font-weight: 500; white-space: nowrap;
+  background: var(--c-surface-2); border: 1.5px solid var(--cat-color); color: var(--c-text);
+}
+
+[data-theme="dark"] .cl-cat-badge {
+  border-color: color-mix(in srgb, var(--cat-color) 55%, var(--c-surface-2));
+}
+
+.cl-cat-badge-sep {
+  color: var(--c-text-4);
+  font-size: 0.78rem;
+}
+
+/* Blasser Kategorie-Vorschlag (CategoryMatcher, siehe TransactionsController.GetAll) neben der
+   Kategorie-Zelle einer noch unkategorisierten Transaktion — gestrichelter Rahmen statt eines
+   soliden Badges, damit er sich klar als "noch nicht bestätigt" von der echten Kategorie
+   abhebt. Klick übernimmt den Vorschlag direkt (handleInlineCategory). */
+.cl-cat-suggestion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--r-sm);
+  border: 1px dashed var(--c-border);
+  background: transparent;
+  color: var(--c-text-3);
+  font-size: 0.72rem;
+  font-style: italic;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.cl-cat-suggestion:hover {
+  border-color: var(--c-primary);
+  color: var(--c-primary-text);
+}
+
+/* Rechtsklick-Kontextmenü auf einer Transaktionszeile (Transactions.tsx). Der Backdrop ist
+   unsichtbar und deckt den ganzen Viewport ab, nur um Klicks außerhalb des Menüs abzufangen und
+   es zu schließen — das eigentliche Menü ist absolut an der Klickposition positioniert. */
+.cl-context-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+}
+
+.cl-context-menu {
+  position: fixed;
+  min-width: 220px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-md);
+  box-shadow: var(--s-lg);
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cl-context-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--r-sm);
+  border: none;
+  background: transparent;
+  color: var(--c-text-2);
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.1s ease;
+}
+
+.cl-context-menu-item:hover {
+  background: var(--c-surface-2);
+  color: var(--c-text);
+}
+
+.cl-bulk-count { font-size: 0.875rem; font-weight: 600; color: var(--c-primary-text); flex: 0 0 auto; }
+
+/* ═══════════════ BUTTONS ═══════════════ */
+
+/* One action-colour scheme: the main action of a group is filled in the primary colour (.cl-btn-primary), create is the flat
+   teal (.cl-add-accent), destructive is filled red (.cl-btn-danger); everything else is neutral (.cl-btn-ghost).
+   Flat fills only: no gradient, no coloured shadow, no hover lift, no 3D edge. A button takes the form of its neighbours:
+   same height, border width and radius for filled and outlined buttons. */
+.cl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+  padding: 0.6rem 1.125rem; border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  text-decoration: none; white-space: nowrap;
+}
+.cl-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.cl-btn-primary { background: var(--c-primary); color: var(--c-on-primary); }
+.cl-btn-primary:hover:not(:disabled) { background: var(--c-primary-d); }
+
+.cl-btn-ghost { background: transparent; color: var(--c-text-2); border-color: var(--c-border-strong); }
+.cl-btn-ghost:hover:not(:disabled) { background: var(--c-surface-2); color: var(--c-text); }
+
+.cl-btn-danger { background: var(--c-danger); color: var(--c-on-accent); }
+.cl-btn-danger:hover:not(:disabled) { background: var(--c-danger-d); }
+
+/* Frameless icon button: the visible box is none, the hit area is 48 px (--target), the focus ring is the global one.
+   In dense rows (tables, lists) the vertical margin takes the extra height back so rows do not grow. */
+.cl-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: var(--target); height: var(--target); border-radius: var(--r-sm);
+  border: none; background: transparent; color: var(--c-text-2);
+  cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.cl-table .cl-icon-btn { margin-block: -0.5rem; }
+.cl-icon-btn:hover { background: var(--c-surface-2); color: var(--c-text); }
+.cl-icon-btn--danger:hover { background: var(--c-expense-bg); color: var(--c-expense); }
+.cl-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* ═══════════════ INPUTS ═══════════════ */
+
+.cl-input, .cl-field input, .cl-field select, .cl-field textarea {
+  width: 100%; padding: 0.75rem 1rem;
+  /* --c-border-strong: 3:1 against the surface (WCAG 1.4.11), the hairline --c-border is only 1.2:1 */
+  border: 1px solid var(--c-border-strong); border-radius: var(--r-btn);
+  font-size: 0.925rem; font-family: inherit; color: var(--c-text);
+  background: var(--c-surface); outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  appearance: auto;
+}
+/* Focus: the border turns primary and gets one more thin line (2 px in total), no wide glow */
+.cl-input:focus, .cl-field input:focus, .cl-field select:focus, .cl-field textarea:focus {
+  border-color: var(--c-primary);
+  box-shadow: 0 0 0 1px var(--c-primary);
+  background: var(--c-surface);
+}
+.cl-input:disabled, .cl-field input:disabled, .cl-field select:disabled, .cl-field textarea:disabled { opacity: 0.6; cursor: not-allowed; }
+.cl-field { display: flex; flex-direction: column; gap: 0.45rem; }
+.cl-field label { font-size: 0.82rem; font-weight: 600; color: var(--c-text-2); margin-left: 0.1rem; }
+
+.cl-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; }
+
+/* ═══════════════ FILTER BAR ═══════════════ */
+
+.cl-filter-bar      { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.cl-filter-field    { flex: 2 1 180px; min-width: 180px; }
+.cl-filter-field input { min-height: var(--target); }
+.cl-filter-reset    { flex: 0 0 auto; }
+
+/* Mehrfachauswahl-Filter (Typ/Monat/Konto/Kategorie): Trigger-Button sieht aus wie ein cl-input,
+   öffnet darunter ein Checkbox-Popover — analog zum cl-custom-range-popover-Muster im Dashboard. */
+.cl-filter-popover-wrap { position: relative; flex: 1 1 150px; min-width: 130px; max-width: 200px; }
+.cl-filter-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;
+  width: 100%; min-height: var(--target); cursor: pointer; text-align: left; color: var(--c-text-2);
+}
+.cl-filter-trigger-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cl-filter-trigger--active { border-color: var(--c-primary); box-shadow: 0 0 0 1px var(--c-primary); color: var(--c-text); }
+.cl-filter-popover {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 20;
+  display: flex; flex-direction: column; gap: 0.1rem;
+  min-width: 200px; max-width: min(260px, calc(100vw - 3rem));
+  padding: 0.5rem; border-radius: var(--r-md);
+  background: var(--c-surface); border: 1px solid var(--c-border); box-shadow: var(--s-lg);
+}
+.cl-filter-popover--grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.1rem; }
+.cl-filter-popover--scroll { max-height: 280px; overflow-y: auto; }
+.cl-filter-check-row {
+  display: flex; align-items: center; gap: 0.5rem;
+  min-height: var(--target); padding: 0.3rem 0.5rem; border-radius: var(--r-sm); cursor: pointer;
+  font-size: 0.82rem; color: var(--c-text-2); white-space: normal; overflow-wrap: anywhere;
+}
+.cl-filter-check-row:hover { background: var(--c-surface-2); color: var(--c-text); }
+.cl-filter-check-row input { cursor: pointer; width: 18px; height: 18px; accent-color: var(--c-primary); flex: none; }
+.cl-filter-check-row--child { padding-left: 1.5rem; font-size: 0.78rem; }
+
+/* ═══════════════ SWITCH (Toggle component, shape "S3") ═══════════════
+   Decision 2 of 2026-11-26: fully rounded track 42 x 24 px with a fine inner edge, round 18 px knob with a soft shadow, a fine
+   check (on) or dash (off) in the knob in the state colour, --c-toggle-on green / --c-toggle-off red. Same shape in "Klassisch" and
+   "Leicht". The pill radius is allowed for this one control (the radius scale otherwise has no pills). The hit area is 48 x 48 px,
+   invisible, through ::before. */
+
+.cl-sw { display: inline-flex; align-items: center; gap: 0.625rem; }
+.cl-sw-track {
+  position: relative; flex: none; width: 42px; height: 24px; padding: 0;
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--c-toggle-off); box-shadow: inset 0 0 0 1px var(--c-toggle-edge);
+  transition: background-color 0.2s ease;
+}
+.cl-sw-track::before { content: ""; position: absolute; inset: -12px -3px; }   /* 48 x 48 px hit area */
+.cl-sw[data-checked="true"] .cl-sw-track { background: var(--c-toggle-on); }
+.cl-sw-knob {
+  position: absolute; top: 3px; left: 3px; width: 18px; height: 18px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--c-knob); color: var(--c-toggle-off); box-shadow: var(--c-knob-shadow);
+  transition: transform 0.2s cubic-bezier(0.3, 0.7, 0.3, 1), color 0.2s ease;
+}
+.cl-sw[data-checked="true"] .cl-sw-knob { transform: translateX(18px); color: var(--c-toggle-on); }
+.cl-sw-track:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
+.cl-sw[data-disabled] .cl-sw-track { opacity: 0.55; cursor: not-allowed; }
+.cl-sw-label { font-size: 0.875rem; color: var(--c-text); cursor: pointer; }
+.cl-sw[data-disabled] .cl-sw-label { color: var(--c-text-3); cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+  .cl-sw-track, .cl-sw-knob { transition: none; }
+}
+
+/* ═══════════════ SEGMENTED BAR (Segmented component) ═══════════════
+   One connected thin bar. The active segment carries a 3 px accent line in the primary colour on its bottom edge over its full
+   width; the bar clips it with its own radius, so the line runs right into the corners at the first and last segment. When the
+   options do not fit in one row the bar becomes a connected vertical list with the line on the left edge (data-stacked). */
+
+/* min-width: 0 lets the wrapper shrink inside a flex row, so the bar can measure the real room and fall back to the vertical list */
+.cl-seg-wrap { display: block; max-width: 100%; min-width: 0; }
+.cl-seg-wrap--full .cl-seg { display: flex; width: 100%; }
+.cl-seg-wrap--full .cl-seg-item { flex: 1 1 0; }
+.cl-seg {
+  display: inline-flex; max-width: 100%; overflow: hidden;
+  background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--r-btn);
+}
+.cl-seg-item {
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: var(--target); padding: 0 1rem;
+  background: transparent; border: none; border-radius: 0; color: var(--c-text-2);
+  font: inherit; font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.cl-seg[data-size="sm"] .cl-seg-item { min-height: 40px; padding: 0 0.75rem; font-size: 0.8rem; }
+.cl-seg-item + .cl-seg-item { border-left: 1px solid var(--c-border); }
+.cl-seg-item:hover:not(:disabled) { color: var(--c-text); background: var(--c-surface-2); }
+.cl-seg-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-seg-item[data-active] { color: var(--c-text); }
+/* The bar clips (overflow hidden), so the focus ring sits inside the segment */
+.cl-seg-item:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -4px; }
+.cl-seg-item[data-active]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--accent-w); background: var(--c-primary); }
+.cl-seg[data-stacked] { display: flex; flex-direction: column; width: 100%; }
+.cl-seg[data-stacked] .cl-seg-item { width: 100%; justify-content: flex-start; }
+.cl-seg[data-stacked] .cl-seg-item + .cl-seg-item { border-left: none; border-top: 1px solid var(--c-border); }
+.cl-seg[data-stacked] .cl-seg-item[data-active]::after { right: auto; top: 0; bottom: 0; width: var(--accent-w); height: auto; }
+
+/* ═══════════════ SHARED WINDOW (Modal) ═══════════════
+   The X is a <CornerAction kind="close"> in the notch of the top-right corner (parent class cl-notched); the notch geometry and the
+   header room (.cl-modal.cl-notched .cl-modal-header) are defined with the notch in blocks.css. */
+
+.cl-modal-title { overflow-wrap: anywhere; }
+
+/* ═══════════════ SESSION WARNING ═══════════════ */
+
+.cl-session { text-align: center; padding: 0.5rem 0; }
+.cl-session-icon {
+  width: 48px; height: 48px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center;
+  background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning-bd); border-radius: var(--r-md);
+}
+.cl-session-heading { font-size: 1.05rem; font-weight: 600; color: var(--c-heading); margin-bottom: 0.5rem; }
+.cl-session-text { font-size: 0.9rem; color: var(--c-text-2); line-height: 1.5; margin-bottom: 1.25rem; }
+.cl-session-time { color: var(--c-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.cl-session-btn { width: 100%; min-height: var(--target); }
+
+/* ═══════════════ TWO-FACTOR AND PASSKEY SETUP ═══════════════ */
+
+.cl-tfa { display: flex; flex-direction: column; gap: 1rem; }
+.cl-tfa .cl-form-actions { flex-wrap: wrap; justify-content: flex-start; }
+/* Long labels wrap instead of pushing the dialog sideways on a narrow screen */
+.cl-tfa .cl-btn { white-space: normal; text-align: center; min-height: var(--target); }
+.cl-tfa-heading { font-size: 1rem; font-weight: 600; color: var(--c-heading); }
+.cl-tfa-text { font-size: 0.85rem; color: var(--c-text-2); line-height: 1.6; }
+/* The QR box keeps its size while the code loads: nothing moves when it appears */
+.cl-tfa-qr {
+  width: 180px; height: 180px; align-self: center; background: var(--c-surface-2);
+  border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden;
+}
+.cl-tfa-qr img { display: block; width: 100%; height: 100%; }
+.cl-tfa-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+.cl-tfa-form { display: flex; flex-direction: column; gap: 0.875rem; }
+.cl-tfa-form input[name="code"] { letter-spacing: 0.2em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cl-tfa-codes {
+  list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.8;
+  background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 0.875rem 1rem;
+  user-select: text; overflow-wrap: anywhere;
+}
+@media (max-width: 420px) { .cl-tfa-codes { grid-template-columns: 1fr; } }
+
+/* ═══════════════ CATEGORY DROPDOWN (CategorySelect) ═══════════════ */
+
+.cl-catsel { position: relative; }
+.cl-catsel-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  min-height: 44px; padding: 0.5rem 0.875rem; text-align: left; cursor: pointer;
+}
+.cl-catsel-value { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.cl-catsel-name { font-weight: 500; overflow-wrap: anywhere; }
+.cl-catsel-placeholder { color: var(--c-text-2); }
+.cl-catsel-trigger svg:last-child { flex: none; color: var(--c-text-2); }
+.cl-catsel-pop {
+  /* At least as wide as the field, wider when the names need it (a narrow table cell must not wrap names letter by letter) */
+  position: absolute; top: 100%; left: 0; width: max-content; min-width: 100%; max-width: min(24rem, calc(100vw - 2rem)); margin-top: 4px; z-index: 100;
+  display: flex; flex-direction: column; max-height: 300px;
+  background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); box-shadow: var(--s-md);
+}
+.cl-catsel-search { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.25rem 0.75rem; border-bottom: 1px solid var(--c-border-l); color: var(--c-text-2); }
+.cl-catsel-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 0.875rem; color: var(--c-text); padding: 0.5rem 0; }
+.cl-catsel-clear { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: none; border-radius: var(--r-sm); color: var(--c-text-2); cursor: pointer; }
+.cl-catsel-clear:hover { background: var(--c-surface-2); color: var(--c-text); }
+.cl-catsel-list { overflow-y: auto; padding: 0.25rem; }
+.cl-catsel-opt {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 44px;
+  padding: 0.5rem 0.75rem; background: transparent; border: none; border-radius: var(--r-sm);
+  font: inherit; font-size: 0.875rem; color: var(--c-text); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.cl-catsel-opt:hover { background: var(--c-surface-2); }
+.cl-catsel-opt--none { color: var(--c-text-2); }
+.cl-catsel-opt--child { padding-left: 2rem; font-size: 0.8rem; color: var(--c-text-2); }
+/* Selected option: thin line on the left edge, no filled frame */
+.cl-catsel-opt[data-selected] { background: var(--c-primary-l); color: var(--c-text); font-weight: 600; }
+.cl-catsel-opt[data-selected]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-primary); }
+.cl-dot--sm { width: 6px; height: 6px; }
+.cl-catsel-empty { padding: 1.5rem; text-align: center; color: var(--c-text-2); font-size: 0.8rem; }
+.cl-catsel-add {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin: 0.25rem; padding: 0.5rem 0.75rem;
+  background: none; border: none; border-top: 1px solid var(--c-border-l); border-radius: var(--r-sm);
+  font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--c-primary-text); cursor: pointer;
+}
+.cl-catsel-add:hover { background: var(--c-surface-2); }
+.cl-catsel-create { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--c-border-l); overflow-y: auto; }
+.cl-catsel-color { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--c-text-2); }
+.cl-catsel-color input { width: 40px; height: 32px; padding: 0; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); background: none; cursor: pointer; }
+.cl-catsel-create-actions { display: flex; gap: 0.5rem; }
+.cl-catsel-create-actions > * { flex: 1; }

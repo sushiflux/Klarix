@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Fluxo installer wizard images</title>
+<!--
+  Source of the Windows installer images (deploy/windows_server/assets/build-assets.ps1 renders it headless
+  and crops the stage in the top left corner, because browsers enforce a minimum window size).
+  ?mode=large  left panel of the wizard, ?mode=small  small image top right, ?mode=icon  icon on transparent
+  background; &w= and &h= give the stage size in pixels.
+-->
+<style>
+  html, body { margin: 0; padding: 0; background: #ffffff; }
+  body.icon { background: transparent; }
+  #stage { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: #ffffff; }
+  body.icon #stage { background: transparent; }
+  img { display: block; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, #FF367D, #EA20FF); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+  const q = new URLSearchParams(location.search)
+  const mode = q.get('mode') || 'large'
+  const w = Number(q.get('w') || 164)
+  const h = Number(q.get('h') || 314)
+  document.body.className = mode
+  const stage = document.getElementById('stage')
+  stage.style.width = w + 'px'
+  stage.style.height = h + 'px'
+  const add = (src, width, extra) => {
+    const i = document.createElement('img')
+    i.src = src
+    i.style.width = width + 'px'
+    if (extra) Object.assign(i.style, extra)
+    stage.appendChild(i)
+  }
+  if (mode === 'large') {
+    add('../logo.svg', Math.round(w * 0.5), { marginBottom: Math.round(h * 0.03) + 'px' })
+    // the wordmark file has a transparent margin above and below the text, trimmed with negative margins
+    add('../wordmark.svg', Math.round(w * 0.9), { marginTop: -Math.round(w * 0.12) + 'px', marginBottom: -Math.round(w * 0.12) + 'px' })
+    const b = document.createElement('div')
+    b.className = 'bar'
+    b.style.height = Math.max(2, Math.round(h * 0.012)) + 'px'
+    stage.appendChild(b)
+  } else if (mode === 'small') {
+    add('../logo.svg', Math.round(w * 0.8))
+  } else {
+    add('../logo.svg', w)
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+{
+  "title": "Anomalies",
+  "subtitle": "Automatically detected spending outliers and subscription price increases, calculated locally without cloud AI",
+  "loading": "Loading …",
+  "kind": {
+    "spike": "Spending outlier",
+    "increase": "Price increase"
+  },
+  "change": {
+    "sr": "From {{old}} to {{now}}"
+  },
+  "kinds": {
+    "category_spike_up": {
+      "title": "Unusually high spending on “{{name}}”",
+      "description": "In {{period}} you spent {{newAmount}} on “{{name}}”, which is {{percent}}% more than the average of the last {{historyMonths}} months ({{oldAmount}})."
+    },
+    "category_spike_up_nopercent": {
+      "title": "Unusually high spending on “{{name}}”",
+      "description": "In {{period}} you spent {{newAmount}} on “{{name}}”; the average of the last {{historyMonths}} months was {{oldAmount}}."
+    },
+    "category_spike_down": {
+      "title": "Unusually low spending on “{{name}}”",
+      "description": "In {{period}} you spent only {{newAmount}} on “{{name}}”, which is {{percent}}% less than the average of the last {{historyMonths}} months ({{oldAmount}})."
+    },
+    "category_spike_down_nopercent": {
+      "title": "Unusually low spending on “{{name}}”",
+      "description": "In {{period}} you spent only {{newAmount}} on “{{name}}”; the average of the last {{historyMonths}} months was {{oldAmount}}."
+    },
+    "subscription_price_increase": {
+      "title": "“{{name}}” has become more expensive",
+      "description": "The latest booking was {{newAmount}} instead of the expected {{oldAmount}}, an increase of {{percent}}%."
+    }
+  },
+  "detected": "Detected on {{date}}",
+  "empty": {
+    "title": "No anomalies detected",
+    "text": "Fluxo keeps checking for unusual spending and subscription price increases. Once there is enough history, anomalies appear here."
+  },
+  "errors": {
+    "load": "Anomalies could not be loaded"
+  },
+  "hints": {
+    "intro": {
+      "title": "What this page shows",
+      "body": "Fluxo spots unusually high spending and subscriptions that got more expensive. Everything is calculated locally on your server, nothing goes to a cloud AI."
+    },
+    "list": {
+      "title": "The list",
+      "body": "New anomalies appear here as soon as there is enough history. An empty list means nothing unusual was found."
+    },
+    "kind": {
+      "title": "Kind of anomaly",
+      "body": "A spending outlier is clearly above your usual average. A price increase concerns a regular subscription."
+    },
+    "change": {
+      "title": "Before and now",
+      "body": "The previous amount on the left, the current one on the right, so you see the change at a glance."
+    }
+  }
+}

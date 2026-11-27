@@ -1,0 +1,114 @@
+{
+  "title": "Categories",
+  "subtitle": "Manage categories, payment methods and lenders",
+  "loading": "Loading …",
+  "tabs": {
+    "label": "Section",
+    "categories": "Categories",
+    "paymentMethods": "Payment methods",
+    "lenders": "Lenders"
+  },
+  "parents": {
+    "title": "Main categories",
+    "add": "New main category",
+    "select": "Select main category “{{name}}”"
+  },
+  "subs": {
+    "empty": "Pick a main category on the left to manage its subcategories.",
+    "none": "No subcategories",
+    "count_one": "{{count}} subcategory",
+    "count_other": "{{count}} subcategories",
+    "add": "New subcategory",
+    "addLocked": "You cannot add a subcategory under “{{name}}” because the category does not belong to your account."
+  },
+  "locked": {
+    "chip": "Built-in",
+    "text": "“{{name}}” is built in and cannot be changed or deleted."
+  },
+  "actions": {
+    "edit": "Edit",
+    "editCategory": "Edit category “{{name}}”",
+    "deleteCategory": "Delete category “{{name}}”"
+  },
+  "pm": {
+    "add": "New payment method",
+    "edit": "Edit payment method “{{name}}”",
+    "delete": "Delete payment method “{{name}}”"
+  },
+  "lender": {
+    "add": "New lender",
+    "edit": "Edit lender “{{name}}”",
+    "delete": "Delete lender “{{name}}”"
+  },
+  "dialog": {
+    "newCategory": "New category",
+    "newSub": "New subcategory",
+    "editCategory": "Edit category",
+    "newPm": "New payment method",
+    "editPm": "Edit payment method",
+    "newLender": "New lender",
+    "editLender": "Edit lender"
+  },
+  "form": {
+    "name": "Name",
+    "parent": "Main category (optional)",
+    "parentNone": "— None (main category) —",
+    "parentLockedChildren": "This category has subcategories of its own, so it cannot become a subcategory.",
+    "color": "Colour",
+    "colorPick": "Pick a colour",
+    "colorInvalid": "Please enter the colour as #RRGGBB, for example #51c273.",
+    "icon": "Icon",
+    "general": "General",
+    "brands": "Brands",
+    "initials": "Initials",
+    "initialsPick": "Initials of the name",
+    "preview": "Preview",
+    "previewName": "Preview",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "delete": {
+    "confirm": "Delete",
+    "hasChildrenTitle": "“{{name}}” has subcategories",
+    "hasChildrenMessage_one": "The category “{{name}}” still has one subcategory. Delete or move it first, then you can delete “{{name}}”.",
+    "hasChildrenMessage_other": "The category “{{name}}” still has {{count}} subcategories. Delete or move them first, then you can delete “{{name}}”.",
+    "categoryTitle": "Delete category “{{name}}”?",
+    "categoryParentMessage": "“{{name}}” and the budget planned for it are deleted permanently. Transactions of this category are kept but will have no category afterwards; automatic assignment rules that point to it lose their target. This cannot be undone.",
+    "categorySubMessage": "“{{name}}” is deleted permanently. Transactions of this category are kept but will have no category afterwards; automatic assignment rules that point to it lose their target. This cannot be undone.",
+    "pmTitle": "Delete payment method “{{name}}”?",
+    "pmMessage": "“{{name}}” is deleted permanently. Transactions, accounts and loans are not affected. This cannot be undone.",
+    "lenderTitle": "Delete lender “{{name}}”?",
+    "lenderMessage": "“{{name}}” is deleted permanently. Loans that use this lender are kept but will show no lender afterwards. This cannot be undone."
+  },
+  "errors": {
+    "load": "Categories, payment methods and lenders could not be loaded",
+    "saveCategory": "The category could not be saved",
+    "savePm": "The payment method could not be saved",
+    "saveLender": "The lender could not be saved",
+    "deleteCategory": "Category “{{name}}” could not be deleted",
+    "deletePm": "Payment method “{{name}}” could not be deleted",
+    "deleteLender": "Lender “{{name}}” could not be deleted"
+  },
+  "hints": {
+    "tabs": {
+      "title": "Three lists",
+      "body": "Switch between categories, payment methods and lenders. The chosen section stays open when you reload the page."
+    },
+    "parents": {
+      "title": "Main categories",
+      "body": "Your main categories are listed here. Pick one to see its subcategories on the right. Edit and delete are in each row."
+    },
+    "addParent": {
+      "title": "New main category",
+      "body": "Create a main category with a name, a colour and an icon."
+    },
+    "subs": {
+      "title": "Subcategories",
+      "body": "Manage the subcategories of the selected main category here. Their spending counts towards the budget of the main category."
+    },
+    "addSub": {
+      "title": "New subcategory",
+      "body": "Creates a subcategory directly under the selected main category."
+    }
+  }
+}

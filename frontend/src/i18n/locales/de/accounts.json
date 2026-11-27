@@ -1,0 +1,71 @@
+{
+  "title": "Konten",
+  "subtitle": "Übersicht aller angelegten Konten",
+  "add": "Konto hinzufügen",
+  "loading": "Konten werden geladen",
+  "loadFailed": "Die Konten konnten nicht geladen werden",
+  "types": {
+    "Girokonto": "Girokonto",
+    "Tagesgeld": "Tagesgeld",
+    "Depot": "Depot"
+  },
+  "card": {
+    "defaultAccount": "Standardkonto",
+    "sync": "Konto „{{name}}“ synchronisieren",
+    "edit": "Konto „{{name}}“ bearbeiten",
+    "delete": "Konto „{{name}}“ löschen",
+    "lastSync": "Letzter Sync: {{date}}",
+    "neverSynced": "Noch nicht synchronisiert",
+    "syncRunning": "Sync läuft …",
+    "syncFailed": "Letzter Sync fehlgeschlagen",
+    "showError": "Fehler anzeigen"
+  },
+  "delete": {
+    "title": "Konto „{{name}}“ löschen?",
+    "message": "Das Konto „{{name}}“ wird mit allen zugehörigen Transaktionen und wiederkehrenden Buchungen gelöscht. Eine verknüpfte Bankverbindung wird mitgelöscht, wenn sie kein weiteres Konto bedient. Deine Bank selbst bleibt unverändert. Das lässt sich nicht rückgängig machen.",
+    "confirm": "Konto löschen",
+    "failed": "Konto „{{name}}“ konnte nicht gelöscht werden"
+  },
+  "edit": {
+    "title": "Konto bearbeiten",
+    "name": "Name",
+    "type": "Typ",
+    "color": "Farbe",
+    "colorOption": "Farbe {{color}}",
+    "customColor": "Eigene Farbe wählen",
+    "balance": "Kontostand",
+    "balancePh": "0,00",
+    "save": "Speichern",
+    "cancel": "Abbrechen",
+    "saveFailed": "Das Konto konnte nicht gespeichert werden",
+    "bankConnection": "Bankverbindung",
+    "credentialsFixed": "Zugangsdaten sind nach dem Anlegen fest. Für geänderte Daten die Verbindung löschen und neu anlegen.",
+    "syncFailedTitle": "Letzter Sync fehlgeschlagen",
+    "rules": {
+      "amountChar": "Bitte eine Zahl eingeben, z. B. 1234,56 (gefunden: „{{char}}“).",
+      "amountIncomplete": "Die Zahl ist noch nicht vollständig (Beispiel: 1234,56)."
+    }
+  },
+  "hints": {
+    "add": {
+      "title": "Konto hinzufügen",
+      "body": "Hier legst du ein Konto an. Du gibst die Zugangsdaten deines Online-Bankings und die IBAN ein, Fluxo ruft direkt danach die ersten Umsätze ab, weitere holst du mit „Synchronisieren“."
+    },
+    "card": {
+      "title": "Deine Kontokarte",
+      "body": "Jede Karte zeigt ein Konto mit Typ und Stand des letzten Abrufs. Der Papierkorb oben rechts löscht das Konto nach einer Rückfrage."
+    },
+    "balance": {
+      "title": "Kontostand",
+      "body": "Der aktuelle Stand inklusive vorgemerkter und anstehender Umsätze, so wie ihn die Bank zuletzt gemeldet hat."
+    },
+    "sync": {
+      "title": "Konto synchronisieren",
+      "body": "Holt die neuesten Umsätze von deiner Bank. Wenn die Bank eine Bestätigung verlangt, führt dich Fluxo durch den Schritt."
+    },
+    "edit": {
+      "title": "Konto bearbeiten",
+      "body": "Ändert Name, Typ, Farbe und Kontostand. Die Zugangsdaten der Bank bleiben dabei unverändert."
+    }
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "title": "Loan tracker",
+  "subtitle_one": "{{count}} active loan · {{amount}} remaining in total",
+  "subtitle_other": "{{count}} active loans · {{amount}} remaining in total",
+  "subtitleEmpty": "Record your loans and financing",
+  "loadFailed": "Loans could not be loaded",
+  "empty": {
+    "title": "No loans recorded",
+    "text": "Record loans and follow the remaining debt, interest and repayment progress.",
+    "add": "Record first loan"
+  },
+  "addTile": "New loan",
+  "stats": {
+    "remaining": { "label": "Total remaining debt", "sub_one": "{{count}} loan recorded", "sub_other": "{{count}} loans recorded" },
+    "monthly": { "label": "Monthly burden", "sub": "running instalments" },
+    "active": { "label": "Active loans", "sub": "{{count}} already repaid" },
+    "rate": { "label": "Avg. interest rate", "sub": "annual rate average" }
+  },
+  "card": {
+    "paid": "{{amount}} repaid",
+    "of": "of {{amount}}",
+    "remaining": "{{amount}} left",
+    "repaid": "Repaid!",
+    "rate": "Interest rate",
+    "ratePerYear": "{{rate}} p.a.",
+    "rateIntro": "{{intro}} → {{rate}} p.a.",
+    "monthly": "Instalment / month",
+    "start": "Start",
+    "payoff": "Repaid approx.",
+    "done": "Done",
+    "unknown": "–",
+    "totalCost": "Total cost: {{amount}}",
+    "totalInterest": "+{{amount}} interest",
+    "edit": "Edit",
+    "editAria": "Edit loan “{{name}}”",
+    "pay": "Book payment",
+    "payAria": "Book a payment for loan “{{name}}”",
+    "deleteAria": "Delete loan “{{name}}”",
+    "progressAria": "Repayment progress of “{{name}}”"
+  },
+  "form": {
+    "newTitle": "New loan",
+    "editTitle": "Edit loan",
+    "name": "Name",
+    "namePlaceholder": "e.g. Car loan",
+    "lender": "Lender",
+    "lenderNone": "— None —",
+    "original": "Original amount",
+    "paid": "Already paid",
+    "remaining": "Remaining debt",
+    "rate": "Annual interest rate (% p.a.)",
+    "rateRegular": "Annual interest rate, regular (% p.a.)",
+    "ratePlaceholder": "e.g. 3.99",
+    "ratePerMonth": "= {{value}} % per month (annual rate ÷ 12)",
+    "monthly": "Monthly instalment",
+    "monthlyPlaceholder": "e.g. 250.00",
+    "intro": "Introductory rate",
+    "introHint": "e.g. 0 % for the first months",
+    "introRate": "Introductory rate (% p.a.)",
+    "introMonths": "Duration (months)",
+    "totalRepayment": "Total repayment",
+    "totalInterest": "Of which interest",
+    "duration": "Term",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "neverRepaid": "With this instalment the loan is never repaid: the interest alone is already {{interest}} per month.",
+    "startDate": "Start date",
+    "color": "Colour",
+    "notes": "Notes",
+    "notesPlaceholder": "Optional",
+    "cancel": "Cancel",
+    "save": "Save",
+    "create": "Create",
+    "saveFailed": "The loan could not be saved"
+  },
+  "pay": {
+    "title": "Payment · {{name}}",
+    "remaining": "Remaining debt: {{amount}}",
+    "amount": "Payment amount",
+    "special": "Extra payment",
+    "specialHint": "goes entirely to the debt",
+    "interestPart": "Interest part",
+    "principalPart": "Principal part",
+    "submit": "Book payment",
+    "cancel": "Cancel",
+    "failed": "The payment could not be booked"
+  },
+  "delete": {
+    "title": "Delete loan?",
+    "message": "The loan “{{name}}” with a remaining debt of {{amount}} will be deleted. This cannot be undone. Transactions already booked are kept but lose their link to this loan.",
+    "confirm": "Delete",
+    "failed": "The loan could not be deleted"
+  },
+  "color": {
+    "option": "Colour {{hex}}",
+    "custom": "Choose a custom colour"
+  },
+  "rules": {
+    "notNumber": "That is not a number. Use digits and a decimal point, e.g. 1250.50.",
+    "positive": "The value must be greater than 0.",
+    "negative": "The value must not be negative.",
+    "atLeast": "The value must be at least {{min}}.",
+    "atMost": "The value must be at most {{max}}.",
+    "decimals_one": "At most {{count}} decimal place allowed.",
+    "decimals_other": "At most {{count}} decimal places allowed.",
+    "integer": "Please enter a whole number, e.g. 12.",
+    "yearTooSmall": "The year {{year}} is too early: {{min}} or later.",
+    "yearTooBig": "The year {{year}} is too late: {{max}} at the latest.",
+    "paidTooHigh": "More than the original amount: at most {{amount}}."
+  },
+  "hints": {
+    "add": {
+      "title": "New loan",
+      "body": "Record a loan or financing here with its amount, interest rate and monthly instalment."
+    },
+    "stats": {
+      "title": "Your overview",
+      "body": "These tiles show the total remaining debt, the monthly burden and the average interest rate."
+    },
+    "card": {
+      "title": "One loan",
+      "body": "The card shows repayment progress, interest, total cost and when the loan is expected to be repaid."
+    },
+    "pay": {
+      "title": "Book a payment",
+      "body": "Book an instalment or an extra payment. The remaining debt falls by the principal part."
+    }
+  }
+}

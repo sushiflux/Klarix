@@ -1,0 +1,69 @@
+using System.Security.Claims;
+using Fluxo.Api.Data;
+using Fluxo.Api.Data.Models;
+using Fluxo.Api.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Fluxo.Api.Controllers;
+
+[ApiController]
+[Route("api/payment-methods")]
+[Authorize]
+public class PaymentMethodsController(IDbContextFactory<AppDbContext> factory) : ApiControllerBase
+{
+    private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return Ok(await db.PaymentMethods
+            .Where(p => p.UserId == UserId)
+            .OrderBy(p => p.Name)
+            .Select(p => new { p.Id, p.Name, p.Icon, p.Color })
+            .ToListAsync());
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] PaymentMethod p)
+    {
+        if (string.IsNullOrWhiteSpace(p.Name)) return BadRequestError(ErrorCodes.ValidationFailed, "Der Name der Zahlungsart darf nicht leer sein.");
+        if (p.Name.Length > FieldRules.NameMaxLength || (p.Icon?.Length ?? 0) > FieldRules.IconMaxLength || (p.Color?.Length ?? 0) > FieldRules.ColorMaxLength)
+            return BadRequestError(ErrorCodes.ValidationFailed, $"Name höchstens {FieldRules.NameMaxLength}, Icon höchstens {FieldRules.IconMaxLength}, Farbe höchstens {FieldRules.ColorMaxLength} Zeichen.");
+        // Over-posting guard: ids are assigned by the database.
+        p.Id     = 0;
+        p.UserId = UserId;
+        p.User   = null;
+        await using var db = await factory.CreateDbContextAsync();
+        db.PaymentMethods.Add(p);
+        await db.SaveChangesAsync();
+        return Ok(new { p.Id, p.Name, p.Icon, p.Color });
+    }
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, [FromBody] PaymentMethod p)
+    {
+        if (string.IsNullOrWhiteSpace(p.Name)) return BadRequestError(ErrorCodes.ValidationFailed, "Der Name der Zahlungsart darf nicht leer sein.");
+        await using var db = await factory.CreateDbContextAsync();
+        var existing = await db.PaymentMethods.FirstOrDefaultAsync(x => x.Id == id && x.UserId == UserId);
+        if (existing is null) return NotFoundError("Zahlungsart nicht gefunden.");
+        existing.Name  = p.Name.Trim();
+        existing.Icon  = string.IsNullOrWhiteSpace(p.Icon)  ? "credit_card" : p.Icon.Trim();
+        existing.Color = string.IsNullOrWhiteSpace(p.Color) ? "#6366f1"     : p.Color.Trim();
+        await db.SaveChangesAsync();
+        return Ok(new { existing.Id, existing.Name, existing.Icon, existing.Color });
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var existing = await db.PaymentMethods.FirstOrDefaultAsync(x => x.Id == id && x.UserId == UserId);
+        if (existing is null) return NotFoundError("Zahlungsart nicht gefunden.");
+        db.PaymentMethods.Remove(existing);
+        await db.SaveChangesAsync();
+        return NoContent();
+    }
+}

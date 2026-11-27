@@ -1,0 +1,85 @@
+{
+  "title": "Budget-Planer",
+  "subtitle": "Budgets für {{month}} festlegen und Ausgaben überwachen",
+  "loading": "Wird geladen …",
+  "add": "Budget hinzufügen",
+  "empty": {
+    "title": "Für {{month}} ist noch kein Budget festgelegt.",
+    "text": "Lege für eine Kategorie einen monatlichen Betrag fest. Fluxo zeigt dir dann, wie viel davon schon ausgegeben ist."
+  },
+  "kpi": {
+    "planned": "Geplantes Budget",
+    "plannedSub": "Summe aller Posten",
+    "actual": "Tatsächliche Ausgaben",
+    "actualSub": "Laufender Monat",
+    "remaining": "Verbleibend",
+    "available": "Noch verfügbar",
+    "over": "Budget überschritten"
+  },
+  "card": {
+    "unknownCategory": "Unbekannte Kategorie",
+    "spent": "ausgegeben",
+    "planned": "Geplant",
+    "status": "Status",
+    "of": "{{percent}} % von {{planned}}",
+    "free": "{{amount}} frei",
+    "overBy": "+{{amount}} drüber",
+    "progress": "Verbrauch des Budgets „{{name}}“",
+    "edit": "Budget „{{name}}“ bearbeiten",
+    "editShort": "Bearbeiten",
+    "delete": "Budget „{{name}}“ löschen"
+  },
+  "status": {
+    "ok": "Im Rahmen",
+    "warn": "Fast voll",
+    "over": "Überzogen"
+  },
+  "dialog": {
+    "new": "Neues Budget",
+    "edit": "Budget bearbeiten"
+  },
+  "form": {
+    "category": "Kategorie",
+    "pickCategory": "Kategorie wählen",
+    "alreadyPlanned": "Bereits geplant",
+    "amount": "Monatliches Budget in € für {{month}}",
+    "amountPlaceholder": "z. B. 250 oder 250,50",
+    "amountFormat": "Bitte einen Betrag wie 250 oder 250,50 eingeben: nur Ziffern und ein Komma, ohne Minus und ohne Tausenderpunkt.",
+    "amountDecimals": "Zu viele Nachkommastellen: höchstens 2 sind erlaubt (z. B. 250,50). Tausenderpunkte bitte weglassen, also 1000 statt 1.000.",
+    "amountTooBig": "Zu groß: höchstens 16 Stellen vor dem Komma sind möglich.",
+    "noCategories": "Es gibt noch keine Oberkategorie. Budgets gehören immer zu einer Oberkategorie, lege also zuerst eine an.",
+    "allPlanned": "Alle Oberkategorien haben für {{month}} schon ein Budget. Du kannst vorhandene Budgets über „Bearbeiten“ ändern.",
+    "toCategories": "Zu den Kategorien",
+    "close": "Schließen",
+    "cancel": "Abbrechen",
+    "save": "Speichern"
+  },
+  "delete": {
+    "title": "Budget für „{{name}}“ löschen?",
+    "message": "Das Budget von {{amount}} für {{month}} wird gelöscht. Die Kategorie und alle Buchungen bleiben unverändert. Du kannst das Budget jederzeit neu festlegen; der bisherige Betrag geht dabei verloren.",
+    "confirm": "Löschen"
+  },
+  "errors": {
+    "load": "Budgets konnten nicht geladen werden",
+    "save": "Budget konnte nicht gespeichert werden",
+    "delete": "Budget für „{{name}}“ konnte nicht gelöscht werden"
+  },
+  "hints": {
+    "kpis": {
+      "title": "Die Kennzahlen",
+      "body": "Oben siehst du, wie viel du für den Monat geplant hast, wie viel schon ausgegeben ist und was noch übrig bleibt."
+    },
+    "add": {
+      "title": "Budget hinzufügen",
+      "body": "Lege für eine Oberkategorie einen monatlichen Betrag fest. Pro Kategorie und Monat gibt es ein Budget."
+    },
+    "cards": {
+      "title": "Deine Budgets",
+      "body": "Jede Karte zeigt eine Kategorie mit Ausgaben und Plan. Der Papierkorb in der Ecke löscht das Budget, „Bearbeiten“ ändert den Betrag."
+    },
+    "progress": {
+      "title": "Fortschritt",
+      "body": "Der Balken zeigt, wie viel des Budgets verbraucht ist. Über 80 % steht „Fast voll“, über 100 % „Überzogen“."
+    }
+  }
+}

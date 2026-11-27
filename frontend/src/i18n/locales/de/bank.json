@@ -1,0 +1,106 @@
+{
+  "setup": {
+    "title": "Konto hinzufügen",
+    "steps": "Schritte der Einrichtung",
+    "stepBank": "Bank",
+    "stepAccess": "Zugang",
+    "stepCurrent": "aktueller Schritt",
+    "introBank": "Wähle deine Bank aus der Liste. Steht sie nicht darin, trägst du Name, BLZ und die FinTS-URL deiner Bank selbst ein.",
+    "introAccess": "Fluxo legt das Konto an und holt danach sofort die Umsätze ab. Benutzername und PIN werden verschlüsselt auf dem Server gespeichert.",
+    "bankName": "Bankname",
+    "bankNamePh": "z. B. DKB, ING, Sparkasse",
+    "blz": "BLZ",
+    "blzPh": "12345678",
+    "blzHint": "Bei einer deutschen IBAN sind es die Ziffern 5 bis 12.",
+    "bic": "BIC (optional)",
+    "bicPh": "z. B. BYLADEM1001",
+    "url": "FinTS-URL",
+    "urlPh": "https://banking.beispielbank.de/fints",
+    "urlHint": "Du findest die Adresse in der Hilfe deiner Bank zum Online-Banking, meist auf der Seite „FinTS“ oder „HBCI PIN/TAN“. Banken aus der Liste tragen sie selbst ein.",
+    "username": "Online-Banking-Benutzername",
+    "usernamePh": "Kontonummer oder Benutzername",
+    "pin": "PIN",
+    "pinPh": "Online-Banking-PIN",
+    "iban": "IBAN",
+    "ibanPh": "DE00 0000 0000 0000 0000 00",
+    "accountName": "Kontoname (optional)",
+    "accountNamePh": "z. B. Girokonto",
+    "color": "Farbe",
+    "colorOption": "Farbe {{color}}",
+    "cancel": "Abbrechen",
+    "next": "Weiter",
+    "back": "Zurück",
+    "create": "Konto hinzufügen",
+    "close": "Schließen",
+    "creating": "Die Bankverbindung wird angelegt …",
+    "cancelHint": "Das Konto ist bereits angelegt. Abbrechen beendet nur die Synchronisation, du kannst sie jederzeit auf der Kontokarte neu starten.",
+    "createFailed": "Das Konto konnte nicht angelegt werden",
+    "createdButSyncFailed": "Das Konto ist angelegt, der erste Abruf bei der Bank ist aber fehlgeschlagen. Du kannst es erneut versuchen oder später auf der Kontokarte synchronisieren."
+  },
+  "search": {
+    "listLabel": "Banken zur Auswahl",
+    "blz": "BLZ {{blz}}",
+    "noBlz": "FinTS",
+    "none": "Keine Bank in der Liste: Trage Name, BLZ und FinTS-URL unten selbst ein."
+  },
+  "sync": {
+    "title": "Bank-Sync",
+    "starting": "Die Verbindung zur Bank wird aufgebaut …",
+    "running": "Die Umsätze werden abgerufen …",
+    "tanTitle": "Bestätigung erforderlich",
+    "tanMedium": "Bitte bestätige die Anfrage in der App „<b>{{medium}}</b>“ deiner Bank. Danach geht es automatisch weiter.",
+    "tanManual": "Bestätige den Abruf in deiner Banking-App oder gib die TAN ein und klicke dann auf „Bestätigt – weiter“.",
+    "tanLabel": "TAN",
+    "tanPh": "TAN eingeben",
+    "tanHint": "Leer lassen, wenn du nur in der Banking-App bestätigt hast.",
+    "tanSubmit": "Bestätigt – weiter",
+    "cancel": "Abbrechen",
+    "close": "Schließen",
+    "failedTitle": "Synchronisation fehlgeschlagen",
+    "timeout": "Zeitüberschreitung: Innerhalb von 2 Minuten kam keine Bestätigung von deiner Bank an.",
+    "unknown": "Die Synchronisation mit der Bank ist fehlgeschlagen. Der Server nennt keinen genaueren Grund."
+  },
+  "rules": {
+    "blzDigits": "Die BLZ besteht nur aus Ziffern (gefunden: „{{char}}“).",
+    "blzTooLong": "Zu lang: {{count}} von 8 Ziffern.",
+    "blzShort": "Die BLZ hat 8 Ziffern (bisher {{count}}).",
+    "bicLetter": "Stelle {{pos}} der BIC muss ein Buchstabe sein (gefunden: „{{char}}“).",
+    "bicAlnum": "Die BIC enthält nur Buchstaben und Ziffern (gefunden: „{{char}}“).",
+    "bicTooLong": "Zu lang: {{count}} von höchstens 11 Zeichen.",
+    "bicShort": "Die BIC hat 8 oder 11 Zeichen (bisher {{count}}).",
+    "ibanChars": "Die IBAN enthält nur Buchstaben und Ziffern (gefunden: „{{char}}“).",
+    "ibanCountry": "Eine IBAN beginnt mit zwei Buchstaben, z. B. DE (gefunden: „{{char}}“).",
+    "ibanCheckDigits": "Die Stellen 3 und 4 der IBAN sind Ziffern (gefunden: „{{char}}“).",
+    "ibanTooLong": "Zu lang: {{count}} von höchstens 34 Zeichen.",
+    "ibanLengthDe": "Eine deutsche IBAN hat 22 Zeichen (bisher {{count}}).",
+    "ibanShort": "Die IBAN hat mindestens 15 Zeichen (bisher {{count}}).",
+    "ibanChecksum": "Die Prüfziffer stimmt nicht. Bitte vergleiche die IBAN noch einmal mit deinem Kontoauszug.",
+    "urlSpace": "Die Adresse enthält ein Leerzeichen.",
+    "urlHttps": "Die Adresse muss mit https:// beginnen (bisher: „{{start}}“).",
+    "urlScheme": "Erlaubt ist nur https://, nicht „{{scheme}}“.",
+    "urlHost": "Nach https:// fehlt der Servername.",
+    "urlInvalid": "Das ist keine gültige Internetadresse (bisher: „{{start}}“)."
+  },
+  "hints": {
+    "bank": {
+      "title": "Bank auswählen",
+      "body": "Tippe den Namen deiner Bank. Die Liste füllt BLZ, BIC und FinTS-URL für dich aus. Steht deine Bank nicht darin, trägst du die Angaben selbst ein."
+    },
+    "blz": {
+      "title": "BLZ und BIC",
+      "body": "Die Bankleitzahl hat 8 Ziffern. Bei einer deutschen IBAN sind es die Ziffern 5 bis 12. Die BIC ist optional."
+    },
+    "url": {
+      "title": "FinTS-URL",
+      "body": "Die Internetadresse, unter der deine Bank den FinTS-Zugang anbietet. Du findest sie in der Hilfe deiner Bank zum Online-Banking."
+    },
+    "credentials": {
+      "title": "Zugangsdaten",
+      "body": "Benutzername und PIN deines Online-Bankings. Fluxo speichert sie verschlüsselt auf dem Server und nutzt sie nur für den Abruf deiner Umsätze."
+    },
+    "iban": {
+      "title": "IBAN",
+      "body": "Die IBAN des Kontos, das Fluxo abrufen soll. Leerzeichen sind erlaubt, Fluxo entfernt sie beim Senden."
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "close": "Schließen",
+  "cancel": "Abbrechen",
+  "confirmTitle": "Bestätigung",
+  "delete": "Löschen",
+  "stepUp": {
+    "title": "Zur Sicherheit bestätigen",
+    "text": "Diese Aktion betrifft die Sicherheit deines Kontos oder der Installation. Gib dein Passwort ein, um sie zu bestätigen. Die Bestätigung gilt danach 5 Minuten.",
+    "password": "Dein Passwort",
+    "code": "Code aus der Authenticator-App",
+    "codeOptional": "Code aus der Authenticator-App (falls aktiviert)",
+    "codeHint": "Ein Wiederherstellungscode funktioniert ebenfalls.",
+    "confirm": "Bestätigen",
+    "failed": "Bestätigung fehlgeschlagen",
+    "reserve": "Bitte gib zusätzlich den Code aus deiner Authenticator-App ein."
+  },
+  "whatsNew": {
+    "title": "Was ist neu",
+    "close": "Schließen",
+    "loadFailed": "Neuigkeiten konnten nicht geladen werden",
+    "empty": "Es gibt noch keine Einträge für diese Version.",
+    "admins": "Für Admins",
+    "category": {
+      "new": "Neu",
+      "change": "Geändert",
+      "fix": "Behoben",
+      "security": "Sicherheit",
+      "removed": "Entfernt",
+      "deprecated": "Veraltet"
+    }
+  },
+  "update": {
+    "available": "Neue Version verfügbar: {{version}}",
+    "open": "Updates",
+    "title": "Updates",
+    "check": "Nach Updates suchen",
+    "current": "Installierte Version",
+    "channel": "Geprüfter Kanal",
+    "lastCheck": "Letzte Prüfung",
+    "never": "noch nicht geprüft",
+    "upToDate": "Du verwendest die aktuelle Version.",
+    "notChecked": "Es wurde noch nicht nach Updates gesucht.",
+    "checkFailed": "Die Update-Prüfung ist fehlgeschlagen",
+    "availableTitle": "Neue Version {{version}}",
+    "releasePage": "Release-Seite öffnen",
+    "stepsTitle": "So aktualisierst du",
+    "stepsDocker": "Auf dem Docker-Host ausführen. Danach lädt die Seite mit der neuen Version.",
+    "stepsWindows": "Lade den neuen Installer von der Release-Seite herunter und führe ihn auf dem Server aus. Die Daten bleiben erhalten.",
+    "stepsGeneric": "Prüfe die Update-Funktion deiner Plattform (bei Unraid: „Nach Updates suchen“ und dann „Update“ im Docker-Tab) oder lade die neue Version von der Release-Seite."
+  }
+}

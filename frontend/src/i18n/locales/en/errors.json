@@ -1,0 +1,112 @@
+{
+  "generic": {
+    "title": "Something went wrong"
+  },
+  "network": {
+    "unreachable": "Server not reachable. Check your connection and whether Fluxo is running.",
+    "timeout": "The server did not answer in time (timeout)."
+  },
+  "client": {
+    "unknown": "Unknown error."
+  },
+  "http": {
+    "400": "The request was malformed (HTTP 400).",
+    "401": "You are not signed in (HTTP 401).",
+    "403": "You do not have permission for this (HTTP 403).",
+    "404": "Not found (HTTP 404).",
+    "409": "The request conflicts with the current state (HTTP 409).",
+    "413": "The request is too large (HTTP 413).",
+    "429": "Too many requests (HTTP 429). Please wait a moment.",
+    "500": "An error occurred on the server (HTTP 500).",
+    "502": "The server is not reachable right now (HTTP 502, gateway).",
+    "503": "The server is temporarily unavailable (HTTP 503).",
+    "504": "The server did not answer in time (HTTP 504)."
+  },
+  "codes": {
+    "network": {
+      "unreachable": "Server not reachable",
+      "timeout": "Timeout"
+    },
+    "validation_failed": "Check your input",
+    "not_found": "Not found",
+    "conflict": "Conflict",
+    "concurrent_change": "Concurrent change",
+    "rate_limited": "Too many requests",
+    "internal_error": "Server error",
+    "forbidden": "No permission",
+    "csrf_header_missing": "Request rejected",
+    "host_not_allowed": "Address not allowed",
+    "maintenance": "Maintenance mode",
+    "payload_too_large": "Request too large",
+    "feature": {
+      "disabled": "Feature switched off"
+    },
+    "auth": {
+      "invalid_credentials": "Sign-in failed",
+      "account_locked": "Account temporarily locked",
+      "admin_required": "Administrators only",
+      "session_revoked": "Session ended",
+      "refresh_reused": "All sessions ended",
+      "step_up_required": "Confirmation required",
+      "step_up_failed": "Confirmation failed",
+      "two_factor_invalid": "Invalid code",
+      "two_factor_session_expired": "Sign-in expired",
+      "password_change_required": "Password change required",
+      "two_factor_setup_required": "Two-factor setup required",
+      "webauthn_failed": "Passkey failed"
+    },
+    "two_factor": {
+      "no_setup_pending": "No setup in progress"
+    },
+    "password": {
+      "policy": "Password not allowed",
+      "current_wrong": "Current password is wrong"
+    },
+    "setup": {
+      "code_invalid": "Invalid setup code",
+      "already_done": "Setup already completed",
+      "code_unavailable": "Setup code unavailable"
+    },
+    "user": {
+      "username_taken": "Username taken",
+      "last_admin": "Last administrator"
+    },
+    "bank": {
+      "sync_failed": "Bank sync failed",
+      "unreachable": "Bank server unreachable",
+      "timeout": "Bank does not respond",
+      "tls_failed": "Secure connection to the bank failed",
+      "http_error": "Bank server answered with an HTTP error",
+      "invalid_response": "Invalid answer from the bank",
+      "rejected": "Bank rejected the request",
+      "url_not_allowed": "FinTS address not allowed",
+      "credentials_unreadable": "Access data not readable"
+    },
+    "update": {
+      "source_not_found": "Update source not found",
+      "rate_limited": "Update check throttled",
+      "response_invalid": "Invalid update response",
+      "check_failed": "Update check failed"
+    },
+    "step_up": {
+      "cancelled": "Cancelled"
+    },
+    "client": {
+      "sync_tan_needed": "TAN entry required",
+      "sync_timeout": "Bank does not respond"
+    }
+  },
+  "notice": {
+    "code": "Error code",
+    "errorId": "Error ID",
+    "status": "HTTP status",
+    "request": "Request",
+    "details": "Technical details",
+    "version": "App version",
+    "time": "Time",
+    "retryAfter": "Retry after {{seconds}} s",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details",
+    "retry": "Try again"
+  }
+}

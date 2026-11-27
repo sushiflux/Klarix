@@ -1,0 +1,63 @@
+using System.Security.Claims;
+using Fluxo.Api.Data.Models;
+using Fluxo.Api.Services;
+using Fluxo.Api.Security;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Fluxo.Api.Controllers;
+
+[ApiController]
+[Route("api/goals")]
+[Authorize]
+[RequireFeature(AppSettingsService.Keys.FeatureGoals, "Sparziele")]
+public class GoalsController(GoalService svc, ActivityLogService log) : ApiControllerBase
+{
+    private int    UserId   => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private string UserName => User.FindFirst("name")?.Value ?? "";
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll() =>
+        Ok(await svc.GetAllAsync(UserId));
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] GoalInput input)
+    {
+        var invalid = FinanceInputValidation.Goal(input);
+        if (!invalid.IsEmpty) return ValidationFailed(invalid);
+        var result = await svc.CreateAsync(UserId, input);
+        await log.LogAsync(UserId, UserName, LogActions.GoalCreated, LogCategories.Data);
+        return Ok(result);
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> Update(int id, [FromBody] GoalInput input)
+    {
+        var invalid = FinanceInputValidation.Goal(input);
+        if (!invalid.IsEmpty) return ValidationFailed(invalid);
+        var result = await svc.UpdateAsync(UserId, id, input);
+        if (result is null) return NotFoundError("Sparziel nicht gefunden.");
+        await log.LogAsync(UserId, UserName, LogActions.GoalUpdated, LogCategories.Data);
+        return Ok(result);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        var ok = await svc.DeleteAsync(UserId, id);
+        if (!ok) return NotFoundError("Sparziel nicht gefunden.");
+        await log.LogAsync(UserId, UserName, LogActions.GoalDeleted, LogCategories.Data);
+        return NoContent();
+    }
+
+    [HttpPost("{id}/deposit")]
+    public async Task<IActionResult> Deposit(int id, [FromBody] DepositRequest req)
+    {
+        var invalid = FinanceInputValidation.PositiveAmount(req.Amount);
+        if (!invalid.IsEmpty) return ValidationFailed(invalid);
+        var result = await svc.DepositAsync(UserId, id, req.Amount);
+        return result is null ? NotFoundError("Sparziel nicht gefunden.") : Ok(result);
+    }
+}
+
+public record DepositRequest(decimal Amount);

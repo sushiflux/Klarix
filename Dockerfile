@@ -1,0 +1,63 @@
+# Release channel of this build: release | beta | nightly. CI passes it from the tag (--build-arg FLUXO_CHANNEL=...); the app shows it
+# next to the version and the frontend bakes it in.
+ARG FLUXO_CHANNEL=release
+
+# Stage 1: build the frontend. vite.config.ts reads ../version.txt, so the file sits one level above the frontend folder.
+# The build stages run on the build machine's own architecture (their output does not depend on the target CPU), so a multi-arch
+# build only runs the runtime stage under emulation.
+FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend-build
+ARG FLUXO_CHANNEL
+ENV FLUXO_CHANNEL=$FLUXO_CHANNEL
+WORKDIR /src/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY version.txt /src/version.txt
+# The HTML manual is generated into frontend/public/handbuch by the prebuild step (scripts/docs/build-web.mjs) from the single source in
+# docs/handbuch (Markdown, pictures, PDFs); it needs the logo, too. Nothing of it is committed under frontend/.
+COPY branding/logo.svg /src/branding/logo.svg
+COPY docs/handbuch/ /src/docs/handbuch/
+COPY scripts/docs/ /src/scripts/docs/
+COPY frontend/ ./
+RUN npm run build && test -s dist/handbuch/de/index.html && test -s dist/handbuch/en/index.html
+
+# Stage 2: build the backend. The project copies version.txt, the changelogs, LICENSE, NOTICE and THIRD-PARTY-NOTICES.md (one level above backend/) into the publish output.
+# The last step fails the build if proprietary Microsoft SqlClient / Azure client components ever end up in the output (guard against a
+# package slipping in through a dependency; SQL Server is not supported).
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS backend-build
+WORKDIR /src/backend
+COPY backend/*.csproj ./
+RUN dotnet restore
+COPY version.txt CHANGELOG*.md LICENSE NOTICE THIRD-PARTY-NOTICES.md /src/
+COPY backend/ ./
+RUN dotnet publish -c Release --no-restore -o /app/publish
+# The image is distributed, so the licence files must sit next to the binaries (/api/about/licenses reads THIRD-PARTY-NOTICES.md there).
+RUN for f in LICENSE NOTICE THIRD-PARTY-NOTICES.md; do test -s "/app/publish/$f" || { echo "$f is missing in the publish output" >&2; exit 1; }; done
+RUN if find /app/publish -type f | grep -iE '/(Microsoft[.]Data[.]SqlClient|Microsoft[.]Identity[.]Client|Microsoft[.]EntityFrameworkCore[.]SqlServer|Microsoft[.]SqlServer[.]|Azure[.](Identity|Core))'; then echo "Microsoft SqlClient / Azure client components found in the publish output" >&2; exit 1; fi
+
+# Stage 3: runtime image (slim, no SDK)
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
+ARG FLUXO_CHANNEL
+RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=backend-build /app/publish ./
+COPY --from=frontend-build /src/frontend/dist ./frontend
+COPY entrypoint.sh healthcheck.sh ./
+# A checkout with CRLF line endings would break the shebang inside the container
+RUN sed -i 's/\r$//' ./entrypoint.sh ./healthcheck.sh && chmod 755 ./entrypoint.sh ./healthcheck.sh
+
+ENV ASPNETCORE_ENVIRONMENT=Production
+# The port inside the container stays fixed; the host port is the user's mapping. Docker lets non-root processes bind it
+# (net.ipv4.ip_unprivileged_port_start=0 in container namespaces); on a runtime that does not, set ASPNETCORE_URLS to a port above 1023.
+ENV ASPNETCORE_URLS=http://+:80
+ENV Frontend__Path=/app/frontend
+ENV Jwt__Issuer=fluxo-api
+ENV Jwt__Audience=fluxo-ui
+ENV FLUXO_CHANNEL=$FLUXO_CHANNEL
+
+# The entrypoint starts as root only to hand /data to PUID:PGID (default 99:100), then drops privileges and refuses UID/GID 0.
+# Run it with: --security-opt no-new-privileges:true --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID
+# --read-only --tmpfs /tmp
+VOLUME ["/data"]
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=6s --start-period=60s --retries=3 CMD ["/app/healthcheck.sh"]
+ENTRYPOINT ["./entrypoint.sh"]

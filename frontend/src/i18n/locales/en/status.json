@@ -1,0 +1,34 @@
+{
+  "home": "Back to start page",
+  "signIn": "Sign in",
+  "retry": "Try again",
+  "offlineCode": "Offline",
+  "401": {
+    "title": "Sign-in required",
+    "text": "Your session has ended or you are not signed in. Please sign in again to continue."
+  },
+  "403": {
+    "title": "No access",
+    "text": "You do not have permission to open this page. If you think this is a mistake, ask an administrator."
+  },
+  "404": {
+    "title": "Page not found",
+    "text": "The page you are looking for does not exist or has been moved."
+  },
+  "429": {
+    "title": "Too many requests",
+    "text": "You are sending requests faster than Fluxo allows. Please wait a moment and try again."
+  },
+  "500": {
+    "title": "Server error",
+    "text": "Something went wrong on the server. The error was logged. Please try again in a moment."
+  },
+  "503": {
+    "title": "Temporarily unavailable",
+    "text": "Fluxo is not available right now, for example because of maintenance. Please try again shortly."
+  },
+  "offline": {
+    "title": "Server not reachable",
+    "text": "Fluxo cannot reach its server. Check your connection and whether the server is running. This page checks again automatically."
+  }
+}

@@ -1,0 +1,406 @@
+using System.Security.Claims;
+using Fido2NetLib;
+using Fluxo.Api.Data.Models;
+using Fluxo.Api.Dtos;
+using Fluxo.Api.Security;
+using Fluxo.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Fluxo.Api.Controllers;
+
+[ApiController]
+[Route("api/auth")]
+public class AuthController(
+    AuthService authSvc,
+    TokenService tokenSvc,
+    RefreshTokenService refreshSvc,
+    TwoFactorService twoFactorSvc,
+    TwoFactorLoginStateService twoFactorStates,
+    WebAuthnService webAuthnSvc,
+    AppSettingsService appSettings,
+    UserService userSvc,
+    SetupCodeService setupCode,
+    AccountThrottle throttle,
+    StepUpService stepUp,
+    ActivityLogService log) : ApiControllerBase
+{
+    public const string RefreshCookieName = "fluxo_refresh";
+    public const string RefreshCookiePath = "/api/auth";
+
+    private const string SessionExpiredMessage = "Anmeldevorgang abgelaufen. Bitte melde dich erneut an.";
+
+    private string ClientIpAddress => ClientIp.Address(HttpContext);
+
+    // Secure follows the actual scheme: behind a TLS proxy Request.IsHttps is true because
+    // X-Forwarded-Proto is accepted from configured proxies (TRUSTED_PROXIES). On plain HTTP
+    // (e.g. direct LAN access by IP) the cookie still works instead of being dropped silently.
+    internal static void SetRefreshCookie(HttpContext ctx, string raw) =>
+        ctx.Response.Cookies.Append(RefreshCookieName, raw, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure   = ctx.Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path     = RefreshCookiePath,
+            Expires  = DateTimeOffset.UtcNow.AddDays(30),
+        });
+
+    private void ClearRefreshCookie() =>
+        Response.Cookies.Delete(RefreshCookieName, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure   = Request.IsHttps,
+            SameSite = SameSiteMode.Strict,
+            Path     = RefreshCookiePath,
+        });
+
+    private async Task<IActionResult> IssueTokensAsync(ApplicationUser user)
+    {
+        var issued     = await tokenSvc.CreateTokenAsync(user);
+        var refreshRaw = await refreshSvc.IssueAsync(user.Id, ClientIpAddress);
+        SetRefreshCookie(HttpContext, refreshRaw);
+        return Ok(new LoginResponse(issued.Token, user.Id, user.Username, user.DisplayName, user.Role,
+            user.MustChangePassword, user.CountdownEnabled, issued.MustSetup2FA));
+    }
+
+    private static IActionResult Locked(TimeSpan remaining) =>
+        TooManyRequestsError(ErrorCodes.AccountLocked,
+            $"Zu viele fehlgeschlagene Versuche für dieses Konto. Bitte in {AccountThrottle.Minutes(remaining)} Minuten erneut versuchen.", remaining);
+
+    // ── First-run setup ───────────────────────────────────────
+
+    // Only the file name is sent, not the server path: the instance is still unclaimed and anyone
+    // can ask. The full path is in the server log (SetupCodeService).
+    [HttpGet("setup-required")]
+    public async Task<IActionResult> SetupRequired()
+    {
+        var required = await authSvc.IsSetupRequiredAsync();
+        return Ok(new { required, codeFile = required ? SetupCodeService.FileName : null });
+    }
+
+    [HttpPost("setup")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> Setup([FromBody] SetupRequest req)
+    {
+        if (!await authSvc.IsSetupRequiredAsync())
+            return Fail(StatusCodes.Status409Conflict, ErrorCodes.SetupAlreadyDone,
+                "Die Ersteinrichtung ist bereits abgeschlossen. Bitte melde dich an.");
+        if (!setupCode.IsAvailable)
+            return Fail(StatusCodes.Status503ServiceUnavailable, ErrorCodes.SetupCodeUnavailable,
+                $"Die Datei {SetupCodeService.FileName} im Datenordner fehlt. Starte Fluxo neu, dann wird ein neuer Setup-Code erzeugt.");
+        if (!setupCode.Verify(req.SetupCode))
+            return BadRequestError(ErrorCodes.SetupCodeInvalid,
+                $"Setup-Code ist falsch. Er steht in der Datei {SetupCodeService.FileName} im Datenordner von Fluxo auf dem Server (Pfad: siehe Server-Log).");
+
+        var (user, error) = await userSvc.CreateInitialAdminAsync(req.Username, req.Password, req.DisplayName);
+        if (user is null) return Fail(error!);
+
+        setupCode.Consume();
+        await log.LogAsync(user.Id, user.Username, LogActions.AdminSetup, LogCategories.Admin, detail: "Erster Administrator über den Setup-Code angelegt");
+        await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
+        return await IssueTokensAsync(user);
+    }
+
+    // Input rules for live validation in the browser. One source with the server checks
+    // (FieldRules, AppSettingsService.ValidatePasswordAsync); anonymous because the setup and
+    // forced-password-change screens need it too.
+    [HttpGet("rules")]
+    public async Task<IActionResult> Rules()
+    {
+        var pw = await appSettings.GetPasswordRulesAsync();
+        return Ok(new
+        {
+            password = pw,
+            username = new
+            {
+                minLength = 1,
+                maxLength = FieldRules.UsernameMaxLength,
+                pattern   = FieldRules.UsernamePatternClient,
+                patternFlags = "u",
+                patternMessage = "Benutzername darf nur Buchstaben, Ziffern und . _ - @ enthalten.",
+            },
+            displayName = new { maxLength = FieldRules.DisplayNameMaxLength },
+            email       = new { maxLength = FieldRules.EmailMaxLength },
+            name        = new { maxLength = FieldRules.NameMaxLength },
+            text        = new { maxLength = FieldRules.TextMaxLength },
+            maxIdsPerRequest = FieldRules.MaxIdsPerRequest,
+        });
+    }
+
+    // ── Login ─────────────────────────────────────────────────
+
+    [HttpPost("login")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> Login([FromBody] LoginRequest req)
+    {
+        var throttleKey = "login:" + FieldRules.NormalizeUsername(req.Username ?? "");
+        if (throttle.LockedFor(throttleKey) is { } locked) return Locked(locked);
+
+        var user = await authSvc.ValidateAsync(req.Username ?? "", req.Password ?? "");
+        if (user is null)
+        {
+            var nowLocked = throttle.RegisterFailure(throttleKey);
+            await log.LogAsync(null, Truncate(req.Username ?? "", FieldRules.UsernameMaxLength), LogActions.LoginFailed, LogCategories.Error);
+            if (nowLocked is { } l)
+            {
+                await log.LogAsync(null, Truncate(req.Username ?? "", FieldRules.UsernameMaxLength), LogActions.LoginLockout, LogCategories.Error,
+                    detail: $"Sperre für {AccountThrottle.Minutes(l)} Minuten nach {AccountThrottle.MaxFailures} Fehlversuchen");
+                return Locked(l);
+            }
+            return UnauthorizedError(ErrorCodes.InvalidCredentials, "Benutzername oder Passwort falsch.");
+        }
+        throttle.Reset(throttleKey);
+
+        var hasWebAuthn = await webAuthnSvc.HasAnyAsync(user.Id);
+        if (user.TwoFactorEnabled || hasWebAuthn)
+        {
+            var methods = new List<string>();
+            if (user.TwoFactorEnabled) methods.Add("totp");
+            if (hasWebAuthn) methods.Add("webauthn");
+
+            var twoFaToken = twoFactorStates.Create(user.Id);
+            return Ok(new { twoFactorRequired = true, twoFactorToken = twoFaToken, methods });
+        }
+
+        await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
+        return await IssueTokensAsync(user);
+    }
+
+    [HttpPost("login/verify-2fa")]
+    [EnableRateLimiting(RateLimitPolicies.TwoFactor)]
+    public async Task<IActionResult> VerifyTwoFactor([FromBody] VerifyTwoFactorRequest req)
+    {
+        var userId = twoFactorStates.Peek(req.TwoFactorToken);
+        if (userId is null)
+            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+
+        var throttleKey = "2fa:" + userId.Value;
+        if (throttle.LockedFor(throttleKey) is { } locked)
+        {
+            twoFactorStates.Consume(req.TwoFactorToken);
+            return Locked(locked);
+        }
+
+        var user = await authSvc.GetByIdAsync(userId.Value);
+        if (user is null) return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+
+        if (!await twoFactorSvc.VerifyAsync(user.Id, req.Code))
+        {
+            await log.LogAsync(user.Id, user.Username, LogActions.LoginFailed, LogCategories.Error);
+            var nowLocked = throttle.RegisterFailure(throttleKey);
+            var left = twoFactorStates.RegisterFailure(req.TwoFactorToken);
+            if (nowLocked is { } l)
+            {
+                twoFactorStates.Consume(req.TwoFactorToken);
+                await log.LogAsync(user.Id, user.Username, LogActions.LoginLockout, LogCategories.Error,
+                    detail: $"Zweiter Faktor: Sperre für {AccountThrottle.Minutes(l)} Minuten nach {AccountThrottle.MaxFailures} Fehlversuchen");
+                return Locked(l);
+            }
+            if (left == 0)
+                return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired,
+                    "Zu viele falsche Codes. Bitte melde dich erneut mit Passwort an.");
+            return UnauthorizedError(ErrorCodes.TwoFactorInvalid,
+                $"Code ungültig oder bereits verwendet. Noch {left} Versuch(e).");
+        }
+
+        throttle.Reset(throttleKey);
+        twoFactorStates.Consume(req.TwoFactorToken);
+        await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
+        return await IssueTokensAsync(user);
+    }
+
+    [HttpPost("login/webauthn/begin")]
+    [EnableRateLimiting(RateLimitPolicies.TwoFactor)]
+    public async Task<IActionResult> BeginWebAuthnLogin([FromBody] WebAuthnLoginBeginRequest req)
+    {
+        var userId = twoFactorStates.Peek(req.TwoFactorToken);
+        if (userId is null)
+            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+
+        var (options, ceremonyKey) = await webAuthnSvc.BeginLoginAssertionAsync(userId.Value);
+        return Ok(new { options = WebAuthnJson.ToWireJson(options), ceremonyKey });
+    }
+
+    [HttpPost("login/webauthn/complete")]
+    [EnableRateLimiting(RateLimitPolicies.TwoFactor)]
+    public async Task<IActionResult> CompleteWebAuthnLogin([FromBody] WebAuthnLoginCompleteRequest req)
+    {
+        var userId = twoFactorStates.Peek(req.TwoFactorToken);
+        if (userId is null)
+            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+
+        var assertionResponse = WebAuthnJson.TryFromWireJson<AuthenticatorAssertionRawResponse>(req.AssertionResponse);
+        if (assertionResponse is null)
+            return BadRequestError(ErrorCodes.WebAuthnFailed, "Die Antwort des Sicherheitsschlüssels ist unvollständig oder beschädigt.");
+
+        var result = await webAuthnSvc.CompleteAssertionAsync(req.CeremonyKey, assertionResponse);
+        if (!result.Success || result.UserId != userId)
+        {
+            await log.LogAsync(userId, "(WebAuthn)", LogActions.LoginFailed, LogCategories.Error);
+            if (twoFactorStates.RegisterFailure(req.TwoFactorToken) == 0)
+                return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, "Zu viele Fehlversuche. Bitte melde dich erneut mit Passwort an.");
+            return Fail(StatusCodes.Status401Unauthorized, ErrorCodes.WebAuthnFailed,
+                result.Error ?? "Sicherheitsschlüssel wurde nicht akzeptiert.", result.Cause);
+        }
+
+        var user = await authSvc.GetByIdAsync(userId.Value);
+        if (user is null) return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+
+        twoFactorStates.Consume(req.TwoFactorToken);
+        await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
+        return await IssueTokensAsync(user);
+    }
+
+    // Passwordless login — deliberately without twoFactorToken/password: the server does not know
+    // the user at the start and identifies them only via the CredentialId lookup in
+    // CompleteAssertionAsync (discoverable credential, see WebAuthnService). The passkey proves
+    // possession plus user verification, so it satisfies an instance-wide 2FA requirement.
+    [HttpPost("login/passkey/begin")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> BeginPasskeyLogin()
+    {
+        var (options, ceremonyKey) = await webAuthnSvc.BeginPasswordlessAssertionAsync();
+        return Ok(new { options = WebAuthnJson.ToWireJson(options), ceremonyKey });
+    }
+
+    [HttpPost("login/passkey/complete")]
+    [EnableRateLimiting(RateLimitPolicies.Auth)]
+    public async Task<IActionResult> CompletePasskeyLogin([FromBody] PasskeyLoginCompleteRequest req)
+    {
+        var assertionResponse = WebAuthnJson.TryFromWireJson<AuthenticatorAssertionRawResponse>(req.AssertionResponse);
+        if (assertionResponse is null)
+            return BadRequestError(ErrorCodes.WebAuthnFailed, "Die Antwort des Passkeys ist unvollständig oder beschädigt.");
+
+        var result = await webAuthnSvc.CompleteAssertionAsync(req.CeremonyKey, assertionResponse);
+        if (!result.Success || result.UserId is null)
+        {
+            await log.LogAsync(null, "(passkey)", LogActions.LoginFailed, LogCategories.Error);
+            return Fail(StatusCodes.Status401Unauthorized, ErrorCodes.WebAuthnFailed,
+                result.Error ?? "Passkey wurde nicht akzeptiert.", result.Cause);
+        }
+
+        var user = await authSvc.GetByIdAsync(result.UserId.Value);
+        if (user is null) return UnauthorizedError(ErrorCodes.WebAuthnFailed, "Zu diesem Passkey gibt es kein Konto mehr.");
+
+        await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
+        return await IssueTokensAsync(user);
+    }
+
+    // ── Session ───────────────────────────────────────────────
+
+    [HttpPost("refresh")]
+    [EnableRateLimiting(RateLimitPolicies.Refresh)]
+    public async Task<IActionResult> Refresh()
+    {
+        var raw = Request.Cookies[RefreshCookieName];
+        if (string.IsNullOrEmpty(raw))
+            return UnauthorizedError(ErrorCodes.RefreshMissing, "Keine Sitzung vorhanden. Bitte melde dich an.");
+
+        var result = await refreshSvc.RotateAsync(raw, ClientIpAddress);
+        if (!result.Success || result.User is null || result.RawToken is null)
+        {
+            switch (result.Failure)
+            {
+                case RefreshFailure.Conflict:
+                    // Another tab rotated the shared cookie a moment ago; keep the new cookie.
+                    return UnauthorizedError(ErrorCodes.RefreshConflict,
+                        "Die Sitzung wurde gerade in einem anderen Tab erneuert. Bitte die Anfrage wiederholen.");
+                case RefreshFailure.Reused:
+                    ClearRefreshCookie();
+                    return UnauthorizedError(ErrorCodes.RefreshReused,
+                        "Sitzung aus Sicherheitsgründen beendet: Ein bereits verbrauchtes Sitzungs-Token wurde erneut verwendet. Bitte melde dich neu an.");
+                case RefreshFailure.Expired:
+                    ClearRefreshCookie();
+                    return UnauthorizedError(ErrorCodes.RefreshInvalid, "Sitzung abgelaufen. Bitte melde dich neu an.");
+                default:
+                    ClearRefreshCookie();
+                    return UnauthorizedError(ErrorCodes.RefreshInvalid, "Sitzung ungültig oder beendet. Bitte melde dich neu an.");
+            }
+        }
+
+        SetRefreshCookie(HttpContext, result.RawToken);
+        var issued = await tokenSvc.CreateTokenAsync(result.User, result.SessionVersion);
+        return Ok(new { token = issued.Token, mustChangePassword = result.User.MustChangePassword, mustSetup2FA = issued.MustSetup2FA });
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> Me()
+    {
+        if (UserSecurityCache.UserIdOf(User) is not { } id)
+            return UnauthorizedError(ErrorCodes.Unauthenticated, "Nicht angemeldet.");
+        var user = await authSvc.GetByIdAsync(id);
+        if (user is null) return NotFoundError("Dein Benutzerkonto existiert nicht mehr.");
+        return Ok(new { user.Id, user.Username, user.DisplayName });
+    }
+
+    // Works without a valid access token on purpose: after more than 15 minutes idle the access
+    // token has expired, and a logout that then failed would leave the refresh cookie alive for 30
+    // days (httpOnly, only the server can clear it), so the next visitor of a shared computer would
+    // be signed in again by the next silent refresh. The refresh cookie identifies the session; the
+    // CSRF header (RequestHardening) and SameSite=Strict keep foreign sites from logging anyone
+    // out. Always 200 and idempotent, also without or with an unknown cookie.
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    public async Task<IActionResult> Logout()
+    {
+        var raw = Request.Cookies[RefreshCookieName];
+        var ended = string.IsNullOrEmpty(raw) ? null : await refreshSvc.RevokeAsync(raw);
+        ClearRefreshCookie();
+
+        // The session owner comes from the refresh token; a still valid access token of the same
+        // request only serves as a fallback when there is no cookie (e.g. a client without it).
+        var userId = ended?.UserId ?? UserSecurityCache.UserIdOf(User);
+        if (userId is { } id)
+        {
+            stepUp.RevokeAllFor(id);
+            var username = ended?.Username ?? User.FindFirstValue(ClaimTypes.Name) ?? User.FindFirstValue("name");
+            if (ended is not null || username is not null)
+                await log.LogAsync(id, username ?? "", LogActions.LogoutSuccess, LogCategories.Auth);
+        }
+        return Ok();
+    }
+
+    // Step-up re-authentication (see StepUpService): the password, plus the TOTP or a recovery
+    // code when TOTP is enabled. Returns a 5-minute token for the X-Fluxo-StepUp header.
+    [HttpPost("step-up")]
+    [Authorize]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<IActionResult> StepUp([FromBody] StepUpRequest req)
+    {
+        if (UserSecurityCache.UserIdOf(User) is not { } id)
+            return UnauthorizedError(ErrorCodes.Unauthenticated, "Nicht angemeldet.");
+
+        var throttleKey = "pw:" + id;
+        if (throttle.LockedFor(throttleKey) is { } locked) return Locked(locked);
+
+        var user = await authSvc.GetByIdAsync(id);
+        if (user is null) return UnauthorizedError(ErrorCodes.SessionRevoked, "Dein Benutzerkonto existiert nicht mehr.");
+
+        if (!await authSvc.VerifyPasswordAsync(id, req.Password ?? ""))
+        {
+            await log.LogAsync(id, user.Username, LogActions.StepUpFailed, LogCategories.Error, detail: "Passwort falsch");
+            if (throttle.RegisterFailure(throttleKey) is { } l) return Locked(l);
+            return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, "Passwort ist falsch.");
+        }
+
+        if (user.TwoFactorEnabled)
+        {
+            if (string.IsNullOrWhiteSpace(req.Code))
+                return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed,
+                    "Bitte gib zusätzlich den Code aus deiner Authenticator-App ein.");
+            if (!await twoFactorSvc.VerifyAsync(id, req.Code))
+            {
+                await log.LogAsync(id, user.Username, LogActions.StepUpFailed, LogCategories.Error, detail: "Zweiter Faktor falsch");
+                if (throttle.RegisterFailure(throttleKey) is { } l) return Locked(l);
+                return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, "Code ungültig oder bereits verwendet.");
+            }
+        }
+
+        throttle.Reset(throttleKey);
+        return Ok(new StepUpResponse(stepUp.Issue(id), (int)StepUpService.Lifetime.TotalSeconds));
+    }
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max];
+}

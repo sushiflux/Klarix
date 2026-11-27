@@ -1,0 +1,114 @@
+{
+  "title": "Kategorien",
+  "subtitle": "Kategorien, Zahlungsarten und Kreditinstitute verwalten",
+  "loading": "Wird geladen …",
+  "tabs": {
+    "label": "Bereich",
+    "categories": "Kategorien",
+    "paymentMethods": "Zahlungsarten",
+    "lenders": "Kreditinstitute"
+  },
+  "parents": {
+    "title": "Oberkategorien",
+    "add": "Neue Oberkategorie",
+    "select": "Oberkategorie „{{name}}“ auswählen"
+  },
+  "subs": {
+    "empty": "Wähle links eine Oberkategorie aus, um ihre Unterkategorien zu verwalten.",
+    "none": "Keine Unterkategorien",
+    "count_one": "{{count}} Unterkategorie",
+    "count_other": "{{count}} Unterkategorien",
+    "add": "Neue Unterkategorie",
+    "addLocked": "Unter „{{name}}“ kannst du keine Unterkategorie anlegen, weil die Kategorie nicht zu deinem Konto gehört."
+  },
+  "locked": {
+    "chip": "Vorgabe",
+    "text": "„{{name}}“ ist eine Vorgabe und kann nicht geändert oder gelöscht werden."
+  },
+  "actions": {
+    "edit": "Bearbeiten",
+    "editCategory": "Kategorie „{{name}}“ bearbeiten",
+    "deleteCategory": "Kategorie „{{name}}“ löschen"
+  },
+  "pm": {
+    "add": "Neue Zahlungsart",
+    "edit": "Zahlungsart „{{name}}“ bearbeiten",
+    "delete": "Zahlungsart „{{name}}“ löschen"
+  },
+  "lender": {
+    "add": "Neues Kreditinstitut",
+    "edit": "Kreditinstitut „{{name}}“ bearbeiten",
+    "delete": "Kreditinstitut „{{name}}“ löschen"
+  },
+  "dialog": {
+    "newCategory": "Neue Kategorie",
+    "newSub": "Neue Unterkategorie",
+    "editCategory": "Kategorie bearbeiten",
+    "newPm": "Neue Zahlungsart",
+    "editPm": "Zahlungsart bearbeiten",
+    "newLender": "Neues Kreditinstitut",
+    "editLender": "Kreditinstitut bearbeiten"
+  },
+  "form": {
+    "name": "Name",
+    "parent": "Oberkategorie (optional)",
+    "parentNone": "— Keine (Hauptkategorie) —",
+    "parentLockedChildren": "Diese Kategorie hat selbst Unterkategorien und kann deshalb keine Unterkategorie werden.",
+    "color": "Farbe",
+    "colorPick": "Farbe wählen",
+    "colorInvalid": "Bitte die Farbe als #RRGGBB angeben, zum Beispiel #51c273.",
+    "icon": "Icon",
+    "general": "Allgemein",
+    "brands": "Marken",
+    "initials": "Initialen",
+    "initialsPick": "Initialen des Namens",
+    "preview": "Vorschau",
+    "previewName": "Vorschau",
+    "save": "Speichern",
+    "cancel": "Abbrechen"
+  },
+  "delete": {
+    "confirm": "Löschen",
+    "hasChildrenTitle": "„{{name}}“ hat Unterkategorien",
+    "hasChildrenMessage_one": "Die Kategorie „{{name}}“ hat noch eine Unterkategorie. Lösche oder verschiebe sie zuerst, danach kannst du „{{name}}“ löschen.",
+    "hasChildrenMessage_other": "Die Kategorie „{{name}}“ hat noch {{count}} Unterkategorien. Lösche oder verschiebe sie zuerst, danach kannst du „{{name}}“ löschen.",
+    "categoryTitle": "Kategorie „{{name}}“ löschen?",
+    "categoryParentMessage": "„{{name}}“ und das dafür geplante Budget werden dauerhaft gelöscht. Buchungen dieser Kategorie bleiben erhalten, haben danach aber keine Kategorie; automatische Zuordnungsregeln, die auf sie zeigen, verlieren ihr Ziel. Das lässt sich nicht rückgängig machen.",
+    "categorySubMessage": "„{{name}}“ wird dauerhaft gelöscht. Buchungen dieser Kategorie bleiben erhalten, haben danach aber keine Kategorie; automatische Zuordnungsregeln, die auf sie zeigen, verlieren ihr Ziel. Das lässt sich nicht rückgängig machen.",
+    "pmTitle": "Zahlungsart „{{name}}“ löschen?",
+    "pmMessage": "„{{name}}“ wird dauerhaft gelöscht. Buchungen, Konten und Kredite sind davon nicht betroffen. Das lässt sich nicht rückgängig machen.",
+    "lenderTitle": "Kreditinstitut „{{name}}“ löschen?",
+    "lenderMessage": "„{{name}}“ wird dauerhaft gelöscht. Kredite, die dieses Kreditinstitut verwenden, bleiben erhalten, zeigen danach aber kein Kreditinstitut mehr. Das lässt sich nicht rückgängig machen."
+  },
+  "errors": {
+    "load": "Kategorien, Zahlungsarten und Kreditinstitute konnten nicht geladen werden",
+    "saveCategory": "Kategorie konnte nicht gespeichert werden",
+    "savePm": "Zahlungsart konnte nicht gespeichert werden",
+    "saveLender": "Kreditinstitut konnte nicht gespeichert werden",
+    "deleteCategory": "Kategorie „{{name}}“ konnte nicht gelöscht werden",
+    "deletePm": "Zahlungsart „{{name}}“ konnte nicht gelöscht werden",
+    "deleteLender": "Kreditinstitut „{{name}}“ konnte nicht gelöscht werden"
+  },
+  "hints": {
+    "tabs": {
+      "title": "Drei Listen",
+      "body": "Wechsle zwischen Kategorien, Zahlungsarten und Kreditinstituten. Der gewählte Bereich bleibt auch nach dem Neuladen der Seite offen."
+    },
+    "parents": {
+      "title": "Oberkategorien",
+      "body": "Hier stehen deine Hauptkategorien. Wähle eine aus, um rechts ihre Unterkategorien zu sehen. Bearbeiten und Löschen findest du in der jeweiligen Zeile."
+    },
+    "addParent": {
+      "title": "Neue Oberkategorie",
+      "body": "Lege eine Hauptkategorie mit Name, Farbe und Icon an."
+    },
+    "subs": {
+      "title": "Unterkategorien",
+      "body": "Hier verwaltest du die Unterkategorien der gewählten Oberkategorie. Ihre Ausgaben zählen im Budget der Oberkategorie mit."
+    },
+    "addSub": {
+      "title": "Neue Unterkategorie",
+      "body": "Legt direkt unter der gewählten Oberkategorie eine Unterkategorie an."
+    }
+  }
+}

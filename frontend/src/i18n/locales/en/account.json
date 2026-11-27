@@ -1,0 +1,23 @@
+{
+  "appearance": {
+    "title": "Appearance",
+    "design": "Design",
+    "classic": "Classic",
+    "light": "Light",
+    "designText": "The design applies at once and only in this browser. Light and dark stay independent of it.",
+    "designSoon": "The “Light” design follows in a later update. You will switch it here then, independent of light and dark."
+  },
+  "helper": {
+    "title": "Help and introduction",
+    "text": "Fluxo shows a short introduction on the first start and each page’s hints once. The question mark at the top right brings back the hints of the current page at any time.",
+    "restart": "Restart introduction and hints"
+  },
+  "hints": {
+    "profile": { "title": "Your profile", "body": "Name, e-mail, dashboard animations and icon style are yours. Changes apply after “Save”, and you stay on this page." },
+    "appearance": { "title": "Appearance", "body": "Light or dark, German or English and the design apply at once, in this browser only." },
+    "password": { "title": "Change password", "body": "Enter your current password once and the new one twice. The rules show while you type." },
+    "twofa": { "title": "Two-factor protection", "body": "A code from an authenticator app protects your account in addition to the password. You switch it on and off here." },
+    "restart": { "title": "Restart the introduction", "body": "Start the introduction and the hints of every page again from the beginning." },
+    "helper": { "title": "Hints at any time", "body": "The question mark shows the hints of any page again." }
+  }
+}

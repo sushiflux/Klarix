@@ -1,0 +1,379 @@
+name: Release
+
+# A tag starting with "v" decides channel and targets (skill release):
+#   v<year>.<month>.<commit>                  release  -> Docker <version> + latest + beta + nightly
+#   v<year>.<month>.<commit>.<n>.<n>-beta     beta     -> Docker <id> + beta
+#   v<year>.<month>.<commit>.<n>.<n>-nightly  nightly  -> Docker <id> + nightly
+# The annotated tag message may carry one line "platform: unraid, docker, windows-server" (default: all).
+# The GitHub (pre-)release is created only after every selected job succeeded.
+# To rebuild the same commit, delete the tag and push it again.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "26"
+  DOTNET_VERSION: "11.0.x"
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  # Scanner image pinned by version and digest.
+  TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  # Inno Setup 7.1.1 (license.txt of jrsoftware/issrc: use for any purpose incl. commercial is permitted; a commercial licence is requested
+  # of commercial users, not required), the x64 installer pinned by SHA-256 (the digest GitHub shows for the release asset).
+  INNO_VERSION: "7.1.1"
+  INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
+
+jobs:
+  prepare:
+    name: Read tag
+    runs-on: ubuntu-latest
+    outputs:
+      channel: ${{ steps.ctx.outputs.channel }}
+      version: ${{ steps.ctx.outputs.version }}
+      docker_tags: ${{ steps.ctx.outputs.docker_tags }}
+      file_version: ${{ steps.ctx.outputs.file_version }}
+      prerelease: ${{ steps.ctx.outputs.prerelease }}
+      readable: ${{ steps.ctx.outputs.readable }}
+      five_segment_id: ${{ steps.ctx.outputs.five_segment_id }}
+      build_image: ${{ steps.ctx.outputs.build_image }}
+      build_installer: ${{ steps.ctx.outputs.build_installer }}
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # actions/checkout can flatten an annotated tag into its commit, so the tag object is fetched again.
+      - name: Read the annotated tag message
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git fetch --force --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          if [ "$(git cat-file -t "refs/tags/${TAG}")" = "tag" ]; then
+            git tag -l --format='%(contents)' "${TAG}" > "${RUNNER_TEMP}/tag-message.txt"
+          else
+            : > "${RUNNER_TEMP}/tag-message.txt"
+          fi
+
+      - name: Channel, version, targets
+        id: ctx
+        env:
+          TAG: ${{ github.ref_name }}
+        run: node .github/scripts/release-context.ts "$TAG" "${RUNNER_TEMP}/tag-message.txt" version.txt "$GITHUB_OUTPUT"
+
+      - name: Image name
+        id: image
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/fluxo" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes of this version only
+        env:
+          CHANNEL: ${{ steps.ctx.outputs.channel }}
+          VERSION: ${{ steps.ctx.outputs.five_segment_id || steps.ctx.outputs.version }}
+        run: |
+          case "$CHANNEL" in
+            nightly) FILE=CHANGELOG.nightly.md ;;
+            beta)    FILE=CHANGELOG.beta.md ;;
+            *)       FILE=CHANGELOG.md ;;
+          esac
+          node .github/scripts/release-notes.ts "$FILE" "$VERSION" release-notes.md
+          cat release-notes.md
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  quality:
+    name: Quality gate
+    needs: prepare
+    uses: ./.github/workflows/ci.yml
+
+  installer:
+    name: Windows Server installer
+    needs: [prepare, quality]
+    if: needs.prepare.outputs.build_installer == 'true'
+    runs-on: windows-latest
+    env:
+      FLUXO_CHANNEL: ${{ needs.prepare.outputs.channel }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: third-party-notices
+          path: .
+
+      # Occupies a port first and checks what the installer's port check reports (free, taken with holder, invalid, excluded).
+      - name: Installer port check test
+        shell: powershell
+        run: .\deploy\windows_server\tests\Test-PortCheck.ps1
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          # The prebuild step generates the HTML manual (frontend/public/handbuch, not in git) from docs/handbuch.
+          npm run build
+          foreach ($lang in 'de', 'en') {
+            if (-not (Test-Path "dist/handbuch/$lang/index.html")) { throw "dist/handbuch/$lang/index.html is missing (HTML manual not generated)" }
+          }
+
+      - name: Publish backend and collect the installer payload
+        shell: pwsh
+        run: |
+          $pub = 'deploy/windows_server/publish'
+          dotnet publish backend/Fluxo.Api.csproj --configuration Release -warnaserror --output "$pub/backend"
+          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
+          node .github/scripts/check-publish-output.ts "$pub/backend"
+          if ($LASTEXITCODE -ne 0) { throw 'The publish output contains Microsoft SqlClient / Azure client components' }
+          New-Item -ItemType Directory -Force -Path "$pub/frontend" | Out-Null
+          Copy-Item -Recurse -Force 'frontend/dist/*' "$pub/frontend"
+          # The backend reads these next to its binaries (version display, "What's new", About page).
+          foreach ($f in 'version.txt', 'CHANGELOG.md', 'CHANGELOG.beta.md', 'CHANGELOG.nightly.md', 'THIRD-PARTY-NOTICES.md') {
+            if (Test-Path $f) { Copy-Item $f "$pub/backend" } else { Write-Host "::warning::$f does not exist, not shipped." }
+          }
+
+      - name: Install Inno Setup (pinned)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $dl = Join-Path $env:RUNNER_TEMP 'inno-download'
+          New-Item -ItemType Directory -Force -Path $dl | Out-Null
+          $tag = 'is-' + ($env:INNO_VERSION -replace '\.', '_')
+          # Inno Setup 7 ships a 64-bit and a 32-bit edition (both build 32-bit and 64-bit installers); the 64-bit one is used.
+          $asset = "innosetup-$($env:INNO_VERSION)-x64.exe"
+          gh release download $tag --repo jrsoftware/issrc --pattern $asset --dir $dl
+          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup download failed' }
+          $exe = Join-Path $dl $asset
+          $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
+          if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup SHA-256 mismatch: $hash" }
+          Start-Process -FilePath $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait
+
+      - name: Compile and sign the installer
+        shell: pwsh
+        env:
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+          FILE_VERSION: ${{ needs.prepare.outputs.file_version }}
+          VERSION: ${{ needs.prepare.outputs.five_segment_id || needs.prepare.outputs.version }}
+          SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
+          SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
+          ALLOW_UNSIGNED: ${{ vars.ALLOW_UNSIGNED_INSTALLER }}
+        run: |
+          # Inno Setup 7 installs next to a possible Inno Setup 6 (folder "Inno Setup 7"); the 64-bit edition goes to Program Files.
+          $iscc = @("$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw 'ISCC.exe of Inno Setup 7 not found after the installation' }
+          # The installer script reads version, channel and file name from these variables (see fluxo-setup.iss).
+          # VersionInfo must be four numbers: year.month.commit.prompts
+          $parts = @($env:VERSION.Split('.') + '0', '0', '0', '0')[0..3]
+          $env:FLUXO_VERSION = $env:VERSION
+          $env:FLUXO_FILE_VERSION = $env:FILE_VERSION
+          $env:FLUXO_VERSION_INFO = ($parts -join '.')
+          $isccArgs = @()
+
+          if ($env:SIGN_PFX_BASE64) {
+            $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
+            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+            if (-not $signtool) { throw 'signtool.exe not found on the runner' }
+            $sign = "`"$($signtool.FullName)`" sign /f `"$pfx`" /p `"$($env:SIGN_PFX_PASSWORD)`" /fd sha256 /tr http://timestamp.digicert.com /td sha256 `$f"
+            $isccArgs += '/DSign=1', "/Sfluxosign=$sign"
+          } elseif ($env:CHANNEL -eq 'release' -and $env:ALLOW_UNSIGNED -ne 'true') {
+            throw 'Release installer without a code signing certificate. Set the secrets WINDOWS_SIGN_PFX_BASE64 and WINDOWS_SIGN_PFX_PASSWORD, or set the repository variable ALLOW_UNSIGNED_INSTALLER=true on purpose.'
+          } else {
+            Write-Host '::warning::The installer is NOT code signed (no certificate configured). Windows SmartScreen will warn.'
+          }
+
+          & $iscc @isccArgs 'deploy\windows_server\fluxo-setup.iss'
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+          if ($pfx) { Remove-Item $pfx -Force }
+
+          $out = Get-ChildItem 'deploy\windows_server\output\fluxo-setup-*-server.exe'
+          if ($out.Count -ne 1) { throw "Expected exactly one installer, found $($out.Count)" }
+          $hash = (Get-FileHash -Algorithm SHA256 $out.FullName).Hash.ToLower()
+          Set-Content -NoNewline -Path ($out.FullName + '.sha256') -Value "$hash  $($out.Name)`n"
+          Write-Host "$($out.Name)  $hash"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer
+          path: |
+            deploy/windows_server/output/fluxo-setup-*-server.exe
+            deploy/windows_server/output/fluxo-setup-*-server.exe.sha256
+          if-no-files-found: error
+
+  # One build, one image: the multi-arch image (amd64 + arm64) is pushed once under a staging tag, EVERY platform of that exact digest is
+  # checked and scanned, and only that digest is promoted to the release tags (image-push). Nothing is rebuilt after the scan, so the
+  # scanned bytes are the published bytes. A failed scan leaves only the staging tag behind, never a release tag.
+  image-scan:
+    name: Image build and CVE scan (amd64, arm64)
+    needs: [prepare, quality]
+    if: needs.prepare.outputs.build_image == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    env:
+      STAGING: ${{ needs.prepare.outputs.image }}:scan-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: third-party-notices
+          path: .
+
+      # Labels only: version (= the Docker version tag), source, created, revision, title.
+      - name: Image labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ needs.prepare.outputs.image }}
+          flavor: latest=false
+          labels: |
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.title=Fluxo
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push to the staging tag (linux/amd64, linux/arm64)
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.STAGING }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            FLUXO_CHANNEL=${{ needs.prepare.outputs.channel }}
+          cache-from: type=gha,scope=fluxo-image
+          cache-to: type=gha,scope=fluxo-image,mode=max
+
+      # The image must not contain the proprietary Microsoft SqlClient / Azure client components (decision 2026-11-26), on either architecture.
+      - name: No Microsoft SqlClient / Azure client components in the image
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            echo "::group::$platform"
+            docker run --rm --platform "$platform" --entrypoint find "${IMAGE}@${DIGEST}" /app -type f | node .github/scripts/check-publish-output.ts -
+            echo "::endgroup::"
+          done
+
+      # Base image and every installed package count, for each published platform of the pushed digest. Fails on a fixed HIGH or CRITICAL
+      # finding; an accepted exception goes into .github/trivy.ignore with a reason and an expiry date.
+      - name: Trivy scan of the pushed image (per platform)
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            echo "::group::Trivy $platform"
+            docker run --rm               -e TRIVY_USERNAME="$REGISTRY_USER" -e TRIVY_PASSWORD="$REGISTRY_TOKEN"               -v "${PWD}/.github:/cfg:ro"               -v trivy-cache:/root/.cache               "$TRIVY_IMAGE" image --image-src remote --platform "$platform" "${IMAGE}@${DIGEST}"               --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed               --ignorefile /cfg/trivy.ignore --exit-code 1 --no-progress
+            echo "::endgroup::"
+          done
+
+  image-push:
+    name: Publish image (ghcr.io)
+    needs: [prepare, image-scan, installer]
+    # The installer job is skipped for targets without it; a failed one stops the publication.
+    if: ${{ !cancelled() && needs.image-scan.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Promotion without a rebuild: the release tags point at the exact multi-arch digest that image-scan checked and scanned.
+      - name: Tag the scanned digest
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          TAGS: ${{ needs.prepare.outputs.docker_tags }}
+          DIGEST: ${{ needs.image-scan.outputs.digest }}
+        run: |
+          args=()
+          IFS=',' read -ra T <<< "$TAGS"
+          for t in "${T[@]}"; do args+=(--tag "${IMAGE}:${t}"); done
+          docker buildx imagetools create "${args[@]}" "${IMAGE}@${DIGEST}"
+          docker buildx imagetools inspect "${IMAGE}:${T[0]}"
+
+  publish:
+    name: GitHub release
+    needs: [prepare, quality, installer, image-push]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.quality.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') && (needs.image-push.result == 'success' || needs.image-push.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: out
+
+      - uses: actions/download-artifact@v8
+        if: needs.installer.result == 'success'
+        with:
+          name: installer
+          path: out
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          TITLE: ${{ needs.prepare.outputs.readable }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          # A re-run of the same tag replaces its release; the tag itself stays.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
+          fi
+          if [ "$PRERELEASE" = "true" ]; then FLAG="--prerelease"; else FLAG="--latest"; fi
+          shopt -s nullglob
+          ASSETS=(out/fluxo-setup-*)
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$TITLE" --notes-file out/release-notes.md "$FLAG" "${ASSETS[@]}"

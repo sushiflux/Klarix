@@ -1,0 +1,53 @@
+Fluxo – Feature-Ideen
+======================
+
+KLEIN (1–2 Tage)
+-----------------
+- Wiederkehrende Transaktionen
+  Monatliche Fixkosten (Miete, Abo) einmalig anlegen, automatisch gebucht
+
+- CSV-Import
+  Kontoauszüge aus dem Online-Banking direkt einlesen
+
+- Notizen / Anhänge
+  Foto vom Kassenbon an eine Transaktion hängen
+
+- Dark Mode
+  Das Sidebar-Dunkel ist schon fast halb da
+
+
+MITTEL (3–5 Tage)
+------------------
+- Jahresübersicht
+  Alle 12 Monate auf einen Blick, Sparrate pro Monat als Heatmap
+
+- Ziele (Savings Goals)
+  "Urlaub: 2.000 EUR bis August", mit Fortschrittsbalken
+
+- Multi-Währung
+  Transaktionen in Fremdwährung mit Umrechnungskurs speichern
+
+- Benachrichtigungen
+  "Budget für Restaurants zu 80% ausgeschöpft"
+
+
+GROSS (1–2 Wochen)
+-------------------
+- Mehrere Konten
+  Girokonto, Tagesgeld, Depot getrennt tracken, Gesamtvermögen
+
+- Prognose
+  Auf Basis der letzten 3 Monate den Kontostand in 6 Monaten schätzen
+
+- Schulden-Tracker
+  Kredite mit Laufzeit, Zinsen, Tilgungsplan visualisieren
+
+- Mehrbenutzerfähigkeit
+  Haushaltsbuch für Paare, geteilte Kategorien und Budgets
+
+
+BESONDERS GUT FÜR CLARITY GEEIGNET
+-------------------------------------
+Die App hat bereits eine starke Chart-Infrastruktur.
+Empfehlung: Jahresvergleich (aktuelles Jahr vs. Vorjahr) oder
+Sparraten-Verlauf über 12 Monate – mit wenig Aufwand sehr beeindruckend.

@@ -1,0 +1,19 @@
+{
+  "required": "Pflichtfeld: bitte ausfüllen.",
+  "minLength": "Zu kurz: {{count}} von mindestens {{min}} Zeichen.",
+  "maxLength": "Zu lang: {{count}} von höchstens {{max}} Zeichen.",
+  "email": "Das ist keine gültige E-Mail-Adresse (Beispiel: name@beispiel.de).",
+  "sameAs": "Stimmt nicht überein.",
+  "sameAsLabel": "Stimmt nicht mit „{{label}}“ überein.",
+  "sameAsPrefix": "Die Wiederholung stimmt noch nicht überein.",
+  "sameAsEmpty": "Bitte wiederhole die Eingabe.",
+  "codeDigits": "Der Code besteht nur aus Ziffern.",
+  "codeTooLong": "Zu lang: Der Code hat {{length}} Ziffern.",
+  "codeLength": "Der Code hat {{length}} Ziffern.",
+  "passwordUppercase": "Das Passwort braucht mindestens einen Großbuchstaben.",
+  "passwordNumber": "Das Passwort braucht mindestens eine Ziffer.",
+  "usernamePattern": "Der Benutzername enthält ein nicht erlaubtes Zeichen.",
+  "checking": "Wird geprüft …",
+  "showPassword": "Passwort anzeigen",
+  "hidePassword": "Passwort verbergen"
+}

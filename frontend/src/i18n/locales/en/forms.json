@@ -1,0 +1,19 @@
+{
+  "required": "Required: please fill in this field.",
+  "minLength": "Too short: {{count}} of at least {{min}} characters.",
+  "maxLength": "Too long: {{count}} of at most {{max}} characters.",
+  "email": "This is not a valid email address (example: name@example.com).",
+  "sameAs": "Does not match.",
+  "sameAsLabel": "Does not match \"{{label}}\".",
+  "sameAsPrefix": "The repeat does not match yet.",
+  "sameAsEmpty": "Please repeat the entry.",
+  "codeDigits": "The code consists of digits only.",
+  "codeTooLong": "Too long: the code has {{length}} digits.",
+  "codeLength": "The code has {{length}} digits.",
+  "passwordUppercase": "The password needs at least one uppercase letter.",
+  "passwordNumber": "The password needs at least one digit.",
+  "usernamePattern": "The username contains a character that is not allowed.",
+  "checking": "Checking …",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password"
+}

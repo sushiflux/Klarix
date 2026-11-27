@@ -1,0 +1,143 @@
+#!/bin/sh
+# Container entrypoint in two stages.
+#   Stage 1 (root): the container starts as root only to hand the data folder to the configured user. PUID/PGID default to Unraid's
+#   nobody:users (99:100), the owner Unraid gives a new appdata folder; other hosts set their own. PUID 0 and PGID 0 are refused.
+#   Then it runs this script again as that user (setpriv, no new privileges). Root needs only the capabilities CHOWN, SETUID and SETGID.
+#   Stage 2 (app user): secrets, permissions, start of the app. A container started with --user begins here directly.
+#
+# umask 077: the secrets file, the signing keys and everything else the app writes are readable by the app user only (files 600,
+# folders 700); data written by earlier versions is tightened once. This happens in stage 2, as the owner, so no extra capability
+# (FOWNER, DAC_OVERRIDE) is needed.
+#
+# Secrets, in this order of precedence: a plain environment variable, a *_FILE variable pointing at a file (Compose secrets, Docker
+# secrets), the generated secrets file in the data folder. JWT secret and encryption key are generated at the first start.
+set -eu
+umask 077
+
+data_dir="${DATA_PATH:-/data}"
+secrets_file="$data_dir/fluxo_secrets.env"
+
+die() { echo "[Fluxo] FEHLER: $*" >&2; exit 1; }
+
+# ---- stage 1: root -> app user -----------------------------------------------------------------------------------------------
+if [ "$(id -u)" = "0" ]; then
+  puid="${PUID:-99}"
+  pgid="${PGID:-100}"
+  case "$puid" in ''|*[!0-9]*) die "PUID muss eine Zahl sein (ist: '$puid')." ;; esac
+  case "$pgid" in ''|*[!0-9]*) die "PGID muss eine Zahl sein (ist: '$pgid')." ;; esac
+  [ "$pgid" != "0" ] || die "PGID=0 (root-Gruppe) ist nicht erlaubt: die Anwendung laeuft nie mit Root-Rechten. Bitte eine normale Gruppen-ID setzen (Unraid: 100)."
+  [ "$puid" != "0" ] || die "PUID=0 (root) ist nicht erlaubt: die Anwendung laeuft nie mit Root-Rechten. Bitte eine normale Benutzer-ID setzen (Unraid: 99)."
+
+  mkdir -p "$data_dir" || die "Der Datenordner '$data_dir' kann nicht angelegt werden."
+  # Hardened setup (only CHOWN, SETUID, SETGID): once the folder is 700 and owned by the app user, root can neither list nor enter it
+  # (no DAC_READ_SEARCH/DAC_OVERRIDE), so a recursive find as root would abort the start. The top folder is looked at first (stat needs
+  # no access to its content) and nothing is touched when it already belongs to the configured user: from then on stage 2 does
+  # everything as the owner.
+  # Owner or group differ (first start, or PUID/PGID changed): the content is handed over first, as the CURRENT owner of the top folder
+  # (setpriv, with CHOWN as the only ambient capability; the owner can enter its own 700 folders), children before parents, and the
+  # top folder last (see the check below). Root itself owns the content on a fresh volume and can reach it directly.
+  old="$(stat -c "%u:%g" "$data_dir")" || die "Besitzer von '$data_dir' nicht lesbar."
+  if [ "$old" != "$puid:$pgid" ]; then
+    old_uid="${old%%:*}"
+    old_gid="${old#*:}"
+    handover_ok=0
+    if [ "$old_uid" = "0" ]; then
+      find "$data_dir" -depth -mindepth 1 \( ! -user "$puid" -o ! -group "$pgid" \) -exec chown -h "$puid:$pgid" {} + || handover_ok=1
+    else
+      setpriv --reuid="$old_uid" --regid="$old_gid" --clear-groups --inh-caps=+chown --ambient-caps=+chown -- \
+        find "$data_dir" -depth -mindepth 1 \( ! -user "$puid" -o ! -group "$pgid" \) -exec chown -h "$puid:$pgid" {} + || handover_ok=1
+    fi
+    # The top folder last. The result is checked instead of the exit code: the Rust coreutils of the Ubuntu 26.04 base image (.NET 11 images)
+    # report success for a chown on a 700 folder of another owner without changing anything (root has no DAC_READ_SEARCH here). If root
+    # did not manage, the current owner does it with CAP_CHOWN, like for the content above.
+    chown -h "$puid:$pgid" "$data_dir" 2>/dev/null || true
+    if [ "$(stat -c "%u:%g" "$data_dir")" != "$puid:$pgid" ] && [ "$old_uid" != "0" ]; then
+      setpriv --reuid="$old_uid" --regid="$old_gid" --clear-groups --inh-caps=+chown --ambient-caps=+chown -- chown -h "$puid:$pgid" "$data_dir" 2>/dev/null || true
+    fi
+    [ "$(stat -c "%u:%g" "$data_dir")" = "$puid:$pgid" ] || die "Der Datenordner '$data_dir' kann nicht an $puid:$pgid uebergeben werden (CHOWN-Recht fehlt?). Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>"
+    # Never silent and never fatal: what stays out of reach is reported, stage 2 checks the folder and says what to do
+    if [ "$handover_ok" != "0" ]; then
+      echo "[Fluxo] WARNUNG: Nicht alle Dateien in '$data_dir' konnten an $puid:$pgid uebergeben werden. Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>" >&2
+    fi
+  fi
+
+  # The root file system is read-only in the hardened setup; /tmp is a RAM disk
+  export HOME=/tmp
+  exec setpriv --reuid="$puid" --regid="$pgid" --clear-groups --no-new-privs -- /app/entrypoint.sh "$@"
+fi
+
+# ---- stage 2: app user ---------------------------------------------------------------------------------------------------------
+
+# Maps VAR_FILE to VAR when VAR is not set itself. The names are fixed in this script, never taken from user input.
+file_secret() {
+  target="$1"
+  source_var="$2"
+  eval "file=\${$source_var:-}"
+  [ -n "$file" ] || return 0
+  eval "current=\${$target:-}"
+  [ -z "$current" ] || return 0
+  [ -r "$file" ] || die "$source_var zeigt auf '$file', die Datei ist nicht lesbar."
+  value="$(cat "$file")"
+  [ -n "$value" ] || die "Die Datei '$file' ($source_var) ist leer."
+  export "$target=$value"
+}
+
+generate_secrets() {
+  [ ! -f "$secrets_file" ] || return 0
+  echo "[Fluxo] Erststart - generiere Secrets..."
+  printf "Jwt__Secret=%s\nEncryption__Key=%s\n" \
+    "$(head -c 48 /dev/urandom | base64 | tr -d '\n')" \
+    "$(head -c 48 /dev/urandom | base64 | tr -d '\n')" \
+    > "$secrets_file"
+  chmod 600 "$secrets_file"
+  echo "[Fluxo] Secrets gespeichert in $secrets_file"
+}
+
+# Reads the generated secrets file line by line; only the two known keys are accepted and only when not already set from outside
+load_secrets_file() {
+  [ -f "$secrets_file" ] || return 0
+  while IFS='=' read -r key value; do
+    case "$key" in
+      Jwt__Secret) [ -n "${Jwt__Secret:-}" ] || export Jwt__Secret="$value" ;;
+      Encryption__Key) [ -n "${Encryption__Key:-}" ] || export Encryption__Key="$value" ;;
+    esac
+  done < "$secrets_file"
+}
+
+[ -d "$data_dir" ] && [ -w "$data_dir" ] || die "Der Datenordner '$data_dir' fehlt oder ist fuer Benutzer $(id -u):$(id -g) nicht beschreibbar (Besitzer/Rechte pruefen, PUID/PGID setzen)."
+# Data written by earlier versions may be readable by group and others: tighten it (only what is not private yet)
+find "$data_dir" -perm /077 -exec chmod go-rwx {} + || echo "[Fluxo] WARNUNG: Nicht alle Dateien in '$data_dir' konnten auf private Rechte (600/700) gesetzt werden; Besitzer pruefen." >&2
+
+for pair in DB_PASSWORD:DB_PASSWORD_FILE Jwt__Secret:JWT_SECRET_FILE Encryption__Key:ENCRYPTION_KEY_FILE; do
+  file_secret "${pair%%:*}" "${pair#*:}"
+done
+
+if [ -z "${Jwt__Secret:-}" ] || [ -z "${Encryption__Key:-}" ]; then
+  generate_secrets
+  load_secrets_file
+fi
+
+# DB_PROVIDER is only read to refuse what can no longer work: PostgreSQL is the only database. The backend checks the same and prints
+# the same lines (exit code 1); checking here as well gives the specific message before the generic "DB_HOST ... must be set" one.
+# The shown value is the trimmed setting, control characters replaced by "?", cut to 40 characters (as in the backend).
+db_provider="$(printf '%s' "${DB_PROVIDER:-}" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+case "$(printf '%s' "$db_provider" | tr 'A-Z' 'a-z')" in
+  ''|postgres|postgresql) ;;
+  mssql|sqlserver)
+    shown="$(printf '%.40s' "$db_provider" | tr -c '[:print:]' '?')"
+    echo "[Fluxo] Start abgebrochen: SQL Server wird nicht mehr unterstützt (DB_PROVIDER=$shown). Fluxo läuft nur mit PostgreSQL: die Daten nach PostgreSQL übertragen, dann DB_PROVIDER entfernen oder auf postgres setzen und DB_HOST, DB_USER und DB_PASSWORD angeben." >&2
+    exit 1 ;;
+  *)
+    shown="$(printf '%.40s' "$db_provider" | tr -c '[:print:]' '?')"
+    [ "${#db_provider}" -le 40 ] || shown="$shown…"
+    echo "[Fluxo] Start abgebrochen: DB_PROVIDER=$shown ist kein gültiger Wert. Fluxo läuft nur mit PostgreSQL: DB_PROVIDER entfernen oder auf postgres setzen." >&2
+    exit 1 ;;
+esac
+
+# Mandatory settings of the database
+if [ -z "${DB_HOST:-}" ] || [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ]; then
+  die "DB_HOST, DB_USER und DB_PASSWORD (oder DB_PASSWORD_FILE) muessen gesetzt sein."
+fi
+
+echo "[Fluxo] Starte App (Benutzer $(id -u):$(id -g))..."
+exec dotnet Fluxo.Api.dll "$@"

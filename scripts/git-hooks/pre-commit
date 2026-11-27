@@ -1,0 +1,104 @@
+#!/bin/sh
+# Writes version.txt into the commit being made, so the version only ever changes with a commit:
+#   line 1: vYear.Month.Commit  (this year's commits including this one - the first commit of a year is .1)
+#   line 2: vYear.Month.Commit.Prompts.ChangedLines  (prompts since the last commit from .run/devbuild.json, kept by
+#           scripts/devbuild.mjs; changed lines = staged insertions + deletions of this commit, binaries and version.txt not counted)
+# Then it stamps the changelogs with this commit's version:
+#   - The customer changelogs (staged): the placeholder headings "## vNEXT" (CHANGELOG.md, release), "## vNEXT β" (CHANGELOG.beta.md)
+#     and "## vNEXT α" (CHANGELOG.nightly.md) become the readable version of this commit ("## v2026.11.12.13.557" / "... (β)" / "... (α)");
+#     a suffix such as " · Unraid" is kept. Headings stamped earlier are never touched.
+#   - intern/CHANGELOG.dev.md (private developer changelog, git-ignored, optional): in each language section a heading that is exactly
+#     "## vNEXT" becomes "## <version> - YYYY-MM-DD HH:MM". No placeholder or no file = nothing happens.
+# Before all that, privacy-check.sh refuses commits that stage intern/ files or add private paths, IPs or mail addresses.
+# The hooks are wired up by start.ps1 (git config core.hooksPath scripts/git-hooks).
+
+set -e
+
+repo_root=$(git rev-parse --show-toplevel)
+
+# Privacy check of the staged change first (private paths, addresses, intern/ files): a failure stops the commit before anything is written.
+sh "$(dirname "$0")/privacy-check.sh" || exit 1
+year=$(date +%Y)
+date_part=$(date +%Y.%-m)
+if git rev-parse --verify HEAD >/dev/null 2>&1; then
+    commits_this_year=$(git rev-list --count HEAD --since="${year}-01-01T00:00:00")
+else
+    commits_this_year=0
+fi
+version="v${date_part}.$((commits_this_year + 1))"
+
+# Counted before the hook stamps or adds anything: a stamped heading replaces one line by one line, so the count stays right
+changes=$(git diff --cached --numstat -- . ':(exclude)version.txt' | awk '$1 != "-" { sum += $1 + $2 } END { print sum + 0 }')
+
+prompts=0
+state="$repo_root/.run/devbuild.json"
+if [ -f "$state" ]; then
+    prompts=$(sed -n 's/.*"prompts"[^0-9]*\([0-9][0-9]*\).*/\1/p' "$state" | head -n 1)
+    [ -n "$prompts" ] || prompts=0
+fi
+build_id="${version}.${prompts}.${changes}"
+
+printf '%s\n%s\n' "$version" "$build_id" > "$repo_root/version.txt"
+git add -- "$repo_root/version.txt"
+
+# Readable forms: all five segments, then the channel symbol in parentheses (a release has none). U+03B2 (beta) and U+03B1 (alpha) are
+# written as UTF-8 bytes so the result never depends on the locale or the encoding of this file.
+beta_mark=$(printf '\316\262')
+nightly_mark=$(printf '\316\261')
+release_display="$build_id"
+beta_display="$build_id ($beta_mark)"
+nightly_display="$build_id ($nightly_mark)"
+beta_suffix=$(printf ' \316\262')
+nightly_suffix=$(printf ' \316\261')
+platform_sep=$(printf ' \302\267 ')
+
+stamp_customer_changelog() {
+    file="$1"
+    default_display="$2"
+    [ -f "$repo_root/$file" ] || return 0
+    git diff --cached --name-only | grep -qx "$file" || return 0
+    tmp=$(mktemp)
+    awk -v def="$default_display" -v beta="$beta_display" -v nightly="$nightly_display" \
+        -v bmark="$beta_suffix" -v nmark="$nightly_suffix" -v sep="$platform_sep" '
+        # A CRLF line (Windows checkout) keeps its CR
+        function stamp(placeholder, display,    rest, cr) {
+            if (index($0, placeholder) != 1) return 0
+            rest = substr($0, length(placeholder) + 1)
+            cr = sub(/\r$/, "", rest) ? "\r" : ""
+            if (rest != "" && index(rest, sep) != 1) return 0
+            print "## " display rest cr
+            return 1
+        }
+        stamp("## vNEXT" nmark, nightly) { next }
+        stamp("## vNEXT" bmark, beta) { next }
+        stamp("## vNEXT", def) { next }
+        { print }
+    ' "$repo_root/$file" > "$tmp"
+    cat "$tmp" > "$repo_root/$file"
+    rm -f "$tmp"
+    git add -- "$repo_root/$file"
+}
+
+stamp_customer_changelog "CHANGELOG.md" "$release_display"
+stamp_customer_changelog "CHANGELOG.beta.md" "$beta_display"
+stamp_customer_changelog "CHANGELOG.nightly.md" "$nightly_display"
+
+# ---- private developer changelog (intern/, git-ignored, never part of this repository) ---------------------------------------------
+# Only a heading that is exactly "## vNEXT" (a trailing CR is allowed) is stamped, once per language section. No placeholder or no file
+# = nothing happens, so an older entry is never renamed to this commit.
+dev_changelog="$repo_root/intern/CHANGELOG.dev.md"
+if [ -f "$dev_changelog" ]; then
+    stamp=$(date "+%Y-%m-%d %H:%M")
+    tmp=$(mktemp)
+    awk -v ver="$version" -v stamp="$stamp" '
+        /^<a (id|name)="(english|deutsch)"/ { stamped = 0 }
+        !stamped && /^## vNEXT\r?$/ {
+            print "## " ver " - " stamp (/\r$/ ? "\r" : "")
+            stamped = 1
+            next
+        }
+        { print }
+    ' "$dev_changelog" > "$tmp"
+    cat "$tmp" > "$dev_changelog"
+    rm -f "$tmp"
+fi

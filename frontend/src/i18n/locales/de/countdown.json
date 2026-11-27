@@ -1,0 +1,46 @@
+{
+  "since": "Seit dem",
+  "until": "Am",
+  "atTime": "um {{time}} Uhr",
+  "ago": "…ist es her",
+  "togo": "…sind es noch",
+  "invalidDate": "Das Datum dieses Eintrags ist ungültig: „{{date}}“.",
+  "unit": {
+    "year_one": "Jahr",
+    "year_other": "Jahre",
+    "month_one": "Monat",
+    "month_other": "Monate",
+    "day_one": "Tag",
+    "day_other": "Tage"
+  },
+  "rows": {
+    "months": { "label": "Nur in Monaten", "unit_one": "Monat", "unit_other": "Monate" },
+    "days": { "label": "Nur in Tagen", "unit_one": "Tag", "unit_other": "Tage" },
+    "hours": { "label": "Nur in Stunden", "unit_one": "Stunde", "unit_other": "Stunden" },
+    "minutes": { "label": "Nur in Minuten", "unit_one": "Minute", "unit_other": "Minuten" },
+    "seconds": { "label": "Nur in Sekunden", "unit_one": "Sekunde", "unit_other": "Sekunden" },
+    "milliseconds": { "label": "Nur in Millisekunden", "unit_one": "Millisekunde", "unit_other": "Millisekunden" }
+  },
+  "note": "Notiz",
+  "select": "Eintrag wählen",
+  "entry": "Eintrag {{n}}",
+  "continue": "Weiter zur App",
+  "hints": {
+    "main": {
+      "title": "Dein Countdown",
+      "body": "Hier siehst du in Jahren, Monaten und Tagen, wie lange es bis zu deinem Datum dauert oder wie lange es her ist."
+    },
+    "details": {
+      "title": "Alles in einer Einheit",
+      "body": "Dieselbe Zeitspanne einzeln in Monaten, Tagen, Stunden, Minuten, Sekunden und Millisekunden."
+    },
+    "select": {
+      "title": "Mehrere Einträge",
+      "body": "Wähle hier, welchen Countdown du sehen willst. Die Auswahl bleibt nach dem Neuladen erhalten."
+    },
+    "continue": {
+      "title": "Weiter",
+      "body": "Mit diesem Knopf gehst du zur App."
+    }
+  }
+}

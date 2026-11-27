@@ -1,0 +1,112 @@
+{
+  "generic": {
+    "title": "Etwas ist schiefgelaufen"
+  },
+  "network": {
+    "unreachable": "Server nicht erreichbar. Prüfe deine Verbindung und ob Fluxo läuft.",
+    "timeout": "Der Server hat nicht rechtzeitig geantwortet (Zeitüberschreitung)."
+  },
+  "client": {
+    "unknown": "Unbekannter Fehler."
+  },
+  "http": {
+    "400": "Die Anfrage war fehlerhaft (HTTP 400).",
+    "401": "Du bist nicht angemeldet (HTTP 401).",
+    "403": "Dafür fehlt dir die Berechtigung (HTTP 403).",
+    "404": "Nicht gefunden (HTTP 404).",
+    "409": "Die Anfrage steht im Konflikt mit dem aktuellen Stand (HTTP 409).",
+    "413": "Die Anfrage ist zu groß (HTTP 413).",
+    "429": "Zu viele Anfragen (HTTP 429). Bitte warte einen Moment.",
+    "500": "Auf dem Server ist ein Fehler aufgetreten (HTTP 500).",
+    "502": "Der Server ist gerade nicht erreichbar (HTTP 502, Gateway).",
+    "503": "Der Server ist vorübergehend nicht verfügbar (HTTP 503).",
+    "504": "Der Server hat nicht rechtzeitig geantwortet (HTTP 504)."
+  },
+  "codes": {
+    "network": {
+      "unreachable": "Server nicht erreichbar",
+      "timeout": "Zeitüberschreitung"
+    },
+    "validation_failed": "Eingaben prüfen",
+    "not_found": "Nicht gefunden",
+    "conflict": "Konflikt",
+    "concurrent_change": "Parallele Änderung",
+    "rate_limited": "Zu viele Anfragen",
+    "internal_error": "Serverfehler",
+    "forbidden": "Keine Berechtigung",
+    "csrf_header_missing": "Anfrage abgelehnt",
+    "host_not_allowed": "Adresse nicht freigegeben",
+    "maintenance": "Wartungsmodus",
+    "payload_too_large": "Anfrage zu groß",
+    "feature": {
+      "disabled": "Funktion ausgeschaltet"
+    },
+    "auth": {
+      "invalid_credentials": "Anmeldung fehlgeschlagen",
+      "account_locked": "Konto vorübergehend gesperrt",
+      "admin_required": "Nur für Administratoren",
+      "session_revoked": "Sitzung beendet",
+      "refresh_reused": "Alle Sitzungen beendet",
+      "step_up_required": "Bestätigung erforderlich",
+      "step_up_failed": "Bestätigung fehlgeschlagen",
+      "two_factor_invalid": "Code ungültig",
+      "two_factor_session_expired": "Anmeldung abgelaufen",
+      "password_change_required": "Passwortwechsel erforderlich",
+      "two_factor_setup_required": "Zwei-Faktor-Einrichtung erforderlich",
+      "webauthn_failed": "Passkey fehlgeschlagen"
+    },
+    "two_factor": {
+      "no_setup_pending": "Keine Einrichtung offen"
+    },
+    "password": {
+      "policy": "Passwort nicht erlaubt",
+      "current_wrong": "Aktuelles Passwort falsch"
+    },
+    "setup": {
+      "code_invalid": "Setup-Code ungültig",
+      "already_done": "Einrichtung bereits abgeschlossen",
+      "code_unavailable": "Setup-Code nicht verfügbar"
+    },
+    "user": {
+      "username_taken": "Benutzername vergeben",
+      "last_admin": "Letzter Administrator"
+    },
+    "bank": {
+      "sync_failed": "Bank-Synchronisierung fehlgeschlagen",
+      "unreachable": "Bank-Server nicht erreichbar",
+      "timeout": "Bank antwortet nicht",
+      "tls_failed": "Sichere Verbindung zur Bank fehlgeschlagen",
+      "http_error": "Bank-Server antwortet mit HTTP-Fehler",
+      "invalid_response": "Ungültige Antwort der Bank",
+      "rejected": "Bank hat den Abruf abgelehnt",
+      "url_not_allowed": "FinTS-Adresse nicht zulässig",
+      "credentials_unreadable": "Zugangsdaten nicht lesbar"
+    },
+    "update": {
+      "source_not_found": "Update-Quelle nicht gefunden",
+      "rate_limited": "Update-Prüfung gedrosselt",
+      "response_invalid": "Ungültige Update-Antwort",
+      "check_failed": "Update-Prüfung fehlgeschlagen"
+    },
+    "step_up": {
+      "cancelled": "Abgebrochen"
+    },
+    "client": {
+      "sync_tan_needed": "TAN-Eingabe erforderlich",
+      "sync_timeout": "Bank antwortet nicht"
+    }
+  },
+  "notice": {
+    "code": "Fehlercode",
+    "errorId": "Fehler-ID",
+    "status": "HTTP-Status",
+    "request": "Anfrage",
+    "details": "Technische Details",
+    "version": "App-Version",
+    "time": "Zeit",
+    "retryAfter": "Erneut versuchen nach {{seconds}} s",
+    "showDetails": "Details anzeigen",
+    "hideDetails": "Details ausblenden",
+    "retry": "Erneut versuchen"
+  }
+}

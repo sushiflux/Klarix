@@ -1,0 +1,173 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Fluxo</Name>
+  <Repository>ghcr.io/sushiflux/fluxo:latest</Repository>
+  <Registry>https://github.com/sushiflux/HomeTreasury/pkgs/container/fluxo</Registry>
+  <Branches>
+    <Branch>
+      <Tag>latest</Tag>
+      <TagDescription>Release (stable, default) / Release (stabil, Standard)</TagDescription>
+    </Branch>
+    <Branch>
+      <Tag>beta</Tag>
+      <TagDescription>Beta builds (pre-release, more recent than the release) / Beta-Versionen (Vorabversion, neuer als das Release)</TagDescription>
+    </Branch>
+    <Branch>
+      <Tag>nightly</Tag>
+      <TagDescription>Nightly builds (pre-release, most recent state) / Nightly-Versionen (Vorabversion, neuester Stand)</TagDescription>
+    </Branch>
+  </Branches>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/sushiflux/HomeTreasury/issues</Support>
+  <Project>https://github.com/sushiflux/HomeTreasury</Project>
+  <ReadMe>https://github.com/sushiflux/HomeTreasury#readme</ReadMe>
+  <Overview>Fluxo is a household budget app you run yourself. It connects directly to your German bank via FinTS, so your transactions arrive without a third-party service. Sort them into categories, plan budgets, savings goals and debts, and follow everything on a dashboard.[br][br]Requirements: an external PostgreSQL database (version 19 recommended, 18 also works). The database and its user must exist before the first start.[br][br]Fluxo ist eine Haushaltsbuch-App, die du selbst betreibst. Sie verbindet sich über FinTS direkt mit deiner deutschen Bank, deine Umsätze kommen also ohne Drittanbieter an. Sortiere sie in Kategorien, plane Budgets, Sparziele und Schulden und behalte alles auf einem Dashboard im Blick.[br][br]Voraussetzungen: eine externe PostgreSQL-Datenbank (Version 19 empfohlen, 18 geht auch). Datenbank und Benutzer müssen vor dem ersten Start existieren.</Overview>
+  <Requires>PostgreSQL database, version 19 recommended (18 also works; external, created beforehand) / PostgreSQL-Datenbank, Version 19 empfohlen (18 geht auch; extern, vorher angelegt)</Requires>
+  <Category>Productivity: Finance:</Category>
+  <WebUI>http://[IP]:[PORT:80]</WebUI>
+  <TemplateURL>https://raw.githubusercontent.com/sushiflux/HomeTreasury/main/deploy/unraid/fluxo.xml</TemplateURL>
+  <Icon>https://raw.githubusercontent.com/sushiflux/HomeTreasury/main/branding/logo.svg</Icon>
+  <!-- Hardening: no new privileges, only the three capabilities the entrypoint needs to hand the data folder
+       to PUID/PGID and drop root, read-only root filesystem with a RAM disk for /tmp. -->
+  <ExtraParams>--restart=unless-stopped --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --read-only --tmpfs /tmp</ExtraParams>
+  <DateInstalled></DateInstalled>
+
+  <!-- Web port. The port inside the container stays fixed at 80, the host port (default 8080) is the mapping. -->
+  <Config
+    Name="Web UI Port"
+    Target="80"
+    Default="8080"
+    Mode="tcp"
+    Description="Port you open Fluxo on in the browser. Pick another one if 8080 is already used on your server. / Port, unter dem du Fluxo im Browser öffnest. Wähle einen anderen, wenn 8080 auf deinem Server schon belegt ist."
+    Type="Port"
+    Display="always"
+    Required="true"
+    Mask="false">8080</Config>
+
+  <!-- App data volume -->
+  <Config
+    Name="App Data"
+    Target="/data"
+    Default="/mnt/user/appdata/fluxo"
+    Description="Holds the automatically generated secrets (sign-in signing key, encryption key for the bank credentials). Back it up together with your database; without the encryption key stored bank connections cannot be read any more. / Enthält die automatisch erzeugten Schlüssel (Anmelde-Signatur, Verschlüsselung der Bankzugangsdaten). Sichere den Ordner zusammen mit deiner Datenbank; ohne den Verschlüsselungsschlüssel sind gespeicherte Bankverbindungen nicht mehr lesbar."
+    Mode="rw"
+    Type="Path"
+    Display="always"
+    Required="true"
+    Mask="false">/mnt/user/appdata/fluxo</Config>
+
+  <!-- Database -->
+  <Config
+    Name="Database Host"
+    Target="DB_HOST"
+    Default=""
+    Description="IP address or host name of your PostgreSQL server, e.g. 192.0.2.10. / IP-Adresse oder Hostname deines PostgreSQL-Servers, z. B. 192.0.2.10."
+    Type="Variable"
+    Display="always"
+    Required="true"
+    Mask="false"></Config>
+
+  <Config
+    Name="Database Port"
+    Target="DB_PORT"
+    Default="5432"
+    Description="PostgreSQL port. / PostgreSQL-Port."
+    Type="Variable"
+    Display="always"
+    Required="true"
+    Mask="false">5432</Config>
+
+  <Config
+    Name="Database Name"
+    Target="DB_NAME"
+    Default="fluxo"
+    Description="Name of the database. It must exist before the first start. / Name der Datenbank. Sie muss vor dem ersten Start existieren."
+    Type="Variable"
+    Display="always"
+    Required="true"
+    Mask="false">fluxo</Config>
+
+  <Config
+    Name="Database User"
+    Target="DB_USER"
+    Default=""
+    Description="PostgreSQL user with full access to that database. / PostgreSQL-Benutzer mit vollem Zugriff auf diese Datenbank."
+    Type="Variable"
+    Display="always"
+    Required="true"
+    Mask="false"></Config>
+
+  <Config
+    Name="Database Password"
+    Target="DB_PASSWORD"
+    Default=""
+    Description="Password of the PostgreSQL user. / Passwort des PostgreSQL-Benutzers."
+    Type="Variable"
+    Display="always"
+    Required="true"
+    Mask="true"></Config>
+
+  <!-- Host names and reverse proxy. Without ALLOWED_HOSTS Fluxo answers only on localhost and IP addresses. -->
+  <Config
+    Name="Allowed Hosts"
+    Target="ALLOWED_HOSTS"
+    Default=""
+    Description="Host names Fluxo is reached under, comma separated, e.g. fluxo.example.com. Needed when you open Fluxo by a name (for example behind a reverse proxy); the IP address and localhost always work. / Hostnamen, unter denen Fluxo erreichbar ist, kommagetrennt, z. B. fluxo.example.com. Nötig, wenn du Fluxo über einen Namen aufrufst (z. B. hinter einem Reverse Proxy); die IP-Adresse und localhost funktionieren immer."
+    Type="Variable"
+    Display="always"
+    Required="false"
+    Mask="false"></Config>
+
+  <Config
+    Name="Trusted Proxies"
+    Target="TRUSTED_PROXIES"
+    Default=""
+    Description="IP or network of your reverse proxy (e.g. 172.18.0.0/16), comma separated. Only these addresses may tell Fluxo the visitor's real IP and HTTPS. Leave empty without a reverse proxy. / IP oder Netz deines Reverse Proxys (z. B. 172.18.0.0/16), kommagetrennt. Nur diese Adressen dürfen Fluxo die echte Besucher-IP und HTTPS melden. Ohne Reverse Proxy leer lassen."
+    Type="Variable"
+    Display="always"
+    Required="false"
+    Mask="false"></Config>
+
+  <!-- Advanced: the user the app runs as. Unraid creates new appdata folders as 99:100 (nobody:users). -->
+  <Config
+    Name="PUID"
+    Target="PUID"
+    Default="99"
+    Description="User ID the app runs as. 99 is Unraid's standard user (nobody). 0 (root) is refused. / Benutzer-ID, unter der die App läuft. 99 ist der Unraid-Standardbenutzer (nobody). 0 (root) wird abgelehnt."
+    Type="Variable"
+    Display="advanced"
+    Required="true"
+    Mask="false">99</Config>
+
+  <Config
+    Name="PGID"
+    Target="PGID"
+    Default="100"
+    Description="Group ID the app runs as. 100 is Unraid's standard group (users). 0 (root) is refused. / Gruppen-ID, unter der die App läuft. 100 ist die Unraid-Standardgruppe (users). 0 (root) wird abgelehnt."
+    Type="Variable"
+    Display="advanced"
+    Required="true"
+    Mask="false">100</Config>
+
+  <Config
+    Name="Previous Encryption Key"
+    Target="Encryption__PreviousKey"
+    Default=""
+    Description="Only for a key change: the old encryption key. Fluxo then re-encrypts the stored bank logins with the new key at the next start. Normally empty. / Nur für einen Schlüsselwechsel: der bisherige Verschlüsselungsschlüssel. Fluxo verschlüsselt die gespeicherten Bankzugangsdaten dann beim nächsten Start mit dem neuen Schlüssel um. Normalerweise leer."
+    Type="Variable"
+    Display="advanced"
+    Required="false"
+    Mask="true"></Config>
+
+  <Config
+    Name="Update Repository"
+    Target="UPDATE_REPOSITORY"
+    Default=""
+    Description="Only to check another GitHub repository for new versions (owner/name). Normally empty. / Nur um ein anderes GitHub-Repository auf neue Versionen zu prüfen (Eigentümer/Name). Normalerweise leer."
+    Type="Variable"
+    Display="advanced"
+    Required="false"
+    Mask="false"></Config>
+</Container>

@@ -1,0 +1,52 @@
+# Local settings of the dev stack (see .env.example)
+.env
+
+# Generated secrets of the local dev stack (database passwords, JWT secret, encryption key) - never committed
+/.secrets/
+
+# Automatic and manual database backups: real user data, not part of the repository
+/.backups/
+backups/
+
+# Local dev run state, logs and application data (SQL keys, data protection keys, prompt counter)
+/.run/
+/.logs/
+/.data/
+/backend/.data/
+
+# .NET build output
+backend/bin/
+backend/obj/
+tests/**/bin/
+tests/**/obj/
+*.user
+
+# Windows server installer build output
+/deploy/windows_server/output/
+/deploy/windows_server/publish/
+
+# Node / Vite
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+
+# The HTML manual the app serves is generated from docs/handbuch by scripts/docs/build-web.mjs (npm run build / dev / test in frontend/)
+frontend/public/handbuch/
+
+# IDE / OS
+.vs/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Claude Code local settings (personal, not meant for version control) - everywhere in the repo, not only in the root
+**/.claude/settings.local.json
+
+# Alternate Data Streams (Windows Zone.Identifier, created e.g. when downloading images)
+*:Zone.Identifier
+
+# Private development documents: intern/ is its own private repository.
+/intern/
+
+# One-time setup code of the first administrator (written into the data folder)
+setup-code.txt

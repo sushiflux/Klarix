@@ -1,0 +1,106 @@
+{
+  "setup": {
+    "title": "Add account",
+    "steps": "Setup steps",
+    "stepBank": "Bank",
+    "stepAccess": "Access",
+    "stepCurrent": "current step",
+    "introBank": "Pick your bank from the list. If it is not in there, enter the bank's name, sort code (BLZ) and FinTS URL yourself.",
+    "introAccess": "Fluxo creates the account and then fetches the transactions right away. Username and PIN are stored encrypted on the server.",
+    "bankName": "Bank name",
+    "bankNamePh": "e.g. DKB, ING, Sparkasse",
+    "blz": "BLZ (sort code)",
+    "blzPh": "12345678",
+    "blzHint": "For a German IBAN these are digits 5 to 12.",
+    "bic": "BIC (optional)",
+    "bicPh": "e.g. BYLADEM1001",
+    "url": "FinTS URL",
+    "urlPh": "https://banking.examplebank.de/fints",
+    "urlHint": "You find the address in your bank's online-banking help, usually on the page \"FinTS\" or \"HBCI PIN/TAN\". Banks from the list fill it in themselves.",
+    "username": "Online-banking username",
+    "usernamePh": "Account number or username",
+    "pin": "PIN",
+    "pinPh": "Online-banking PIN",
+    "iban": "IBAN",
+    "ibanPh": "DE00 0000 0000 0000 0000 00",
+    "accountName": "Account name (optional)",
+    "accountNamePh": "e.g. Current account",
+    "color": "Colour",
+    "colorOption": "Colour {{color}}",
+    "cancel": "Cancel",
+    "next": "Next",
+    "back": "Back",
+    "create": "Add account",
+    "close": "Close",
+    "creating": "The bank connection is being created …",
+    "cancelHint": "The account already exists. Cancelling only stops the synchronisation; you can restart it on the account card at any time.",
+    "createFailed": "The account could not be created",
+    "createdButSyncFailed": "The account has been created, but the first fetch from the bank failed. You can try again or synchronise later on the account card."
+  },
+  "search": {
+    "listLabel": "Banks to choose from",
+    "blz": "BLZ {{blz}}",
+    "noBlz": "FinTS",
+    "none": "No bank in the list: enter name, BLZ and FinTS URL below yourself."
+  },
+  "sync": {
+    "title": "Bank sync",
+    "starting": "Connecting to the bank …",
+    "running": "Fetching the transactions …",
+    "tanTitle": "Confirmation required",
+    "tanMedium": "Please confirm the request in your bank's \"<b>{{medium}}</b>\" app. It continues automatically afterwards.",
+    "tanManual": "Confirm the fetch in your banking app or enter the TAN, then click \"Confirmed – continue\".",
+    "tanLabel": "TAN",
+    "tanPh": "Enter TAN",
+    "tanHint": "Leave empty if you only confirmed in the banking app.",
+    "tanSubmit": "Confirmed – continue",
+    "cancel": "Cancel",
+    "close": "Close",
+    "failedTitle": "Synchronisation failed",
+    "timeout": "Timeout: no confirmation from your bank arrived within 2 minutes.",
+    "unknown": "The synchronisation with the bank failed. The server gives no more specific reason."
+  },
+  "rules": {
+    "blzDigits": "The BLZ consists of digits only (found: \"{{char}}\").",
+    "blzTooLong": "Too long: {{count}} of 8 digits.",
+    "blzShort": "The BLZ has 8 digits (so far {{count}}).",
+    "bicLetter": "Position {{pos}} of the BIC must be a letter (found: \"{{char}}\").",
+    "bicAlnum": "The BIC contains letters and digits only (found: \"{{char}}\").",
+    "bicTooLong": "Too long: {{count}} of at most 11 characters.",
+    "bicShort": "The BIC has 8 or 11 characters (so far {{count}}).",
+    "ibanChars": "The IBAN contains letters and digits only (found: \"{{char}}\").",
+    "ibanCountry": "An IBAN starts with two letters, e.g. DE (found: \"{{char}}\").",
+    "ibanCheckDigits": "Positions 3 and 4 of the IBAN are digits (found: \"{{char}}\").",
+    "ibanTooLong": "Too long: {{count}} of at most 34 characters.",
+    "ibanLengthDe": "A German IBAN has 22 characters (so far {{count}}).",
+    "ibanShort": "The IBAN has at least 15 characters (so far {{count}}).",
+    "ibanChecksum": "The check digits do not match. Please compare the IBAN with your bank statement once more.",
+    "urlSpace": "The address contains a space.",
+    "urlHttps": "The address must start with https:// (so far: \"{{start}}\").",
+    "urlScheme": "Only https:// is allowed, not \"{{scheme}}\".",
+    "urlHost": "The server name after https:// is missing.",
+    "urlInvalid": "This is not a valid web address (so far: \"{{start}}\")."
+  },
+  "hints": {
+    "bank": {
+      "title": "Pick your bank",
+      "body": "Type the name of your bank. The list fills in BLZ, BIC and FinTS URL for you. If your bank is not in it, enter these details yourself."
+    },
+    "blz": {
+      "title": "BLZ and BIC",
+      "body": "The sort code (BLZ) has 8 digits. For a German IBAN these are digits 5 to 12. The BIC is optional."
+    },
+    "url": {
+      "title": "FinTS URL",
+      "body": "The web address under which your bank offers its FinTS access. You find it in your bank's online-banking help."
+    },
+    "credentials": {
+      "title": "Access data",
+      "body": "Username and PIN of your online banking. Fluxo stores them encrypted on the server and only uses them to fetch your transactions."
+    },
+    "iban": {
+      "title": "IBAN",
+      "body": "The IBAN of the account Fluxo should fetch. Spaces are fine, Fluxo removes them when sending."
+    }
+  }
+}

@@ -1,0 +1,291 @@
+/* Dashboard. Theme tokens only (no hard-coded colours), weights 500/600, small radius tokens, full width (no max-width).
+   Charts are drawn by Apache ECharts (components/charts); their colours come from the same tokens in JavaScript. */
+
+/* ═══════════════ PAGE ═══════════════ */
+
+/* The page is at least as tall as the visible area, so the analytics card can use the free height instead of ending half-way */
+.cl-dashboard {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--topbar-h));
+}
+
+.cl-dashboard-grid {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* A new answer is on its way: the old figures stay, only slightly softened (nothing moves) */
+.cl-dash-refreshing { opacity: 0.6; transition: opacity 0.15s; }
+
+.cl-dash-loading { display: flex; justify-content: center; padding: 4rem 0; }
+.cl-dash-error { margin-bottom: 1rem; }
+
+/* ═══════════════ ACCOUNT BAR ═══════════════ */
+
+.cl-dash-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.cl-dash-accounts-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cl-dash-accounts-actions .cl-btn,
+.cl-dash-accounts-actions .cl-loading-btn-label { display: inline-flex; align-items: center; gap: 0.5rem; }
+/* Long account names wrap inside their segment instead of being cut (the shared bar clips by default) */
+.cl-dash-accounts .cl-seg-item { white-space: normal; text-align: left; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+.cl-dash-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
+
+/* ═══════════════ KPI TILES ═══════════════ */
+
+.cl-dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  flex-shrink: 0;
+}
+@media (max-width: 1600px) { .cl-dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 900px)  { .cl-dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px)  { .cl-dashboard-kpis { grid-template-columns: minmax(0, 1fr); } }
+
+/* A tile only shows a figure: no hover lift, no pointer. The accent is a thin straight line on the left edge, clipped by the radius. */
+.cl-statcard {
+  --tone: var(--c-text-2);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1.125rem 1.25rem 1.125rem 1.5rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+}
+.cl-statcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--tone); }
+.cl-statcard[data-tone="income"]  { --tone: var(--c-income); }
+.cl-statcard[data-tone="expense"] { --tone: var(--c-expense); }
+.cl-statcard[data-tone="action"]  { --tone: var(--c-action); --tone-text: var(--c-primary-text); }
+.cl-statcard-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.cl-statcard-label {
+  min-width: 0; overflow-wrap: break-word;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
+}
+.cl-statcard-icon {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 12%, var(--c-surface));
+  color: var(--tone-text, var(--tone));
+}
+.cl-statcard-icon .material-icons { font-size: 1.25rem; }
+.cl-statcard-value {
+  font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
+  color: var(--c-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.cl-statcard-sub { font-size: 0.75rem; line-height: 1.4; color: var(--c-text-3); overflow-wrap: anywhere; }
+.cl-statcard-subline + .cl-statcard-subline { margin-top: 0.15rem; }
+
+/* ═══════════════ MAIN GRID ═══════════════ */
+
+.cl-dashboard-main {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1rem;
+  min-height: 480px;
+}
+@media (max-width: 1000px) { .cl-dashboard-main { grid-template-columns: minmax(0, 1fr); min-height: 0; } }
+
+.cl-dash-analytics { display: flex; flex-direction: column; min-width: 0; }
+.cl-dash-analytics-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.cl-dash-analytics-head .cl-card-title { margin-bottom: 0; }
+/* The period bar may shrink to the card width, so the shared bar can fall back to its vertical list instead of overflowing */
+.cl-dash-analytics-head > [data-hint], .cl-dash-section-head > .cl-seg-wrap { min-width: 0; max-width: 100%; }
+@media (max-width: 560px) {
+  .cl-dash-custom-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+}
+.cl-dash-section { flex: 1 1 auto; min-height: 280px; display: flex; flex-direction: column; min-width: 0; }
+.cl-dash-section-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  margin-bottom: 0.75rem;
+}
+.cl-dash-section-head .cl-card-subtitle { margin-bottom: 0; }
+
+/* One line between the two chart sections, running out at both ends */
+.cl-analytics-divider {
+  flex-shrink: 0; height: 1px; margin: 1.25rem 0;
+  background: linear-gradient(90deg, transparent 0%, var(--c-border-strong) 12%, var(--c-border-strong) 88%, transparent 100%);
+  opacity: 0.5;
+}
+
+.cl-dash-chart-row { flex: 1 1 auto; min-height: 220px; display: flex; align-items: stretch; gap: 1.25rem; min-width: 0; }
+.cl-dash-chart-row--list { display: block; }
+@media (max-width: 760px) { .cl-dash-chart-row { flex-direction: column; } }
+
+.cl-dash-legend { flex: 0 1 300px; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.625rem; }
+@media (max-width: 760px) { .cl-dash-legend { flex: none; } }
+.cl-dash-showall { align-self: flex-start; }
+
+/* ═══════════════ CHART HOST ═══════════════ */
+
+.cl-chart { position: relative; flex: 1 1 auto; min-width: 0; min-height: 220px; }
+.cl-chart-host { position: absolute; inset: 0; }
+.cl-chart--loading { display: flex; align-items: center; justify-content: center; }
+
+.cl-dash-empty-chart {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 160px; padding: 1.5rem; text-align: center; font-size: 0.85rem; color: var(--c-text-3);
+}
+.cl-dash-empty-chart .material-icons { font-size: 2rem; color: var(--c-text-4); }
+
+/* ═══════════════ LEGEND TABLE (next to donut and rose) ═══════════════ */
+
+.cl-legend-table, .cl-catbar-chart, .cl-dash-tx-list, .cl-dash-balance-list { list-style: none; margin: 0; padding: 0; }
+.cl-legend-table { display: flex; flex-direction: column; gap: 0.375rem; }
+
+.cl-legend-table-row {
+  --row-color: var(--c-primary);
+  --row-bar: 0%;
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.875rem 0.5rem 1rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+}
+/* Colour of the entry as a thin line on the left edge, the bar behind shows its share of the largest entry */
+.cl-legend-table-row::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--row-color); }
+.cl-legend-table-row::before {
+  content: ''; position: absolute; inset: 0; width: var(--row-bar);
+  background: color-mix(in srgb, var(--row-color) 14%, transparent);
+  transition: width 0.4s ease;
+}
+.cl-legend-table-row--clickable { cursor: pointer; }
+.cl-legend-table-row--clickable:hover { background: color-mix(in srgb, var(--c-text) 6%, var(--c-surface-2)); }
+.cl-legend-table-pct, .cl-legend-table-name, .cl-legend-table-amount { position: relative; }
+.cl-legend-table-pct { font-size: 0.95rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cl-legend-table-name { min-width: 0; overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 500; }
+.cl-legend-table-amount { white-space: nowrap; font-size: 0.875rem; color: var(--c-text-2); font-variant-numeric: tabular-nums; }
+
+/* ═══════════════ CATEGORY BARS (plain HTML) ═══════════════ */
+
+.cl-catbar-chart { display: flex; flex-direction: column; gap: 0.25rem; }
+.cl-catbar-row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 0.35fr) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 1rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  text-align: left;
+}
+.cl-catbar-row--clickable { cursor: pointer; }
+.cl-catbar-row--clickable:hover { background: var(--c-surface-2); }
+.cl-catbar-name { min-width: 0; overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 500; color: var(--c-text-2); }
+.cl-catbar-track { display: block; height: 14px; border-radius: var(--r-sm); background: var(--c-surface-2); overflow: hidden; }
+.cl-catbar-fill { display: block; height: 100%; border-radius: var(--r-sm); transition: width 0.4s ease; }
+.cl-catbar-value { white-space: nowrap; font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--c-text); }
+.cl-catbar-value span { font-weight: 400; color: var(--c-text-3); margin-left: 0.25rem; }
+@media (max-width: 560px) {
+  .cl-catbar-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 0.25rem; }
+  .cl-catbar-track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* ═══════════════ TRANSACTION LISTS ═══════════════ */
+
+.cl-dash-recent { position: relative; min-width: 0; min-height: 320px; }
+.cl-dash-recent-inner { position: absolute; inset: 1.5rem; display: flex; flex-direction: column; min-height: 0; }
+.cl-dash-recent .cl-card-title { flex: none; margin-bottom: 0.75rem; }
+.cl-dash-recent .cl-dash-tx-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+@media (max-width: 1000px) {
+  .cl-dash-recent-inner { position: static; max-height: 32rem; }
+}
+
+.cl-dash-tx { display: flex; align-items: center; gap: 0.875rem; padding: 0.75rem 0; border-bottom: 1px solid var(--c-border); }
+.cl-dash-tx:last-child { border-bottom: 0; }
+.cl-dash-tx-icon {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tx-color) 14%, transparent);
+  color: var(--tx-color);
+}
+.cl-dash-tx-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cl-dash-tx-desc { font-size: 0.875rem; font-weight: 500; color: var(--c-text); overflow-wrap: anywhere; }
+.cl-dash-tx-meta { font-size: 0.75rem; color: var(--c-text-3); overflow-wrap: anywhere; }
+.cl-dash-tx-amount { flex: none; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cl-dash-tx-amount.income { color: var(--c-income); }
+.cl-dash-tx-amount.expense { color: var(--c-expense); }
+
+/* ═══════════════ DIALOGS ═══════════════ */
+
+.cl-dash-dialog-text { font-size: 0.9rem; line-height: 1.6; color: var(--c-text-2); overflow-wrap: anywhere; }
+.cl-dash-dialog-center { display: flex; justify-content: center; padding: 2rem 0; }
+.cl-dash-balance-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--c-border); }
+.cl-dash-balance-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; color: var(--c-text); }
+.cl-dash-balance-amount { flex: none; font-size: 0.85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cl-dash-balance-amount.income { color: var(--c-income); }
+.cl-dash-balance-amount.expense { color: var(--c-expense); }
+.cl-dash-balance-total { display: flex; justify-content: space-between; align-items: center; padding-top: 0.25rem; font-size: 0.9rem; color: var(--c-text-2); }
+.cl-dash-balance-total strong { font-weight: 600; color: var(--c-text); font-variant-numeric: tabular-nums; }
+.cl-dash-range { display: flex; flex-direction: column; gap: 0.875rem; }
+.cl-dash-range input[type="date"][aria-invalid="true"] { border-color: var(--c-expense); }
+.cl-dash-invalid { color: var(--c-expense); }
+
+/* ═══════════════ EMPTY STATE (no account yet) ═══════════════ */
+
+.cl-dash-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.75rem;
+  padding: 2rem 2rem 2rem 2.25rem;
+  position: relative; overflow: hidden;
+}
+.cl-dash-empty::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-action); }
+.cl-dash-empty-icon {
+  width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--c-action) 12%, var(--c-surface)); color: var(--c-primary-text);
+}
+.cl-dash-empty-title { font-size: 1.125rem; font-weight: 600; color: var(--c-heading); }
+.cl-dash-empty-text { max-width: 62ch; font-size: 0.9rem; line-height: 1.6; color: var(--c-text-2); }
+
+/* ═══════════════ ENTRANCE ═══════════════ */
+
+@keyframes cl-dash-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cl-dashboard--animated .cl-dashboard-kpis > *,
+.cl-dashboard--animated .cl-dashboard-main > * { animation: cl-dash-in 0.3s ease both; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(2) { animation-delay: 0.04s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(3) { animation-delay: 0.08s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(4) { animation-delay: 0.12s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(5) { animation-delay: 0.16s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(6) { animation-delay: 0.2s; }
+.cl-dashboard--animated .cl-dashboard-main > *:nth-child(2) { animation-delay: 0.1s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-dashboard--animated .cl-dashboard-kpis > *,
+  .cl-dashboard--animated .cl-dashboard-main > * { animation: none; }
+  .cl-legend-table-row::before, .cl-catbar-fill, .cl-dash-refreshing { transition: none; }
+}

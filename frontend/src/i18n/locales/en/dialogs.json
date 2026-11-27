@@ -1,0 +1,51 @@
+{
+  "close": "Close",
+  "cancel": "Cancel",
+  "confirmTitle": "Confirmation",
+  "delete": "Delete",
+  "stepUp": {
+    "title": "Confirm for your security",
+    "text": "This action affects the security of your account or the installation. Enter your password to confirm it. The confirmation then stays valid for 5 minutes.",
+    "password": "Your password",
+    "code": "Code from your authenticator app",
+    "codeOptional": "Code from your authenticator app (if enabled)",
+    "codeHint": "A recovery code works as well.",
+    "confirm": "Confirm",
+    "failed": "Confirmation failed",
+    "reserve": "Please also enter the code from your authenticator app."
+  },
+  "whatsNew": {
+    "title": "What's new",
+    "close": "Close",
+    "loadFailed": "Could not load what's new",
+    "empty": "There are no entries for this version yet.",
+    "admins": "For admins",
+    "category": {
+      "new": "New",
+      "change": "Changed",
+      "fix": "Fixed",
+      "security": "Security",
+      "removed": "Removed",
+      "deprecated": "Deprecated"
+    }
+  },
+  "update": {
+    "available": "New version available: {{version}}",
+    "open": "Updates",
+    "title": "Updates",
+    "check": "Check for updates",
+    "current": "Installed version",
+    "channel": "Checked channel",
+    "lastCheck": "Last check",
+    "never": "not checked yet",
+    "upToDate": "You are running the latest version.",
+    "notChecked": "No update check has been made yet.",
+    "checkFailed": "The update check failed",
+    "availableTitle": "New version {{version}}",
+    "releasePage": "Open release page",
+    "stepsTitle": "How to update",
+    "stepsDocker": "Run this on the Docker host. The page then loads with the new version.",
+    "stepsWindows": "Download the new installer from the release page and run it on the server. Your data is kept.",
+    "stepsGeneric": "Use the update function of your platform (on Unraid: \"Check for Updates\", then \"Update\" in the Docker tab) or download the new version from the release page."
+  }
+}
