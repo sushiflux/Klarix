@@ -223,7 +223,8 @@ function Test-OwnDevProcess([string]$Service, $Owner) {
     }
     if ($Service -eq 'backend') {
         $dir = (Join-Path $script:RootDir 'backend') + '\'
-        return ($Owner.Name -like 'dotnet*' -and $haystack -like "*$dir*")
+        # dotnet.exe (dotnet run/watch) or, since .NET 11, the apphost Fluxo.Api.exe started from backend\bin\...
+        return (($Owner.Name -like 'dotnet*' -or $Owner.Name -like 'Fluxo.Api*') -and $haystack -like "*$dir*")
     }
     return $false
 }
@@ -462,12 +463,41 @@ function Stop-DevProcess([string]$Name) {
     elseif ($owner) { Write-Warn "Port $port ($Name) gehoert dem fremden Programm $($owner.Name) (PID $($owner.ProcessId), $($owner.Path)) und wird nicht beendet." }
 }
 
+# Compiled certificate callback: a PowerShell scriptblock cannot be used as ServicePointManager callback because it is invoked on
+# a thread without a runspace. Certificate errors are accepted ONLY for loopback hosts (localhost, *.localhost, 127.0.0.1, ::1).
+if (-not ('Fluxo.DevCertCheck' -as [type])) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Net;
+using System.Net.Security;
+using System.Security.Cryptography.X509Certificates;
+
+namespace Fluxo {
+    public static class DevCertCheck {
+        public static readonly RemoteCertificateValidationCallback Callback = Validate;
+
+        private static bool Validate(object sender, X509Certificate certificate, X509Chain chain, SslPolicyErrors errors) {
+            if (errors == SslPolicyErrors.None) { return true; }
+            WebRequest request = sender as WebRequest;
+            if (request == null || request.RequestUri == null) { return false; }
+            string host = request.RequestUri.Host;
+            if (host.StartsWith("[") && host.EndsWith("]")) { host = host.Substring(1, host.Length - 2); }
+            if (host.Equals("localhost", StringComparison.OrdinalIgnoreCase)) { return true; }
+            if (host.EndsWith(".localhost", StringComparison.OrdinalIgnoreCase)) { return true; }
+            IPAddress address;
+            return IPAddress.TryParse(host, out address) && IPAddress.IsLoopback(address);
+        }
+    }
+}
+"@
+}
+
 function Test-HttpEndpoint([string]$Url, [int]$TimeoutSeconds = 30, [switch]$IgnoreCertificateErrors) {
-    # Windows PowerShell 5.1 has no -SkipCertificateCheck: the certificate callback is relaxed only for this check of our own local URL
+    # Windows PowerShell 5.1 has no -SkipCertificateCheck: the certificate callback is relaxed only for this check, and only for loopback hosts
     $previous = $null
     if ($IgnoreCertificateErrors) {
         $previous = [System.Net.ServicePointManager]::ServerCertificateValidationCallback
-        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = { $true }
+        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = [Fluxo.DevCertCheck]::Callback
     }
     try {
         $deadline = (Get-Date).AddSeconds($TimeoutSeconds)

@@ -2,7 +2,7 @@
 // prove exactly that. The 503 page (maintenance mode) changes the whole instance and lives in instance.global.spec.ts.
 import { createAccount } from '../support/api.ts'
 import { expect, test } from '../support/test.ts'
-import { pasteFromClipboard } from '../support/ui.ts'
+import { dashboardData, pasteFromClipboard } from '../support/ui.ts'
 
 test.describe('404', () => {
   test('inside the signed-in frame: sidebar and top bar stay, the text is English although the UI is German', async ({ page, asNewUser, api }) => {
@@ -34,8 +34,11 @@ test.describe('404', () => {
 
 test.describe('offline', () => {
   test('when the server cannot be reached a full-page notice appears and the app returns by itself', async ({ page, asNewUser }) => {
+    const loaded = dashboardData(page)
     await asNewUser({ path: '/' })
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+    // nothing of the dashboard may still be in flight when the server is cut off, or its failure would raise the notice before the click below
+    await loaded
 
     await page.route('**/api/**', (route) => route.abort('connectionrefused'))
     // the next thing the app asks for fails: it checks the health endpoint, that fails too

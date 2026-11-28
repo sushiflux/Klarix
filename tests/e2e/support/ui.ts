@@ -44,6 +44,15 @@ export async function pasteFromClipboard(page: Page): Promise<string> {
   return value
 }
 
+/**
+ * Resolves when the dashboard has received its data. The "Dashboard" heading is drawn before that request is answered, so a test that cuts the
+ * server off (offline, maintenance) right after the heading would race with the request still in flight: when that one fails first, the full-page
+ * notice is already up and covers the link the test is about to click. Start it BEFORE the navigation that loads the dashboard, await it after.
+ */
+export function dashboardData(page: Page) {
+  return page.waitForResponse((response) => new URL(response.url()).pathname === '/api/dashboard')
+}
+
 /** Signs out through the visible button and waits for the sign-in page. */
 export async function signOut(page: Page, language: 'de' | 'en' = 'de') {
   await page.getByRole('button', { name: language === 'de' ? 'Abmelden' : 'Sign out' }).click()

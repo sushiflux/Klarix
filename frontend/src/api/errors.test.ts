@@ -1,5 +1,6 @@
 import { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios'
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import i18n from '../i18n'
 import { extractApiError } from './errors'
 
 const config = { method: 'post', url: '/users', headers: new AxiosHeaders() } as InternalAxiosRequestConfig
@@ -9,6 +10,11 @@ function httpError(status: number, data: unknown, headers: Record<string, string
 }
 
 describe('extractApiError', () => {
+  // The catalogue language follows the machine on first start (navigator.language), so the texts these tests read are pinned
+  // here and the file passes the same on a German developer machine and on an English CI runner.
+  beforeAll(() => i18n.changeLanguage('de'))
+  afterAll(() => i18n.changeLanguage('de'))
+
   it('maps the server shape completely', () => {
     const e = extractApiError(
       httpError(400, { code: 'validation_failed', message: 'Eingaben prüfen.', errorId: '2B58BB35D8', details: 'System.X', fields: { name: 'Zu lang.', '': 'Kein JSON.' } }),
@@ -34,6 +40,17 @@ describe('extractApiError', () => {
     const e = extractApiError(net)
     expect(e.code).toBe('network.unreachable')
     expect(e.message).toContain('nicht erreichbar')
+  })
+
+  it('says "Server not reachable" in English when the UI language is English', async () => {
+    await i18n.changeLanguage('en')
+    try {
+      const e = extractApiError(new AxiosError('Network Error', 'ERR_NETWORK', config))
+      expect(e.code).toBe('network.unreachable')
+      expect(e.message).toContain('not reachable')
+    } finally {
+      await i18n.changeLanguage('de')
+    }
   })
 
   it('maps a timeout', () => {

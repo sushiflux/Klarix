@@ -38,10 +38,12 @@ export const API_URL = `http://127.0.0.1:${PORTS.frontend}`
 export const BROWSER_HOST = process.env.E2E_BROWSER_HOST || (process.platform === 'linux' ? '127.0.0.1' : 'host.docker.internal')
 export const BROWSER_URL = `http://${BROWSER_HOST}:${PORTS.frontend}`
 /**
- * The same app as a secure context (WebAuthn / passkeys need one). Linux: 127.0.0.1 already is one. Docker Desktop: the container offers the
- * app as localhost through a relay (scripts/relay.ts), started by scripts/stack.ts.
+ * The same app as a secure context that WebAuthn / passkeys can work in. Always the host name "localhost", on every platform: an IP address such as
+ * 127.0.0.1 is a secure context too, but the browser refuses it as a relying party ID (the ID must be a domain name), so a passkey ceremony there
+ * never starts. Docker Desktop: the container offers the app as localhost through a relay (scripts/relay.ts), started by scripts/stack.ts.
+ * Linux (host network): localhost is the host itself. E2E_BROWSER_SECURE_HOST overrides the name (to reproduce the IP case).
  */
-export const BROWSER_SECURE_URL = process.platform === 'linux' ? BROWSER_URL : `http://localhost:${PORTS.frontend}`
+export const BROWSER_SECURE_URL = `http://${process.env.E2E_BROWSER_SECURE_HOST || 'localhost'}:${PORTS.frontend}`
 export const PW_WS_ENDPOINT = `ws://127.0.0.1:${PORTS.playwright}/fluxo`
 
 export interface StackState {

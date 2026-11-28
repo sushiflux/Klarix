@@ -4,7 +4,7 @@ import { ADMIN } from '../scripts/config.ts'
 import { adminClient } from '../support/api.ts'
 import { expectNothingMoved, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
-import { fieldMessage, successMessage, typeInto } from '../support/ui.ts'
+import { dashboardData, fieldMessage, successMessage, typeInto } from '../support/ui.ts'
 import { filler } from '../support/secrets.ts'
 
 async function setSettings(patch: Record<string, unknown>) {
@@ -56,8 +56,11 @@ test.describe('maintenance mode', () => {
 
   test('users get the 503 page with the message of the administrator and can come back; sign-in, version and health stay open', async ({ page, newUser, signIn, api }) => {
     const user = await newUser()
+    const loaded = dashboardData(page)
     await signIn(user, '/')
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
+    // nothing of the dashboard may still be in flight when maintenance starts, or its 503 would raise the notice before the click below
+    await loaded
 
     await setSettings({ maintenanceEnabled: true, maintenanceMessage: 'Wartung E2E: Fluxo ist gleich wieder da.' })
 

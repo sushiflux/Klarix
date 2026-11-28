@@ -229,8 +229,8 @@ export async function up(): Promise<StackState> {
   }, 120_000)
 
   // Docker Desktop: the browser reaches the app as host.docker.internal (plain http, not a secure context). A small relay inside the container
-  // also offers it as localhost, which is one: specs that need WebAuthn use that address (BROWSER_SECURE_URL). On Linux (host network) the
-  // browser uses 127.0.0.1 anyway, which is a secure context too.
+  // also offers it as localhost, which is one: specs that need WebAuthn use that address (BROWSER_SECURE_URL). On Linux (host network) no relay is
+  // needed, localhost already is the host. An IP address (127.0.0.1) would not do for WebAuthn: the browser refuses it as a relying party ID.
   if (process.platform !== 'linux') {
     const port = String(PORTS.frontend)
     mustRun('docker', ['exec', '-d', PW_CONTAINER, 'node', '/work/scripts/relay.ts', port, 'host.docker.internal', port], { env: { MSYS_NO_PATHCONV: '1' } })
