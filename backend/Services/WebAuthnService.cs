@@ -2,11 +2,11 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Fido2NetLib;
 using Fido2NetLib.Objects;
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public record WebAuthnCredentialDto(int Id, string Name, bool IsDiscoverable, DateTime CreatedAt, DateTime? LastUsedAt);
 // Error is a message written by the app for the user; Cause is the raw library exception, which
@@ -50,8 +50,12 @@ public class WebAuthnService(
     IHttpContextAccessor httpContextAccessor,
     WebAuthnCeremonyStateService ceremonyState)
 {
+    // Display name only (shown by the browser's passkey dialog). The relying party ID is the hostname, so renaming the
+    // product does not invalidate any stored passkey; only a different hostname would.
+    public const string RelyingPartyName = "Klarix";
+
     // Fido2Configuration is built PER REQUEST from the actual host instead of a fixed value —
-    // Fluxo runs under different hostnames depending on deployment (Caddy locally, an Unraid
+    // Klarix runs under different hostnames depending on deployment (Caddy locally, an Unraid
     // hostname, IIS), and WebAuthn requires an exact origin match. The host is trustworthy here
     // because the request-hardening middleware already rejected every Host header that is not
     // on the allowlist (ALLOWED_HOSTS). The scheme comes from Request.Scheme only, which reflects
@@ -64,7 +68,7 @@ public class WebAuthnService(
         var config = new Fido2Configuration
         {
             RPID    = req.Host.Host,
-            RPName  = "Fluxo",
+            RPName  = RelyingPartyName,
             Origins = new HashSet<string> { $"{req.Scheme}://{req.Host}" },
         };
         return new Fido2(config, metadataService: null);
@@ -189,7 +193,7 @@ public class WebAuthnService(
         await using var db = await factory.CreateDbContextAsync();
         var credential = await db.WebAuthnCredentials.FirstOrDefaultAsync(c => c.CredentialId == assertionResponse.RawId);
         if (credential is null)
-            return new WebAuthnAssertionResult(false, "Dieser Sicherheitsschlüssel bzw. Passkey ist in Fluxo nicht registriert.", null);
+            return new WebAuthnAssertionResult(false, "Dieser Sicherheitsschlüssel bzw. Passkey ist in Klarix nicht registriert.", null);
 
         // Bei der 2FA-Variante war der User beim Begin schon bekannt — sicherstellen, dass die
         // Assertion nicht gegen einen anderen User "umgeleitet" wird.

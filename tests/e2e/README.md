@@ -1,4 +1,4 @@
-# Fluxo end-to-end suite
+# Klarix end-to-end suite
 
 Playwright tests against the **real Release backend** (`dotnet publish -c Release`), a **throwaway PostgreSQL** and the
 **built frontend** (release channel, served by the backend itself). The browser runs in the official Playwright Docker image

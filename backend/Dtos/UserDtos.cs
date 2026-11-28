@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using Fluxo.Api.Security;
+using Klarix.Api.Security;
 
-namespace Fluxo.Api.Dtos;
+namespace Klarix.Api.Dtos;
 
 public record UserDto(int Id, string Username, string DisplayName, string Email, string Role, DateTime CreatedAt, DateTime? LastLoginAt, bool MustChangePassword,
     bool CountdownEnabled, string? CountdownItemsJson);

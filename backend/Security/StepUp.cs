@@ -4,16 +4,16 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Step-up re-authentication for admin actions that expose or replace other users' data
 // (password/2FA reset, role change, deleting accounts, security settings). A stolen 15-minute
 // access token alone must not be enough for those: the admin re-enters the password (plus a TOTP
 // code when TOTP is enabled) at POST /api/auth/step-up and gets a short-lived token that the
-// frontend sends as X-Fluxo-StepUp on the protected requests.
+// frontend sends as X-Klarix-StepUp on the protected requests.
 public sealed class StepUpService(TimeProvider? time = null)
 {
-    public const string HeaderName = "X-Fluxo-StepUp";
+    public const string HeaderName = "X-Klarix-StepUp";
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
     private const int MaxEntries = 10_000;
 

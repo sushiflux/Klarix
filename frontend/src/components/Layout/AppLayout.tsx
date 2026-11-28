@@ -10,6 +10,7 @@ import LiveHelper from '../helper/LiveHelper'
 import { useAuth } from '../../context/AuthContext'
 import { useAppSettings } from '../../context/AppSettingsContext'
 import { useAccountsPresence } from '../../context/AccountsContext'
+import { STORAGE_KEYS } from '../../storage/keys'
 
 const ANNOUNCEMENT = {
   info:    { cls: 'info',    icon: Info },
@@ -25,7 +26,7 @@ const ROUTES_WITHOUT_ACCOUNT = ['/', '/accounts', '/profile', '/about']
 // The administration is reachable before the first account exists (a fresh installation is configured there)
 const reachableWithoutAccount = (path: string) => ROUTES_WITHOUT_ACCOUNT.includes(path) || path === '/admin' || path.startsWith('/admin/')
 
-function dismissedKey(text: string) { return 'fluxo_announcement_dismissed:' + text }
+function dismissedKey(text: string) { return STORAGE_KEYS.announcementDismissed + text }
 
 export default function AppLayout() {
   const { t } = useTranslation('frame')

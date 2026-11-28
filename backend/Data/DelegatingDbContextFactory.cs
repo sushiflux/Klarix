@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
 /// <summary>
 /// Lets every service inject <c>IDbContextFactory&lt;AppDbContext&gt;</c> while the registered

@@ -15,7 +15,7 @@ export default function CrashPage({ crash }: { crash: CrashInfo }) {
       <div className="cl-crash-calm-card">
         <div className="cl-crash-calm-mark" aria-hidden>!</div>
         <h1>Something went wrong</h1>
-        <p className="cl-crash-calm-lead">Fluxo could not display this page. Reload to continue; input that was not saved yet on this page may be lost.</p>
+        <p className="cl-crash-calm-lead">Klarix could not display this page. Reload to continue; input that was not saved yet on this page may be lost.</p>
         <p className="cl-crash-calm-message">
           <strong>{error.name || 'Error'}:</strong> {error.message || 'No message available.'}
         </p>

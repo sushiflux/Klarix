@@ -3,7 +3,7 @@
     "title": "Something went wrong"
   },
   "network": {
-    "unreachable": "Server not reachable. Check your connection and whether Fluxo is running.",
+    "unreachable": "Server not reachable. Check your connection and whether Klarix is running.",
     "timeout": "The server did not answer in time (timeout)."
   },
   "client": {

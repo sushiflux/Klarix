@@ -1,16 +1,21 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
 using Microsoft.IdentityModel.Tokens;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public sealed record IssuedToken(string Token, bool MustSetup2FA);
 
 public class TokenService(IConfiguration config, UserSecurityCache securityCache)
 {
+    // Issuer and audience that access tokens carried before the product rename. Validation still accepts them (see
+    // Program.cs); new tokens use Jwt:Issuer and Jwt:Audience. Remove with the other Legacy* fallbacks.
+    public const string LegacyIssuer   = "fluxo-api";
+    public const string LegacyAudience = "fluxo-ui";
+
     // sessionVersion: pass the version of the session the token belongs to (refresh rotation), so
     // a reset that lands between rotation and this call cannot hand out a token with the new
     // version. Without it the current version is used (fresh sign-in, own password change).

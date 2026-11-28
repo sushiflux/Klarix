@@ -17,7 +17,7 @@
   },
   "429": {
     "title": "Too many requests",
-    "text": "You are sending requests faster than Fluxo allows. Please wait a moment and try again."
+    "text": "You are sending requests faster than Klarix allows. Please wait a moment and try again."
   },
   "500": {
     "title": "Server error",
@@ -25,10 +25,10 @@
   },
   "503": {
     "title": "Temporarily unavailable",
-    "text": "Fluxo is not available right now, for example because of maintenance. Please try again shortly."
+    "text": "Klarix is not available right now, for example because of maintenance. Please try again shortly."
   },
   "offline": {
     "title": "Server not reachable",
-    "text": "Fluxo cannot reach its server. Check your connection and whether the server is running. This page checks again automatically."
+    "text": "Klarix cannot reach its server. Check your connection and whether the server is running. This page checks again automatically."
   }
 }

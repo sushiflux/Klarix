@@ -121,8 +121,8 @@ for (const theme of THEMES) {
       test.beforeEach(async ({ page }) => {
         await page.addInitScript(([t, d]) => {
           try {
-            localStorage.setItem('fluxo_theme', t)
-            localStorage.setItem('fluxo_design', d)
+            localStorage.setItem('klarix_theme', t)
+            localStorage.setItem('klarix_design', d)
           } catch {
             /* documents without storage */
           }
@@ -140,7 +140,7 @@ for (const theme of THEMES) {
 
       test('real elements of the sign-in page', async ({ page }) => {
         await page.goto('/login')
-        await expect(page.getByRole('heading', { name: 'Willkommen bei Fluxo' }).or(page.getByRole('heading', { name: 'Willkommen zurück' }))).toBeVisible()
+        await expect(page.getByRole('heading', { name: 'Willkommen bei Klarix' }).or(page.getByRole('heading', { name: 'Willkommen zurück' }))).toBeVisible()
         const rows = await measureElements(page, LOGIN_ELEMENTS)
         expect(report('element', rows), `contrast of the sign-in page in ${theme} / ${design}`).toEqual([])
         const sweep = await sweepText(page)

@@ -1,10 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import type { HintStep, ScreenHints } from './types'
+import { STORAGE_KEYS } from '../../storage/keys'
 
 // State of the live helper: which screen registered hints, what the user has seen, and the running session (intro or hints).
 // A tiny module-level store (no provider needed): the "?" button, the settings page and the helper itself talk to it.
 
-export const HELPER_SEEN_KEY = 'fluxo_helper_seen'
+export const HELPER_SEEN_KEY = STORAGE_KEYS.helperSeen
 
 /** Number of steps of the intro tour (texts: helper:intro.s1 .. sN). */
 export const INTRO_STEPS = 6

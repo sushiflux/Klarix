@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;
 
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
 /// <summary>Design-time factory for "dotnet ef migrations add --context PostgresAppDbContext ...".</summary>
 public class PostgresAppDbContextFactory : IDesignTimeDbContextFactory<PostgresAppDbContext>
@@ -25,7 +25,7 @@ public class PostgresAppDbContextFactory : IDesignTimeDbContextFactory<PostgresA
         // and is never connected to when adding migrations.
         var connectionString = config.GetConnectionString("DefaultConnection") is { Length: > 0 } cs
             ? cs
-            : "Host=localhost;Port=5432;Database=fluxo;Username=design-time";
+            : $"Host=localhost;Port=5432;Database={PostgresConnection.LegacyDefaultDatabaseName};Username=design-time";
 
         AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
         var opts = new DbContextOptionsBuilder<PostgresAppDbContext>()

@@ -1,8 +1,8 @@
 using System.Data;
-using Fluxo.Api.Data;
+using Klarix.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Runs a check-then-write in one SERIALIZABLE transaction ("last admin", first-run setup), so two
 // concurrent requests cannot both pass the check. PostgreSQL reports the losing transaction as

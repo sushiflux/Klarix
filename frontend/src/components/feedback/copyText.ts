@@ -1,4 +1,4 @@
-/** Copies text to the clipboard. Works on plain http too (Fluxo is often served without TLS): falls back to a hidden textarea. */
+/** Copies text to the clipboard. Works on plain http too (Klarix is often served without TLS): falls back to a hidden textarea. */
 export async function copyText(text: string): Promise<boolean> {
   try {
     if (navigator.clipboard && window.isSecureContext) {

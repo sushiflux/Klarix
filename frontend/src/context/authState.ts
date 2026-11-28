@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { STORAGE_KEYS } from '../storage/keys'
 
 // State, types and hook of the sign-in context. The provider component lives in AuthProvider.tsx so that file only exports a
 // component (fast refresh); AuthContext.ts re-exports both, the import path of every page stays '../context/AuthContext'.
@@ -53,7 +54,7 @@ export function buildUser(data: LoginData): User {
 
 export function persistUser(u: User) {
   try {
-    localStorage.setItem('fluxo_user', JSON.stringify({
+    localStorage.setItem(STORAGE_KEYS.user, JSON.stringify({
       userId: u.userId, username: u.username, displayName: u.displayName, role: u.role,
       mustChangePassword: u.mustChangePassword, mustSetup2FA: u.mustSetup2FA, showCountdown: u.showCountdown,
     }))
@@ -63,8 +64,8 @@ export function persistUser(u: User) {
 /** The user of the last sign-in, read once before the first render (F5 keeps the session and the view). */
 export function readStoredUser(): User | null {
   try {
-    const token = localStorage.getItem('fluxo_token')
-    const stored = localStorage.getItem('fluxo_user')
+    const token = localStorage.getItem(STORAGE_KEYS.token)
+    const stored = localStorage.getItem(STORAGE_KEYS.user)
     if (!token || !stored) return null
     const parsed = JSON.parse(stored) as LoginData & { isAdmin?: boolean }
     if (!parsed.role) parsed.role = parsed.isAdmin ? 'Administrator' : 'Benutzer'

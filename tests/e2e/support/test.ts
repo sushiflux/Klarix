@@ -54,7 +54,7 @@ export const test = base.extend<Fixtures>({
     if (helperSeen) {
       await context.addInitScript((screens) => {
         try {
-          if (!localStorage.getItem('fluxo_helper_seen')) localStorage.setItem('fluxo_helper_seen', JSON.stringify({ intro: true, screens }))
+          if (!localStorage.getItem('klarix_helper_seen')) localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens }))
         } catch {
           /* documents without storage (about:blank) */
         }
@@ -119,13 +119,13 @@ export const test = base.extend<Fixtures>({
 /** Writes the session where the app reads it (localStorage) and the refresh cookie into the browser context. */
 async function seedSession(page: Page, context: BrowserContext, session: Session, cookieHost: string) {
   if (session.refreshCookie) {
-    await context.addCookies([{ name: 'fluxo_refresh', value: session.refreshCookie, domain: cookieHost, path: '/api/auth', httpOnly: true, sameSite: 'Strict' }])
+    await context.addCookies([{ name: 'klarix_refresh', value: session.refreshCookie, domain: cookieHost, path: '/api/auth', httpOnly: true, sameSite: 'Strict' }])
   }
   const { token, ...user } = session.data
   // Any same-origin document works as a place to write localStorage; the health answer is the cheapest one
   await page.goto('/api/health')
   await page.evaluate(([t, u]) => {
-    localStorage.setItem('fluxo_token', t)
-    localStorage.setItem('fluxo_user', u)
+    localStorage.setItem('klarix_token', t)
+    localStorage.setItem('klarix_user', u)
   }, [token, JSON.stringify(user)] as const)
 }

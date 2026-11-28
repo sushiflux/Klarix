@@ -1,5 +1,5 @@
 ﻿<#
-  Fluxo dev environment - start, stop, restart, status, logs. The one local environment is Dev and it runs natively: the backend
+  Klarix dev environment - start, stop, restart, status, logs. The one local environment is Dev and it runs natively: the backend
   (dotnet watch) and the frontend (Vite, HTTPS via mkcert) are background processes without a window; only what cannot run
   natively lives in Docker (PostgreSQL with its backup sidecar, optionally Caddy).
 
@@ -11,7 +11,7 @@
   .\start.ps1 restart          stop and start again
   .\start.ps1 status           processes, containers, newest backups
   .\start.ps1 logs [-Follow]   tail of the backend/frontend logs (.logs\) and the container logs
-  .\start.ps1 -Caddy           additionally start Caddy (https://fluxo.localhost:5325) and trust its local CA
+  .\start.ps1 -Caddy           additionally start Caddy (https://klarix.localhost:5325) and trust its local CA
   .\start.ps1 -Ausweichport    only after a port conflict: use the next free ports for this one run
 
   Ports are the fixed block 5320-5329 (frontend 5320, backend 5321, PostgreSQL 5322, Caddy 5324/5325; 5323 stays unused). A port held by
@@ -45,11 +45,11 @@ function Get-DisplayVersion {
 function Show-Urls {
     $front = $script:Ports['frontend']
     Write-Host ""
-    Write-Host "Fluxo $(Get-DisplayVersion)" -ForegroundColor Green
-    Write-Host "  App:       https://localhost:$front  oder  https://fluxo.localhost:$front"
+    Write-Host "Klarix $(Get-DisplayVersion)" -ForegroundColor Green
+    Write-Host "  App:       https://localhost:$front  oder  https://klarix.localhost:$front"
     Write-Host "  API:       http://127.0.0.1:$($script:Ports['backend'])  (Health: /api/health)"
     Write-Host "  PostgreSQL 127.0.0.1:$($script:Ports['postgres'])"
-    if ($Caddy) { Write-Host "  Caddy:     https://fluxo.localhost:$($script:Ports['caddy-https'])  (HTTP $($script:Ports['caddy']) leitet um)" }
+    if ($Caddy) { Write-Host "  Caddy:     https://klarix.localhost:$($script:Ports['caddy-https'])  (HTTP $($script:Ports['caddy']) leitet um)" }
     if (Test-AlternativePorts) {
         Write-Host "  ACHTUNG: Dieser Lauf nutzt Ausweichports. Der naechste normale Start nutzt wieder $($script:RegisteredPorts['frontend'])/$($script:RegisteredPorts['backend'])." -ForegroundColor Magenta
     }
@@ -59,7 +59,7 @@ function Show-Urls {
 
 # Trusts Caddy's local CA (only with -Caddy). Windows may show one confirmation dialog the first time.
 function Install-CaddyRootCertificate {
-    $tempCert = Join-Path $env:TEMP "fluxo-caddy-root-$PID.crt"
+    $tempCert = Join-Path $env:TEMP "klarix-caddy-root-$PID.crt"
     try {
         $code = Invoke-Native 'docker' @('compose', '-p', $script:ProjectName, 'cp', 'caddy:/data/caddy/pki/authorities/local/root.crt', $tempCert) -AllowFail -Quiet
         if ($code -ne 0 -or -not (Test-Path -LiteralPath $tempCert)) {
@@ -76,7 +76,7 @@ function Install-CaddyRootCertificate {
 
 function Stop-DevStack {
     $docker = Test-DockerRunning
-    if ($docker) { Invoke-PreStopBackup }
+    if ($docker) { Invoke-PreStopBackup; Stop-LegacyComposeProject }
     Stop-DevProcess 'frontend'
     Stop-DevProcess 'backend'
     if ($docker) {
@@ -97,14 +97,14 @@ if ($Action -eq 'restart') {
 
 switch ($Action) {
     'stop' {
-        Write-Step "Beende die Fluxo-Entwicklungsumgebung..."
+        Write-Step "Beende die Klarix-Entwicklungsumgebung..."
         Stop-DevStack
         Write-Ok "Beendet. Die Daten bleiben erhalten."
         exit 0
     }
     'status' {
         Write-Host ""
-        Write-Host "Fluxo $(Get-DisplayVersion)" -ForegroundColor Cyan
+        Write-Host "Klarix $(Get-DisplayVersion)" -ForegroundColor Cyan
         foreach ($name in @('frontend', 'backend')) {
             $port = $script:Ports[$name]
             $owner = Get-PortOwner $port
@@ -158,11 +158,15 @@ foreach ($dir in @((Get-RunDir), (Get-LogDir), (Get-DataDir), (Join-Path (Get-Ba
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
 }
 
+# Legacy: a dev stack that still runs under the former Compose project name "fluxo" (containers fluxo-*, same database volume) is backed up and
+# ended first: two PostgreSQL processes on one data folder do damage. Volumes and data stay.
+Stop-LegacyComposeProject
+
 # Containers of the former all-container setup (backend and frontend ran in Docker) are removed once; their volumes stay.
-foreach ($legacy in @('fluxo-backend-1', 'fluxo-frontend-1')) {
-    $null = Invoke-Native 'docker' @('rm', '-f', $legacy) -AllowFail -Quiet
+foreach ($legacyContainer in @('fluxo-backend-1', 'fluxo-frontend-1')) {
+    $null = Invoke-Native 'docker' @('rm', '-f', $legacyContainer) -AllowFail -Quiet
 }
-if (-not $Caddy) { $null = Invoke-Native 'docker' @('rm', '-f', 'fluxo-caddy-1') -AllowFail -Quiet }
+if (-not $Caddy) { $null = Invoke-Native 'docker' @('rm', '-f', "$($script:ProjectName)-caddy-1") -AllowFail -Quiet }
 
 $services = @('frontend', 'backend', 'postgres')
 if ($Caddy) { $services += @('caddy', 'caddy-https') }
@@ -171,7 +175,7 @@ if (Test-AlternativePorts) { Write-PortState }
 Set-PortEnvironment
 
 Write-Host ""
-Write-Host "Fluxo - Entwicklungsumgebung wird gestartet..." -ForegroundColor Cyan
+Write-Host "Klarix - Entwicklungsumgebung wird gestartet..." -ForegroundColor Cyan
 
 $composeArgs = @()
 $upServices = @('postgres', 'postgres-backup')

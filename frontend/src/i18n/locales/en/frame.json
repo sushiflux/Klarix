@@ -38,7 +38,7 @@
   "announcement": { "dismiss": "Dismiss notice" },
   "login": {
     "tagline1": "Your finances.",
-    "tagline2": "In flow.",
+    "tagline2": "Clear at a glance.",
     "taglineText": "Keep track of income, expenses and budgets: simple, secure and clear.",
     "cards": {
       "dashboard": { "title": "Dashboard", "text": "All key figures at a glance" },
@@ -58,7 +58,7 @@
     "setupTitle": "Welcome to {{app}}",
     "setupDesc": "Set up your administrator account to get started.",
     "setupCode": "Setup code",
-    "setupCodeHint": "You find the setup code in the file {{file}} in Fluxo's data folder (Docker: /data). It is not in the log, only the path of the file is.",
+    "setupCodeHint": "You find the setup code in the file {{file}} in Klarix's data folder (Docker: /data). It is not in the log, only the path of the file is.",
     "setupSubmit": "Set up and sign in",
     "setupFailed": "Setup failed",
     "setupStateFailed": "The setup state could not be checked",
@@ -135,9 +135,9 @@
     "whatsNew": "Show what's new",
     "repository": "Project on GitHub",
     "madeBy": "Made by SushiFlux",
-    "madeByText": "Fluxo is a hobby project and runs entirely on your own server. You can report bugs and wishes in the project on GitHub.",
+    "madeByText": "Klarix is a hobby project and runs entirely on your own server. You can report bugs and wishes in the project on GitHub.",
     "licenses": "Third-party licences",
-    "licensesText": "Fluxo is built on free software. The list names every component with its version, licence and licence text.",
+    "licensesText": "Klarix is built on free software. The list names every component with its version, licence and licence text.",
     "showLicenses": "Show licence list",
     "hideLicenses": "Hide licence list",
     "licensesFailed": "The licence list could not be loaded"

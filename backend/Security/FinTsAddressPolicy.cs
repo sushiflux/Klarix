@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 public enum FinTsAddressClass
 {
@@ -119,7 +119,7 @@ public sealed class FinTsAddressGuard
     public bool AllowPrivateHosts { get; }
 
     public static string RefusedMessage(string host) =>
-        $"Die FinTS-Adresse ({host}) ist nicht zulässig: Fluxo verbindet sich nur mit Bank-Servern im Internet. " +
+        $"Die FinTS-Adresse ({host}) ist nicht zulässig: Klarix verbindet sich nur mit Bank-Servern im Internet. " +
         "Der Name muss sich zu einer öffentlichen Adresse auflösen lassen; Adressen im lokalen Netz oder auf diesem Server sind gesperrt. " +
         "Bitte die FinTS-Adresse prüfen.";
 

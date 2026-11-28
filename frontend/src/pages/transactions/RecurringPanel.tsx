@@ -6,8 +6,9 @@ import Toggle from '../../components/controls/Toggle'
 import Tip from '../../components/Layout/Tip'
 import RecurringCalendar from './RecurringCalendar'
 import { dotColor, getDayItems, money, monthName, signed, type RT } from './shared'
+import { STORAGE_KEYS } from '../../storage/keys'
 
-const PIN_KEY = 'fluxo_cal_pinned'
+const PIN_KEY = STORAGE_KEYS.calPinned
 
 function readPinned(): boolean {
   try { return localStorage.getItem(PIN_KEY) === 'true' } catch { return false }

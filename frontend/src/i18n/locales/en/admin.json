@@ -5,7 +5,7 @@
     "announcement": { "title": "Announcement banner", "body": "A short notice that every signed-in user sees above the page, for example for maintenance work." },
     "policy": { "title": "Password policy", "body": "Minimum length and character kinds for new passwords. Users see the rules while they type." },
     "maintenance": { "title": "Maintenance mode", "body": "While it is on, only administrators can use the app. Everybody else sees your message." },
-    "save": { "title": "Save", "body": "Saves every area of this page together. The change affects all users, so Fluxo asks for your password again. You stay right where you are." }
+    "save": { "title": "Save", "body": "Saves every area of this page together. The change affects all users, so Klarix asks for your password again. You stay right where you are." }
   },
   "threshold": {
     "range": "Enter a whole number from {{min}} to {{max}}.",

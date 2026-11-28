@@ -3,9 +3,9 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using Fluxo.Api.Security;
+using Klarix.Api.Security;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Connect-time SSRF guard for FinTS. libfintx (1.4.0 and 1.5.0) sends every FinTS message with its own
 // HttpWebRequest (FinTSMessage.SendAsync: WebRequest.Create(ConnectionDetails.Url)) and offers no

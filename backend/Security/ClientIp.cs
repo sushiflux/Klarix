@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 public static class ClientIp
 {

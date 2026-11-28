@@ -13,8 +13,8 @@ export const STATE_FILE = resolve(RUN_DIR, 'stack.json')
 // Fixed test ports of this project: backend, frontend (reverse proxy in front of the backend), Playwright server.
 export const PORTS = { backend: 5326, frontend: 5327, playwright: 5328 } as const
 
-export const PW_CONTAINER = 'fluxo-e2e-pw'
-export const PG_CONTAINER = 'fluxo-e2e-pg'
+export const PW_CONTAINER = 'klarix-e2e-pw'
+export const PG_CONTAINER = 'klarix-e2e-pg'
 export const PG_IMAGE = 'postgres:19'
 
 /**
@@ -44,7 +44,7 @@ export const BROWSER_URL = `http://${BROWSER_HOST}:${PORTS.frontend}`
  * Linux (host network): localhost is the host itself. E2E_BROWSER_SECURE_HOST overrides the name (to reproduce the IP case).
  */
 export const BROWSER_SECURE_URL = `http://${process.env.E2E_BROWSER_SECURE_HOST || 'localhost'}:${PORTS.frontend}`
-export const PW_WS_ENDPOINT = `ws://127.0.0.1:${PORTS.playwright}/fluxo`
+export const PW_WS_ENDPOINT = `ws://127.0.0.1:${PORTS.playwright}/klarix`
 
 export interface StackState {
   dataDir: string

@@ -1,13 +1,13 @@
 using System.Net;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 public static class RequestHardening
 {
     // Every state-changing API request must carry this header. A cross-site form or fetch cannot
     // set a custom header without a CORS preflight, and the API answers no preflight (no CORS),
-    // so the header proves the request came from Fluxo's own frontend.
-    public const string CsrfHeaderName  = "X-Fluxo-Request";
+    // so the header proves the request came from Klarix's own frontend.
+    public const string CsrfHeaderName  = "X-Klarix-Request";
     public const string CsrfHeaderValue = "1";
 
     private static readonly HashSet<string> SafeMethods =
@@ -80,9 +80,9 @@ public static class RequestHardening
 }
 
 // Host allowlist against DNS rebinding. A rebinding attack makes the victim's browser send the
-// attacker's own domain name in the Host header while the TCP connection goes to Fluxo, so the
+// attacker's own domain name in the Host header while the TCP connection goes to Klarix, so the
 // check only has to reject unknown *names*: IP literals and localhost are always fine (a browser
-// that addresses Fluxo by IP did so on purpose). Every other hostname must be listed in
+// that addresses Klarix by IP did so on purpose). Every other hostname must be listed in
 // ALLOWED_HOSTS (comma or semicolon separated, "*.example.com" allows subdomains).
 public sealed class HostAllowlist
 {

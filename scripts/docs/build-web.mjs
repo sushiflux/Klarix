@@ -30,8 +30,8 @@ const render = createRenderer({ Marked, versionLine })
 const fontFile = (file) => join(fontDir, file)
 
 const manuals = [
-  { lang: 'de', mdPath: 'docs/handbuch/de/HANDBUCH.md', pdfFile: 'Fluxo-Handbuch.pdf', otherLang: 'en', otherLabel: 'English' },
-  { lang: 'en', mdPath: 'docs/handbuch/en/HANDBOOK.md', pdfFile: 'Fluxo-Handbook.pdf', otherLang: 'de', otherLabel: 'Deutsch' },
+  { lang: 'de', mdPath: 'docs/handbuch/de/HANDBUCH.md', pdfFile: 'Klarix-Handbuch.pdf', otherLang: 'en', otherLabel: 'English' },
+  { lang: 'en', mdPath: 'docs/handbuch/en/HANDBOOK.md', pdfFile: 'Klarix-Handbook.pdf', otherLang: 'de', otherLabel: 'Deutsch' },
 ]
 for (const manual of manuals) {
   if (want.length === 0 || want.includes(manual.lang)) writeWebManual({ root, render, fontFile, ...manual })

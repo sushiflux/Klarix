@@ -3,10 +3,10 @@ using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
-using Fluxo.Api.Data;
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
-using Fluxo.Api.Versioning;
+using Klarix.Api.Data;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
+using Klarix.Api.Versioning;
 using libfintx.Globals;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -25,7 +25,7 @@ var builder = WebApplication.CreateBuilder(args);
 // specific line, never fall back to PostgreSQL with settings that were meant for another server.
 if (DbProviders.StartupProblem(builder.Configuration["DB_PROVIDER"]) is { } providerProblem)
 {
-    Console.Error.WriteLine($"[Fluxo] {providerProblem}");
+    Console.Error.WriteLine($"[Klarix] {providerProblem}");
     Environment.ExitCode = 1;
     return;
 }
@@ -37,24 +37,24 @@ AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
 var secretProblems = SecretsGuard.Problems(builder.Configuration);
 if (secretProblems.Count > 0)
 {
-    foreach (var p in secretProblems) Console.Error.WriteLine($"[Fluxo] {p}");
+    foreach (var p in secretProblems) Console.Error.WriteLine($"[Klarix] {p}");
     if (!builder.Environment.IsDevelopment())
     {
-        Console.Error.WriteLine("[Fluxo] Start abgebrochen: Jwt__Secret und Encryption__Key müssen zufällige Werte mit mindestens " +
+        Console.Error.WriteLine("[Klarix] Start abgebrochen: Jwt__Secret und Encryption__Key müssen zufällige Werte mit mindestens " +
                                 $"{SecretsGuard.MinLength} Zeichen sein (z. B. erzeugt mit: openssl rand -base64 48).");
         Environment.ExitCode = 1;
         return;
     }
-    Console.Error.WriteLine("[Fluxo] Entwicklung: Werte einmalig im Secret-Speicher ablegen, z. B. " +
+    Console.Error.WriteLine("[Klarix] Entwicklung: Werte einmalig im Secret-Speicher ablegen, z. B. " +
                             "dotnet user-secrets set \"Jwt:Secret\" \"<32+ Zeichen>\" (ebenso Encryption:Key und ConnectionStrings:DefaultConnection), " +
                             "oder die Umgebung über start.ps1 setzen lassen.");
 }
 
 // ── Logging ───────────────────────────────────────────────
 builder.Logging.ClearProviders();
-builder.Logging.AddConsole(o => o.FormatterName = "fluxo");
+builder.Logging.AddConsole(o => o.FormatterName = "klarix");
 builder.Logging.AddFilter(StartupLogGate.ConnectionCategory, StartupLogGate.Allow);
-builder.Logging.AddConsoleFormatter<Fluxo.Api.FluxoLogFormatter, ConsoleFormatterOptions>(o =>
+builder.Logging.AddConsoleFormatter<Klarix.Api.KlarixLogFormatter, ConsoleFormatterOptions>(o =>
     o.TimestampFormat = "HH:mm:ss ");
 
 // ── Kestrel / IIS limits ──────────────────────────────────
@@ -77,29 +77,16 @@ var keysPath = Path.Combine(dataRoot, "keys");
 Directory.CreateDirectory(keysPath);
 builder.Services.AddDataProtection()
     .PersistKeysToFileSystem(new DirectoryInfo(keysPath))
+    // Fixed for good: the application name is part of the key derivation of ASP.NET Core data protection, so a
+    // changed name would make everything protected under the old one unreadable. (Nothing is protected with it today,
+    // but the name must not change by accident, see DataProtectionApplicationNameTests.)
     .SetApplicationName("fluxo");
 builder.Services.AddSingleton(new DataPaths(dataRoot));
 
 // ── Database ──────────────────────────────────────────────
 {
-    var postgresConnStr = builder.Configuration.GetConnectionString("DefaultConnection");
-    var dbHost = builder.Configuration["DB_HOST"];
-    if (!string.IsNullOrEmpty(dbHost))
-    {
-        // Built with the provider builder, not by string interpolation: a password containing
-        // ";", "=" or quotes must neither break the string nor inject further keywords.
-        var dbPortText = builder.Configuration["DB_PORT"] ?? "5432";
-        if (!int.TryParse(dbPortText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var dbPort) || dbPort is < 1 or > 65535)
-            throw new InvalidOperationException($"DB_PORT ist keine gültige Portnummer (1-65535): \"{dbPortText}\".");
-        postgresConnStr = new Npgsql.NpgsqlConnectionStringBuilder
-        {
-            Host     = dbHost,
-            Port     = dbPort,
-            Database = builder.Configuration["DB_NAME"]     ?? "fluxo",
-            Username = builder.Configuration["DB_USER"]     ?? "",
-            Password = builder.Configuration["DB_PASSWORD"] ?? "",
-        }.ConnectionString;
-    }
+    var postgresConnStr = PostgresConnection.FromSettings(builder.Configuration)
+        ?? builder.Configuration.GetConnectionString("DefaultConnection");
     builder.Services.AddDbContextFactory<PostgresAppDbContext>(opts =>
         opts.UseNpgsql(postgresConnStr, o => o.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
     builder.Services.AddSingleton<IDbContextFactory<AppDbContext>, DelegatingDbContextFactory<PostgresAppDbContext>>();
@@ -108,7 +95,7 @@ builder.Services.AddSingleton(new DataPaths(dataRoot));
 // ── JWT Auth ──────────────────────────────────────────────
 // Set by OnTokenValidated when a signature-valid token no longer matches the database, so the
 // challenge can tell "session revoked" apart from "not signed in" / "expired".
-const string AuthFailureItem = "fluxo.authfail";
+const string AuthFailureItem = "klarix.authfail";
 
 var jwt = builder.Configuration.GetSection("Jwt");
 builder.Services
@@ -121,8 +108,11 @@ builder.Services
             ValidateAudience         = true,
             ValidateLifetime         = true,
             ValidateIssuerSigningKey = true,
-            ValidIssuer              = jwt["Issuer"],
-            ValidAudience            = jwt["Audience"],
+            // The former issuer/audience stay valid for one release: access tokens (15 minutes) that were issued before
+            // the product rename carry them, and an installation whose own settings still name them keeps working.
+            // Same signing key, so this accepts nothing a foreign party could forge.
+            ValidIssuers             = new[] { jwt["Issuer"], TokenService.LegacyIssuer }.Where(s => !string.IsNullOrEmpty(s)).ToArray(),
+            ValidAudiences           = new[] { jwt["Audience"], TokenService.LegacyAudience }.Where(s => !string.IsNullOrEmpty(s)).ToArray(),
             ValidAlgorithms          = [SecurityAlgorithms.HmacSha256],
             ClockSkew                = TimeSpan.FromSeconds(30),
             IssuerSigningKey         = new SymmetricSecurityKey(
@@ -279,7 +269,7 @@ builder.Services.AddHostedService<MlTrainingBackgroundService>();
 
 // FinTS-Produkt-Registrierungsnummer (25 Zeichen, von der DK vergeben) für das HKVVB-Segment.
 // Ohne eigene Registrierung verwendet libfintx eine öffentliche Test-ID, die von Banken abgelehnt werden kann.
-FinTsGlobals.ProductId = Fluxo.Api.FinTsProductId.Value;
+FinTsGlobals.ProductId = Klarix.Api.FinTsProductId.Value;
 // SSRF guard for the user-chosen FinTS URL: checked when stored, before every sync and, through the
 // egress proxy, at connect time (see FinTsAddressPolicy, FinTsEgressProxy).
 builder.Services.AddSingleton<FinTsAddressGuard>(sp => new FinTsAddressGuard(sp.GetRequiredService<IConfiguration>()));
@@ -300,7 +290,7 @@ builder.Services.AddControllers()
         o.JsonSerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull;
         o.JsonSerializerOptions.ReferenceHandler       = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
         o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
-        o.JsonSerializerOptions.Converters.Add(new Fluxo.Api.UtcDateTimeConverter());
+        o.JsonSerializerOptions.Converters.Add(new Klarix.Api.UtcDateTimeConverter());
         // Parser exception texts (type names, paths) stay out of responses.
         o.AllowInputFormatterExceptionMessages = false;
     })
@@ -330,7 +320,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var factory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>();
-    var startupLogger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Fluxo.Api.Startup");
+    var startupLogger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Klarix.Api.Startup");
     await using var db = await factory.CreateDbContextAsync();
     // The first connection attempt of a fresh start may fail while the database is still being created;
     // StartupLogGate keeps that expected EF Core error out of the log. A database that stays unreachable
@@ -450,7 +440,7 @@ app.Use(async (ctx, next) =>
         untrustedProxyWarnings.TryAdd(ClientIp.Address(ctx), 0))
     {
         app.Logger.LogWarning(
-            "X-Forwarded-Header von {Source} ignoriert, die Adresse steht nicht in TRUSTED_PROXIES. Läuft Fluxo hinter einem Reverse Proxy, dessen Adresse dort eintragen.",
+            "X-Forwarded-Header von {Source} ignoriert, die Adresse steht nicht in TRUSTED_PROXIES. Läuft Klarix hinter einem Reverse Proxy, dessen Adresse dort eintragen.",
             ClientIp.Address(ctx));
     }
     await next();
@@ -480,8 +470,7 @@ app.UseStatusCodePages(async ctx =>
 });
 
 // ── Static Files (Frontend) ───────────────────────────────
-var frontendPath = app.Configuration["Frontend:Path"]
-    ?? Path.Combine(AppContext.BaseDirectory, "..", "fluxo-frontend");
+var frontendPath = app.Configuration["Frontend:Path"] ?? Klarix.Api.FrontendFolder.Resolve(AppContext.BaseDirectory);
 frontendPath = Path.GetFullPath(frontendPath);
 var hasFrontend = Directory.Exists(frontendPath);
 if (hasFrontend)

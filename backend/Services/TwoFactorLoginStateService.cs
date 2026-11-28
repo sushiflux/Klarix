@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Holds the state between "password was correct" and "second factor was correct" — deliberately
 // not a JWT: the token grants nothing beyond "this login attempt passed step one". Server-side,

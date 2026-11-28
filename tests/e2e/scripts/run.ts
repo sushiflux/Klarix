@@ -17,7 +17,7 @@ const passThrough = process.argv.slice(2)
 const EXPECTED: ((category: string, text: string) => boolean)[] = [
   (category) => category === 'EFCore.Database.Connection',
   (_category, text) => text.includes(': 503 maintenance bei '),
-  (category, text) => category === 'Fluxo.Api.Services.BankSyncService' && text.includes('127.0.0.1:1'),
+  (category, text) => category === 'Klarix.Api.Services.BankSyncService' && text.includes('127.0.0.1:1'),
 ]
 
 /** "fail" and "crit" entries of the backend log that the suite did not provoke itself (category and first message line). */

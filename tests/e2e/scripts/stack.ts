@@ -81,13 +81,13 @@ export function build() {
   // The direct vite call skips the npm "prebuild" hook, so the generated HTML manual (frontend/public/handbuch) is built here first.
   // Same command as "npm run docs:web" in frontend/, without the npm.cmd shim (spawn without a shell fails on Windows).
   mustRun(process.execPath, [join(REPO_ROOT, 'scripts', 'docs', 'build-web.mjs')], { cwd: join(REPO_ROOT, 'frontend') })
-  mustRun(process.execPath, [vite, 'build', '--outDir', WEB_DIR, '--emptyOutDir'], { cwd: join(REPO_ROOT, 'frontend'), env: { FLUXO_CHANNEL: 'release' } })
+  mustRun(process.execPath, [vite, 'build', '--outDir', WEB_DIR, '--emptyOutDir'], { cwd: join(REPO_ROOT, 'frontend'), env: { KLARIX_CHANNEL: 'release' } })
 
   log('publishing the backend (Release)')
   rmSync(PUBLISH_DIR, { recursive: true, force: true })
   // --artifacts-path keeps bin/obj of this build away from the ones of the developer's own builds
   mustRun('dotnet', [
-    'publish', join(REPO_ROOT, 'backend', 'Fluxo.Api.csproj'), '-c', 'Release',
+    'publish', join(REPO_ROOT, 'backend', 'Klarix.Api.csproj'), '-c', 'Release',
     '--artifacts-path', join(RUN_DIR, 'artifacts'), '-o', PUBLISH_DIR,
   ])
 
@@ -127,12 +127,12 @@ export async function up(): Promise<StackState> {
   // Leftovers of an aborted run (processes, containers, database) go first
   await down({ quiet: true })
   mkdirSync(RUN_DIR, { recursive: true })
-  if (!existsSync(join(PUBLISH_DIR, 'Fluxo.Api.dll')) || !existsSync(join(WEB_DIR, 'index.html'))) {
+  if (!existsSync(join(PUBLISH_DIR, 'Klarix.Api.dll')) || !existsSync(join(WEB_DIR, 'index.html'))) {
     throw new Error('Nothing built yet. Run "npm run stack:build" (npm test does it for you).')
   }
 
   // PostgreSQL: the CI service container (E2E_PG_HOST) or a throwaway container on a free loopback port
-  const database = `fluxo_e2e_${Date.now().toString(36)}`
+  const database = `klarix_e2e_${Date.now().toString(36)}`
   let pgState: StackState['pg']
   if (process.env.E2E_PG_HOST) {
     pgState = {
@@ -170,7 +170,7 @@ export async function up(): Promise<StackState> {
   // The backend: real Release publish output, production environment, secrets generated per run
   log(`starting the backend on 127.0.0.1:${PORTS.backend}`)
   const out = openSync(BACKEND_LOG, 'w')
-  const backend = spawn('dotnet', [join(PUBLISH_DIR, 'Fluxo.Api.dll')], {
+  const backend = spawn('dotnet', [join(PUBLISH_DIR, 'Klarix.Api.dll')], {
     cwd: PUBLISH_DIR,
     detached: true,
     windowsHide: true,
@@ -181,7 +181,7 @@ export async function up(): Promise<StackState> {
       ASPNETCORE_URLS: `http://127.0.0.1:${PORTS.backend}`,
       DATA_PATH: DATA_DIR,
       Frontend__Path: WEB_DIR,
-      FLUXO_CHANNEL: 'release',
+      KLARIX_CHANNEL: 'release',
       DB_HOST: pgState.host, DB_PORT: String(pgState.port), DB_NAME: pgState.database, DB_USER: pgState.user, DB_PASSWORD: pgState.password,
       Jwt__Secret: jwtSecret,
       Encryption__Key: randomBytes(48).toString('base64'),
@@ -221,7 +221,7 @@ export async function up(): Promise<StackState> {
   const dockerArgs = ['run', '-d', '--rm', '--name', PW_CONTAINER, '--init', '--ipc=host', '-v', `${dockerPath(E2E_DIR)}:/work:ro`, '-w', '/work']
   if (process.platform === 'linux') dockerArgs.push('--network', 'host')
   else dockerArgs.push('-p', `127.0.0.1:${PORTS.playwright}:${PORTS.playwright}`)
-  dockerArgs.push(image, 'npx', 'playwright', 'run-server', '--port', String(PORTS.playwright), '--host', process.platform === 'linux' ? '127.0.0.1' : '0.0.0.0', '--path', '/fluxo')
+  dockerArgs.push(image, 'npx', 'playwright', 'run-server', '--port', String(PORTS.playwright), '--host', process.platform === 'linux' ? '127.0.0.1' : '0.0.0.0', '--path', '/klarix')
   mustRun('docker', dockerArgs, { env: { MSYS_NO_PATHCONV: '1' } })
   await waitFor('the Playwright server', async () => {
     const logs = run('docker', ['logs', PW_CONTAINER], { quiet: true })

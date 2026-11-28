@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
-using Fluxo.Api.Security;
+using Klarix.Api.Security;
 
-namespace Fluxo.Api.Dtos;
+namespace Klarix.Api.Dtos;
 
 internal static class Msg
 {

@@ -49,7 +49,7 @@
   "hints": {
     "add": {
       "title": "Konto hinzufügen",
-      "body": "Hier legst du ein Konto an. Du gibst die Zugangsdaten deines Online-Bankings und die IBAN ein, Fluxo ruft direkt danach die ersten Umsätze ab, weitere holst du mit „Synchronisieren“."
+      "body": "Hier legst du ein Konto an. Du gibst die Zugangsdaten deines Online-Bankings und die IBAN ein, Klarix ruft direkt danach die ersten Umsätze ab, weitere holst du mit „Synchronisieren“."
     },
     "card": {
       "title": "Deine Kontokarte",
@@ -61,7 +61,7 @@
     },
     "sync": {
       "title": "Konto synchronisieren",
-      "body": "Holt die neuesten Umsätze von deiner Bank. Wenn die Bank eine Bestätigung verlangt, führt dich Fluxo durch den Schritt."
+      "body": "Holt die neuesten Umsätze von deiner Bank. Wenn die Bank eine Bestätigung verlangt, führt dich Klarix durch den Schritt."
     },
     "edit": {
       "title": "Konto bearbeiten",

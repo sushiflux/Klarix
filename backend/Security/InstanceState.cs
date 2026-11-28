@@ -1,10 +1,10 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Services;
+using Klarix.Api.Data;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Maintenance mode (admin setting in the database). Read on every API request, so the value is
 // kept for a few seconds and dropped whenever the settings are saved or the cache is flushed.
@@ -67,7 +67,7 @@ public static class MaintenanceModeMiddleware
             ctx.Response.Headers.RetryAfter = "300";
             await ApiError.WriteAsync(ctx, StatusCodes.Status503ServiceUnavailable, ErrorCodes.Maintenance,
                 string.IsNullOrWhiteSpace(message)
-                    ? "Fluxo wird gerade gewartet. Bitte versuche es in einigen Minuten erneut."
+                    ? "Klarix wird gerade gewartet. Bitte versuche es in einigen Minuten erneut."
                     : message);
         });
 }

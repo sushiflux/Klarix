@@ -22,7 +22,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     const err = error instanceof Error ? error : new Error(String(error))
-    console.error('[Fluxo] Render error caught by the root ErrorBoundary:', err, info.componentStack)
+    console.error('[Klarix] Render error caught by the root ErrorBoundary:', err, info.componentStack)
     this.setState({ crash: { error: err, componentStack: info.componentStack ?? '', time: new Date().toISOString() } })
   }
 

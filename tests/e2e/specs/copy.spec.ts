@@ -54,7 +54,7 @@ test.describe('error notice: copy button', () => {
 
   test('works with the keyboard and in English', async ({ page, newUser }) => {
     const user = await newUser()
-    await page.addInitScript(() => localStorage.setItem('fluxo_lang', 'en'))
+    await page.addInitScript(() => localStorage.setItem('klarix_lang', 'en'))
     const notice = await failedSignIn(page, user.username, { user: 'Username', password: 'Password', submit: 'Sign in' })
     await expect(notice).toContainText('Sign-in failed')
 

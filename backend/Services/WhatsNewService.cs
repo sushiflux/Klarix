@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Versioning;
+using Klarix.Api.Data;
+using Klarix.Api.Versioning;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public sealed record WhatsNewLineDto(string Category, string Emoji, string Text, bool Maintenance);
 public sealed record WhatsNewAreaDto(string Name, bool IsGeneral, IReadOnlyList<WhatsNewLineDto> Lines);

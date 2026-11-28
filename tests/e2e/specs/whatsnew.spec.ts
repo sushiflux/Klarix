@@ -77,7 +77,7 @@ test.describe("What's new", () => {
     await signIn(user, '/about')
     await asked
     await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
-    await expect(page.getByRole('heading', { name: 'Über Fluxo', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Über Klarix', level: 1 })).toBeVisible()
     await expect(dialog(page)).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Neuigkeiten anzeigen' }).or(page.getByRole('link', { name: 'Neuigkeiten anzeigen' })).click()

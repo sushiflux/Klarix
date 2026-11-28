@@ -1,4 +1,4 @@
-namespace Fluxo.Api.Data.Models;
+namespace Klarix.Api.Data.Models;
 
 // Ein vom Nutzer explizit abgelehnter Wiederkehrend-Vorschlag (RecurringSuggestionService).
 // Schlüssel ist Pattern+Amount statt einer Transaktions-ID, da sich ein Vorschlag über mehrere

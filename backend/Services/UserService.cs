@@ -1,10 +1,10 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Dtos;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Dtos;
+using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public class UserService(
     IDbContextFactory<AppDbContext> factory,
@@ -12,7 +12,7 @@ public class UserService(
     RefreshTokenService refreshTokens,
     UserSecurityCache securityCache,
     StepUpService stepUp,
-    Fluxo.Api.Versioning.VersionService version)
+    Klarix.Api.Versioning.VersionService version)
 {
     private static readonly string[] ValidRoles = ["Benutzer", "Administrator"];
 

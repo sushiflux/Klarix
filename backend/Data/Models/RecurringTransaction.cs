@@ -1,4 +1,4 @@
-namespace Fluxo.Api.Data.Models;
+namespace Klarix.Api.Data.Models;
 
 public class RecurringTransaction
 {

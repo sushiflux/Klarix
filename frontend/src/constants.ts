@@ -1,5 +1,5 @@
 // Product name: one constant, mirrored from branding/branding.json ("name"). No copyright notice anywhere in the UI.
-export const APP_NAME = 'Fluxo'
+export const APP_NAME = 'Klarix'
 
 // Public repository of the product (branding/branding.json "repository")
-export const APP_REPOSITORY = 'https://github.com/sushiflux/HomeTreasury'
+export const APP_REPOSITORY = 'https://github.com/sushiflux/Klarix'

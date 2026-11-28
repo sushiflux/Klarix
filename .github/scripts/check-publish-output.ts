@@ -1,4 +1,4 @@
-// Fails when a shipped build contains the proprietary Microsoft SqlClient / Azure client components. Fluxo supports PostgreSQL only
+// Fails when a shipped build contains the proprietary Microsoft SqlClient / Azure client components. Klarix supports PostgreSQL only
 // (SQL Server was removed completely, 2026-11-27); the proprietary components came in with the SQL Server provider and their licence does
 // not allow redistribution in this form (decision 2026-11-26), so this stays as a guard against one slipping back in through a dependency.
 // Used on the Release publish output in CI, in the installer job and on the file list of the production Docker image.
@@ -57,7 +57,7 @@ function main(argv: string[]): number {
   const found = findForbidden(paths)
   if (found.length > 0) {
     for (const f of found) console.error(`::error::${f.path}: ${f.what} must not be part of a shipped build.`)
-    console.error('::error::Fluxo supports PostgreSQL only. Find the package that pulls these components in (dotnet nuget why <package>) and remove it.')
+    console.error('::error::Klarix supports PostgreSQL only. Find the package that pulls these components in (dotnet nuget why <package>) and remove it.')
     return 1
   }
   console.log(`OK: ${paths.length} files checked, none of the Microsoft SqlClient / Azure client components found.`)

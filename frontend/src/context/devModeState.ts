@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
+import { STORAGE_KEYS } from '../storage/keys'
 
-export const DEV_MODE_KEY = 'fluxo_dev_mock_active'
+export const DEV_MODE_KEY = STORAGE_KEYS.devMockActive
 
 export interface DevModeContextType {
   isMockActive: boolean

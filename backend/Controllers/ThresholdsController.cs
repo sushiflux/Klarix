@@ -1,12 +1,12 @@
 using System.Security.Claims;
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 [ApiController]
 [Route("api/thresholds")]

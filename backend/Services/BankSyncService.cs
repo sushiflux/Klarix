@@ -1,12 +1,12 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
 using libfintx.FinTS;
 using libfintx.FinTS.Data;
 using Microsoft.EntityFrameworkCore;
-using FluxoTransaction = Fluxo.Api.Data.Models.Transaction;
+using KlarixTransaction = Klarix.Api.Data.Models.Transaction;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // ErrorCode is the stable API error code (bank.*) belonging to Error; null on success.
 public record BankSyncResult(bool Success, string? Error, int Imported, string? ErrorCode = null);
@@ -70,7 +70,7 @@ public class BankSyncService(
 
         var targets = conn.Accounts.Where(a => a.IsActive).ToList();
         if (targets.Count == 0)
-            return new BankSyncResult(false, "Kein Fluxo-Konto verknüpft", 0);
+            return new BankSyncResult(false, "Kein Klarix-Konto verknüpft", 0);
 
         foreach (var bca in targets) bca.SyncStatus = BankSyncStatus.Running;
         await db.SaveChangesAsync();
@@ -143,34 +143,33 @@ public class BankSyncService(
                     syncState.AccountTotal = targets.Count;
                 }
 
-                // libfintx' eigener HIUPD-Parser (UPD.ParseAccounts) liefert für manche DKB-Konten
-                // (insbesondere Gemeinschaftskonten) kaputte AccountInformation-Felder — beobachtet
-                // und per Live-Sync verifiziert: mal fehlt AccountNumber komplett (die Bank liefert
-                // eine nicht rein-numerische Kennung, auf die UPD.ParseAccounts' Regex
-                // "(\d+):(.*?):280:(\d+)" nicht matcht), mal ist SubAccountFeature ein Base64-artiger
-                // String statt einer normalen Unterkonto-Kennung. Ein darauf aufbauendes
-                // client.activeAccount führt beim Transaktionsabruf (HKKAZ) durchgängig zu
-                // 9050/9160("Datenelement fehlt")/9210("...ungültig") — auch wenn AccountNumber/
-                // AccountIban im Einzelfall korrekt aussehen (SubAccountFeature war dort das
-                // eigentliche Problem). Ein BIC-Fallback allein behob es NICHT (getestet, verworfen).
+                // libfintx' own HIUPD parser (UPD.ParseAccounts) returns broken AccountInformation
+                // fields for some DKB accounts (especially joint accounts) — observed and verified
+                // in a live sync: sometimes AccountNumber is missing completely (the bank returns an
+                // identifier that is not purely numeric, which UPD.ParseAccounts' regex
+                // "(\d+):(.*?):280:(\d+)" does not match), sometimes SubAccountFeature is a
+                // Base64-like string instead of a normal sub-account identifier. A client.activeAccount
+                // built on top of that consistently leads to 9050/9160 ("data element missing") /
+                // 9210 ("... invalid") during the transaction retrieval (HKKAZ) — even when
+                // AccountNumber/AccountIban look correct in the individual case (SubAccountFeature
+                // was the actual problem there). A BIC fallback alone did NOT fix it (tested, discarded).
                 //
-                // Fix (und seitdem der einzige Weg, wie Fluxo Kontodaten für den Sync ermittelt):
-                // HKKAZ.Init_HKKAZ und HKSAL.Init_HKSAL haben beide bereits eingebaut einen zweiten,
-                // vom HIUPD-Parsing komplett unabhängigen Zuordnungspfad — ist client.activeAccount
-                // null, bauen sie ihr AccountInformation-Objekt stattdessen direkt aus
-                // client.ConnectionDetails (Account/Iban/Bic/SubAccount/Blz), siehe
-                // ResolveAccountForHkkaz bzw. der äquivalente Inline-Check in Init_HKSAL (per
-                // Decompile verifiziert, nicht angenommen). Wir befüllen ConnectionDetails also mit
-                // unseren EIGENEN, vom Nutzer beim Anlegen direkt eingetippten Werten
-                // (BankConnectionAccount.BankAccountNumber/Iban/Bic/SubAccount, siehe
-                // BankConnectionsController.Create) und lassen activeAccount bewusst null — es gibt
-                // seit dem Rückbau auf "eine BankConnection pro Konto" gar keinen client.Accounts()-
-                // Aufruf mehr, dessen HIUPD-Antwort man überhaupt matchen könnte.
-                // client.ConnectionDetails ist dasselbe Objekt über alle Schleifen-Iterationen
-                // hinweg (eine BankConnection hat praktisch immer nur 1 Konto, aber das
-                // Datenmodell erlaubt technisch weiterhin mehrere) — activeAccount muss explizit
-                // auf null zurückgesetzt werden, sonst würde ein in einer früheren Iteration
-                // gesetzter Wert weiterwirken.
+                // Fix (and since then the only way Klarix determines account data for the sync):
+                // HKKAZ.Init_HKKAZ and HKSAL.Init_HKSAL both already have a second assignment path
+                // built in, which is completely independent of the HIUPD parsing — if
+                // client.activeAccount is null, they build their AccountInformation object directly
+                // from client.ConnectionDetails (Account/Iban/Bic/SubAccount/Blz), see
+                // ResolveAccountForHkkaz or the equivalent inline check in Init_HKSAL (verified by
+                // decompiling, not assumed). So we fill ConnectionDetails with our OWN values that
+                // the user typed in directly when creating the account (BankConnectionAccount.
+                // BankAccountNumber/Iban/Bic/SubAccount, see BankConnectionsController.Create) and
+                // deliberately leave activeAccount null — since the rollback to "one BankConnection
+                // per account" there is no client.Accounts() call left at all whose HIUPD response
+                // could be matched.
+                // client.ConnectionDetails is the same object across all loop iterations (a
+                // BankConnection practically always has only 1 account, but the data model still
+                // technically allows several) — activeAccount must be explicitly reset to null,
+                // otherwise a value set in an earlier iteration would keep applying.
                 client.activeAccount = null;
                 if (!string.IsNullOrWhiteSpace(bca.BankAccountNumber))
                     details.Account = bca.BankAccountNumber;
@@ -385,7 +384,7 @@ public class BankSyncService(
             .ToDictionary(g => g.Key, g => g.First());
         var existingSet = existingByKey.Keys.ToHashSet();
 
-        var newTxns = new List<FluxoTransaction>();
+        var newTxns = new List<KlarixTransaction>();
         foreach (var swift in swiftTxns)
         {
             var (desc, notes, amount, type, date, iban, bic, mref, cred, eref, kref) = ParseSwift(swift);
@@ -409,7 +408,7 @@ public class BankSyncService(
             }
 
             var categoryId = mlCategoryService.MatchWithMlFallback(desc, rules, userId);
-            newTxns.Add(new FluxoTransaction
+            newTxns.Add(new KlarixTransaction
             {
                 UserId      = userId,
                 AccountId   = accountId,
@@ -436,7 +435,7 @@ public class BankSyncService(
             .ToHashSet();
         var stalePendingIds = existing.Where(t => t.IsPending).Select(t => t.Id).ToHashSet();
 
-        var pendingTxns = new List<FluxoTransaction>();
+        var pendingTxns = new List<KlarixTransaction>();
         decimal pendingNet  = 0; // Buchungsdatum <= heute — bereits vom verfügbaren Guthaben abgezogen
         decimal upcomingNet = 0; // Buchungsdatum > heute — von der Bank angekündigt, aber noch nicht fällig
         foreach (var swift in pendingStatements.SelectMany(s => s.SwiftTransactions))
@@ -498,7 +497,7 @@ public class BankSyncService(
             logger.LogDebug("Vorgemerkte Position (Verbindung {ConnectionId}, Konto {BcaId}) vom {Date} — neu angelegt.",
                 connectionId, bca.Id, date.ToString("yyyy-MM-dd"));
 
-            pendingTxns.Add(new FluxoTransaction
+            pendingTxns.Add(new KlarixTransaction
             {
                 UserId       = userId,
                 AccountId    = accountId,

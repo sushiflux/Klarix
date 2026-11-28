@@ -122,7 +122,7 @@ function LicenseList({ markdown }: { markdown: string }) {
   )
 }
 
-// "About Fluxo" for every signed-in user: version with channel symbol, link to "What's new", credit line, third-party licences.
+// "About Klarix" for every signed-in user: version with channel symbol, link to "What's new", credit line, third-party licences.
 // No copyright notice anywhere in the UI. Whether the licence list is open lives in the URL (?licenses=1), so F5 keeps it.
 export default function About() {
   const { t } = useTranslation('frame')

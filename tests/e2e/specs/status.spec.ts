@@ -44,7 +44,7 @@ test.describe('offline', () => {
     // the next thing the app asks for fails: it checks the health endpoint, that fails too
     await page.getByRole('link', { name: 'Mein Konto' }).first().click()
     await expect(page.getByRole('heading', { name: 'Server not reachable' })).toBeVisible()
-    await expect(page.getByText('Fluxo cannot reach its server.')).toBeVisible()
+    await expect(page.getByText('Klarix cannot reach its server.')).toBeVisible()
 
     await page.unroute('**/api/**')
     await expect(page.getByRole('heading', { name: 'Server not reachable' })).toBeHidden({ timeout: 30_000 })
@@ -63,7 +63,7 @@ test.describe('crash page (release build)', () => {
     await page.goto('/goals')
 
     await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible()
-    await expect(page.getByText('Fluxo could not display this page.')).toBeVisible()
+    await expect(page.getByText('Klarix could not display this page.')).toBeVisible()
     // release build: the calm page, not the developer console
     await expect(page.locator('.cl-devconsole, [class*="devconsole"]')).toHaveCount(0)
     await expect(page.getByText('TypeError')).toBeVisible()

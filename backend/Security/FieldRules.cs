@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Single source for input limits. Request DTOs reference these constants in their attributes, and
 // GET /api/auth/rules hands the same numbers to the frontend for live validation, so the client

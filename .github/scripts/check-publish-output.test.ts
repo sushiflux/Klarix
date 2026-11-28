@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { findForbidden } from './check-publish-output.ts'
 
 test('a clean publish list passes', () => {
-  const files = ['Fluxo.Api.dll', 'Npgsql.dll', 'Microsoft.EntityFrameworkCore.dll', 'Microsoft.IdentityModel.Tokens.dll', 'runtimes/linux-x64/native/libsodium.so']
+  const files = ['Klarix.Api.dll', 'Npgsql.dll', 'Microsoft.EntityFrameworkCore.dll', 'Microsoft.IdentityModel.Tokens.dll', 'runtimes/linux-x64/native/libsodium.so']
   assert.deepEqual(findForbidden(files), [])
 })
 
@@ -18,7 +18,7 @@ test('SqlClient, provider, identity client and SNI files are found', () => {
     'Microsoft.Identity.Client.dll',
     'Microsoft.Identity.Client.NativeInterop.dll',
     'Azure.Identity.dll',
-    'Fluxo.Api.dll',
+    'Klarix.Api.dll',
   ]
   const found = findForbidden(files).map((f) => f.path)
   assert.deepEqual(found, files.slice(0, 6))
@@ -32,14 +32,14 @@ test('Windows separators and upper case are handled', () => {
 const script = fileURLToPath(new URL('./check-publish-output.ts', import.meta.url))
 
 test('the command line fails with an explanation when SqlClient components are listed', () => {
-  const run = spawnSync(process.execPath, [script, '-'], { input: '/app/Fluxo.Api.dll\n/app/Microsoft.Data.SqlClient.dll\n', encoding: 'utf8' })
+  const run = spawnSync(process.execPath, [script, '-'], { input: '/app/Klarix.Api.dll\n/app/Microsoft.Data.SqlClient.dll\n', encoding: 'utf8' })
   assert.equal(run.status, 1)
   assert.match(run.stderr, /Microsoft\.Data\.SqlClient/)
   assert.match(run.stderr, /PostgreSQL only/)
 })
 
 test('the command line passes a clean list', () => {
-  const run = spawnSync(process.execPath, [script, '-'], { input: '/app/Fluxo.Api.dll\n/app/Npgsql.dll\n', encoding: 'utf8' })
+  const run = spawnSync(process.execPath, [script, '-'], { input: '/app/Klarix.Api.dll\n/app/Npgsql.dll\n', encoding: 'utf8' })
   assert.equal(run.status, 0)
   assert.match(run.stdout, /none of the Microsoft SqlClient/)
 })

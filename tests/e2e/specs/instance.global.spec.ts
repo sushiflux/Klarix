@@ -30,7 +30,7 @@ test.describe('maintenance mode', () => {
     await expect(toggle).not.toBeChecked()
     await toggle.click()
     await expect(toggle).toBeChecked()
-    await page.getByLabel('Nachricht an die Benutzer').fill('Wartung E2E: Fluxo ist gleich wieder da.')
+    await page.getByLabel('Nachricht an die Benutzer').fill('Wartung E2E: Klarix ist gleich wieder da.')
     await page.getByRole('button', { name: 'Speichern' }).click()
 
     const stepUp = page.getByRole('alertdialog', { name: 'Zur Sicherheit bestätigen' })
@@ -62,13 +62,13 @@ test.describe('maintenance mode', () => {
     // nothing of the dashboard may still be in flight when maintenance starts, or its 503 would raise the notice before the click below
     await loaded
 
-    await setSettings({ maintenanceEnabled: true, maintenanceMessage: 'Wartung E2E: Fluxo ist gleich wieder da.' })
+    await setSettings({ maintenanceEnabled: true, maintenanceMessage: 'Wartung E2E: Klarix ist gleich wieder da.' })
 
     // the server side: every call of a normal user is answered 503 with the message, the open ones still answer
     const blocked = await api.call('GET', '/accounts')
     expect(blocked.status).toBe(503)
     expect(blocked.body.code).toBe('maintenance')
-    expect(blocked.body.message).toBe('Wartung E2E: Fluxo ist gleich wieder da.')
+    expect(blocked.body.message).toBe('Wartung E2E: Klarix ist gleich wieder da.')
     expect(blocked.headers.get('retry-after')).toBe('300')
     for (const path of ['/health', '/version', '/app-settings/public', '/auth/rules']) {
       expect((await api.call('GET', path)).status, `GET ${path}`).toBe(200)
@@ -77,7 +77,7 @@ test.describe('maintenance mode', () => {
     // the page: the next request ends in the full-page 503 notice (always English) with the message
     await page.getByRole('link', { name: 'Mein Konto' }).first().click()
     await expect(page.getByRole('heading', { name: 'Temporarily unavailable' })).toBeVisible()
-    await expect(page.locator('.cl-status-text', { hasText: 'Wartung E2E: Fluxo ist gleich wieder da.' })).toBeVisible()
+    await expect(page.locator('.cl-status-text', { hasText: 'Wartung E2E: Klarix ist gleich wieder da.' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 
     // still in maintenance: trying again stays on the notice

@@ -1,9 +1,9 @@
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // "What's new" for the signed-in user: the changelog entries of the running channel the user has
 // not seen yet. Admin lines only go to administrators (decided here, on the server).

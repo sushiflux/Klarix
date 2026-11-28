@@ -34,7 +34,7 @@
   "detected": "Detected on {{date}}",
   "empty": {
     "title": "No anomalies detected",
-    "text": "Fluxo keeps checking for unusual spending and subscription price increases. Once there is enough history, anomalies appear here."
+    "text": "Klarix keeps checking for unusual spending and subscription price increases. Once there is enough history, anomalies appear here."
   },
   "errors": {
     "load": "Anomalies could not be loaded"
@@ -42,7 +42,7 @@
   "hints": {
     "intro": {
       "title": "What this page shows",
-      "body": "Fluxo spots unusually high spending and subscriptions that got more expensive. Everything is calculated locally on your server, nothing goes to a cloud AI."
+      "body": "Klarix spots unusually high spending and subscriptions that got more expensive. Everything is calculated locally on your server, nothing goes to a cloud AI."
     },
     "list": {
       "title": "The list",

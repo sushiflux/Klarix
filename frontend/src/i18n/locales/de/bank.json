@@ -6,7 +6,7 @@
     "stepAccess": "Zugang",
     "stepCurrent": "aktueller Schritt",
     "introBank": "Wähle deine Bank aus der Liste. Steht sie nicht darin, trägst du Name, BLZ und die FinTS-URL deiner Bank selbst ein.",
-    "introAccess": "Fluxo legt das Konto an und holt danach sofort die Umsätze ab. Benutzername und PIN werden verschlüsselt auf dem Server gespeichert.",
+    "introAccess": "Klarix legt das Konto an und holt danach sofort die Umsätze ab. Benutzername und PIN werden verschlüsselt auf dem Server gespeichert.",
     "bankName": "Bankname",
     "bankNamePh": "z. B. DKB, ING, Sparkasse",
     "blz": "BLZ",
@@ -96,11 +96,11 @@
     },
     "credentials": {
       "title": "Zugangsdaten",
-      "body": "Benutzername und PIN deines Online-Bankings. Fluxo speichert sie verschlüsselt auf dem Server und nutzt sie nur für den Abruf deiner Umsätze."
+      "body": "Benutzername und PIN deines Online-Bankings. Klarix speichert sie verschlüsselt auf dem Server und nutzt sie nur für den Abruf deiner Umsätze."
     },
     "iban": {
       "title": "IBAN",
-      "body": "Die IBAN des Kontos, das Fluxo abrufen soll. Leerzeichen sind erlaubt, Fluxo entfernt sie beim Senden."
+      "body": "Die IBAN des Kontos, das Klarix abrufen soll. Leerzeichen sind erlaubt, Klarix entfernt sie beim Senden."
     }
   }
 }

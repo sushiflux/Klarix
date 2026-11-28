@@ -1,20 +1,21 @@
 import axios, { isCancel, type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { extractApiError, storeSessionNotice, takeSessionNotice, type ApiError } from './errors'
 import { clearStepUp, getStepUpToken } from './stepUp'
+import { STORAGE_KEYS } from '../storage/keys'
 
 export { takeSessionNotice }
 
 // Same origin in every real topology (Caddy, Vite proxy, IIS, the backend serving the build), so no withCredentials and no CORS.
 // The CSRF header is required by the server on every non-GET request (backend-api.md section 2); harmless on GET.
-const api = axios.create({ baseURL: '/api', headers: { 'X-Fluxo-Request': '1' } })
+const api = axios.create({ baseURL: '/api', headers: { 'X-Klarix-Request': '1' } })
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean }
 
 // ── Window events (the frame listens, the building blocks react) ─────────────
 
-export const AUTH_SIGNAL_EVENT = 'fluxo:auth-signal'
-export const MAINTENANCE_EVENT = 'fluxo:maintenance'
-export const NETWORK_ERROR_EVENT = 'fluxo:network-error'
+export const AUTH_SIGNAL_EVENT = 'klarix:auth-signal'
+export const MAINTENANCE_EVENT = 'klarix:maintenance'
+export const NETWORK_ERROR_EVENT = 'klarix:network-error'
 
 export type AuthSignalDetail = { code: string; target: '/change-password' | '/setup-2fa' }
 
@@ -28,8 +29,8 @@ let refreshPromise: Promise<RefreshResult> | null = null
 
 async function refreshOnce(): Promise<RefreshResult> {
   try {
-    const r = await axios.post<{ token: string }>('/api/auth/refresh', {}, { headers: { 'X-Fluxo-Request': '1' } })
-    localStorage.setItem('fluxo_token', r.data.token)
+    const r = await axios.post<{ token: string }>('/api/auth/refresh', {}, { headers: { 'X-Klarix-Request': '1' } })
+    localStorage.setItem(STORAGE_KEYS.token, r.data.token)
     return { token: r.data.token }
   } catch (e) {
     return { error: extractApiError(e) }
@@ -47,13 +48,13 @@ async function doRefresh(): Promise<RefreshResult> {
 }
 
 function endSession(notice?: ApiError) {
-  localStorage.removeItem('fluxo_token')
-  localStorage.removeItem('fluxo_user')
+  localStorage.removeItem(STORAGE_KEYS.token)
+  localStorage.removeItem(STORAGE_KEYS.user)
   clearStepUp()
   if (notice) storeSessionNotice({ code: notice.code, message: notice.message })
   if (window.location.pathname.startsWith('/login')) return
   try {
-    sessionStorage.setItem('fluxo_return_to', window.location.pathname + window.location.search)
+    sessionStorage.setItem(STORAGE_KEYS.returnTo, window.location.pathname + window.location.search)
   } catch {
     /* storage refused: the login simply starts at the start page */
   }
@@ -70,11 +71,11 @@ function signalAuthRequired(code: string, target: AuthSignalDetail['target']) {
 // ── Interceptors ─────────────────────────────────────────────────────────────
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('fluxo_token')
+  const token = localStorage.getItem(STORAGE_KEYS.token)
   if (token) config.headers.Authorization = `Bearer ${token}`
   if (!SAFE_METHODS.has((config.method ?? 'get').toLowerCase())) {
     const stepUp = getStepUpToken()
-    if (stepUp) config.headers['X-Fluxo-StepUp'] = stepUp
+    if (stepUp) config.headers['X-Klarix-StepUp'] = stepUp
   }
   return config
 })
@@ -95,7 +96,7 @@ api.interceptors.response.use(
 
     const apiError = extractApiError(err)
 
-    // A 5xx that is not in the Fluxo error shape comes from a proxy or gateway in front of a dead backend (e.g. the dev proxy answering 500):
+    // A 5xx that is not in the Klarix error shape comes from a proxy or gateway in front of a dead backend (e.g. the dev proxy answering 500):
     // let the status layer check whether the server is reachable at all.
     if ((status ?? 0) >= 500 && apiError.code.startsWith('http.')) {
       window.dispatchEvent(new CustomEvent(NETWORK_ERROR_EVENT))

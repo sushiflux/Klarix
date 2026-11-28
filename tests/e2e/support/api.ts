@@ -52,7 +52,7 @@ export class ApiClient {
   }
 
   async call<T = any>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<ApiResult<T>> {
-    const headers: Record<string, string> = { 'x-e2e-client-ip': this.ip, 'X-Fluxo-Request': '1', ...extraHeaders }
+    const headers: Record<string, string> = { 'x-e2e-client-ip': this.ip, 'X-Klarix-Request': '1', ...extraHeaders }
     if (body !== undefined) headers['content-type'] = 'application/json'
     if (this.token) headers.authorization = `Bearer ${this.token}`
     const response = await fetch(`${API_URL}/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), redirect: 'manual' })
@@ -77,8 +77,8 @@ export class ApiClient {
     const result = await this.call<LoginData>('POST', '/auth/login', { username, password })
     if (result.status !== 200) throw new Error(`login of ${username} failed: ${result.status} ${JSON.stringify(result.body)}`)
     this.token = result.body.token
-    const cookie = result.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('fluxo_refresh='))
-    return { data: result.body, refreshCookie: cookie ? cookie.slice('fluxo_refresh='.length) : null }
+    const cookie = result.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('klarix_refresh='))
+    return { data: result.body, refreshCookie: cookie ? cookie.slice('klarix_refresh='.length) : null }
   }
 
   /** Step-up token for the protected admin calls (valid 5 minutes, cached). */
@@ -87,7 +87,7 @@ export class ApiClient {
       const result = await this.ok<{ stepUpToken: string; expiresInSeconds: number }>('POST', '/auth/step-up', { password })
       this.stepUpToken = { value: result.stepUpToken, until: Date.now() + result.expiresInSeconds * 1000 }
     }
-    return { 'X-Fluxo-StepUp': this.stepUpToken.value }
+    return { 'X-Klarix-StepUp': this.stepUpToken.value }
   }
 }
 

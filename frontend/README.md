@@ -1,6 +1,6 @@
-# Fluxo frontend
+# Klarix frontend
 
-React 19 + TypeScript + Vite single-page app of Fluxo. In production the ASP.NET Core backend serves the build
+React 19 + TypeScript + Vite single-page app of Klarix. In production the ASP.NET Core backend serves the build
 (`frontend/dist`); during development Vite proxies `/api` to the backend.
 
 ## Commands

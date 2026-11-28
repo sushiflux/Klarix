@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const HOOKS = resolve(dirname(fileURLToPath(import.meta.url)))
 
 function makeRepo() {
-  const dir = mkdtempSync(join(tmpdir(), 'fluxo-hooks-'))
+  const dir = mkdtempSync(join(tmpdir(), 'klarix-hooks-'))
   const git = (...args) => spawnSync('git', args, { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '', GIT_CONFIG_SYSTEM: '' } })
   execFileSync('git', ['init', '-q'], { cwd: dir })
   git('config', 'user.name', 'Hook Test')

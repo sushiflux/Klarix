@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Encrypts credentials at rest (bank login/PIN, TOTP secrets).
 //
@@ -43,6 +43,8 @@ public class EncryptionService
     private static (byte[] Cbc, byte[] Gcm) DeriveKeys(string secret)
     {
         var secretBytes = Encoding.UTF8.GetBytes(secret);
+        // Salt and info are fixed for good: every stored "v1:" value (bank credentials, TOTP secrets) was encrypted
+        // with a key derived from them, so any change would make all of it unreadable. They are not product labels.
         return (SHA256.HashData(secretBytes),
             HKDF.DeriveKey(HashAlgorithmName.SHA256, secretBytes, 32,
                 salt: Encoding.ASCII.GetBytes("fluxo.encryption.salt.v1"),

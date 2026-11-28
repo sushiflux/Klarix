@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Stable, machine-readable error codes. The frontend keys behaviour (redirects, re-auth dialogs,
 // retry) on these, never on the German message text, so a code must never change meaning once
@@ -94,7 +94,7 @@ public sealed record ApiErrorBody(
 
 public static class ApiError
 {
-    public const string LoggerCategory = "Fluxo.Api.Errors";
+    public const string LoggerCategory = "Klarix.Api.Errors";
     public const int DefaultRetryAfterSeconds = 60;
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)

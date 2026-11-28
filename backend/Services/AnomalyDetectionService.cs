@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Reine Statistik (Z-Score/Prozentvergleich), kein ML.NET — bei so wenigen Datenpunkten pro
 // Kategorie (aktuell wenige Monate Historie) ist ein Standardabweichungs-Vergleich zuverlässiger

@@ -1,10 +1,10 @@
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // Update check for administrators: is a newer build of the chosen channel published? This is the
 // notice only; the update itself is run by the platform (Unraid, docker compose, installer).

@@ -3,7 +3,7 @@
 #
 # Only for the FIRST install of a CI-built image (green release workflow), until the app is listed in
 # Community Applications: the rendered template is copied into the "Add Container" list, the user fills it
-# in once, Unraid saves it as my-Fluxo.xml. Later builds are never pushed from here: the user updates in the
+# in once, Unraid saves it as my-Klarix.xml. Later builds are never pushed from here: the user updates in the
 # Docker tab ("Check for Updates", then "Update"). This script never builds an image, never touches a running
 # container and never runs update_container.
 #
@@ -15,10 +15,12 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-TEMPLATE="$ROOT/deploy/unraid/fluxo.xml"
+TEMPLATE="$ROOT/deploy/unraid/klarix.xml"
 REMOTE_DIR="/boot/config/plugins/dockerMan/templates-user"
-REMOTE_FILE="$REMOTE_DIR/fluxo-test.xml"
-SAVED_FILE="$REMOTE_DIR/my-Fluxo.xml"
+REMOTE_FILE="$REMOTE_DIR/klarix-test.xml"
+SAVED_FILE="$REMOTE_DIR/my-Klarix.xml"
+# Legacy: an installation from before the rename was saved under the old name; it counts as "container exists", too.
+LEGACY_SAVED_FILE="$REMOTE_DIR/my-Fluxo.xml"
 
 G='\033[0;32m'; Y='\033[1;33m'; R='\033[0;31m'; B='\033[0;34m'; N='\033[0m'
 info()    { echo -e "${B}==>${N} $*"; }
@@ -43,8 +45,8 @@ case "$1" in
     [ -f "$TEMPLATE" ] || error "Template nicht gefunden: $TEMPLATE"
 
     info "Prüfe, ob der Container schon angelegt wurde..."
-    if ssh "$UNRAID_SSH" "test -e '$SAVED_FILE'"; then
-      error "Auf dem Server gibt es schon $SAVED_FILE, der Container existiert also. Updates installierst du selbst im Docker-Tab (Check for Updates, dann Update). Wenn der Container auf einen festen Tag zeigt: einmal über Edit das Repository ändern."
+    if ssh "$UNRAID_SSH" "test -e '$SAVED_FILE' || test -e '$LEGACY_SAVED_FILE'"; then
+      error "Auf dem Server gibt es schon $SAVED_FILE oder $LEGACY_SAVED_FILE, der Container existiert also. Updates installierst du selbst im Docker-Tab (Check for Updates, dann Update). Wenn der Container auf einen festen Tag zeigt: einmal über Edit das Repository ändern."
     fi
 
     # The test template follows the channel's moving tag (nightly or beta) instead of :latest.
@@ -57,14 +59,14 @@ case "$1" in
     scp "$RENDERED" "$UNRAID_SSH:$REMOTE_FILE"
     success "Template kopiert (Repository :${CHANNEL})"
     echo ""
-    echo -e "  ${Y}Nächster Schritt:${N} Unraid, Docker, Add Container, Template 'Fluxo' wählen, ausfüllen, Apply."
+    echo -e "  ${Y}Nächster Schritt:${N} Unraid, Docker, Add Container, Template 'Klarix' wählen, ausfüllen, Apply."
     echo -e "  Danach die Test-Kopie entfernen (sonst lädt Edit sie statt deiner gespeicherten Einstellungen):"
     echo -e "    UNRAID_SSH=$UNRAID_SSH $0 remove"
     ;;
   remove)
     info "Entferne die Test-Kopie $REMOTE_FILE ..."
     ssh "$UNRAID_SSH" "rm -f '$REMOTE_FILE'"
-    success "Test-Kopie entfernt (my-Fluxo.xml bleibt unberührt)"
+    success "Test-Kopie entfernt (my-Klarix.xml und my-Fluxo.xml bleiben unberührt)"
     ;;
   *)
     usage

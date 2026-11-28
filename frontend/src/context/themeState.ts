@@ -1,10 +1,11 @@
 import { createContext, useContext } from 'react'
+import { STORAGE_KEYS } from '../storage/keys'
 
 // Exactly two themes. The very first start follows the operating system once (prefers-color-scheme); after that the user's own
 // choice is stored and wins. The three former colour themes are mapped when an old value is found in storage.
 export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = 'fluxo_theme'
+const STORAGE_KEY = STORAGE_KEYS.theme
 
 function readStored(): Theme | null {
   try {

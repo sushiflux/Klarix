@@ -29,7 +29,7 @@ test.describe('sign-in', () => {
     expect(new URL(page.url()).pathname).toBe('/')
 
     await signOut(page)
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_token'))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('klarix_token'))).toBeNull()
     // a protected address leads back to the sign-in page now
     await page.goto('/accounts')
     await expect(page).toHaveURL(/\/login/)
@@ -137,7 +137,7 @@ test.describe('sessions and roles', () => {
     await page.getByRole('link', { name: 'Dashboard' }).click()
     await expect(page).toHaveURL(/\/login/)
     await expect(page.getByRole('status').filter({ hasText: 'Deine Sitzung wurde beendet' })).toBeVisible()
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_token'))).toBeNull()
+    expect(await page.evaluate(() => localStorage.getItem('klarix_token'))).toBeNull()
   })
 
   test('a normal user sees no administration and gets 403 from the page and from the server', async ({ page, asNewUser, api }) => {
@@ -185,11 +185,11 @@ test.describe('sessions and roles', () => {
     await asNewUser({ path: '/profile' })
     await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
     // the access token is useless now (as if its 15 minutes were over); the cookie is intact
-    await page.evaluate(() => localStorage.setItem('fluxo_token', 'abgelaufen'))
+    await page.evaluate(() => localStorage.setItem('klarix_token', 'abgelaufen'))
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Anzeigename')).not.toHaveValue('')
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_token'))).not.toBe('abgelaufen')
+    expect(await page.evaluate(() => localStorage.getItem('klarix_token'))).not.toBe('abgelaufen')
     expect(new URL(page.url()).pathname).toBe('/profile')
   })
 })
@@ -201,18 +201,18 @@ test.describe('refresh tokens and lockout (server)', () => {
     const first = session.refreshCookie!
     expect(first).toBeTruthy()
 
-    const refreshed = await api.call('POST', '/auth/refresh', undefined, { cookie: `fluxo_refresh=${first}` })
+    const refreshed = await api.call('POST', '/auth/refresh', undefined, { cookie: `klarix_refresh=${first}` })
     expect(refreshed.status).toBe(200)
-    const second = refreshed.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('fluxo_refresh='))!.slice('fluxo_refresh='.length)
+    const second = refreshed.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('klarix_refresh='))!.slice('klarix_refresh='.length)
     expect(second).not.toBe(first)
     // the cookie is httpOnly, scoped to the auth path and never readable by scripts
-    const flags = refreshed.headers.getSetCookie().find((c) => c.startsWith('fluxo_refresh='))!.toLowerCase()
+    const flags = refreshed.headers.getSetCookie().find((c) => c.startsWith('klarix_refresh='))!.toLowerCase()
     expect(flags).toContain('httponly')
     expect(flags).toContain('samesite=strict')
     expect(flags).toContain('path=/api/auth')
 
     // the old cookie again: replay detection (a short grace period for two tabs answers refresh_conflict first)
-    const replay = await api.call('POST', '/auth/refresh', undefined, { cookie: `fluxo_refresh=${first}` })
+    const replay = await api.call('POST', '/auth/refresh', undefined, { cookie: `klarix_refresh=${first}` })
     expect(replay.status).toBe(401)
     expect(['auth.refresh_reused', 'auth.refresh_conflict']).toContain(replay.body.code)
   })

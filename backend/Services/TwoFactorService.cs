@@ -1,13 +1,13 @@
 using System.Security.Cryptography;
 using System.Text.Json;
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 using OtpNet;
 using QRCoder;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public record TwoFactorSetupResult(string ManualEntryKey, string QrCodeDataUri);
 // Replaced: an already active TOTP was swapped for the new secret (re-setup) instead of switched on.
@@ -18,6 +18,14 @@ public class TwoFactorService(
     UserSecurityCache securityCache, RefreshTokenService refreshTokens)
 {
     private const int RecoveryCodeCount = 10;
+
+    // Shown by the authenticator app next to the code. It only labels the entry (the secret does not change), so
+    // entries created under the former product name keep working and keep their old label.
+    public const string Issuer = "Klarix";
+
+    // The provisioning URI inside the QR code (key URI format of the authenticator apps).
+    public static string OtpAuthUri(string username, string base32Secret) =>
+        $"otpauth://totp/{Issuer}:{Uri.EscapeDataString(username)}?secret={base32Secret}&issuer={Issuer}&digits=6&period=30";
 
     // A (re-)setup only writes the pending secret. The active TOTP (TwoFactorSecret/Enabled) stays
     // untouched and keeps working for login and step-up until ConfirmAsync sees a valid code of the
@@ -35,7 +43,7 @@ public class TwoFactorService(
         user.TwoFactorPendingSecret = encryption.Encrypt(base32);
         await db.SaveChangesAsync();
 
-        var otpauthUri = $"otpauth://totp/Fluxo:{Uri.EscapeDataString(username)}?secret={base32}&issuer=Fluxo&digits=6&period=30";
+        var otpauthUri = OtpAuthUri(username, base32);
 
         // PngByteQRCode instead of QRCode/System.Drawing: runs without GDI+ in the Linux container too.
         using var qrGenerator = new QRCodeGenerator();

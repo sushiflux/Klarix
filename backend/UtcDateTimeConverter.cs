@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace Fluxo.Api;
+namespace Klarix.Api;
 
 // Postgres (mit Npgsql.EnableLegacyTimestampBehavior, siehe Program.cs/AppDbContextFactory.cs) liest
 // "timestamp without time zone"-Spalten als DateTimeKind.Unspecified zurück, obwohl die App überall

@@ -1,6 +1,7 @@
 import type { AccountSummary } from '../../api/accounts'
+import { STORAGE_KEYS } from '../../storage/keys'
 
-const BALANCE_KEY = 'fluxo_balance_accounts'
+const BALANCE_KEY = STORAGE_KEYS.balanceAccounts
 
 /** Accounts that count towards the total balance (stored per browser; older formats are reduced to plain account ids). */
 export function loadIncluded(accounts: AccountSummary[]): number[] {

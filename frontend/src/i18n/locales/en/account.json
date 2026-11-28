@@ -9,7 +9,7 @@
   },
   "helper": {
     "title": "Help and introduction",
-    "text": "Fluxo shows a short introduction on the first start and each page’s hints once. The question mark at the top right brings back the hints of the current page at any time.",
+    "text": "Klarix shows a short introduction on the first start and each page’s hints once. The question mark at the top right brings back the hints of the current page at any time.",
     "restart": "Restart introduction and hints"
   },
   "hints": {

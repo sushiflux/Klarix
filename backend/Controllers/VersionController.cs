@@ -1,8 +1,8 @@
-using Fluxo.Api.Versioning;
+using Klarix.Api.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // Version of the running server. No sign-in (the login page shows it), and nothing but the
 // version: no host, path, runtime or database details.

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Fluxo.Api.Versioning;
+namespace Klarix.Api.Versioning;
 
 // One bullet of a changelog entry. Category is the stable key of the badge (new, change, fix,
 // security, removed, deprecated); Maintenance marks the general lines that have no bold category

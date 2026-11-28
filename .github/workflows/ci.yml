@@ -66,16 +66,16 @@ jobs:
 
       # Zero warnings are required.
       - name: Restore
-        run: dotnet restore Fluxo.slnx
+        run: dotnet restore Klarix.slnx
 
       - name: Build (Release)
-        run: dotnet build Fluxo.slnx --configuration Release --no-restore -warnaserror
+        run: dotnet build Klarix.slnx --configuration Release --no-restore -warnaserror
 
       # PostgreSQL is the only database: the proprietary Microsoft SqlClient / Azure client components must not slip into a shipped
       # build through a dependency (guard, decision 2026-11-26).
       - name: Publish (Release) and check for Microsoft SqlClient / Azure client components
         run: |
-          dotnet publish backend/Fluxo.Api.csproj --configuration Release --no-restore -warnaserror --output "$RUNNER_TEMP/publish"
+          dotnet publish backend/Klarix.Api.csproj --configuration Release --no-restore -warnaserror --output "$RUNNER_TEMP/publish"
           node .github/scripts/check-publish-output.ts "$RUNNER_TEMP/publish"
 
   tests:
@@ -104,14 +104,15 @@ jobs:
   backend-tests:
     name: Tests (backend, xUnit with PostgreSQL ${{ matrix.postgres }})
     runs-on: ubuntu-latest
-    # Both supported PostgreSQL majors: 19 is the current one (dev stack, e2e), 18 stays supported for installations that have not moved yet.
+    # The supported PostgreSQL majors: 19 is the current one (dev stack, e2e), 18 stays supported for installations that have not moved yet,
+    # and 17 is what the live installation of v2026.0.38 runs on, so the update path from it is covered, too.
     strategy:
       fail-fast: false
       matrix:
-        postgres: ["19", "18"]
+        postgres: ["19", "18", "17"]
     env:
       # With the variable set, tests that need the database fail instead of being skipped when it is unreachable.
-      FLUXO_REQUIRE_DB_TESTS: "1"
+      KLARIX_REQUIRE_DB_TESTS: "1"
     steps:
       - uses: actions/checkout@v7
 
@@ -128,13 +129,13 @@ jobs:
           set -eu
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
-          echo "FLUXO_TEST_PG=Host=127.0.0.1;Port=5432;Username=postgres;Password=$password" >> "$GITHUB_ENV"
-          docker run -d --name fluxo-ci-pg -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 "postgres:$PG_VERSION"
+          echo "KLARIX_TEST_PG=Host=127.0.0.1;Port=5432;Username=postgres;Password=$password" >> "$GITHUB_ENV"
+          docker run -d --name klarix-ci-pg -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 "postgres:$PG_VERSION"
           for _ in $(seq 1 60); do
-            docker exec fluxo-ci-pg pg_isready -h 127.0.0.1 -U postgres && exit 0
+            docker exec klarix-ci-pg pg_isready -h 127.0.0.1 -U postgres && exit 0
             sleep 2
           done
-          docker logs fluxo-ci-pg
+          docker logs klarix-ci-pg
           exit 1
 
       - uses: actions/setup-dotnet@v6
@@ -142,15 +143,15 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore tests/Fluxo.Api.Tests/Fluxo.Api.Tests.csproj
+        run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj
 
       # The test project builds the backend with it (Release, like the shipped build).
       - name: Test (Release)
-        run: dotnet test tests/Fluxo.Api.Tests/Fluxo.Api.Tests.csproj --configuration Release --no-restore
+        run: dotnet test tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --configuration Release --no-restore
 
       - name: NuGet vulnerabilities of the test project (fails on high and critical)
         run: |
-          dotnet list tests/Fluxo.Api.Tests/Fluxo.Api.Tests.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable-tests.txt
+          dotnet list tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable-tests.txt
           if grep -Eq '^\s*>.*\s(High|Critical)\s' nuget-vulnerable-tests.txt; then
             echo "::error::NuGet packages of the test project with high or critical vulnerabilities, see the report above."
             exit 1
@@ -180,12 +181,12 @@ jobs:
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
           echo "E2E_PG_PASSWORD=$password" >> "$GITHUB_ENV"
-          docker run -d --name fluxo-ci-pg -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 "postgres:19"
+          docker run -d --name klarix-ci-pg -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 "postgres:19"
           for _ in $(seq 1 60); do
-            docker exec fluxo-ci-pg pg_isready -h 127.0.0.1 -U postgres && exit 0
+            docker exec klarix-ci-pg pg_isready -h 127.0.0.1 -U postgres && exit 0
             sleep 2
           done
-          docker logs fluxo-ci-pg
+          docker logs klarix-ci-pg
           exit 1
 
       - uses: actions/setup-node@v7
@@ -251,7 +252,7 @@ jobs:
         run: |
           npm ci --prefix frontend
           npm ci --prefix tests/e2e
-          dotnet restore backend/Fluxo.Api.csproj
+          dotnet restore backend/Klarix.Api.csproj
 
       - name: npm audit (fails on high and critical)
         run: npm audit --prefix frontend --audit-level=high
@@ -262,7 +263,7 @@ jobs:
 
       - name: NuGet vulnerabilities (fails on high and critical)
         run: |
-          dotnet list backend/Fluxo.Api.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable.txt
+          dotnet list backend/Klarix.Api.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable.txt
           if grep -Eq '^\s*>.*\s(High|Critical)\s' nuget-vulnerable.txt; then
             echo "::error::NuGet packages with high or critical vulnerabilities, see the report above."
             exit 1
@@ -302,11 +303,12 @@ jobs:
   # The hardened Unraid setup (only CHOWN, SETUID and SETGID, no-new-privileges, read-only root, tmpfs /tmp) must survive a restart on the
   # same data folder: from the second start on /data is 700 and owned by the app user, which root cannot read without extra capabilities.
   # Builds the image, starts it three times on one volume (the third start with a changed PUID/PGID) and requires /api/health = 200 each time.
+  # A second data folder holds the secrets file of an installation from before the rename (fluxo_secrets.env as v2026.0.38 wrote it).
   image-restart:
     name: Image restart with the hardened flags
     runs-on: ubuntu-latest
     env:
-      IMAGE: fluxo-ci:restart
+      IMAGE: klarix-ci:restart
     steps:
       - uses: actions/checkout@v7
 
@@ -316,18 +318,21 @@ jobs:
       - name: Start three times on the same volume
         run: |
           set -eu
-          # random per run and masked in the log
+          # random per run and masked in the log; the later steps get it through GITHUB_ENV (still masked)
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
-          docker network create fluxo-ci
-          docker volume create fluxo-ci-data
-          docker run -d --name fluxo-ci-pg --network fluxo-ci -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=fluxo postgres:19
-          for _ in $(seq 1 30); do docker exec fluxo-ci-pg pg_isready -U postgres && break; sleep 2; done
+          echo "CI_PG_PASSWORD=$password" >> "$GITHUB_ENV"
+          docker network create klarix-ci
+          docker volume create klarix-ci-data
+          # POSTGRES_DB=fluxo: no DB_NAME is passed below, so this is the database name the backend uses by default (the name of the time
+          # before the rename, kept on purpose so that an installation without DB_NAME finds its data).
+          docker run -d --name klarix-ci-pg --network klarix-ci -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=fluxo postgres:19
+          for _ in $(seq 1 30); do docker exec klarix-ci-pg pg_isready -U postgres && break; sleep 2; done
           start() { # $1 = PUID, $2 = PGID
-            docker run -d --name fluxo-ci-app --network fluxo-ci -p 127.0.0.1:8080:80 -e PUID="$1" -e PGID="$2" \
-              -e DB_HOST=fluxo-ci-pg -e DB_USER=postgres -e DB_PASSWORD="$password" \
+            docker run -d --name klarix-ci-app --network klarix-ci -p 127.0.0.1:8080:80 -e PUID="$1" -e PGID="$2" \
+              -e DB_HOST=klarix-ci-pg -e DB_USER=postgres -e DB_PASSWORD="$password" \
               --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
-              --read-only --tmpfs /tmp -v fluxo-ci-data:/data "$IMAGE"
+              --read-only --tmpfs /tmp -v klarix-ci-data:/data "$IMAGE"
             code=000
             for _ in $(seq 1 45); do
               code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health || true)"
@@ -335,17 +340,85 @@ jobs:
               sleep 2
             done
             echo "Start with PUID=$1 PGID=$2: /api/health = $code"
-            if [ "$code" != "200" ]; then docker logs fluxo-ci-app; exit 1; fi
-            docker stop fluxo-ci-app
-            docker rm fluxo-ci-app
+            if [ "$code" != "200" ]; then docker logs klarix-ci-app; exit 1; fi
+            docker stop klarix-ci-app
+            docker rm klarix-ci-app
           }
           start 99 100
           start 99 100
           start 1000 1000
+          # A new installation writes klarix_secrets.env and never the old name
+          docker run --rm -v klarix-ci-data:/data:ro --entrypoint sh "$IMAGE" -c 'test -s /data/klarix_secrets.env && test ! -e /data/fluxo_secrets.env'
+          echo "Fresh volume: klarix_secrets.env was written, fluxo_secrets.env was not."
+
+      # v2026.0.38 wrote the generated keys into fluxo_secrets.env as root, made with "openssl rand -base64 32" (44 characters, one "=" at
+      # the end). The entrypoint must keep using that file (never rename it, never generate new keys next to it) and must read it exactly as
+      # before: with IFS='=' the shell drops a single trailing "=", and the stored data was encrypted with that shortened key. A different
+      # effective key would make every stored bank login and TOTP secret unreadable.
+      - name: Installation from before the rename (fluxo_secrets.env of v2026.0.38)
+        run: |
+          set -eu
+          jwt="$(openssl rand -base64 32)"
+          key="$(openssl rand -base64 32)"
+          echo "::add-mask::$jwt"
+          echo "::add-mask::$key"
+          case "$key" in *=) ;; *) echo "::error::the generated key has no trailing '=', the test would prove nothing"; exit 1 ;; esac
+          # What the shell reads from "Encryption__Key=<44 characters>=": the value without that one trailing "="
+          want="$(printf '%s' "${key%=}" | sha256sum | cut -d' ' -f1)"
+          docker volume create klarix-ci-legacy
+          docker run --rm -e JWT="$jwt" -e KEY="$key" -v klarix-ci-legacy:/data --entrypoint sh "$IMAGE" -c \
+            'printf "Jwt__Secret=%s\nEncryption__Key=%s\n" "$JWT" "$KEY" > /data/fluxo_secrets.env && chmod 600 /data/fluxo_secrets.env'
+          before="$(docker run --rm -v klarix-ci-legacy:/data:ro --entrypoint sha256sum "$IMAGE" /data/fluxo_secrets.env)"
+
+          run_app() { # extra docker arguments follow
+            docker run -d --name klarix-ci-app --network klarix-ci -e PUID=99 -e PGID=100 \
+              -e DB_HOST=klarix-ci-pg -e DB_USER=postgres -e DB_PASSWORD="$CI_PG_PASSWORD" \
+              --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
+              --read-only --tmpfs /tmp -v klarix-ci-legacy:/data "$@" "$IMAGE"
+          }
+
+          # Two starts: the second one runs on the 700 folder of the app user, like every restart
+          for n in 1 2; do
+            run_app -p 127.0.0.1:8080:80
+            code=000
+            for _ in $(seq 1 45); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health || true)"
+              [ "$code" = "200" ] && break
+              sleep 2
+            done
+            echo "Legacy secrets file, start $n: /api/health = $code"
+            if [ "$code" != "200" ]; then docker logs klarix-ci-app; exit 1; fi
+            if [ "$n" = "1" ]; then
+              docker logs klarix-ci-app 2>&1 | grep -F 'Verwende vorhandene fluxo_secrets.env' || { echo "::error::the entrypoint did not announce the old secrets file"; exit 1; }
+              # The effective key of the running app (PID 1 is the app after the exec chain), compared by hash only
+              got="$(docker exec -u 99:100 klarix-ci-app sh -c "tr '\\0' '\\n' < /proc/1/environ" | sed -n 's/^Encryption__Key=//p' | tr -d '\n' | sha256sum | cut -d' ' -f1)"
+              if [ "$got" != "$want" ]; then echo "::error::the effective Encryption__Key is not the key the old version used (hash $got, expected $want)"; exit 1; fi
+              echo "The effective Encryption__Key matches the value the old version read."
+            fi
+            docker stop klarix-ci-app
+            docker rm klarix-ci-app
+          done
+
+          # No new file, the old one untouched
+          docker run --rm -v klarix-ci-legacy:/data:ro --entrypoint sh "$IMAGE" -c 'test ! -e /data/klarix_secrets.env'
+          after="$(docker run --rm -v klarix-ci-legacy:/data:ro --entrypoint sha256sum "$IMAGE" /data/fluxo_secrets.env)"
+          [ "$before" = "$after" ] || { echo "::error::fluxo_secrets.env was changed"; exit 1; }
+          echo "No klarix_secrets.env was created, fluxo_secrets.env is unchanged."
+
+          # The health probe still honours the legacy variable FLUXO_HEALTH_PORT (the new name wins when both are set)
+          run_app -e ASPNETCORE_URLS=http://+:8081 -e FLUXO_HEALTH_PORT=8081
+          ok=0
+          for _ in $(seq 1 45); do
+            if docker exec klarix-ci-app /app/healthcheck.sh; then ok=1; break; fi
+            sleep 2
+          done
+          if [ "$ok" != "1" ]; then docker logs klarix-ci-app; echo "::error::healthcheck.sh ignores FLUXO_HEALTH_PORT"; exit 1; fi
+          docker exec -e KLARIX_HEALTH_PORT=8081 -e FLUXO_HEALTH_PORT=1 klarix-ci-app /app/healthcheck.sh
+          echo "healthcheck.sh: FLUXO_HEALTH_PORT works, KLARIX_HEALTH_PORT wins."
 
       - name: Clean up
         if: always()
         run: |
-          docker rm -f fluxo-ci-app fluxo-ci-pg || true
-          docker volume rm fluxo-ci-data || true
-          docker network rm fluxo-ci || true
+          docker rm -f klarix-ci-app klarix-ci-pg || true
+          docker volume rm klarix-ci-data klarix-ci-legacy || true
+          docker network rm klarix-ci || true

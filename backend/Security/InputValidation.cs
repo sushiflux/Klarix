@@ -1,7 +1,7 @@
 using System.Text;
-using Fluxo.Api.Services;
+using Klarix.Api.Services;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Collects per-field validation messages (camelCase property names, like the JSON the client sends)
 // for the 400 validation_failed answer. The limits live in FieldRules so the numbers the client

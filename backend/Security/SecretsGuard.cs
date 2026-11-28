@@ -1,4 +1,4 @@
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Refuses to start with a missing, short or publicly known signing/encryption secret. The
 // repository's appsettings.json carries no secrets at all; Docker (entrypoint.sh), the Windows
@@ -15,6 +15,8 @@ public static class SecretsGuard
         "CHANGE-THIS-TO-A-RANDOM-SECRET-FOR-BANK-CREDENTIALS-32+",
         "CHANGE-THIS-TO-A-RANDOM-SECRET-MIN-32-CHARS!!",
         "CHANGE_ME_mindestens_32_zeichen_zufaelliger_wert",
+        // Kept under its original spelling for good: installers shipped this exact value, so it must stay on the
+        // blocklist (a renamed entry would let old installations that still carry it pass the check).
         "FluxoFallback-ReinstallRequired-000000000000",
     ];
 
@@ -26,7 +28,7 @@ public static class SecretsGuard
         Check(config["Encryption:Key"], "Encryption:Key (Umgebungsvariable Encryption__Key)", problems);
         if (problems.Count > before && !string.IsNullOrWhiteSpace(config["Encryption:Key"]))
             problems.Add("Hinweis: Wurden mit dem bisherigen Encryption:Key schon Bank-Zugangsdaten gespeichert, den bisherigen Wert " +
-                         "zusätzlich als Encryption__PreviousKey setzen. Fluxo verschlüsselt sie beim Start mit dem neuen Schlüssel um.");
+                         "zusätzlich als Encryption__PreviousKey setzen. Klarix verschlüsselt sie beim Start mit dem neuen Schlüssel um.");
         return problems;
     }
 

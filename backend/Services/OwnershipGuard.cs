@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Every foreign key taken from a request (AccountId, CategoryId, DebtId, LenderId, source
 // transaction, ...) must point at something the caller may use. Without this, a user could attach

@@ -6,8 +6,22 @@ import { fileURLToPath } from 'node:url'
 
 // Ports of the dev stack. start.ps1 sets them (it passes alternative ports for one run when asked to); the defaults are the
 // registered ones, so "npm run dev" on its own works too.
-const frontendPort = Number(process.env.FLUXO_FRONTEND_PORT) || 5320
-const backendPort = Number(process.env.FLUXO_BACKEND_PORT) || 5321
+// KLARIX_* are the names; the pre-rename FLUXO_* names still work (Legacy fallback).
+const LegacyEnvPrefix = 'FLUXO_'
+const env = (name: string): string | undefined => process.env['KLARIX_' + name] || process.env[LegacyEnvPrefix + name]
+const frontendPort = Number(env('FRONTEND_PORT')) || 5320
+const LegacyDevHost = 'fluxo.localhost' // old dev address, still allowed for one release
+const backendPort = Number(env('BACKEND_PORT')) || 5321
+
+// Product name for the page title: single source is branding/branding.json; the fallback keeps a build working where that file is not copied (Docker stage)
+function readAppName(): string {
+  try {
+    return (JSON.parse(readFileSync(fileURLToPath(new URL('../branding/branding.json', import.meta.url)), 'utf-8')) as { name: string }).name
+  } catch {
+    return 'Klarix'
+  }
+}
+const appName = readAppName()
 
 // The version lives in version.txt at the repository root (written by the pre-commit hook): line 1 is vYear.Month.Commit,
 // line 2 the five-segment id. package.json carries no version any more; it is only the fallback when the file is missing.
@@ -27,17 +41,17 @@ export default defineConfig(({ command }) => ({
   define: {
     // Version without the leading "v", all five segments (same text the backend serves at GET /api/version)
     __APP_VERSION__: JSON.stringify(readVersion()),
-    // dev | nightly | beta | release. CI passes the channel of the tag as FLUXO_CHANNEL; the dev server is always "dev".
-    __APP_CHANNEL__: JSON.stringify(command === 'serve' ? 'dev' : process.env.FLUXO_CHANNEL || 'release'),
+    // dev | nightly | beta | release. CI passes the channel of the tag as KLARIX_CHANNEL (LegacyEnvPrefix names still work); the dev server is always "dev".
+    __APP_CHANNEL__: JSON.stringify(command === 'serve' ? 'dev' : env('CHANNEL') || 'release'),
   },
   plugins: [
     react(),
     // Local HTTPS for the dev server: mkcert creates a local CA, installs it into the OS trust store and issues a certificate
     // for these names, so the browser shows no warning. The certificates stay on the developer machine.
-    mkcert({ hosts: ['localhost', 'fluxo.localhost', '127.0.0.1', '::1'] }),
+    mkcert({ hosts: ['localhost', 'klarix.localhost', LegacyDevHost, '127.0.0.1', '::1'] }),
     {
       name: 'html-title',
-      transformIndexHtml: (html: string) => html.replace('__VITE_APP_TITLE__', 'Fluxo'),
+      transformIndexHtml: (html: string) => html.replace('__VITE_APP_TITLE__', appName),
     },
   ],
   server: {
@@ -46,7 +60,7 @@ export default defineConfig(({ command }) => ({
     port: frontendPort,
     strictPort: true,
     // *.localhost needs no DNS setup; the port stays in the URL
-    allowedHosts: ['localhost', 'fluxo.localhost'],
+    allowedHosts: ['localhost', 'klarix.localhost', LegacyDevHost],
     proxy: {
       '/api': {
         target: `http://127.0.0.1:${backendPort}`,

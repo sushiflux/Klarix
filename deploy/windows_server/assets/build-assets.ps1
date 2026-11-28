@@ -2,7 +2,7 @@
 .SYNOPSIS
     Renders the installer branding (wizard images and icon) from branding/ with a headless browser.
 .DESCRIPTION
-    Output: wizard-large-*.bmp, wizard-small-*.bmp, fluxo.ico in this folder. The results are committed,
+    Output: wizard-large-*.bmp, wizard-small-*.bmp, klarix.ico in this folder. The results are committed,
     run this script only when the logo changes. Nothing opens a window (headless Edge/Chrome).
 #>
 param(
@@ -14,7 +14,7 @@ Add-Type -AssemblyName System.Drawing
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $template = (Resolve-Path (Join-Path $here '..\..\..\branding\vorlagen\installer-wizard.html')).Path
-$tmp = Join-Path $env:TEMP ('fluxo-assets-' + [guid]::NewGuid().ToString('N'))
+$tmp = Join-Path $env:TEMP ('klarix-assets-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 
 if (-not $Browser) {
@@ -91,7 +91,7 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($b in $pngs) { $bw.Write($b) }
 $bw.Flush()
-[IO.File]::WriteAllBytes((Join-Path $here 'fluxo.ico'), $ms.ToArray())
+[IO.File]::WriteAllBytes((Join-Path $here 'klarix.ico'), $ms.ToArray())
 
 Remove-Item -Recurse -Force $tmp
 Get-ChildItem $here -Include *.bmp, *.ico -Recurse | ForEach-Object { '{0,-32} {1,8} bytes' -f $_.Name, $_.Length }

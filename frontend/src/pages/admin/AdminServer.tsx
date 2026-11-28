@@ -283,7 +283,7 @@ export default function AdminServer() {
                 <StatRow label={t('admin.server.hostname')} value={stats.hostname} />
                 <StatRow label={t('admin.server.os')} value={stats.os} />
                 <StatRow label=".NET" value={stats.dotnetVersion} />
-                <StatRow label="Fluxo" value={version?.display ?? '…'} />
+                <StatRow label="Klarix" value={version?.display ?? '…'} />
               </div>
             </>
           ) : (

@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public class DebtService(IDbContextFactory<AppDbContext> factory)
 {
@@ -16,7 +16,7 @@ public class DebtService(IDbContextFactory<AppDbContext> factory)
             .ToListAsync();
     }
 
-    public async Task<(Debt? Result, Fluxo.Api.Security.AppError? Error)> CreateAsync(int userId, DebtInput input)
+    public async Task<(Debt? Result, Klarix.Api.Security.AppError? Error)> CreateAsync(int userId, DebtInput input)
     {
         await using var db = await factory.CreateDbContextAsync();
         if (await OwnershipGuard.CheckAsync(db, userId, lenderId: input.LenderId) is { } refError)
@@ -41,7 +41,7 @@ public class DebtService(IDbContextFactory<AppDbContext> factory)
         return (debt, null);
     }
 
-    public async Task<(Debt? Result, Fluxo.Api.Security.AppError? Error)> UpdateAsync(int userId, int id, DebtInput input)
+    public async Task<(Debt? Result, Klarix.Api.Security.AppError? Error)> UpdateAsync(int userId, int id, DebtInput input)
     {
         await using var db = await factory.CreateDbContextAsync();
         var debt = await db.Debts.FirstOrDefaultAsync(d => d.Id == id && d.UserId == userId);

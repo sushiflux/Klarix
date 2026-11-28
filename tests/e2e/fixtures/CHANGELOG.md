@@ -7,7 +7,7 @@
 <a id="english"></a>
 ## English
 
-What changes for you in a Fluxo release, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
+What changes for you in a Klarix release, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
 ## v2026.11.12
 
@@ -34,7 +34,7 @@ What changes for you in a Fluxo release, grouped by area: ✨ New · 🔄 Change
 <a id="deutsch"></a>
 ## Deutsch
 
-Was sich in einem Fluxo-Release für dich ändert, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+Was sich in einem Klarix-Release für dich ändert, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
 
 ## v2026.11.12
 

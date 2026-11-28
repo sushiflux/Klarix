@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using Fluxo.Api.Data;
-using Fluxo.Api.Services;
+using Klarix.Api.Data;
+using Klarix.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 public sealed record UserSecurityInfo(int UserId, string Role, int SessionVersion, bool MustChangePassword, bool MustSetup2FA);
 
@@ -77,7 +77,7 @@ public sealed class UserSecurityCache(IDbContextFactory<AppDbContext> factory, I
 // set, only the endpoints needed to resolve it (plus session basics) are reachable.
 public static class SessionEnforcement
 {
-    public const string InfoItemKey = "fluxo.usersec";
+    public const string InfoItemKey = "klarix.usersec";
 
     private static readonly string[] AlwaysAllowedPrefixes =
     [

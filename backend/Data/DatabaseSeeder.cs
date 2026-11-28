@@ -1,8 +1,8 @@
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Services;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
 public static class DatabaseSeeder
 {
@@ -123,7 +123,7 @@ public static class DatabaseSeeder
     }
 
     // Führt BankConnection-Zeilen desselben Nutzers zusammen, wenn sie zur selben Bank (BLZ) mit
-    // identischem Login gehören — z.B. wenn früher pro Fluxo-Konto (Einzelkonto,
+    // identischem Login gehören — z.B. wenn früher pro Klarix-Konto (Einzelkonto,
     // Gemeinschaftskonto) eine eigene, separate Verbindung angelegt wurde, obwohl derselbe
     // FinTS-Login beide Konten bedient. Läuft nach jeder Migration (Program.cs), ist aber ab dem
     // ersten erfolgreichen Durchlauf ein No-op.
@@ -236,7 +236,7 @@ public static class DatabaseSeeder
         var wanted = new Dictionary<int, string>();
         foreach (var u in users)
         {
-            var normalized = Fluxo.Api.Security.FieldRules.NormalizeUsername(u.Username);
+            var normalized = Klarix.Api.Security.FieldRules.NormalizeUsername(u.Username);
             var value = taken.Add(normalized) ? normalized : normalized + "#" + u.Id;
             taken.Add(value);
             wanted[u.Id] = value;

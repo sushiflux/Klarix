@@ -1,8 +1,8 @@
-using Fluxo.Api.Security;
+using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // Data for the About page. The third-party licence list is generated at release time
 // (THIRD-PARTY-NOTICES.md) and shipped next to the binaries by the csproj. Any signed-in user may

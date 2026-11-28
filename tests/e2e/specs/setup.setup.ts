@@ -14,7 +14,7 @@ test('first administrator is created with the setup code', async ({ page, reques
   expect(required).toEqual({ required: true, codeFile: 'setup-code.txt' })
 
   await page.goto('/login')
-  await expect(page.getByRole('heading', { name: 'Willkommen bei Fluxo' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Willkommen bei Klarix' })).toBeVisible()
 
   const username = page.getByLabel('Benutzername')
   const password = page.getByLabel('Passwort', { exact: true })

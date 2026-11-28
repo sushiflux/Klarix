@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public enum RefreshFailure { None, Invalid, Expired, Reused, Conflict }
 

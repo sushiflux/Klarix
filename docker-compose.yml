@@ -1,4 +1,4 @@
-name: fluxo
+name: klarix
 
 # Dev stack: only what cannot run natively lives in Docker - PostgreSQL with its backup sidecar and, optionally, Caddy.
 # The backend (dotnet watch) and the frontend (Vite) run as native processes, started by start.ps1.
@@ -16,7 +16,7 @@ services:
     secrets:
       - postgres_password
     ports:
-      - "127.0.0.1:${FLUXO_POSTGRES_PORT:-5322}:5432"
+      - "127.0.0.1:${KLARIX_POSTGRES_PORT:-5322}:5432"
     volumes:
       # postgres:18+ made PGDATA version-specific (e.g. /var/lib/postgresql/19/docker) and therefore expects a root mount on
       # /var/lib/postgresql instead of directly on .../data - the image creates its own versioned sub-folder.
@@ -58,7 +58,7 @@ services:
       PGPASSWORD_FILE: /run/secrets/postgres_password
       BACKUP_DIR: /backups/postgres
       BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
-      BACKUP_PREFIX: fluxo
+      BACKUP_PREFIX: klarix
     secrets:
       - postgres_password
     volumes:
@@ -77,19 +77,19 @@ services:
     restart: unless-stopped
 
   # Optional production-like entry in front of the native dev servers: docker compose --profile caddy up -d caddy
-  # (start.ps1 -Caddy). The everyday way in is Vite's own HTTPS (mkcert) on https://localhost:5320 and https://fluxo.localhost:5320.
+  # (start.ps1 -Caddy). The everyday way in is Vite's own HTTPS (mkcert) on https://localhost:5320 and https://klarix.localhost:5320.
   caddy:
     profiles: ["caddy"]
     image: caddy:2-alpine
     environment:
-      FLUXO_CADDY_HTTPS_PORT: ${FLUXO_CADDY_HTTPS_PORT:-5325}
-      FLUXO_FRONTEND_PORT: ${FLUXO_FRONTEND_PORT:-5320}
-      FLUXO_BACKEND_PORT: ${FLUXO_BACKEND_PORT:-5321}
+      KLARIX_CADDY_HTTPS_PORT: ${KLARIX_CADDY_HTTPS_PORT:-5325}
+      KLARIX_FRONTEND_PORT: ${KLARIX_FRONTEND_PORT:-5320}
+      KLARIX_BACKEND_PORT: ${KLARIX_BACKEND_PORT:-5321}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:
-      - "127.0.0.1:${FLUXO_CADDY_PORT:-5324}:80"
-      - "127.0.0.1:${FLUXO_CADDY_HTTPS_PORT:-5325}:443"
+      - "127.0.0.1:${KLARIX_CADDY_PORT:-5324}:80"
+      - "127.0.0.1:${KLARIX_CADDY_HTTPS_PORT:-5325}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -117,9 +117,11 @@ secrets:
 volumes:
   postgres_data:
     # A new major version cannot reuse the data directory of the old one, so every major gets its own volume: "fluxo-pgdata-pg19" now,
-    # "fluxo-pgdata-pg18" (PostgreSQL 18) and "fluxo-pgdata" (17) before. The old volume is never touched or deleted by an upgrade; the data
+    # "fluxo-pgdata-pg18" (PostgreSQL 18) and "fluxo-pgdata" (17) before. The volume names keep the old product name on purpose: they hold
+    # the data, and renaming a volume means dump and restore. The old volume is never touched or deleted by an upgrade; the data
     # moves over with pg_dump/pg_restore (scripts/backup/upgrade-postgres.ps1, called by start.ps1 on the first start with the new major).
-    # FLUXO_PG_VOLUME exists only so that a scratch stack (own Compose project name) can test with a volume of its own.
-    name: ${FLUXO_PG_VOLUME:-fluxo-pgdata-pg19}
+    # KLARIX_PG_VOLUME exists only so that a scratch stack (own Compose project name) can test with a volume of its own;
+    # FLUXO_PG_VOLUME is its legacy name and is still read when only the old one is set.
+    name: ${KLARIX_PG_VOLUME:-${FLUXO_PG_VOLUME:-fluxo-pgdata-pg19}}
   caddy_data:
   caddy_config:

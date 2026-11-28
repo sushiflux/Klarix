@@ -38,7 +38,7 @@
   "announcement": { "dismiss": "Hinweis ausblenden" },
   "login": {
     "tagline1": "Deine Finanzen.",
-    "tagline2": "Im Fluss.",
+    "tagline2": "Klar im Blick.",
     "taglineText": "Behalte den Überblick über Einnahmen, Ausgaben und Budgets: einfach, sicher und übersichtlich.",
     "cards": {
       "dashboard": { "title": "Dashboard", "text": "Alle Kennzahlen auf einen Blick" },
@@ -58,7 +58,7 @@
     "setupTitle": "Willkommen bei {{app}}",
     "setupDesc": "Richte deinen Administrator-Zugang ein, um loszulegen.",
     "setupCode": "Setup-Code",
-    "setupCodeHint": "Den Setup-Code findest du in der Datei {{file}} im Datenordner von Fluxo (Docker: /data). Er steht nicht im Log, nur der Pfad der Datei.",
+    "setupCodeHint": "Den Setup-Code findest du in der Datei {{file}} im Datenordner von Klarix (Docker: /data). Er steht nicht im Log, nur der Pfad der Datei.",
     "setupSubmit": "Einrichten und anmelden",
     "setupFailed": "Einrichtung fehlgeschlagen",
     "setupStateFailed": "Der Einrichtungsstatus konnte nicht geprüft werden",
@@ -135,9 +135,9 @@
     "whatsNew": "Neuigkeiten anzeigen",
     "repository": "Projekt auf GitHub",
     "madeBy": "Gemacht von SushiFlux",
-    "madeByText": "Fluxo ist ein Hobbyprojekt und läuft vollständig auf deinem eigenen Server. Fehler und Wünsche kannst du im Projekt auf GitHub melden.",
+    "madeByText": "Klarix ist ein Hobbyprojekt und läuft vollständig auf deinem eigenen Server. Fehler und Wünsche kannst du im Projekt auf GitHub melden.",
     "licenses": "Lizenzen von Drittanbietern",
-    "licensesText": "Fluxo baut auf freier Software auf. Die Liste nennt jede Komponente mit Version, Lizenz und Lizenztext.",
+    "licensesText": "Klarix baut auf freier Software auf. Die Liste nennt jede Komponente mit Version, Lizenz und Lizenztext.",
     "showLicenses": "Lizenzliste anzeigen",
     "hideLicenses": "Lizenzliste ausblenden",
     "licensesFailed": "Die Lizenzliste konnte nicht geladen werden"

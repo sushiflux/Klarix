@@ -1,20 +1,21 @@
-# Release channel of this build: release | beta | nightly. CI passes it from the tag (--build-arg FLUXO_CHANNEL=...); the app shows it
+# Release channel of this build: release | beta | nightly. CI passes it from the tag (--build-arg KLARIX_CHANNEL=...); the app shows it
 # next to the version and the frontend bakes it in.
-ARG FLUXO_CHANNEL=release
+ARG KLARIX_CHANNEL=release
 
 # Stage 1: build the frontend. vite.config.ts reads ../version.txt, so the file sits one level above the frontend folder.
 # The build stages run on the build machine's own architecture (their output does not depend on the target CPU), so a multi-arch
 # build only runs the runtime stage under emulation.
 FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend-build
-ARG FLUXO_CHANNEL
-ENV FLUXO_CHANNEL=$FLUXO_CHANNEL
+ARG KLARIX_CHANNEL
+ENV KLARIX_CHANNEL=$KLARIX_CHANNEL
 WORKDIR /src/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 COPY version.txt /src/version.txt
 # The HTML manual is generated into frontend/public/handbuch by the prebuild step (scripts/docs/build-web.mjs) from the single source in
-# docs/handbuch (Markdown, pictures, PDFs); it needs the logo, too. Nothing of it is committed under frontend/.
-COPY branding/logo.svg /src/branding/logo.svg
+# docs/handbuch (Markdown, pictures, PDFs); it needs the logo, too. vite.config.ts reads the product name for the page title from
+# branding/branding.json. Nothing of it is committed under frontend/.
+COPY branding/logo.svg branding/branding.json /src/branding/
 COPY docs/handbuch/ /src/docs/handbuch/
 COPY scripts/docs/ /src/scripts/docs/
 COPY frontend/ ./
@@ -36,7 +37,7 @@ RUN if find /app/publish -type f | grep -iE '/(Microsoft[.]Data[.]SqlClient|Micr
 
 # Stage 3: runtime image (slim, no SDK)
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
-ARG FLUXO_CHANNEL
+ARG KLARIX_CHANNEL
 RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=backend-build /app/publish ./
@@ -50,9 +51,9 @@ ENV ASPNETCORE_ENVIRONMENT=Production
 # (net.ipv4.ip_unprivileged_port_start=0 in container namespaces); on a runtime that does not, set ASPNETCORE_URLS to a port above 1023.
 ENV ASPNETCORE_URLS=http://+:80
 ENV Frontend__Path=/app/frontend
-ENV Jwt__Issuer=fluxo-api
-ENV Jwt__Audience=fluxo-ui
-ENV FLUXO_CHANNEL=$FLUXO_CHANNEL
+ENV Jwt__Issuer=klarix-api
+ENV Jwt__Audience=klarix-ui
+ENV KLARIX_CHANNEL=$KLARIX_CHANNEL
 
 # The entrypoint starts as root only to hand /data to PUID:PGID (default 99:100), then drops privileges and refuses UID/GID 0.
 # Run it with: --security-opt no-new-privileges:true --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID

@@ -8,6 +8,7 @@ import * as accApi from '../../api/accounts'
 import * as bankApi from '../../api/bankConnections'
 import * as lendersApi from '../../api/lenders'
 import type { Acc, Cat, RT, Suggestion, Tx } from './shared'
+import { STORAGE_KEYS } from '../../storage/keys'
 
 // ─── URL state ──────────────────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ export function useUrlParams() {
 
 // ─── Bulk selection (kept per browser tab, survives F5) ─────────────────────
 
-const SELECTION_KEY = 'fluxo_tx_selection'
+const SELECTION_KEY = STORAGE_KEYS.txSelection
 
 function readSelection(): number[] {
   try {

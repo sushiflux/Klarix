@@ -175,7 +175,7 @@ export async function mockApi(page, lang, opts = {}) {
   const SETTINGS = {
     featureGoals: true, featureDebts: true, featureBudgets: true, announcementEnabled: !!opts.announcement,
     announcementText: lang === 'de' ? 'Wartung am Freitag von 22:00 bis 23:00 Uhr.' : 'Maintenance on Friday from 10 pm to 11 pm.', announcementType: 'info',
-    maintenanceEnabled: false, maintenanceMessage: lang === 'de' ? 'Fluxo ist gleich wieder da.' : 'Fluxo will be back in a moment.', securityMinPasswordLength: 8, securityRequireUppercase: false, securityRequireNumber: false,
+    maintenanceEnabled: false, maintenanceMessage: lang === 'de' ? 'Klarix ist gleich wieder da.' : 'Klarix will be back in a moment.', securityMinPasswordLength: 8, securityRequireUppercase: false, securityRequireNumber: false,
     securityRequire2FA: false, updateCheckEnabled: true, updateChannel: 'auto',
   }
   const update = {
@@ -184,7 +184,7 @@ export async function mockApi(page, lang, opts = {}) {
     latest: { tag: 'v2026.12.3', version: 'v2026.12.3', display: 'v2026.12.3', channel: 'release', publishedAt: '2026-11-25T10:00:00Z', url: 'https://example.org/releases/v2026.12.3', notes: lang === 'de' ? '## Neu\n- Beispiel-Eintrag der Versionshinweise' : '## New\n- Example entry of the release notes' },
   }
   const upToDate = { status: 'up_to_date', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', checkedAt: '2026-11-26T08:00:00Z', updateAvailable: false }
-  const serverStats = { cpu: 34, memUsedBytes: 6.2e9, memTotalBytes: 16e9, hostname: 'fluxo-server', os: 'Ubuntu 24.04', dotnetVersion: '10.0.0', cpuCores: 8,
+  const serverStats = { cpu: 34, memUsedBytes: 6.2e9, memTotalBytes: 16e9, hostname: 'klarix-server', os: 'Ubuntu 24.04', dotnetVersion: '11.0.0', cpuCores: 8,
     drives: [{ name: '/data', totalBytes: 5e11, usedBytes: 2.3e11, isAppDrive: true }, { name: '/backup', totalBytes: 1e12, usedBytes: 2.1e11, isAppDrive: false }] }
   const dbStats = { dbSize: '48 MB', dbSizeBytes: 5e7, activeConnections: 4, maxConnections: 100, commits: 12034, rollbacks: 12, cacheHitRatio: 99.2, deadlocks: 0, tempFiles: 0, startedAt: '2026-11-20T08:00:00Z' }
   let syncPolls = 0
@@ -231,7 +231,7 @@ export async function mockApi(page, lang, opts = {}) {
     if (p === '/profile/webauthn') return json(opts.passkeys ? [{ id: 1, name: 'Laptop', isDiscoverable: true, createdAt: '2026-11-23T09:15:00Z', lastUsedAt: '2026-11-25T08:00:00Z' }, { id: 2, name: lang === 'de' ? 'Sicherheitsschlüssel' : 'Security key', isDiscoverable: false, createdAt: '2026-11-10T09:15:00Z', lastUsedAt: null }] : [])
     if (p === '/system/server-stats') return json(serverStats)
     if (p === '/system/db-stats') return json(dbStats)
-    if (p === '/system/connection') return json({ provider: 'PostgreSQL', host: 'db', port: '5432', database: 'fluxo', username: 'fluxo', readOnly: true })
+    if (p === '/system/connection') return json({ provider: 'PostgreSQL', host: 'db', port: '5432', database: 'klarix', username: 'klarix', readOnly: true })
     if (p === '/thresholds' && method === 'GET') return json([{ metric: 'cpu', warn: 70, crit: 90 }, { metric: 'memory', warn: 80, crit: 95 }])
     if (p === '/users') return json(d.users)
     if (p === '/activity-log') return json({ items: d.log, total: d.log.length, page: 1, pageSize: 50 })

@@ -11,10 +11,11 @@ $ErrorActionPreference = 'Stop'
 $check = Join-Path (Split-Path -Parent $PSScriptRoot) 'portcheck.ps1'
 $failed = 0
 
-function Run-Check([int] $port, [switch] $list) {
+function Run-Check([int] $port, [switch] $list, [string[]] $extra = @()) {
     $out = Join-Path $env:TEMP ('portcheck-' + [guid]::NewGuid().ToString('N') + '.out')
     $psArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $check, '-OutFile', $out)
     if ($list) { $psArgs += '-ListExcluded' } else { $psArgs += @('-Port', $port) }
+    $psArgs += $extra
     & powershell.exe @psArgs | Out-Null
     $map = @{}
     foreach ($line in [IO.File]::ReadAllLines($out)) { $i = $line.IndexOf('='); if ($i -gt 0) { $map[$line.Substring(0, $i)] = $line.Substring($i + 1) } }
@@ -43,6 +44,18 @@ try {
         Assert-That ($r['HOLDERPID'] -eq "$PID") "the holder is named by its pid (got $($r['HOLDERPID']), expected $PID)"
         Assert-That ($r.ContainsKey('HOLDER') -and $r['HOLDER'].Length -gt 0) 'the holder program is named'
         Assert-That ($r['SUGGEST'] -match '^\d+$' -and [int]$r['SUGGEST'] -ne $takenPort) "a free port is proposed (got '$($r['SUGGEST'])')"
+
+        # The port is held by an IIS site (simulated through -SitePorts): of Klarix itself, under either name, it is "own" (upgrade);
+        # of any other site, or when only the current name is listed, it stays taken.
+        $own = @('-OwnSite', 'Klarix,Fluxo')
+        $r = Run-Check $takenPort -extra ($own + @('-SitePorts', "$takenPort=Klarix"))
+        Assert-That ($r['STATUS'] -eq 'own') "a port held by the site Klarix is own (got $($r['STATUS']))"
+        $r = Run-Check $takenPort -extra ($own + @('-SitePorts', "$takenPort=Fluxo"))
+        Assert-That ($r['STATUS'] -eq 'own') "a port held by the former site Fluxo is own (got $($r['STATUS']))"
+        $r = Run-Check $takenPort -extra ($own + @('-SitePorts', "$takenPort=Other"))
+        Assert-That ($r['STATUS'] -eq 'taken' -and $r['HOLDER'] -eq 'IIS-Site Other') "a port held by a foreign site is taken (got $($r['STATUS']) / $($r['HOLDER']))"
+        $r = Run-Check $takenPort -extra @('-OwnSite', 'Klarix', '-SitePorts', "$takenPort=Fluxo")
+        Assert-That ($r['STATUS'] -eq 'taken') "with only Klarix listed the site Fluxo is not own (got $($r['STATUS']))"
     }
 } finally { $holder.Stop() }
 

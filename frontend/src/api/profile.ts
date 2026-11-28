@@ -1,4 +1,5 @@
 import api from './client'
+import { STORAGE_KEYS } from '../storage/keys'
 
 export interface ProfileDto {
   username: string
@@ -35,6 +36,6 @@ export const updateProfile = (req: UpdateProfileRequest) =>
 // Stores the new access token right away: the old one is revoked by the server immediately.
 export const changePassword = async (req: ChangePasswordRequest): Promise<ChangePasswordResult> => {
   const res = await api.put<ChangePasswordResult>('/profile/password', req)
-  if (res.data?.token) localStorage.setItem('fluxo_token', res.data.token)
+  if (res.data?.token) localStorage.setItem(STORAGE_KEYS.token, res.data.token)
   return res.data
 }

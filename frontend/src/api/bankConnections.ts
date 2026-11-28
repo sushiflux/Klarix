@@ -2,9 +2,9 @@ import api from './client'
 
 export type BankSyncStatus = 'Never' | 'Running' | 'Success' | 'Error'
 
-// Ein Fluxo-Konto, das dieser Bankverbindung zugeordnet ist — trägt den Sync-Stand. Eine
-// Bankverbindung bedient jetzt praktisch immer genau ein Konto (siehe BankConnection-Kommentar im
-// Backend), die Liste existiert trotzdem noch als Array, um den API-Contract stabil zu halten.
+// A Klarix account that is assigned to this bank connection — carries the sync state. A bank
+// connection now practically always serves exactly one account (see the BankConnection comment in the
+// backend); the list still exists as an array, though, to keep the API contract stable.
 export interface BankConnectionAccountDto {
   id: number
   accountId?: number

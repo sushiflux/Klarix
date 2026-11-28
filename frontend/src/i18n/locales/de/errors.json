@@ -3,7 +3,7 @@
     "title": "Etwas ist schiefgelaufen"
   },
   "network": {
-    "unreachable": "Server nicht erreichbar. Prüfe deine Verbindung und ob Fluxo läuft.",
+    "unreachable": "Server nicht erreichbar. Prüfe deine Verbindung und ob Klarix läuft.",
     "timeout": "Der Server hat nicht rechtzeitig geantwortet (Zeitüberschreitung)."
   },
   "client": {

@@ -4,8 +4,13 @@
 #>
 
 $script:RootDir = Split-Path -Parent $PSScriptRoot
-# Scratch or test stacks use their own Compose project name (skill rule); FLUXO_COMPOSE_PROJECT overrides the default
-$script:ProjectName = if ($env:FLUXO_COMPOSE_PROJECT) { $env:FLUXO_COMPOSE_PROJECT } else { 'fluxo' }
+# Scratch or test stacks use their own Compose project name (skill rule); KLARIX_COMPOSE_PROJECT overrides the default
+# (FLUXO_COMPOSE_PROJECT is its legacy name and is still read when only the old one is set).
+$script:ProjectName = if ($env:KLARIX_COMPOSE_PROJECT) { $env:KLARIX_COMPOSE_PROJECT } elseif ($env:FLUXO_COMPOSE_PROJECT) { $env:FLUXO_COMPOSE_PROJECT } else { 'klarix' }
+# Legacy: before the rename the dev stack ran as Compose project "fluxo" (containers fluxo-*). Only the real stack (default project name)
+# takes over from it; a scratch stack with its own name never touches it. KLARIX_LEGACY_COMPOSE_PROJECT lets a test name a throwaway
+# "old" project instead.
+$script:LegacyProjectName = if ($env:KLARIX_LEGACY_COMPOSE_PROJECT) { $env:KLARIX_LEGACY_COMPOSE_PROJECT } elseif ($script:ProjectName -eq 'klarix') { 'fluxo' } else { '' }
 
 # The fixed dev port block of this project (5320-5329), assigned once and never decided at start: a taken port stops the start
 # unless -Ausweichport asks for the next free ports for one run. 5323 stays unused.
@@ -22,11 +27,11 @@ foreach ($key in $script:RegisteredPorts.Keys) { $script:Ports[$key] = $script:R
 
 # Environment variable per port; docker-compose.yml, vite.config.ts and the Caddyfile read these
 $script:PortVariables = @{
-    frontend      = 'FLUXO_FRONTEND_PORT'
-    backend       = 'FLUXO_BACKEND_PORT'
-    postgres      = 'FLUXO_POSTGRES_PORT'
-    caddy         = 'FLUXO_CADDY_PORT'
-    'caddy-https' = 'FLUXO_CADDY_HTTPS_PORT'
+    frontend      = 'KLARIX_FRONTEND_PORT'
+    backend       = 'KLARIX_BACKEND_PORT'
+    postgres      = 'KLARIX_POSTGRES_PORT'
+    caddy         = 'KLARIX_CADDY_PORT'
+    'caddy-https' = 'KLARIX_CADDY_HTTPS_PORT'
 }
 
 function Write-Step([string]$Message) { Write-Host "-> $Message" -ForegroundColor Cyan }
@@ -106,9 +111,9 @@ function Assert-PostgresOnly {
         $value = "$($source.Value)".Trim()
         if ($value -and $value -notmatch '^(?i)(postgres|postgresql)$') {
             if ($value -match '^(?i)(mssql|sqlserver)$') {
-                throw "DB_PROVIDER=$value ($($source.Name)): SQL Server wird nicht mehr unterstuetzt, Fluxo laeuft nur mit PostgreSQL. Die Zeile DB_PROVIDER aus der $($source.Name) entfernen (oder auf postgres setzen); Daten aus SQL Server vorher nach PostgreSQL uebertragen."
+                throw "DB_PROVIDER=$value ($($source.Name)): SQL Server wird nicht mehr unterstuetzt, Klarix laeuft nur mit PostgreSQL. Die Zeile DB_PROVIDER aus der $($source.Name) entfernen (oder auf postgres setzen); Daten aus SQL Server vorher nach PostgreSQL uebertragen."
             }
-            throw "DB_PROVIDER=$value ($($source.Name)) ist kein gueltiger Wert. Fluxo laeuft nur mit PostgreSQL: die Zeile DB_PROVIDER entfernen (oder auf postgres setzen)."
+            throw "DB_PROVIDER=$value ($($source.Name)) ist kein gueltiger Wert. Klarix laeuft nur mit PostgreSQL: die Zeile DB_PROVIDER entfernen (oder auf postgres setzen)."
         }
     }
 }
@@ -223,8 +228,9 @@ function Test-OwnDevProcess([string]$Service, $Owner) {
     }
     if ($Service -eq 'backend') {
         $dir = (Join-Path $script:RootDir 'backend') + '\'
-        # dotnet.exe (dotnet run/watch) or, since .NET 11, the apphost Fluxo.Api.exe started from backend\bin\...
-        return (($Owner.Name -like 'dotnet*' -or $Owner.Name -like 'Fluxo.Api*') -and $haystack -like "*$dir*")
+        # dotnet.exe (dotnet run/watch) or, since .NET 11, the apphost Klarix.Api.exe started from backend\bin\...; a process that is
+        # still running from before the rename is the Legacy apphost Fluxo.Api.exe
+        return (($Owner.Name -like 'dotnet*' -or $Owner.Name -like 'Klarix.Api*' -or $Owner.Name -like 'Fluxo.Api*') -and $haystack -like "*$dir*")
     }
     return $false
 }
@@ -234,7 +240,7 @@ function Stop-ProcessTree([int]$ProcessId) {
 }
 
 function Stop-OwnPortProcess([string]$Service, [int]$Port, $Owner) {
-    Write-Step "Beende eigenen Fluxo-Prozess auf Port $Port ($Service`: $($Owner.Name), PID $($Owner.ProcessId))..."
+    Write-Step "Beende eigenen Klarix-Prozess auf Port $Port ($Service`: $($Owner.Name), PID $($Owner.ProcessId))..."
     Stop-ProcessTree $Owner.ProcessId
     $deadline = (Get-Date).AddSeconds(15)
     while ((Get-Date) -lt $deadline -and (Get-PortOwner $Port)) { Start-Sleep -Milliseconds 300 }
@@ -364,22 +370,23 @@ function Test-ProcessAlive([int]$ProcessId) {
 
 # Environment of the native backend. Secrets reach the process only through its environment (never its command line).
 function Get-BackendEnvironment {
+    # The default stays "fluxo": existing dev volumes were created with it, and a missing key must find them (new clones get POSTGRES_DB from .env.example)
     $db = Get-EnvValue 'POSTGRES_DB' 'fluxo'
     return [ordered]@{
         # Production on purpose: the local setup behaves exactly like a customer's (no dev-only roles or seeds)
         ASPNETCORE_ENVIRONMENT                 = 'Production'
         DATA_PATH                              = (Get-DataDir)
-        FLUXO_CHANNEL                          = 'dev'
+        KLARIX_CHANNEL                         = 'dev'
         DB_HOST                                = '127.0.0.1'
         DB_PORT                                = "$($script:Ports['postgres'])"
         DB_NAME                                = $db
         DB_USER                                = (Get-EnvValue 'POSTGRES_USER' 'flux')
         DB_PASSWORD                            = (Get-Secret 'postgres_password')
         Jwt__Secret                            = (Get-Secret 'jwt_secret')
-        Jwt__Issuer                            = 'fluxo-api'
-        Jwt__Audience                          = 'fluxo-ui'
+        Jwt__Issuer                            = 'klarix-api'
+        Jwt__Audience                          = 'klarix-ui'
         Encryption__Key                        = (Get-Secret 'encryption_key')
-        # Hosts: localhost, fluxo.localhost and IPs are always allowed by the backend, so ALLOWED_HOSTS stays empty here.
+        # Hosts: localhost, klarix.localhost (and the former fluxo.localhost) and IPs are always allowed by the backend, so ALLOWED_HOSTS stays empty here.
         # Caddy (-Caddy) reaches the native backend through host.docker.internal, so the backend sees the Docker Desktop network as the
         # source address; only these private ranges may set X-Forwarded-*. Override with TRUSTED_PROXIES in .env when the backend log
         # line "X-Forwarded-Header von ... ignoriert" names another address. Vite's proxy comes from loopback, which is always trusted.
@@ -395,9 +402,9 @@ function Get-BackendEnvironment {
 
 function Get-FrontendEnvironment {
     return [ordered]@{
-        FLUXO_FRONTEND_PORT = "$($script:Ports['frontend'])"
-        FLUXO_BACKEND_PORT  = "$($script:Ports['backend'])"
-        FLUXO_CHANNEL       = 'dev'
+        KLARIX_FRONTEND_PORT = "$($script:Ports['frontend'])"
+        KLARIX_BACKEND_PORT  = "$($script:Ports['backend'])"
+        KLARIX_CHANNEL      = 'dev'
         # Vite never opens a browser
         BROWSER             = 'none'
     }
@@ -465,14 +472,14 @@ function Stop-DevProcess([string]$Name) {
 
 # Compiled certificate callback: a PowerShell scriptblock cannot be used as ServicePointManager callback because it is invoked on
 # a thread without a runspace. Certificate errors are accepted ONLY for loopback hosts (localhost, *.localhost, 127.0.0.1, ::1).
-if (-not ('Fluxo.DevCertCheck' -as [type])) {
+if (-not ('Klarix.DevCertCheck' -as [type])) {
     Add-Type -TypeDefinition @"
 using System;
 using System.Net;
 using System.Net.Security;
 using System.Security.Cryptography.X509Certificates;
 
-namespace Fluxo {
+namespace Klarix {
     public static class DevCertCheck {
         public static readonly RemoteCertificateValidationCallback Callback = Validate;
 
@@ -497,7 +504,7 @@ function Test-HttpEndpoint([string]$Url, [int]$TimeoutSeconds = 30, [switch]$Ign
     $previous = $null
     if ($IgnoreCertificateErrors) {
         $previous = [System.Net.ServicePointManager]::ServerCertificateValidationCallback
-        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = [Fluxo.DevCertCheck]::Callback
+        [System.Net.ServicePointManager]::ServerCertificateValidationCallback = [Klarix.DevCertCheck]::Callback
     }
     try {
         $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -536,4 +543,31 @@ function Invoke-PreStopBackup {
         Write-Step "Letzte Datenbank-Sicherung vor dem Beenden (postgres-backup)..."
         $null = Invoke-Native 'docker' @('compose', '-p', $script:ProjectName, 'exec', '-T', 'postgres-backup', 'sh', '/tmp/postgres-backup.sh', 'once') -AllowFail
     }
+}
+
+# Legacy: takes over from a dev stack that still runs under the former Compose project name ("fluxo", containers fluxo-*). Two PostgreSQL
+# processes on one data folder do damage, and both stacks use the same volume (its name keeps the old product name), so the old
+# containers must be gone before the first container of the new project starts. Order: one more database backup from the old backup
+# sidecar (if it runs), then "down" of the old project - never with -v, so no volume is touched - then a check that nothing is left.
+function Stop-LegacyComposeProject {
+    $legacy = $script:LegacyProjectName
+    if (-not $legacy -or $legacy -eq $script:ProjectName) { return }
+    $containers = @(Get-NativeOutput 'docker' @('ps', '-a', '--filter', "label=com.docker.compose.project=$legacy", '--format', '{{.Names}}') | Where-Object { $_ })
+    if ($containers.Count -eq 0) { return }
+    Write-Step "Es laufen noch Container des fruehreren Compose-Projekts '$legacy' ($($containers -join ', ')). Sie werden vor dem Start abgeloest (Daten und Volumes bleiben)."
+
+    $sidecar = @(Get-NativeOutput 'docker' @('ps', '--filter', "label=com.docker.compose.project=$legacy", '--filter', 'label=com.docker.compose.service=postgres-backup', '--format', '{{.Names}}') | Where-Object { $_ }) | Select-Object -First 1
+    if ($sidecar) {
+        Write-Step "Letzte Datenbank-Sicherung vor dem Beenden ($sidecar)..."
+        $code = Invoke-Native 'docker' @('exec', $sidecar, 'sh', '/tmp/postgres-backup.sh', 'once') -AllowFail
+        if ($code -ne 0) {
+            throw "Die Sicherung im alten Container $sidecar ist fehlgeschlagen (Exit Code $code). Die alten Container laufen weiter, es wurde nichts beendet. Bitte erst die Ursache pruefen oder selbst sichern (Ablage: .backups\auto\postgres), dann die Container des Projekts '$legacy' mit docker compose -p $legacy down beenden."
+        }
+    }
+    else { Write-Warn "Kein laufender Backup-Dienst im alten Projekt - es gibt keine frische Sicherung vor dem Beenden." }
+
+    $null = Invoke-Native 'docker' @('compose', '-p', $legacy, '--profile', 'caddy', 'down', '--remove-orphans', '--timeout', '120')
+    $left = @(Get-NativeOutput 'docker' @('ps', '-a', '--filter', "label=com.docker.compose.project=$legacy", '--format', '{{.Names}}') | Where-Object { $_ })
+    if ($left.Count -gt 0) { throw "Container des alten Projekts '$legacy' sind noch da: $($left -join ', '). Bitte mit docker rm -f beenden (Volumes bleiben) und .\start.ps1 erneut ausfuehren." }
+    Write-Ok "Das alte Projekt '$legacy' ist beendet. Die Daten im Volume sind unveraendert."
 }

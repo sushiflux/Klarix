@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public record AppSettingsDto(
     bool   FeatureGoals,
@@ -122,7 +122,7 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
             // A stored value below the floor (set before the limit existed) is read as the floor,
             // so a weak policy cannot linger in the database.
             SecurityMinPasswordLength: Math.Clamp(GetInt(Keys.SecurityMinPasswordLength, 8),
-                                                  MinPasswordLengthFloor, Fluxo.Api.Security.FieldRules.PasswordMaxLength),
+                                                  MinPasswordLengthFloor, Klarix.Api.Security.FieldRules.PasswordMaxLength),
             SecurityRequireUppercase:  GetBool(Keys.SecurityRequireUppercase, false),
             SecurityRequireNumber:     GetBool(Keys.SecurityRequireNumber, false),
             SecurityRequire2FA:        GetBool(Keys.SecurityRequire2FA, false),
@@ -144,9 +144,9 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
     {
         var errors = new Dictionary<string, string>(StringComparer.Ordinal);
         if (dto.SecurityMinPasswordLength < MinPasswordLengthFloor ||
-            dto.SecurityMinPasswordLength > Fluxo.Api.Security.FieldRules.PasswordMaxLength)
+            dto.SecurityMinPasswordLength > Klarix.Api.Security.FieldRules.PasswordMaxLength)
             errors["securityMinPasswordLength"] =
-                $"Die Mindestlänge muss zwischen {MinPasswordLengthFloor} und {Fluxo.Api.Security.FieldRules.PasswordMaxLength} Zeichen liegen.";
+                $"Die Mindestlänge muss zwischen {MinPasswordLengthFloor} und {Klarix.Api.Security.FieldRules.PasswordMaxLength} Zeichen liegen.";
         if (!AnnouncementTypes.Contains(dto.AnnouncementType ?? ""))
             errors["announcementType"] = $"Erlaubt sind: {string.Join(", ", AnnouncementTypes)}.";
         if ((dto.AnnouncementText ?? "").Length > AnnouncementTextMax)
@@ -165,7 +165,7 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
     public async Task<PasswordRules> GetPasswordRulesAsync()
     {
         var s = await GetAllAsync();
-        return new PasswordRules(s.SecurityMinPasswordLength, Fluxo.Api.Security.FieldRules.PasswordMaxLength,
+        return new PasswordRules(s.SecurityMinPasswordLength, Klarix.Api.Security.FieldRules.PasswordMaxLength,
             s.SecurityRequireUppercase, s.SecurityRequireNumber);
     }
 
@@ -173,8 +173,8 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
     {
         password ??= "";
         var s = await GetAllAsync();
-        if (password.Length > Fluxo.Api.Security.FieldRules.PasswordMaxLength)
-            return $"Passwort darf höchstens {Fluxo.Api.Security.FieldRules.PasswordMaxLength} Zeichen lang sein.";
+        if (password.Length > Klarix.Api.Security.FieldRules.PasswordMaxLength)
+            return $"Passwort darf höchstens {Klarix.Api.Security.FieldRules.PasswordMaxLength} Zeichen lang sein.";
         if (password.Length < s.SecurityMinPasswordLength)
             return $"Passwort muss mindestens {s.SecurityMinPasswordLength} Zeichen lang sein.";
         if (s.SecurityRequireUppercase && !password.Any(char.IsUpper))

@@ -109,7 +109,7 @@ test.describe('replacing the authenticator app', () => {
 
     // step-up with password and the code of step 0, then the setup starts and is confirmed with the new secret
     const stepUp = await api.ok<{ stepUpToken: string }>('POST', '/auth/step-up', { password: user.password, code: totpCode(old.secret, 0) })
-    const setup = await api.ok<{ manualEntryKey: string }>('POST', '/profile/2fa/setup', undefined, { 'X-Fluxo-StepUp': stepUp.stepUpToken })
+    const setup = await api.ok<{ manualEntryKey: string }>('POST', '/profile/2fa/setup', undefined, { 'X-Klarix-StepUp': stepUp.stepUpToken })
     const confirmed = await api.call('POST', '/profile/2fa/confirm', { code: totpCode(setup.manualEntryKey, 0) })
     expect(confirmed.status, JSON.stringify(confirmed.body)).toBe(200)
 
@@ -130,7 +130,7 @@ test.describe('logout with an expired access token', () => {
 
     // the stored access token expires (correctly signed, its lifetime ended an hour ago)
     const expired = expiredAccessToken({ userId: user.userId, username: user.username })
-    await page.evaluate((token) => localStorage.setItem('fluxo_token', token), expired)
+    await page.evaluate((token) => localStorage.setItem('klarix_token', token), expired)
 
     const refreshCalls: string[] = []
     page.on('request', (request) => {
@@ -142,13 +142,13 @@ test.describe('logout with an expired access token', () => {
     // the request went out with the expired token, the server answered 200 anyway and cleared the cookie
     expect(response.request().headers().authorization).toBe(`Bearer ${expired}`)
     expect(response.status()).toBe(200)
-    expect(await response.headerValue('set-cookie')).toMatch(/fluxo_refresh=;/)
+    expect(await response.headerValue('set-cookie')).toMatch(/klarix_refresh=;/)
     expect(refreshCalls, 'no refresh attempt may come before the logout').toEqual([])
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('fluxo_token'))).toBeNull()
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('klarix_token'))).toBeNull()
 
     // the old refresh cookie cannot be used any more
     const replay = new ApiClient(nextClientIp(testInfo.parallelIndex))
-    const replayed = await replay.call('POST', '/auth/refresh', {}, { cookie: `fluxo_refresh=${session.refreshCookie}` })
+    const replayed = await replay.call('POST', '/auth/refresh', {}, { cookie: `klarix_refresh=${session.refreshCookie}` })
     expect(replayed.status).toBe(401)
     expect(replayed.body.code).toBe('auth.refresh_invalid')
   })
@@ -162,7 +162,7 @@ test.describe('logout with an expired access token', () => {
     const signInCookie = async () => {
       const client = new ApiClient(nextClientIp(worker))
       const session = await client.login(user.username, user.password)
-      return { client, cookie: `fluxo_refresh=${session.refreshCookie}` }
+      return { client, cookie: `klarix_refresh=${session.refreshCookie}` }
     }
     const refreshWith = (cookie: string) => new ApiClient(nextClientIp(worker)).call('POST', '/auth/refresh', {}, { cookie })
 
@@ -170,7 +170,7 @@ test.describe('logout with an expired access token', () => {
       const { cookie } = await signInCookie()
       const out = await new ApiClient(nextClientIp(worker)).call('POST', '/auth/logout', undefined, { authorization, cookie })
       expect(out.status, authorization).toBe(200)
-      expect(out.headers.getSetCookie().join('\n'), authorization).toMatch(/fluxo_refresh=;/)
+      expect(out.headers.getSetCookie().join('\n'), authorization).toMatch(/klarix_refresh=;/)
       const dead = await refreshWith(cookie)
       expect(dead.status, authorization).toBe(401)
       expect(dead.body.code, authorization).toBe('auth.refresh_invalid')
@@ -178,7 +178,7 @@ test.describe('logout with an expired access token', () => {
 
     // idempotent: no cookie, unknown cookie
     expect((await new ApiClient(nextClientIp(worker)).call('POST', '/auth/logout')).status).toBe(200)
-    expect((await new ApiClient(nextClientIp(worker)).call('POST', '/auth/logout', undefined, { cookie: 'fluxo_refresh=unknown' })).status).toBe(200)
+    expect((await new ApiClient(nextClientIp(worker)).call('POST', '/auth/logout', undefined, { cookie: 'klarix_refresh=unknown' })).status).toBe(200)
 
     // without the CSRF header the request is refused and does NOT revoke the session
     const { cookie } = await signInCookie()
@@ -193,7 +193,7 @@ test.describe('refused FinTS address', () => {
   // refused even then, which gives the REAL server answer bank.url_not_allowed without a second backend or a mocked response.
   const METADATA_URL = 'https://169.254.169.254/fints'
   const FULL_MESSAGE =
-    'Die FinTS-Adresse (169.254.169.254) ist nicht zulässig: Fluxo verbindet sich nur mit Bank-Servern im Internet. Der Name muss sich zu einer öffentlichen Adresse auflösen lassen; Adressen im lokalen Netz oder auf diesem Server sind gesperrt. Bitte die FinTS-Adresse prüfen.'
+    'Die FinTS-Adresse (169.254.169.254) ist nicht zulässig: Klarix verbindet sich nur mit Bank-Servern im Internet. Der Name muss sich zu einer öffentlichen Adresse auflösen lassen; Adressen im lokalen Netz oder auf diesem Server sind gesperrt. Bitte die FinTS-Adresse prüfen.'
 
   test('the FinTS-URL field shows the complete message of the server, nothing is created, and the message is not cut off', async ({ page, asNewUser }) => {
     const { api } = await asNewUser({ path: '/accounts' })

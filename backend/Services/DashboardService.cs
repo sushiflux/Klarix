@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public record MonthlyTrend(string Label, decimal Income, decimal Expenses);
 public record CategorySpendingChild(int Id, string Name, string Color, decimal Amount);

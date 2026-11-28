@@ -1,10 +1,10 @@
 using System.Security.Claims;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Services;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 [ApiController]
 [Route("api/dashboard")]

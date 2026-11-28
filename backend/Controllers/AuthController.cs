@@ -1,14 +1,14 @@
 using System.Security.Claims;
 using Fido2NetLib;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Dtos;
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Dtos;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
@@ -26,17 +26,32 @@ public class AuthController(
     StepUpService stepUp,
     ActivityLogService log) : ApiControllerBase
 {
-    public const string RefreshCookieName = "fluxo_refresh";
+    public const string RefreshCookieName = "klarix_refresh";
     public const string RefreshCookiePath = "/api/auth";
+
+    // Transition for the product rename: browsers of installations that ran before the rename
+    // still hold the refresh cookie under this name (30-day lifetime; v2026.0.38 set it with Secure=true on path
+    // /api/auth). Reading it keeps those sessions alive; every rotation hands out the new cookie and expires this
+    // one. Remove together with the other Legacy* fallbacks in a release that ships at least 30 days after the first
+    // release that sets the new name.
+    public const string LegacyRefreshCookieName = "fluxo_refresh";
 
     private const string SessionExpiredMessage = "Anmeldevorgang abgelaufen. Bitte melde dich erneut an.";
 
     private string ClientIpAddress => ClientIp.Address(HttpContext);
 
+    // The refresh token of this request: the current cookie, else the one under the former name.
+    internal static string? ReadRefreshCookie(HttpRequest request) =>
+        request.Cookies[RefreshCookieName] is { Length: > 0 } current
+            ? current
+            : request.Cookies[LegacyRefreshCookieName];
+
     // Secure follows the actual scheme: behind a TLS proxy Request.IsHttps is true because
     // X-Forwarded-Proto is accepted from configured proxies (TRUSTED_PROXIES). On plain HTTP
     // (e.g. direct LAN access by IP) the cookie still works instead of being dropped silently.
-    internal static void SetRefreshCookie(HttpContext ctx, string raw) =>
+    // A request that still carried the cookie under the former name gets that one expired in the same response.
+    internal static void SetRefreshCookie(HttpContext ctx, string raw)
+    {
         ctx.Response.Cookies.Append(RefreshCookieName, raw, new CookieOptions
         {
             HttpOnly = true,
@@ -45,8 +60,33 @@ public class AuthController(
             Path     = RefreshCookiePath,
             Expires  = DateTimeOffset.UtcNow.AddDays(30),
         });
+        if (ctx.Request.Cookies.ContainsKey(LegacyRefreshCookieName))
+            ExpireLegacyRefreshCookie(ctx);
+    }
 
-    private void ClearRefreshCookie() =>
+    // Expires the cookie under the former name, once with and once without the Secure flag. The old release always
+    // wrote it with Secure=true, and a Secure cookie is only replaced by a Secure Set-Cookie; the variant without the
+    // flag covers a cookie that was stored without it. Both are written as raw header values because
+    // Response.Cookies keeps only one Set-Cookie per name, which would drop one of the two.
+    private static void ExpireLegacyRefreshCookie(HttpContext ctx)
+    {
+        foreach (var secure in new[] { true, false })
+        {
+            var expired = new Microsoft.Net.Http.Headers.SetCookieHeaderValue(LegacyRefreshCookieName, "")
+            {
+                Expires  = DateTimeOffset.UnixEpoch,
+                Path     = RefreshCookiePath,
+                HttpOnly = true,
+                Secure   = secure,
+                SameSite = Microsoft.Net.Http.Headers.SameSiteMode.Strict,
+            };
+            ctx.Response.Headers.Append(Microsoft.Net.Http.Headers.HeaderNames.SetCookie, expired.ToString());
+        }
+    }
+
+    // Ends the cookie under both names: the session is over, whichever name the browser holds.
+    private void ClearRefreshCookie()
+    {
         Response.Cookies.Delete(RefreshCookieName, new CookieOptions
         {
             HttpOnly = true,
@@ -54,6 +94,8 @@ public class AuthController(
             SameSite = SameSiteMode.Strict,
             Path     = RefreshCookiePath,
         });
+        ExpireLegacyRefreshCookie(HttpContext);
+    }
 
     private async Task<IActionResult> IssueTokensAsync(ApplicationUser user)
     {
@@ -88,10 +130,10 @@ public class AuthController(
                 "Die Ersteinrichtung ist bereits abgeschlossen. Bitte melde dich an.");
         if (!setupCode.IsAvailable)
             return Fail(StatusCodes.Status503ServiceUnavailable, ErrorCodes.SetupCodeUnavailable,
-                $"Die Datei {SetupCodeService.FileName} im Datenordner fehlt. Starte Fluxo neu, dann wird ein neuer Setup-Code erzeugt.");
+                $"Die Datei {SetupCodeService.FileName} im Datenordner fehlt. Starte Klarix neu, dann wird ein neuer Setup-Code erzeugt.");
         if (!setupCode.Verify(req.SetupCode))
             return BadRequestError(ErrorCodes.SetupCodeInvalid,
-                $"Setup-Code ist falsch. Er steht in der Datei {SetupCodeService.FileName} im Datenordner von Fluxo auf dem Server (Pfad: siehe Server-Log).");
+                $"Setup-Code ist falsch. Er steht in der Datei {SetupCodeService.FileName} im Datenordner von Klarix auf dem Server (Pfad: siehe Server-Log).");
 
         var (user, error) = await userSvc.CreateInitialAdminAsync(req.Username, req.Password, req.DisplayName);
         if (user is null) return Fail(error!);
@@ -293,7 +335,7 @@ public class AuthController(
     [EnableRateLimiting(RateLimitPolicies.Refresh)]
     public async Task<IActionResult> Refresh()
     {
-        var raw = Request.Cookies[RefreshCookieName];
+        var raw = ReadRefreshCookie(Request);
         if (string.IsNullOrEmpty(raw))
             return UnauthorizedError(ErrorCodes.RefreshMissing, "Keine Sitzung vorhanden. Bitte melde dich an.");
 
@@ -345,7 +387,7 @@ public class AuthController(
     [AllowAnonymous]
     public async Task<IActionResult> Logout()
     {
-        var raw = Request.Cookies[RefreshCookieName];
+        var raw = ReadRefreshCookie(Request);
         var ended = string.IsNullOrEmpty(raw) ? null : await refreshSvc.RevokeAsync(raw);
         ClearRefreshCookie();
 
@@ -363,7 +405,7 @@ public class AuthController(
     }
 
     // Step-up re-authentication (see StepUpService): the password, plus the TOTP or a recovery
-    // code when TOTP is enabled. Returns a 5-minute token for the X-Fluxo-StepUp header.
+    // code when TOTP is enabled. Returns a 5-minute token for the X-Klarix-StepUp header.
     [HttpPost("step-up")]
     [Authorize]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]

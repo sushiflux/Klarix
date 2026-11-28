@@ -31,7 +31,7 @@ export interface PublicSettings {
 }
 
 export const getAppSettings    = () => client.get<AppSettings>('/app-settings').then(r => r.data)
-// Admin + step-up on the server; the api client adds the X-Fluxo-StepUp header, callers wrap this in useStepUp().run()
+// Admin + step-up on the server; the api client adds the X-Klarix-StepUp header, callers wrap this in useStepUp().run()
 export const saveAppSettings   = (dto: AppSettings) => client.put('/app-settings', dto)
 export const getPublicSettings = () => client.get<PublicSettings>('/app-settings/public').then(r => r.data)
 export const flushCache        = () => client.post('/app-settings/flush-cache')

@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // First-admin setup code. While no user exists, a one-time code sits in a file only the app's own
 // account can read; whoever registers with that code becomes the first administrator. That keeps

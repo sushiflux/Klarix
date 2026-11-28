@@ -1,18 +1,25 @@
 using System.Text.RegularExpressions;
 
-namespace Fluxo.Api.Versioning;
+namespace Klarix.Api.Versioning;
 
 // The one place that knows which version is running (skill release/versionierung.md): reads
 // version.txt next to the binaries (copied there by the csproj for every build and publish) and
 // formats the readable form. Nothing else assembles a version string by hand.
 //
 // version.txt: line 1 "vYear.Month.Commit", line 2 the five-segment id "vYear.Month.Commit.Prompts.Lines".
-// The channel comes from FLUXO_CHANNEL (nightly | beta | release, set by CI). An absent or unknown
+// The channel comes from KLARIX_CHANNEL (nightly | beta | release, set by CI). An absent or unknown
 // value, or the Development environment, means a dev build: it shows "</>" and never checks for updates.
 // The dev marker is computed here at run time and never written into version.txt.
 public sealed partial class VersionService
 {
     public const string FileName = "version.txt";
+
+    public const string ChannelVariable = "KLARIX_CHANNEL";
+
+    // Name the variable had before the product rename. Images and installers of the new name only set
+    // KLARIX_CHANNEL, but an operator's own environment or an older installer may still provide this one.
+    // It is read only when the new one is absent or empty. Remove with the other Legacy* fallbacks.
+    public const string LegacyChannelVariable = "FLUXO_CHANNEL";
 
     private readonly IHostEnvironment _env;
     private readonly string _channelSetting;
@@ -20,9 +27,10 @@ public sealed partial class VersionService
     public VersionService(IHostEnvironment env, IConfiguration config, ILogger<VersionService> logger)
     {
         _env = env;
-        _channelSetting = (config["FLUXO_CHANNEL"] ?? "").Trim().ToLowerInvariant();
+        var channelVariable = string.IsNullOrWhiteSpace(config[ChannelVariable]) ? LegacyChannelVariable : ChannelVariable;
+        _channelSetting = (config[channelVariable] ?? "").Trim().ToLowerInvariant();
         if (_channelSetting is not ("" or "dev" or "nightly" or "beta" or "release"))
-            logger.LogWarning("FLUXO_CHANNEL hat den unbekannten Wert „{Value}“; erlaubt sind nightly, beta und release. Der Build gilt als Dev-Build.", _channelSetting);
+            logger.LogWarning("{Variable} hat den unbekannten Wert „{Value}“; erlaubt sind nightly, beta und release. Der Build gilt als Dev-Build.", channelVariable, _channelSetting);
 
         var path = Path.Combine(AppContext.BaseDirectory, FileName);
         if (TryRead(path, out var release, out var five))

@@ -24,6 +24,7 @@ import { useDashboardBase, useDashboardData, type DashboardQuery } from './dashb
 import { PERIOD_MONTHS, useDashboardUrl } from './dashboard/useDashboardUrl'
 import { useQuickSync } from './dashboard/useQuickSync'
 import '../styles/dashboard.css'
+import { STORAGE_KEYS } from '../storage/keys'
 
 const SCREEN_HINTS: ScreenHints = {
   screen: 'dashboard',
@@ -69,7 +70,7 @@ export default function Dashboard() {
   const [includedOverride, setIncludedOverride] = useState<number[] | null>(null)
   const included = useMemo(() => includedOverride ?? loadIncluded(accounts), [includedOverride, accounts])
   const [now] = useState(() => new Date())
-  const [animate] = useState(() => localStorage.getItem('fluxo_anim_dashboard') !== 'false')
+  const [animate] = useState(() => localStorage.getItem(STORAGE_KEYS.animDashboard) !== 'false')
 
   const reportSaveError = useCallback(
     (error: unknown) => { void inform({ title: t('saveFailed'), error, tone: 'error' }) },

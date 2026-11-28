@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { STORAGE_KEYS } from '../../storage/keys'
 
-const KEY = 'fluxo_sidebar_collapsed'
+const KEY = STORAGE_KEYS.sidebarCollapsed
 const NARROW = '(max-width: 900px)'
 
 function readCollapsed(): boolean {

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Checks a TCP port for the Fluxo installer with a real bind (never a lookup alone).
+    Checks a TCP port for the Klarix installer with a real bind (never a lookup alone).
 .DESCRIPTION
     Writes KEY=VALUE lines to -OutFile:
       STATUS   free | taken | invalid | excluded | own
@@ -14,18 +14,24 @@
 .PARAMETER Port
     The port to check.
 .PARAMETER OwnSite
-    Name of the IIS site of Fluxo itself. A port it already holds (upgrade) counts as "own", not as taken.
+    Names of the IIS sites of Klarix itself, comma separated (the current name and the one before the rename). A port one of them
+    already holds (upgrade) counts as "own", not as taken.
+.PARAMETER SitePorts
+    Only for tests: "port=site;port=site" replaces the lookup in IIS.
 .PARAMETER ListExcluded
     Only write the excluded ranges.
 #>
 param(
     [int]    $Port = 0,
     [string] $OutFile,
-    [string] $OwnSite = 'Fluxo',
+    [string[]] $OwnSite = @('Klarix', 'Fluxo'),
+    [string] $SitePorts,
     [switch] $ListExcluded
 )
 $ErrorActionPreference = 'Stop'
 $out = [System.Collections.Generic.List[string]]::new()
+# "-File" hands a comma list over as one string, so every entry is split here
+$ownSites = @($OwnSite | ForEach-Object { "$_" -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 
 function Get-ExcludedRanges {
     $ranges = @()
@@ -63,6 +69,13 @@ function Test-Bind([int] $p) {
 
 function Get-IisSitePorts {
     $map = @{}
+    if ($SitePorts) {
+        foreach ($pair in ($SitePorts -split ';')) {
+            $kv = $pair -split '=', 2
+            if ($kv.Count -eq 2) { $map[[int]$kv[0]] = $kv[1] }
+        }
+        return $map
+    }
     try {
         Import-Module WebAdministration -ErrorAction Stop
         foreach ($b in Get-WebBinding) {
@@ -86,7 +99,7 @@ try {
             $out.Add('STATUS=invalid')
         } elseif (Test-Excluded $Port $excluded) {
             $out.Add('STATUS=excluded')
-        } elseif ($sites.ContainsKey($Port) -and $sites[$Port] -eq $OwnSite) {
+        } elseif ($sites.ContainsKey($Port) -and ($ownSites -contains $sites[$Port])) {
             $out.Add('STATUS=own')
         } elseif (Test-Bind $Port) {
             $out.Add('STATUS=free')

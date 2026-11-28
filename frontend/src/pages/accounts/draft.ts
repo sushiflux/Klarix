@@ -1,7 +1,8 @@
+import { STORAGE_KEYS } from '../../storage/keys'
 // The non-secret part of the account setup (bank, BLZ, BIC, FinTS URL, account name and colour) survives F5 in the tab's session storage.
 // Username, PIN and IBAN are deliberately never stored in the browser, the user types them again.
 
-const KEY = 'fluxo_bank_setup_draft'
+const KEY = STORAGE_KEYS.bankSetupDraft
 
 export interface SetupDraft {
   bankName: string

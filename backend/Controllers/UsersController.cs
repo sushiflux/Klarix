@@ -1,12 +1,12 @@
 using System.Security.Claims;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Dtos;
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Dtos;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // User management. The whole controller is admin-only (policy, checked on the server); every
 // action that changes another account additionally needs step-up re-authentication, because it

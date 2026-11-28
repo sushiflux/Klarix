@@ -22,7 +22,10 @@ BACKUP_DIR="${BACKUP_DIR:-/backups/postgres}"
 INTERVAL_HOURS="${BACKUP_INTERVAL_HOURS:-6}"
 KEEP_RECENT="${BACKUP_KEEP_RECENT:-20}"
 KEEP_DAILY_DAYS="${BACKUP_KEEP_DAILY_DAYS:-60}"
-PREFIX="${BACKUP_PREFIX:-fluxo}"
+PREFIX="${BACKUP_PREFIX:-klarix}"
+# Dumps made before the rename carry this prefix. They stay (restore-db.ps1 takes any *.dump) and rotate out with the newer ones, so
+# nothing old piles up and nothing is deleted ahead of its time.
+LEGACY_PREFIX="${BACKUP_LEGACY_PREFIX:-fluxo}"
 
 # The password comes from a Compose secret; PGPASSWORD_FILE is read once here and never written anywhere
 if [ -n "${PGPASSWORD_FILE:-}" ] && [ -r "$PGPASSWORD_FILE" ]; then
@@ -83,8 +86,8 @@ dump_once() {
   if [ ! -f "$today_file" ]; then cp "$final" "$today_file"; fi
 
   # Retention: "ls -t" sorts newest first, everything past KEEP_RECENT goes
-  ls -1t "$RECENT"/"$PREFIX"-*.dump 2>/dev/null | tail -n +"$((KEEP_RECENT + 1))" | while read -r old; do rm -f "$old"; done
-  find "$DAILY" -name "$PREFIX-*.dump" -mtime +"$KEEP_DAILY_DAYS" -exec rm -f {} \; 2>/dev/null
+  ls -1t "$RECENT"/"$PREFIX"-*.dump "$RECENT"/"$LEGACY_PREFIX"-*.dump 2>/dev/null | tail -n +"$((KEEP_RECENT + 1))" | while read -r old; do rm -f "$old"; done
+  find "$DAILY" \( -name "$PREFIX-*.dump" -o -name "$LEGACY_PREFIX-*.dump" \) -mtime +"$KEEP_DAILY_DAYS" -exec rm -f {} \; 2>/dev/null
   return 0
 }
 

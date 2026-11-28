@@ -1,4 +1,4 @@
-namespace Fluxo.Api.Versioning;
+namespace Klarix.Api.Versioning;
 
 // Reads and parses the customer changelog of a channel from the files shipped next to the
 // binaries (CHANGELOG.md, CHANGELOG.beta.md, CHANGELOG.nightly.md). Never fetched from the

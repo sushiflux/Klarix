@@ -1,7 +1,7 @@
-using Fluxo.Api.Data;
+using Klarix.Api.Data;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Trainiert MlCategoryService periodisch neu (alle 24h) statt bei jedem API-Request — Training ist
 // zu teuer, um es pro Sync/Request auszuführen. Trainiert pro Nutzer nur, wenn seit dem letzten

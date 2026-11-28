@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Logging;
 
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
-// While Fluxo creates or migrates the database at start, EF Core logs an Error for the very
+// While Klarix creates or migrates the database at start, EF Core logs an Error for the very
 // first connection attempt when the database does not exist yet ("An error occurred using the
 // connection to database ..."). That is the normal path of a first start, not a failure, so the
 // line is hidden during the migration step. A database that really cannot be reached makes

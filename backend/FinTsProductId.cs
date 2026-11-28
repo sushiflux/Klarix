@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Fluxo.Api;
+namespace Klarix.Api;
 
 /// <summary>
-/// Holds Fluxo's registered FinTS product ID (HKVVB "Produktbezeichnung"), obfuscated
+/// Holds Klarix's registered FinTS product ID (HKVVB "Produktbezeichnung"), obfuscated
 /// so it doesn't sit as plain text in the shipped binaries/config. The key below is
 /// fixed and compiled in — it is not a per-installation secret (see Encryption:Key for
 /// that) and is not intended to withstand deliberate reverse engineering, only to keep
@@ -12,6 +12,8 @@ namespace Fluxo.Api;
 /// </summary>
 internal static class FinTsProductId
 {
+    // Fixed for good, it is the key of the compiled-in Cipher below; changing it would mean re-encrypting the product ID
+    // for no benefit. Not a product label.
     private const string Passphrase = "Fluxo.FinTS.ProductId.v1-9k2Lp7Qz4RmX8vBnW3dJyT6cFhA1sE0u";
     private const string Cipher     = "7rWeScRHg0cxhzX8xu/diw6Lgk3UZ0eOT5HVoq9prJsPkUsL9mvGZqqJd4gcJsg3";
 

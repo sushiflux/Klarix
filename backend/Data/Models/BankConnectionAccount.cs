@@ -1,8 +1,8 @@
-namespace Fluxo.Api.Data.Models;
+namespace Klarix.Api.Data.Models;
 
-// Die einem Fluxo-Konto zugeordnete Bankverbindung (BankAccountNumber/Iban/Bic/SubAccount kommen
-// direkt vom Nutzer beim Anlegen, siehe BankConnectionsController.Create — kein Discovery-Abruf
-// bei der Bank mehr, siehe BankConnection-Kommentar). Trägt außerdem den Sync-Stand
+// The bank connection assigned to a Klarix account (BankAccountNumber/Iban/Bic/SubAccount come
+// directly from the user when it is created, see BankConnectionsController.Create — no discovery
+// query to the bank anymore, see the BankConnection comment). It also carries the sync state
 // (LastSync/SyncStatus/LastBankBalance/...).
 public class BankConnectionAccount
 {

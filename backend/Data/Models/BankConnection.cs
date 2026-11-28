@@ -1,15 +1,15 @@
-namespace Fluxo.Api.Data.Models;
+namespace Klarix.Api.Data.Models;
 
-// Eine BankConnection ist EIN Bank-Zugang (BLZ + Zugangsdaten) für GENAU EIN Fluxo-Konto — zwei
-// Konten bei derselben Bank (z.B. Giro + Tagesgeld) bedeuten zwei unabhängige BankConnection-Zeilen
-// mit denselben Zugangsdaten, aber unterschiedlicher IBAN. Die Konto-Zuordnung selbst lebt weiterhin
-// in BankConnectionAccount (Accounts-Liste hat praktisch immer genau 1 Eintrag) — das Datenmodell
-// erlaubt technisch weiterhin 1:n, um keine Tabellen-Migration zu brauchen, aber die Anwendung
-// erzwingt 1:1 (siehe BankConnectionsController.Create). Grund: libfintx' HIUPD-Segment-Parsing
-// (UPD.ParseAccounts) liefert für manche Bank-Konten (DKB-Gemeinschaftskonten bestätigt) kaputte
-// Werte, die den Transaktionsabruf mit 9160/9210 scheitern lassen — mit direkt vom Nutzer
-// eingetippter IBAN (statt automatisch bei der Bank abgefragter Kontenliste) entfällt dieses
-// Parsing komplett, siehe BankSyncService.SyncAsync (ConnectionDetails statt client.activeAccount).
+// A BankConnection is ONE bank login (bank code (BLZ) + credentials) for EXACTLY ONE Klarix account. Two
+// accounts at the same bank (e.g. current account + savings account) mean two independent BankConnection rows
+// with the same credentials but different IBANs. The account assignment itself still lives in
+// BankConnectionAccount (the Accounts list practically always has exactly 1 entry). The data model
+// technically still allows 1:n, so that no table migration is needed, but the application enforces
+// 1:1 (see BankConnectionsController.Create). Reason: libfintx' HIUPD segment parsing
+// (UPD.ParseAccounts) returns broken values for some bank accounts (DKB joint accounts confirmed),
+// which make the transaction retrieval fail with 9160/9210. When the IBAN is typed in directly by
+// the user (instead of the account list automatically queried from the bank), this parsing is
+// skipped entirely, see BankSyncService.SyncAsync (ConnectionDetails instead of client.activeAccount).
 public class BankConnection
 {
     public int    Id       { get; set; }

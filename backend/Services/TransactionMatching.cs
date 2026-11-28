@@ -1,7 +1,7 @@
 using System.Globalization;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data.Models;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Von BankSyncService genutzte Dublettenschlüssel-/Kategorisierungs-Hilfsfunktionen — standen
 // früher in ImportService (CSV-Import), das mit dem manuellen Anlegen/CSV-Import komplett

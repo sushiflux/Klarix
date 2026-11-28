@@ -32,6 +32,7 @@ import ReservedMessage from '../components/feedback/ReservedMessage'
 import ErrorNotice from '../components/feedback/ErrorNotice'
 import { useConfirm } from '../components/dialogs/useConfirm'
 import { isStepUpCancelled, useStepUp } from '../components/dialogs/useStepUp'
+import { STORAGE_KEYS } from '../storage/keys'
 
 // A small preview of three typical category icons so the difference between the packs is visible without creating a category first.
 const PREVIEW_ICONS = ['home', 'shopping_cart', 'directions_car']
@@ -102,7 +103,7 @@ export default function Profile() {
       setEmail(p.email)
       setAnimDash(p.playDashboardAnimations)
       setIconPackLocal((p.iconPack as IconPackId) || 'material')
-      localStorage.setItem('fluxo_anim_dashboard', p.playDashboardAnimations ? 'true' : 'false')
+      localStorage.setItem(STORAGE_KEYS.animDashboard, p.playDashboardAnimations ? 'true' : 'false')
     }).catch(setLoadError)
     loadTwoFactorStatus()
     loadCredentials()
@@ -156,7 +157,7 @@ export default function Profile() {
     try {
       const result = await profileApi.updateProfile({ displayName, email, playDashboardAnimations: animDash, iconPack })
       setAuthDisplayName(result.displayName || displayName)
-      localStorage.setItem('fluxo_anim_dashboard', animDash ? 'true' : 'false')
+      localStorage.setItem(STORAGE_KEYS.animDashboard, animDash ? 'true' : 'false')
       setIconPack(iconPack)
       setSaved(true)
     } catch (err) {

@@ -1,8 +1,8 @@
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public class BudgetService(IDbContextFactory<AppDbContext> factory)
 {
@@ -15,7 +15,7 @@ public class BudgetService(IDbContextFactory<AppDbContext> factory)
             .ToListAsync();
     }
 
-    public async Task<Fluxo.Api.Security.AppError?> UpsertAsync(Budget budget)
+    public async Task<Klarix.Api.Security.AppError?> UpsertAsync(Budget budget)
     {
         await using var db = await factory.CreateDbContextAsync();
 
@@ -26,7 +26,7 @@ public class BudgetService(IDbContextFactory<AppDbContext> factory)
         // stattdessen über GetActualSpendingAsync in den Ist-Wert der Oberkategorie mit ein.
         var category = await db.Categories.FindAsync(budget.CategoryId);
         if (category is not null && category.ParentCategoryId is not null)
-            return new Fluxo.Api.Security.AppError(Fluxo.Api.Security.ErrorCodes.BudgetSubcategory,
+            return new Klarix.Api.Security.AppError(Klarix.Api.Security.ErrorCodes.BudgetSubcategory,
                 "Budgets können nur für Oberkategorien angelegt werden, nicht für Unterkategorien.");
 
         var existing = await db.Budgets.FirstOrDefaultAsync(b =>

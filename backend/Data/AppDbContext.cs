@@ -1,7 +1,7 @@
-using Fluxo.Api.Data.Models;
+using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
 public abstract class AppDbContext(DbContextOptions options) : DbContext(options)
 {
@@ -159,7 +159,7 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             .HasForeignKey(bc => bc.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Eine BankConnection (ein Bank-Login) kann mehrere Fluxo-Konten bedienen — siehe
+        // Eine BankConnection (ein Bank-Login) kann mehrere Klarix-Konten bedienen — siehe
         // BankConnectionAccount für die Erklärung. Cascade auf BankConnection: löscht man die
         // Verbindung, verschwinden alle ihre Konto-Zuordnungen mit. AccountId bleibt SetNull wie
         // zuvor auf BankConnection selbst.

@@ -2,12 +2,12 @@ using System.Net;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using Fluxo.Api.Data;
-using Fluxo.Api.Security;
-using Fluxo.Api.Versioning;
+using Klarix.Api.Data;
+using Klarix.Api.Security;
+using Klarix.Api.Versioning;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public sealed record UpdateOfferDto(
     string Tag, string Version, string Display, string Channel,
@@ -45,7 +45,7 @@ public sealed partial class UpdateCheckService(
     ILogger<UpdateCheckService> logger)
 {
     public const string ClientName = "github-releases";
-    private const string DefaultRepository = "sushiflux/HomeTreasury";
+    public const string DefaultRepository = "sushiflux/Klarix";
     private const int MaxResponseBytes = 2 * 1024 * 1024;
     private const int MaxNotesChars = 20_000;
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(6);
@@ -65,14 +65,11 @@ public sealed partial class UpdateCheckService(
     [GeneratedRegex(@"\A[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}\z")]
     private static partial Regex RepositoryPattern();
 
-    private string Repository
-    {
-        get
-        {
-            var configured = config["UPDATE_REPOSITORY"];
-            return configured is { Length: > 0 } && RepositoryPattern().IsMatch(configured) ? configured : DefaultRepository;
-        }
-    }
+    private string Repository => ResolveRepository(config["UPDATE_REPOSITORY"]);
+
+    // UPDATE_REPOSITORY (owner/name) wins when it has the right shape; anything else falls back to the default.
+    public static string ResolveRepository(string? configured) =>
+        configured is { Length: > 0 } && RepositoryPattern().IsMatch(configured) ? configured : DefaultRepository;
 
     // ── Settings (admin settings in the database) ─────────────
 
@@ -259,7 +256,7 @@ public sealed partial class UpdateCheckService(
         request.Headers.TryAddWithoutValidation("Accept", "application/vnd.github+json");
         request.Headers.TryAddWithoutValidation("X-GitHub-Api-Version", "2022-11-28");
         // A generic client name: the request carries no instance, user or host details.
-        request.Headers.TryAddWithoutValidation("User-Agent", "Fluxo-UpdateCheck");
+        request.Headers.TryAddWithoutValidation("User-Agent", "Klarix-UpdateCheck");
 
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cts.Token);
         if (response.StatusCode != HttpStatusCode.OK)

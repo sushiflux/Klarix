@@ -15,13 +15,13 @@
 #>
 param(
     [string]$OldVolume = 'fluxo-pgdata-pg18',
-    [string]$NewVolume = $(if ($env:FLUXO_PG_VOLUME) { $env:FLUXO_PG_VOLUME } else { 'fluxo-pgdata-pg19' }),
+    [string]$NewVolume = $(if ($env:KLARIX_PG_VOLUME) { $env:KLARIX_PG_VOLUME } elseif ($env:FLUXO_PG_VOLUME) { $env:FLUXO_PG_VOLUME } else { 'fluxo-pgdata-pg19' }),
     [string]$OldImage = 'postgres:18',
     [string]$NewImage = 'postgres:19',
     [string]$SecretFile,
     [string]$User,
     [string]$DumpBase,
-    [string]$ContainerPrefix = 'fluxo-pgupgrade',
+    [string]$ContainerPrefix = 'klarix-pgupgrade',
     [switch]$IfNeeded
 )
 
@@ -141,7 +141,8 @@ try {
         $labels = (Get-NativeOutput 'docker' @('inspect', '-f', '{{json .Config.Labels}}', $id) | Select-Object -First 1) | ConvertFrom-Json
         $project = $labels.'com.docker.compose.project'
         $label = (Get-NativeOutput 'docker' @('inspect', '-f', '{{.Name}}', $id) | Select-Object -First 1)
-        if ($project -ne $script:ProjectName) {
+        # Legacy: containers of the former Compose project name ("fluxo") belong to this project, too
+        if ($project -ne $script:ProjectName -and (-not $script:LegacyProjectName -or $project -ne $script:LegacyProjectName)) {
             throw "Der Container $label (Projekt '$project') benutzt das alte Volume '$OldVolume' und gehoert nicht zu diesem Projekt ('$($script:ProjectName)'). Bitte erst selbst beenden - zwei PostgreSQL-Prozesse auf einem Datenordner richten Schaden an."
         }
         Write-Step "Stoppe den Container $label (benutzt das alte Volume, Daten bleiben erhalten)..."

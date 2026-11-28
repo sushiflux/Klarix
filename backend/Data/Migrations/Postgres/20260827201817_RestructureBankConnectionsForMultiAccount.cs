@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Fluxo.Api.Data.Migrations.Postgres
+namespace Klarix.Api.Data.Migrations.Postgres
 {
     /// <inheritdoc />
     public partial class RestructureBankConnectionsForMultiAccount : Migration

@@ -15,9 +15,12 @@ set -eu
 umask 077
 
 data_dir="${DATA_PATH:-/data}"
-secrets_file="$data_dir/fluxo_secrets.env"
+secrets_file="$data_dir/klarix_secrets.env"
+# Installations from before the rename (and every Docker install of v2026.0.38) keep their generated keys in this file. It is read for
+# good, never renamed and never replaced by new keys (a new key would make every stored bank credential and TOTP secret unreadable).
+legacy_secrets_file="$data_dir/fluxo_secrets.env"
 
-die() { echo "[Fluxo] FEHLER: $*" >&2; exit 1; }
+die() { echo "[Klarix] FEHLER: $*" >&2; exit 1; }
 
 # ---- stage 1: root -> app user -----------------------------------------------------------------------------------------------
 if [ "$(id -u)" = "0" ]; then
@@ -57,7 +60,7 @@ if [ "$(id -u)" = "0" ]; then
     [ "$(stat -c "%u:%g" "$data_dir")" = "$puid:$pgid" ] || die "Der Datenordner '$data_dir' kann nicht an $puid:$pgid uebergeben werden (CHOWN-Recht fehlt?). Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>"
     # Never silent and never fatal: what stays out of reach is reported, stage 2 checks the folder and says what to do
     if [ "$handover_ok" != "0" ]; then
-      echo "[Fluxo] WARNUNG: Nicht alle Dateien in '$data_dir' konnten an $puid:$pgid uebergeben werden. Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>" >&2
+      echo "[Klarix] WARNUNG: Nicht alle Dateien in '$data_dir' konnten an $puid:$pgid uebergeben werden. Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>" >&2
     fi
   fi
 
@@ -84,16 +87,18 @@ file_secret() {
 
 generate_secrets() {
   [ ! -f "$secrets_file" ] || return 0
-  echo "[Fluxo] Erststart - generiere Secrets..."
+  echo "[Klarix] Erststart - generiere Secrets..."
   printf "Jwt__Secret=%s\nEncryption__Key=%s\n" \
     "$(head -c 48 /dev/urandom | base64 | tr -d '\n')" \
     "$(head -c 48 /dev/urandom | base64 | tr -d '\n')" \
     > "$secrets_file"
   chmod 600 "$secrets_file"
-  echo "[Fluxo] Secrets gespeichert in $secrets_file"
+  echo "[Klarix] Secrets gespeichert in $secrets_file"
 }
 
-# Reads the generated secrets file line by line; only the two known keys are accepted and only when not already set from outside
+# Reads the generated secrets file line by line; only the two known keys are accepted and only when not already set from outside.
+# DO NOT "repair" this loop: with IFS='=' a single trailing "=" of a value (keys of v2026.0.38 came from "openssl rand -base64 32") is
+# dropped by dash, and the stored data was encrypted with exactly that shortened key. The reading must stay as it is.
 load_secrets_file() {
   [ -f "$secrets_file" ] || return 0
   while IFS='=' read -r key value; do
@@ -106,13 +111,17 @@ load_secrets_file() {
 
 [ -d "$data_dir" ] && [ -w "$data_dir" ] || die "Der Datenordner '$data_dir' fehlt oder ist fuer Benutzer $(id -u):$(id -g) nicht beschreibbar (Besitzer/Rechte pruefen, PUID/PGID setzen)."
 # Data written by earlier versions may be readable by group and others: tighten it (only what is not private yet)
-find "$data_dir" -perm /077 -exec chmod go-rwx {} + || echo "[Fluxo] WARNUNG: Nicht alle Dateien in '$data_dir' konnten auf private Rechte (600/700) gesetzt werden; Besitzer pruefen." >&2
+find "$data_dir" -perm /077 -exec chmod go-rwx {} + || echo "[Klarix] WARNUNG: Nicht alle Dateien in '$data_dir' konnten auf private Rechte (600/700) gesetzt werden; Besitzer pruefen." >&2
 
 for pair in DB_PASSWORD:DB_PASSWORD_FILE Jwt__Secret:JWT_SECRET_FILE Encryption__Key:ENCRYPTION_KEY_FILE; do
   file_secret "${pair%%:*}" "${pair#*:}"
 done
 
 if [ -z "${Jwt__Secret:-}" ] || [ -z "${Encryption__Key:-}" ]; then
+  if [ ! -f "$secrets_file" ] && [ -f "$legacy_secrets_file" ]; then
+    secrets_file="$legacy_secrets_file"
+    echo "[Klarix] Verwende vorhandene fluxo_secrets.env (Installation vor der Umbenennung)."
+  fi
   generate_secrets
   load_secrets_file
 fi
@@ -125,12 +134,12 @@ case "$(printf '%s' "$db_provider" | tr 'A-Z' 'a-z')" in
   ''|postgres|postgresql) ;;
   mssql|sqlserver)
     shown="$(printf '%.40s' "$db_provider" | tr -c '[:print:]' '?')"
-    echo "[Fluxo] Start abgebrochen: SQL Server wird nicht mehr unterstützt (DB_PROVIDER=$shown). Fluxo läuft nur mit PostgreSQL: die Daten nach PostgreSQL übertragen, dann DB_PROVIDER entfernen oder auf postgres setzen und DB_HOST, DB_USER und DB_PASSWORD angeben." >&2
+    echo "[Klarix] Start abgebrochen: SQL Server wird nicht mehr unterstützt (DB_PROVIDER=$shown). Klarix läuft nur mit PostgreSQL: die Daten nach PostgreSQL übertragen, dann DB_PROVIDER entfernen oder auf postgres setzen und DB_HOST, DB_USER und DB_PASSWORD angeben." >&2
     exit 1 ;;
   *)
     shown="$(printf '%.40s' "$db_provider" | tr -c '[:print:]' '?')"
     [ "${#db_provider}" -le 40 ] || shown="$shown…"
-    echo "[Fluxo] Start abgebrochen: DB_PROVIDER=$shown ist kein gültiger Wert. Fluxo läuft nur mit PostgreSQL: DB_PROVIDER entfernen oder auf postgres setzen." >&2
+    echo "[Klarix] Start abgebrochen: DB_PROVIDER=$shown ist kein gültiger Wert. Klarix läuft nur mit PostgreSQL: DB_PROVIDER entfernen oder auf postgres setzen." >&2
     exit 1 ;;
 esac
 
@@ -139,5 +148,5 @@ if [ -z "${DB_HOST:-}" ] || [ -z "${DB_USER:-}" ] || [ -z "${DB_PASSWORD:-}" ]; 
   die "DB_HOST, DB_USER und DB_PASSWORD (oder DB_PASSWORD_FILE) muessen gesetzt sein."
 fi
 
-echo "[Fluxo] Starte App (Benutzer $(id -u):$(id -g))..."
-exec dotnet Fluxo.Api.dll "$@"
+echo "[Klarix] Starte App (Benutzer $(id -u):$(id -g))..."
+exec dotnet Klarix.Api.dll "$@"

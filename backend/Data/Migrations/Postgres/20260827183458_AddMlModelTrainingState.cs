@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Fluxo.Api.Data.Migrations.Postgres
+namespace Klarix.Api.Data.Migrations.Postgres
 {
     /// <inheritdoc />
     public partial class AddMlModelTrainingState : Migration

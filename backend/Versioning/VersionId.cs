@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Fluxo.Api.Versioning;
+namespace Klarix.Api.Versioning;
 
 // Release channel of a build. Order = stability: a release outranks a beta, a beta outranks a
 // nightly, which is how the update check compares builds of the same commit.

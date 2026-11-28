@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 public class SyncState
 {

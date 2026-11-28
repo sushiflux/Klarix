@@ -1,5 +1,5 @@
 <#
-  Restores the Fluxo dev database from a PostgreSQL custom-format dump made by the backup sidecar in docker-compose.yml
+  Restores the Klarix dev database from a PostgreSQL custom-format dump made by the backup sidecar in docker-compose.yml
   (scripts/backup/postgres-backup.sh) or by hand.
 
   .\scripts\backup\restore-db.ps1                          newest backup in .backups\auto\postgres\recent

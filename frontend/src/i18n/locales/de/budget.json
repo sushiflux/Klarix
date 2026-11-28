@@ -5,7 +5,7 @@
   "add": "Budget hinzufügen",
   "empty": {
     "title": "Für {{month}} ist noch kein Budget festgelegt.",
-    "text": "Lege für eine Kategorie einen monatlichen Betrag fest. Fluxo zeigt dir dann, wie viel davon schon ausgegeben ist."
+    "text": "Lege für eine Kategorie einen monatlichen Betrag fest. Klarix zeigt dir dann, wie viel davon schon ausgegeben ist."
   },
   "kpi": {
     "planned": "Geplantes Budget",

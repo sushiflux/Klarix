@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
 public class PostgresAppDbContext(DbContextOptions<PostgresAppDbContext> options) : AppDbContext(options);

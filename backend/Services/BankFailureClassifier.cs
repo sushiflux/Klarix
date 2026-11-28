@@ -3,9 +3,9 @@ using System.Net.Http;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Authentication;
-using Fluxo.Api.Security;
+using Klarix.Api.Security;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // A failure of a bank sync that the app can describe itself: a stable code plus a German message
 // that is safe to show (host name and a short reason, never the full URL, user name, PIN, a raw

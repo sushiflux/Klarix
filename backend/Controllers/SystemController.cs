@@ -1,12 +1,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Fluxo.Api.Data;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // Server and database status for the admin area. Admin-only on the server (it exposes instance-
 // wide counts and infrastructure details). The database connection is read-only here: it comes
@@ -19,7 +19,7 @@ namespace Fluxo.Api.Controllers;
 public class SystemController(
     IDbContextFactory<AppDbContext> factory,
     IWebHostEnvironment env,
-    Fluxo.Api.Versioning.VersionService version) : ApiControllerBase
+    Klarix.Api.Versioning.VersionService version) : ApiControllerBase
 {
     // ── Info ─────────────────────────────────────────────────
     [HttpGet("info")]

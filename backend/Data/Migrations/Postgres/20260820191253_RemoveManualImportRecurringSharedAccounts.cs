@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Fluxo.Api.Data.Migrations.Postgres
+namespace Klarix.Api.Data.Migrations.Postgres
 {
     /// <inheritdoc />
     public partial class RemoveManualImportRecurringSharedAccounts : Migration
@@ -12,10 +12,10 @@ namespace Fluxo.Api.Data.Migrations.Postgres
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // Fluxo läuft ab jetzt ausschließlich mit Live-FinTS-Daten — manuell erfasste/per
-            // CSV importierte Transaktionen sowie rein manuelle (nicht FinTS-verknüpfte) Konten
-            // werden bereinigt. SetNull auf Transaction.AccountId sorgt dafür, dass verbleibende
-            // Transaktionen bei der Account-Löschung sauber verwaist statt zu Fehlern zu führen.
+            // Klarix now runs exclusively on live FinTS data. Manually entered or CSV-imported
+            // transactions, as well as purely manual (not FinTS-linked) accounts, are cleaned up.
+            // SetNull on Transaction.AccountId ensures that remaining transactions become orphaned
+            // cleanly when their account is deleted, instead of causing errors.
             migrationBuilder.Sql("DELETE FROM \"Transactions\" WHERE \"IsBankSynced\" = false;");
             migrationBuilder.Sql("DELETE FROM \"Accounts\" WHERE \"Id\" NOT IN (SELECT \"AccountId\" FROM \"BankConnections\" WHERE \"IsActive\" = true AND \"AccountId\" IS NOT NULL);");
 

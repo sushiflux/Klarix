@@ -49,7 +49,7 @@
   "hints": {
     "add": {
       "title": "Add an account",
-      "body": "This is where you set up an account. Enter your online-banking access data and the IBAN, and Fluxo fetches the first transactions right away; get later ones with “Sync”."
+      "body": "This is where you set up an account. Enter your online-banking access data and the IBAN, and Klarix fetches the first transactions right away; get later ones with “Sync”."
     },
     "card": {
       "title": "Your account card",
@@ -61,7 +61,7 @@
     },
     "sync": {
       "title": "Synchronise the account",
-      "body": "Fetches the latest transactions from your bank. If the bank asks for a confirmation, Fluxo guides you through the step."
+      "body": "Fetches the latest transactions from your bank. If the bank asks for a confirmation, Klarix guides you through the step."
     },
     "edit": {
       "title": "Edit the account",

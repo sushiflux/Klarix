@@ -1,6 +1,6 @@
-namespace Fluxo.Api.Data;
+namespace Klarix.Api.Data;
 
-// Fluxo runs on PostgreSQL only; SQL Server support was removed completely (decision 2026-11-27). DB_PROVIDER is still
+// Klarix runs on PostgreSQL only; SQL Server support was removed completely (decision 2026-11-27). DB_PROVIDER is still
 // read so that an old configuration asking for SQL Server, or a value nobody understands, stops the start with one
 // specific line instead of silently connecting to PostgreSQL with settings that were meant for another server.
 public static class DbProviders
@@ -10,7 +10,7 @@ public static class DbProviders
 
     /// <summary>
     /// Null when the DB_PROVIDER value is fine (unset, empty, "postgres" or "postgresql" in any case); otherwise the one
-    /// operator log line (without the "[Fluxo] " tag) that explains why the start is refused.
+    /// operator log line (without the "[Klarix] " tag) that explains why the start is refused.
     /// </summary>
     public static string? StartupProblem(string? dbProviderSetting)
     {
@@ -22,10 +22,10 @@ public static class DbProviders
 
         var shown = Printable(value);
         if (value.Equals("mssql", StringComparison.OrdinalIgnoreCase) || value.Equals("sqlserver", StringComparison.OrdinalIgnoreCase))
-            return RefusalPrefix + $"SQL Server wird nicht mehr unterstützt (DB_PROVIDER={shown}). Fluxo läuft nur mit PostgreSQL: " +
+            return RefusalPrefix + $"SQL Server wird nicht mehr unterstützt (DB_PROVIDER={shown}). Klarix läuft nur mit PostgreSQL: " +
                    "die Daten nach PostgreSQL übertragen, dann DB_PROVIDER entfernen oder auf postgres setzen und DB_HOST, DB_USER und DB_PASSWORD angeben.";
 
-        return RefusalPrefix + $"DB_PROVIDER={shown} ist kein gültiger Wert. Fluxo läuft nur mit PostgreSQL: DB_PROVIDER entfernen oder auf postgres setzen.";
+        return RefusalPrefix + $"DB_PROVIDER={shown} ist kein gültiger Wert. Klarix läuft nur mit PostgreSQL: DB_PROVIDER entfernen oder auf postgres setzen.";
     }
 
     // The value comes from the environment and ends up in one log line: keep it short and free of control characters,

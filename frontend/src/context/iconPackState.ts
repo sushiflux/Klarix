@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
 import type { IconPackId } from '../data/iconPacks'
+import { STORAGE_KEYS } from '../storage/keys'
 
-export const ICON_PACK_STORAGE_KEY = 'fluxo_icon_pack'
+export const ICON_PACK_STORAGE_KEY = STORAGE_KEYS.iconPack
 export const DEFAULT_ICON_PACK: IconPackId = 'material'
 const VALID_PACKS: IconPackId[] = ['material', 'material-symbols', 'lucide', 'phosphor', 'fa-solid']
 

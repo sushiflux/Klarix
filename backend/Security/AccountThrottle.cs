@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
 
-namespace Fluxo.Api.Security;
+namespace Klarix.Api.Security;
 
 // Per-account limit on failed secret checks (password, TOTP, step-up). The IP limiter in
 // Program.cs stops one client hammering the API; this one stops a distributed attack on one
 // account. Keys are free-form ("login:<normalized username>", "2fa:<userId>", ...), so a lockout
 // also applies to usernames that do not exist and does not reveal which accounts are real.
 //
-// In memory on purpose: Fluxo runs as a single instance, and a restart clearing the counters
+// In memory on purpose: Klarix runs as a single instance, and a restart clearing the counters
 // is acceptable for a throttle (it is not the only barrier: BCrypt cost and the IP limiter stay).
 public sealed class AccountThrottle(ILogger<AccountThrottle> logger, TimeProvider? time = null)
 {

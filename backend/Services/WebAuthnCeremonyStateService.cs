@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Fido2NetLib;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Holds the options between Begin (challenge generated) and Complete (challenge verified) of a
 // WebAuthn ceremony — like TwoFactorLoginStateService, but generic over both option types.

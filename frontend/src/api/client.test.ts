@@ -1,5 +1,6 @@
 import axios, { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig } from 'axios'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { STORAGE_KEYS } from '../storage/keys'
 
 // The client talks to window, localStorage and sessionStorage: small stand-ins keep this a plain node test.
 const store = new Map<string, string>()
@@ -42,29 +43,29 @@ const err = (status: number, code: string, message = 'm') => ({ status, data: { 
 
 describe('api client', () => {
   it('sends the CSRF header and the bearer token', async () => {
-    store.set('fluxo_token', 'T1')
+    store.set(STORAGE_KEYS.token, 'T1')
     script = () => ({ status: 200 })
     await api.post('/x', {})
-    expect(calls[0].headers['X-Fluxo-Request']).toBe('1')
+    expect(calls[0].headers['X-Klarix-Request']).toBe('1')
     expect(calls[0].headers.Authorization).toBe('Bearer T1')
     expect(calls[0].withCredentials).toBeUndefined()
   })
 
   it('refreshes once on auth.token_expired and repeats the request with the new token', async () => {
-    store.set('fluxo_token', 'old')
+    store.set(STORAGE_KEYS.token, 'old')
     script = (c) => {
       if (c.url === '/api/auth/refresh') return { status: 200, data: { token: 'new' } }
       return c.headers.Authorization === 'Bearer new' ? { status: 200, data: { ok: true } } : err(401, 'auth.token_expired')
     }
     const r = await api.get('/accounts')
     expect(r.data).toEqual({ ok: true })
-    expect(store.get('fluxo_token')).toBe('new')
+    expect(store.get(STORAGE_KEYS.token)).toBe('new')
     expect(calls.filter((c) => c.url === '/api/auth/refresh')).toHaveLength(1)
-    expect(calls.find((c) => c.url === '/api/auth/refresh')?.headers['X-Fluxo-Request']).toBe('1')
+    expect(calls.find((c) => c.url === '/api/auth/refresh')?.headers['X-Klarix-Request']).toBe('1')
   })
 
   it('shares one refresh between parallel requests', async () => {
-    store.set('fluxo_token', 'old')
+    store.set(STORAGE_KEYS.token, 'old')
     script = (c) => {
       if (c.url === '/api/auth/refresh') return { status: 200, data: { token: 'new' } }
       return c.headers.Authorization === 'Bearer new' ? { status: 200 } : err(401, 'auth.token_expired')
@@ -88,13 +89,13 @@ describe('api client', () => {
   })
 
   it('goes to the login without a refresh on auth.session_revoked and leaves the message', async () => {
-    store.set('fluxo_token', 'old')
+    store.set(STORAGE_KEYS.token, 'old')
     script = () => err(401, 'auth.session_revoked', 'Deine Sitzung wurde beendet.')
     await expect(api.get('/a')).rejects.toBeTruthy()
     expect(calls.some((c) => c.url === '/api/auth/refresh')).toBe(false)
     expect(win.location.href).toBe('/login')
-    expect(store.has('fluxo_token')).toBe(false)
-    expect(session.get('fluxo_return_to')).toBe('/accounts?tab=x')
+    expect(store.has(STORAGE_KEYS.token)).toBe(false)
+    expect(session.get(STORAGE_KEYS.returnTo)).toBe('/accounts?tab=x')
     expect(takeSessionNotice()).toEqual({ code: 'auth.session_revoked', message: 'Deine Sitzung wurde beendet.' })
     expect(takeSessionNotice()).toBeNull()
   })
@@ -114,13 +115,13 @@ describe('api client', () => {
   })
 
   it('logout goes straight to the server with an expired token: no refresh, no redirect, no throw', async () => {
-    store.set('fluxo_token', 'expired')
+    store.set(STORAGE_KEYS.token, 'expired')
     script = () => err(401, 'auth.token_expired')
     const { logout } = await import('./auth')
     await expect(logout()).resolves.toBeUndefined()
     expect(calls).toHaveLength(1)
     expect(calls[0].url).toBe('/auth/logout')
-    expect(calls[0].headers['X-Fluxo-Request']).toBe('1')
+    expect(calls[0].headers['X-Klarix-Request']).toBe('1')
     expect(win.location.href).toBe('')
   })
 

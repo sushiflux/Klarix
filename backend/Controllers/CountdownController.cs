@@ -1,12 +1,12 @@
 using System.Security.Claims;
-using Fluxo.Api.Data;
-using Fluxo.Api.Dtos;
-using Fluxo.Api.Security;
+using Klarix.Api.Data;
+using Klarix.Api.Dtos;
+using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 [ApiController]
 [Route("api/countdown")]

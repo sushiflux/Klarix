@@ -6,7 +6,7 @@
     "stepAccess": "Access",
     "stepCurrent": "current step",
     "introBank": "Pick your bank from the list. If it is not in there, enter the bank's name, sort code (BLZ) and FinTS URL yourself.",
-    "introAccess": "Fluxo creates the account and then fetches the transactions right away. Username and PIN are stored encrypted on the server.",
+    "introAccess": "Klarix creates the account and then fetches the transactions right away. Username and PIN are stored encrypted on the server.",
     "bankName": "Bank name",
     "bankNamePh": "e.g. DKB, ING, Sparkasse",
     "blz": "BLZ (sort code)",
@@ -96,11 +96,11 @@
     },
     "credentials": {
       "title": "Access data",
-      "body": "Username and PIN of your online banking. Fluxo stores them encrypted on the server and only uses them to fetch your transactions."
+      "body": "Username and PIN of your online banking. Klarix stores them encrypted on the server and only uses them to fetch your transactions."
     },
     "iban": {
       "title": "IBAN",
-      "body": "The IBAN of the account Fluxo should fetch. Spaces are fine, Fluxo removes them when sending."
+      "body": "The IBAN of the account Klarix should fetch. Spaces are fine, Klarix removes them when sending."
     }
   }
 }

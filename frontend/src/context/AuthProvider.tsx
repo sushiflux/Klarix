@@ -4,13 +4,14 @@ import { clearStepUp } from '../api/stepUp'
 import { verifyTwoFactorLogin } from '../api/twoFactor'
 import { loginWithWebAuthn as apiLoginWithWebAuthn, loginWithPasskey as apiLoginWithPasskey } from '../api/webauthn'
 import { AuthContext, buildUser, persistUser, readStoredUser, type LoginData, type User } from './authState'
+import { STORAGE_KEYS } from '../storage/keys'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   // Read before the first render: the first paint already knows the user, so a reload never flashes the sign-in page
   const [user, setUser] = useState<User | null>(readStoredUser)
 
   const finishLogin = (data: { token: string } & LoginData): User => {
-    try { localStorage.setItem('fluxo_token', data.token) } catch { /* storage refused */ }
+    try { localStorage.setItem(STORAGE_KEYS.token, data.token) } catch { /* storage refused */ }
     const u = buildUser(data)
     persistUser(u)
     setUser(u)
@@ -70,8 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try { await apiLogout() } catch { /* the local state is cleared regardless */ }
     clearStepUp()
     try {
-      localStorage.removeItem('fluxo_token')
-      localStorage.removeItem('fluxo_user')
+      localStorage.removeItem(STORAGE_KEYS.token)
+      localStorage.removeItem(STORAGE_KEYS.user)
     } catch { /* storage refused */ }
     setUser(null)
   }, [])

@@ -17,6 +17,7 @@ import ErrorNotice from '../components/feedback/ErrorNotice'
 import { LogoMark, Wordmark } from '../components/brand/Logo'
 import VersionLabel from '../components/brand/VersionLabel'
 import { APP_NAME } from '../constants'
+import { STORAGE_KEYS } from '../storage/keys'
 
 interface RedirectableUser {
   isAdmin: boolean
@@ -28,8 +29,8 @@ interface RedirectableUser {
 // Where the user wanted to go before the session ended (stored by the api client); only same-origin paths count.
 function takeReturnTo(): string | null {
   try {
-    const v = sessionStorage.getItem('fluxo_return_to')
-    sessionStorage.removeItem('fluxo_return_to')
+    const v = sessionStorage.getItem(STORAGE_KEYS.returnTo)
+    sessionStorage.removeItem(STORAGE_KEYS.returnTo)
     if (v && v.startsWith('/') && !v.startsWith('//') && !v.startsWith('/login')) return v
   } catch { /* storage refused */ }
   return null

@@ -1,9 +1,9 @@
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 // Read-only view of the audit trail. Administrators only; there is no endpoint that changes or
 // removes entries.

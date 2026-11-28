@@ -1,19 +1,33 @@
 {
-  "name": "Fluxo",
+  "name": "Klarix",
   "publisher": "SushiFlux",
+  "tagline": {
+    "en": "Your finances. Clear at a glance.",
+    "de": "Deine Finanzen. Klar im Blick."
+  },
   "description": {
     "en": "Self-hosted household budget app with direct bank sync (FinTS).",
     "de": "Selbst betriebene Haushaltsbuch-App mit direkter Bankanbindung (FinTS)."
   },
-  "repository": "https://github.com/sushiflux/HomeTreasury",
-  "image": "ghcr.io/sushiflux/fluxo",
+  "repository": "https://github.com/sushiflux/Klarix",
+  "image": "ghcr.io/sushiflux/klarix",
   "colors": {
-    "logoGradientStart": "#FF367D",
-    "logoGradientEnd": "#EA20FF",
-    "wordmarkGradientStart": "#FF2C72",
-    "wordmarkGradientEnd": "#F12ECB"
+    "logoGradientStart": "#fd3f7b",
+    "logoGradientEnd": "#cf27ff",
+    "wordmarkGradientStart": "#fe3a93",
+    "wordmarkGradientEnd": "#d12cfc",
+    "wordmarkTextDark": "#1A1A1A",
+    "wordmarkTextLight": "#FFFFFF",
+    "monoBlack": "#0B0B0B",
+    "monoWhite": "#FFFFFF",
+    "brandPanel": "#1e0838"
   },
-  "font": { "family": "Inter", "license": "OFL-1.1", "source": "https://github.com/rsms/inter" },
+  "font": {
+    "family": "Inter Tight",
+    "weight": 700,
+    "license": "OFL-1.1",
+    "source": "https://github.com/rsms/inter-tight"
+  },
   "logo": "logo.svg",
   "wordmark": "wordmark.svg"
 }

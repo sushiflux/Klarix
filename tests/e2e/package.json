@@ -1,8 +1,8 @@
 {
-  "name": "fluxo-e2e",
+  "name": "klarix-e2e",
   "private": true,
   "version": "0.0.0",
-  "description": "End-to-end suite of Fluxo: Playwright (official Docker image) against the real Release backend, a throwaway PostgreSQL and the built frontend.",
+  "description": "End-to-end suite of Klarix: Playwright (official Docker image) against the real Release backend, a throwaway PostgreSQL and the built frontend.",
   "author": "SushiFlux",
   "license": "SEE LICENSE IN ../../LICENSE",
   "type": "module",

@@ -1,14 +1,14 @@
 using System.Security.Claims;
-using Fluxo.Api.Data;
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
+using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 [ApiController]
 [Route("api/bank-connections")]

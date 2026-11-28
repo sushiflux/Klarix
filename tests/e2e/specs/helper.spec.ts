@@ -8,9 +8,9 @@ test.describe('live helper', () => {
   // The rest of the suite marks everything as seen; here the helper starts from nothing, like on a first visit
   test.use({ helperSeen: false })
 
-  const intro = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Willkommen bei Fluxo' })
+  const intro = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: 'Willkommen bei Klarix' })
   const hint = (page: import('@playwright/test').Page) => page.locator('[data-helper="true"]').getByText(/Schritt \d+ von \d+/)
-  const seen = (page: import('@playwright/test').Page) => page.evaluate(() => JSON.parse(localStorage.getItem('fluxo_helper_seen') ?? 'null'))
+  const seen = (page: import('@playwright/test').Page) => page.evaluate(() => JSON.parse(localStorage.getItem('klarix_helper_seen') ?? 'null'))
 
   test('the intro opens once by itself; skipping marks it (and the screen) as seen; F5 does not bring it back', async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
@@ -41,7 +41,7 @@ test.describe('live helper', () => {
     await asNewUser({ path: '/' })
     await createAccount(api)
     // intro already seen: only the screen hints are left
-    await page.evaluate(() => localStorage.setItem('fluxo_helper_seen', JSON.stringify({ intro: true, screens: [] })))
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
     await page.goto('/accounts')
 
     // the hints of the accounts screen start by themselves: a spotlight card with a step counter
@@ -69,7 +69,7 @@ test.describe('live helper', () => {
   test('a control that is not on the page is skipped instead of being pointed at (fewer steps without bookings than with)', async ({ page, asNewUser, api }) => {
     const { user } = await asNewUser({ path: '/' })
     const account = await createAccount(api)
-    await page.evaluate(() => localStorage.setItem('fluxo_helper_seen', JSON.stringify({ intro: true, screens: ['dashboard', 'transactions'] })))
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: ['dashboard', 'transactions'] })))
     const stepsOnTransactions = async () => {
       await page.goto('/transactions')
       await expect(page.getByText('Alle Einnahmen und Ausgaben aus deinen Bankverbindungen')).toBeVisible()
@@ -93,7 +93,7 @@ test.describe('live helper', () => {
   test('the helper waits while a dialog owns the screen and comes after it', async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
     await createAccount(api)
-    await page.evaluate(() => localStorage.setItem('fluxo_helper_seen', JSON.stringify({ intro: true, screens: [] })))
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
     // a dialog is open from the start (in the URL): the screen's hints do not cover it
     await page.goto('/goals?dialog=new')
     await expect(page.getByRole('dialog', { name: 'Neues Sparziel' })).toBeVisible()
@@ -104,7 +104,7 @@ test.describe('live helper', () => {
 
   test('"Einführung und Hinweise neu starten" in my account forgets everything and shows the intro again', async ({ page, asNewUser }) => {
     await asNewUser({ path: '/' })
-    await page.evaluate(() => localStorage.setItem('fluxo_helper_seen', JSON.stringify({ intro: true, screens: ['account'] })))
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: ['account'] })))
     await page.goto('/profile')
     await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
     await expect(page.locator('[data-helper="true"]')).toHaveCount(0)

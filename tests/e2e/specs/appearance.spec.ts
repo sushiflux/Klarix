@@ -15,7 +15,7 @@ test.describe('appearance', () => {
     await expect(design.getByRole('radio', { name: 'Klassisch' })).toBeChecked()
     await design.getByRole('radio', { name: 'Leicht' }).click()
     await expect.poll(() => html(page, 'data-design')).toBe('leicht')
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_design'))).toBe('leicht')
+    expect(await page.evaluate(() => localStorage.getItem('klarix_design'))).toBe('leicht')
     // the user stays where they are
     expect(new URL(page.url()).pathname).toBe('/profile')
 
@@ -40,7 +40,7 @@ test.describe('appearance', () => {
 
     await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Dunkel' }).click()
     await expect.poll(() => html(page, 'data-theme')).toBe('dark')
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_theme'))).toBe('dark')
+    expect(await page.evaluate(() => localStorage.getItem('klarix_theme'))).toBe('dark')
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
     expect(await html(page, 'data-theme')).toBe('dark')
@@ -93,8 +93,8 @@ test.describe('first start follows the system once', () => {
     expect(await html(page, 'lang')).toBe('en')
     expect(await html(page, 'data-theme')).toBe('dark')
     // the first value is written down, so from now on only the user's own choice counts
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_theme'))).toBe('dark')
-    expect(await page.evaluate(() => localStorage.getItem('fluxo_lang'))).toBe('en')
+    expect(await page.evaluate(() => localStorage.getItem('klarix_theme'))).toBe('dark')
+    expect(await page.evaluate(() => localStorage.getItem('klarix_lang'))).toBe('en')
   })
 })
 

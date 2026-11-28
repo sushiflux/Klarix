@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Fluxo installer wizard images</title>
+<title>Klarix installer wizard images</title>
 <!--
   Source of the Windows installer images (deploy/windows_server/assets/build-assets.ps1 renders it headless
   and crops the stage in the top left corner, because browsers enforce a minimum window size).
@@ -15,7 +15,7 @@
   #stage { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: #ffffff; }
   body.icon #stage { background: transparent; }
   img { display: block; }
-  .bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, #FF367D, #EA20FF); }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, #fd3f7b, #f32cc3, #cf27ff); }
 </style>
 </head>
 <body>
@@ -37,9 +37,8 @@
     stage.appendChild(i)
   }
   if (mode === 'large') {
-    add('../logo.svg', Math.round(w * 0.5), { marginBottom: Math.round(h * 0.03) + 'px' })
-    // the wordmark file has a transparent margin above and below the text, trimmed with negative margins
-    add('../wordmark.svg', Math.round(w * 0.9), { marginTop: -Math.round(w * 0.12) + 'px', marginBottom: -Math.round(w * 0.12) + 'px' })
+    add('../logo.svg', Math.round(w * 0.5), { marginBottom: Math.round(h * 0.06) + 'px' })
+    add('../wordmark.svg', Math.round(w * 0.8)) // tightly cropped file, no margin to trim
     const b = document.createElement('div')
     b.className = 'bar'
     b.style.height = Math.max(2, Math.round(h * 0.012)) + 'px'

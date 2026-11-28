@@ -1,9 +1,9 @@
-using Fluxo.Api.Data;
+using Klarix.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.ML;
 using Microsoft.ML.Data;
 
-namespace Fluxo.Api.Services;
+namespace Klarix.Api.Services;
 
 // Ergänzt (nicht ersetzt) die bestehende Levenshtein/Pattern-Heuristik in TransactionMatching.cs
 // um ein ML.NET-Multiclass-Klassifikationsmodell, das aus den eigenen historischen Kategorisierungen

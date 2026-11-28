@@ -1,5 +1,6 @@
 import { isAxiosError } from 'axios'
 import i18n from '../i18n'
+import { STORAGE_KEYS } from '../storage/keys'
 
 /** Normalised error as the UI shows it. The server shape is { code, message, errorId, details?, fields? } (backend-api.md section 1). */
 export type ApiError = {
@@ -44,7 +45,7 @@ export function extractApiError(err: unknown): ApiError {
       return {
         ...base,
         code: 'network.unreachable',
-        message: t('network.unreachable', 'Server nicht erreichbar. Prüfe deine Verbindung und ob Fluxo läuft.'),
+        message: t('network.unreachable', 'Server nicht erreichbar. Prüfe deine Verbindung und ob Klarix läuft.'),
         details: err.message,
       }
     }
@@ -68,7 +69,7 @@ export function extractApiError(err: unknown): ApiError {
       }
     }
 
-    // Not the Fluxo error shape (reverse proxy page, old backend, plain text): still say as much as is known.
+    // Not the Klarix error shape (reverse proxy page, old backend, plain text): still say as much as is known.
     const text = typeof data === 'string' && data.trim() && data.length < 400 && !data.trimStart().startsWith('<') ? data.trim() : undefined
     return { ...base, retryAfter, code: `http.${status}`, message: text ?? httpFallback(status) }
   }
@@ -84,7 +85,7 @@ export const isApiCode = (err: unknown, code: string) => extractApiError(err).co
 
 // ── Session notice (shown on the login page after the server ended the session) ──
 
-const NOTICE_KEY = 'fluxo_session_notice'
+const NOTICE_KEY = STORAGE_KEYS.sessionNotice
 
 export function storeSessionNotice(notice: { code: string; message: string }) {
   try {

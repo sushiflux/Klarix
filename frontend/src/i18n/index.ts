@@ -1,9 +1,10 @@
 import i18n from 'i18next'
 import { initReactI18next } from 'react-i18next'
+import { STORAGE_KEYS } from '../storage/keys'
 
 export type Language = 'de' | 'en'
 export const LANGUAGES: Language[] = ['de', 'en']
-export const LANGUAGE_KEY = 'fluxo_lang'
+export const LANGUAGE_KEY = STORAGE_KEYS.lang
 // Every namespace of the app, typed (common is the default). One catalogue per language lives in locales/<lang>/<name>.json. A file
 // that is not listed here is still found by the glob below and registered (letters only in the file name), so the list can never
 // hide a catalogue; it is the typed place to name them.

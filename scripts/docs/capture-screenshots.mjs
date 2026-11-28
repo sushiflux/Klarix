@@ -174,12 +174,12 @@ for (const lang of LANGS) {
       await page.clock.setFixedTime(new Date(NOW))
       const seen = { intro: true, screens: ALL_SEEN, ...(shot.session ?? {}) }
       await page.addInitScript(([lang, guest, seen]) => {
-        localStorage.setItem('fluxo_theme', 'light'); localStorage.setItem('fluxo_design', 'klassisch'); localStorage.setItem('fluxo_lang', lang)
+        localStorage.setItem('klarix_theme', 'light'); localStorage.setItem('klarix_design', 'klassisch'); localStorage.setItem('klarix_lang', lang)
         if (!guest) {
-          localStorage.setItem('fluxo_token', 'demo-' + Math.random().toString(36).slice(2))
-          localStorage.setItem('fluxo_user', JSON.stringify({ userId: 1, username: 'mia', displayName: 'Mia Berger', role: 'Administrator', mustChangePassword: false, mustSetup2FA: false, showCountdown: false }))
+          localStorage.setItem('klarix_token', 'demo-' + Math.random().toString(36).slice(2))
+          localStorage.setItem('klarix_user', JSON.stringify({ userId: 1, username: 'mia', displayName: 'Mia Berger', role: 'Administrator', mustChangePassword: false, mustSetup2FA: false, showCountdown: false }))
         }
-        localStorage.setItem('fluxo_helper_seen', JSON.stringify(seen))
+        localStorage.setItem('klarix_helper_seen', JSON.stringify(seen))
       }, [lang, !!shot.guest, seen])
       const opts = shot.opts ?? {}
       await mockApi(page, lang, opts)

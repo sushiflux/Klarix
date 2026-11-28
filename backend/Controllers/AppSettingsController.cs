@@ -1,11 +1,11 @@
-using Fluxo.Api.Data.Models;
-using Fluxo.Api.Security;
-using Fluxo.Api.Services;
-using Fluxo.Api.Versioning;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Security;
+using Klarix.Api.Services;
+using Klarix.Api.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Fluxo.Api.Controllers;
+namespace Klarix.Api.Controllers;
 
 [ApiController]
 [Route("api/app-settings")]
