@@ -4,7 +4,7 @@ import { createAccount } from '../support/api.ts'
 import { seedTransactions } from '../support/db.ts'
 import { expect, test } from '../support/test.ts'
 
-const SCREENS = ['/', '/accounts', '/transactions', '/budget', '/goals', '/debts', '/categories', '/anomalies', '/profile', '/about'] as const
+const SCREENS = ['/', '/accounts', '/transactions', '/budget', '/goals', '/debts', '/categories', '/anomalies', '/profile', '/profile?tab=appearance', '/profile?tab=security', '/profile?tab=help'] as const
 
 test.describe('main screens', () => {
   test('every screen has exactly one h1 with the page title', async ({ page, asNewUser, api }) => {

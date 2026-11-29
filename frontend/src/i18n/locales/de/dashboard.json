@@ -25,8 +25,6 @@
     "action": "Konto anlegen"
   },
   "accounts": {
-    "label": "Konto auswählen",
-    "all": "Alle Konten",
     "balanceSettings": "Bilanz-Einstellungen",
     "sync": "Synchronisieren",
     "syncAll": "Alle synchronisieren"
@@ -50,9 +48,12 @@
     "ytd": "{{month}} · {{amount}} im Jahr",
     "bankAt": "Bank · {{date}}",
     "accountCount": "{{included}} von {{total}} Konten",
-    "inclPending": "inkl. vorgemerkte Umsätze ({{amount}})",
-    "inclUpcoming": "inkl. anstehende Lastschriften ({{amount}})",
-    "inclRecurring": "inkl. wiederkehrende Transaktionen ({{amount}})"
+    "run": {
+      "booked": "gebucht: {{amount}}",
+      "pending": "inkl. vorgemerkt: {{amount}}",
+      "upcoming": "inkl. anstehende Lastschriften: {{amount}}",
+      "recurring": "inkl. wiederkehrende: {{amount}}"
+    }
   },
   "analytics": {
     "title": "Analysen",
@@ -118,7 +119,7 @@
   "hints": {
     "accounts": {
       "title": "Konto wählen",
-      "body": "Hier schaltest du zwischen allen Konten und einem einzelnen Konto um. Über „Bilanz-Einstellungen“ legst du fest, welche Konten in die Gesamtbilanz zählen."
+      "body": "Hier schaltest du zwischen allen Konten und einem einzelnen Konto um. Über „Bilanz-Einstellungen“ legst du fest, welche Konten in die Gesamtbilanz zählen. Deine Wahl gilt auch auf „Transaktionen“ und im Budgetplaner."
     },
     "kpis": {
       "title": "Deine Zahlen",

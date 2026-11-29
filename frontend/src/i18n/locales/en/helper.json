@@ -12,7 +12,7 @@
     "s3": { "title": "Get your transactions in", "body": "Connect your bank through FinTS and Klarix fetches the transactions for you. Get new ones at any time with “Sync” under “Transactions”. They cannot be entered by hand." },
     "s4": { "title": "Sort into categories", "body": "Categories show you where your money goes. Klarix assigns expenses automatically, and you manage the categories under “Categories”." },
     "s5": { "title": "Plan budgets and savings goals", "body": "Set monthly budgets and follow your savings goals. The dashboard shows where you stand at any time." },
-    "s6": { "title": "Find help here", "body": "The question mark at the top right shows the hints of any page again. Under “My account” you restart this introduction and all hints." }
+    "s6": { "title": "Find help here", "body": "The question mark at the top right shows the hints of any page again. Under “Settings”, in the section “Help and info”, you restart this introduction and all hints." }
   },
   "hints": {
     "label": "Hints for this page",

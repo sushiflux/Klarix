@@ -122,8 +122,8 @@ export function build(lang) {
   const catKey = { food: 1, home: 2, mobility: 3, leisure: 4, income: 5, health: 6, streaming: 41, cinema: 42 }
   const catOf = (id) => { const c = catList.find((x) => x.id === id); return c && { id: c.id, name: c.name, color: c.color, icon: c.icon, isDefault: c.isDefault } }
   const accounts = [
-    { account: { id: 1, userId: 1, name: L.acc.main, type: 'Girokonto', color: '#2563eb', isDefault: true, currentBalance: 0 }, balance: 0, bankBalance: 3412.67, bankBalanceAt: '2026-11-26T07:42:00', pendingAmount: -77.82, isBankLinked: true },
-    { account: { id: 2, userId: 1, name: L.acc.savings, type: 'Tagesgeld', color: '#15803d', isDefault: false, currentBalance: 0 }, balance: 0, bankBalance: 5008.3, bankBalanceAt: '2026-11-26T07:43:00', isBankLinked: true },
+    { account: { id: 1, userId: 1, name: L.acc.main, type: 'Girokonto', color: '#2563eb', isDefault: true, currentBalance: 0 }, balance: 3412.67, bankBalance: 3412.67, bankBalanceAt: '2026-11-26T07:42:00', pendingAmount: -77.82, upcomingAmount: -29.9, isBankLinked: true },
+    { account: { id: 2, userId: 1, name: L.acc.savings, type: 'Tagesgeld', color: '#15803d', isDefault: false, currentBalance: 0 }, balance: 5008.3, bankBalance: 5008.3, bankBalanceAt: '2026-11-26T07:43:00', isBankLinked: true },
   ]
   const bankConnections = [
     { id: 1, bankName: lang === 'de' ? 'Musterbank' : 'Example Bank', blzCode: 12345678, finTsUrl: 'https://banking.example.org/fints', createdAt: '2026-01-05T09:00:00',
@@ -236,7 +236,7 @@ export async function mockApi(page, lang, opts = {}) {
     if (p === '/users') return json(d.users)
     if (p === '/activity-log') return json({ items: d.log, total: d.log.length, page: 1, pageSize: 50 })
     if (p === '/activity-log/actions') return json([...new Set(d.log.map((l) => l.action))])
-    if (p === '/about/licenses') return route.fulfill({ status: 200, contentType: 'text/markdown; charset=utf-8', body: '# Third-party licences\n\n## Inter\nSIL Open Font License 1.1\n\n## React\nMIT\n' })
+    if (p === '/about/licenses') return route.fulfill({ status: 200, contentType: 'text/markdown; charset=utf-8', body: '# Third-party licences\n\n## Frontend\n\n### Inter\n- Licence: SIL Open Font License 1.1\n\n### React\n- Licence: MIT\n\n### Example library\n- Licence: Apache-2.0\n' })
     return json({})
   })
 }

@@ -11,6 +11,7 @@ import { isAsyncRule, validate, type Rule } from '../lib/rules'
  */
 export function useFormValidation<K extends string>(ruleMap: Record<K, readonly Rule[]>, values: Record<K, string>) {
   const [submitted, setSubmitted] = useState(false)
+  const [resetKey, setResetKey] = useState(0)
   const [reported, setReported] = useState<Partial<Record<K, FieldState>>>({})
 
   const names = Object.keys(ruleMap) as K[]
@@ -37,6 +38,7 @@ export function useFormValidation<K extends string>(ruleMap: Record<K, readonly 
     name,
     rules: ruleMap[name],
     submitted,
+    resetKey,
     onValidity: (state: FieldState) => report(name, state),
   })
 
@@ -51,7 +53,11 @@ export function useFormValidation<K extends string>(ruleMap: Record<K, readonly 
     return false
   }
 
-  const reset = () => setSubmitted(false)
+  /** Back to calm after a successful save or a closed dialog: no submit attempt, and every field is untouched again. */
+  const reset = () => {
+    setSubmitted(false)
+    setResetKey((k) => k + 1)
+  }
 
   return { valid, submitted, errors, field, attempt, reset }
 }

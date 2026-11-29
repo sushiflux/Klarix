@@ -8,6 +8,8 @@ import Modal from '../components/shared/Modal'
 import ErrorNotice from '../components/feedback/ErrorNotice'
 import LoadingButton from '../components/controls/LoadingButton'
 import Tip from '../components/Layout/Tip'
+import AccountSelector from '../components/shared/AccountSelector'
+import { useAccountSelection } from '../hooks/useAccountSelection'
 import { useConfirm, useInform } from '../components/dialogs/useConfirm'
 import { useScreenHints } from '../components/helper/useScreenHints'
 import type { ScreenHints } from '../components/helper/types'
@@ -24,6 +26,7 @@ import { csv, monthParam, parseMonthParam, type Cat, type RT, type Suggestion, t
 const SCREEN_HINTS: ScreenHints = {
   screen: 'transactions',
   steps: [
+    { id: 'account', target: 'tx-account', titleKey: 'transactions:hints.account.title', bodyKey: 'transactions:hints.account.body' },
     { id: 'sync', target: 'sync', titleKey: 'transactions:hints.sync.title', bodyKey: 'transactions:hints.sync.body' },
     { id: 'calendar', target: 'calendar', titleKey: 'transactions:hints.calendar.title', bodyKey: 'transactions:hints.calendar.body' },
     { id: 'filters', target: 'filters', titleKey: 'transactions:hints.filters.title', bodyKey: 'transactions:hints.filters.body' },
@@ -51,7 +54,14 @@ export default function Transactions() {
 
   const { params, update } = useUrlParams()
   const { data, loading, loadError, reload, patch } = usePageData()
-  const { transactions, recurring, categories, accounts, bankConnections, suggestions, lenders } = data
+  const { transactions, recurring: allRecurring, categories, bankConnections, suggestions: allSuggestions, lenders } = data
+
+  // The account choice is shared with Dashboard and Budget (?account=<id> or ?account=all); rows without an account only show under "all"
+  const accountSelection = useAccountSelection()
+  const { selectedId } = accountSelection
+  const inScope = (accountId: number | null) => selectedId === null || accountId === selectedId
+  const recurring = allRecurring.filter((rt) => inScope(rt.accountId))
+  const suggestions = allSuggestions.filter((s) => inScope(s.accountId))
 
   const [selectedRaw, setSelected] = useSelection()
   const [search, setSearchState] = useState(() => params.get('q') ?? '')
@@ -71,7 +81,6 @@ export default function Transactions() {
   const typeParam = params.get('type')
   const typeFilter: TypeFilter = typeParam === 'Income' || typeParam === 'Expense' ? typeParam : ''
   const filterMonths = csv(params.get('months'))
-  const filterAccs = csv(params.get('acc'))
   const filterCats = csv(params.get('cat'))
   const expandedId = numParam(params.get('detail'))
   const inlineCatId = numParam(params.get('catedit'))
@@ -81,7 +90,7 @@ export default function Transactions() {
 
   const recurringTx = dialog === 'recurring' ? transactions.find((x) => x.id === dialogTxId) ?? null : null
   const debtTx = dialog === 'debt' ? transactions.find((x) => x.id === dialogTxId) ?? null : null
-  const suggestionTx = dialog === 'suggestion' ? suggestions.find((s) => s.pattern === dialogPattern) ?? null : null
+  const suggestionTx = dialog === 'suggestion' ? allSuggestions.find((s) => s.pattern === dialogPattern) ?? null : null
   const closeDialog = () => update({ dialog: null, for: null, pattern: null })
 
   // ── Filtering and selection ───────────────────────────────────────────────
@@ -90,11 +99,11 @@ export default function Transactions() {
     const matchSearch = !needle || tx.description.toLowerCase().includes(needle) || (tx.category?.name ?? '').toLowerCase().includes(needle)
     const matchType = !typeFilter || tx.type === typeFilter
     const matchMonth = filterMonths.length === 0 || filterMonths.includes(String(new Date(tx.date).getMonth()))
-    const matchAcc = filterAccs.length === 0 || filterAccs.includes(String(tx.accountId))
+    const matchAcc = inScope(tx.accountId)
     const matchCat = filterCats.length === 0 || filterCats.includes(String(tx.categoryId))
     return matchSearch && matchType && matchMonth && matchAcc && matchCat
   })
-  const canReset = search !== '' || typeFilter !== '' || filterMonths.length > 0 || filterAccs.length > 0 || filterCats.length > 0
+  const canReset = search !== '' || typeFilter !== '' || filterMonths.length > 0 || filterCats.length > 0
 
   const existingIds = new Set(transactions.map((tx) => tx.id))
   const selected = new Set([...selectedRaw].filter((id) => existingIds.has(id)))
@@ -106,7 +115,7 @@ export default function Transactions() {
     setSearchState(value)
     update({ q: value })
   }
-  const toggleFilter = (kind: 'month' | 'acc' | 'cat', value: string) => {
+  const toggleFilter = (kind: 'month' | 'cat', value: string) => {
     const key = kind === 'month' ? 'months' : kind
     const current = csv(params.get(key))
     const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value]
@@ -114,7 +123,7 @@ export default function Transactions() {
   }
   const resetFilters = () => {
     setSearchState('')
-    update({ q: null, type: null, months: null, acc: null, cat: null })
+    update({ q: null, type: null, months: null, cat: null })
   }
   const stepMonth = (delta: -1 | 1) => {
     const d = new Date(year, month + delta, 1)
@@ -336,6 +345,8 @@ export default function Transactions() {
         )}
       </div>
 
+      <AccountSelector selection={accountSelection} hint="tx-account" />
+
       <RecurringPanel
         recurring={recurring}
         loading={loading}
@@ -355,10 +366,8 @@ export default function Transactions() {
         type={typeFilter}
         onType={(v) => update({ type: v })}
         months={filterMonths}
-        accs={filterAccs}
         cats={filterCats}
         onToggle={toggleFilter}
-        accounts={accounts}
         categories={categories}
         canReset={canReset}
         onReset={resetFilters}

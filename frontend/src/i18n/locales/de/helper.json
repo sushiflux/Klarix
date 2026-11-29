@@ -12,7 +12,7 @@
     "s3": { "title": "Hole deine Umsätze", "body": "Verbinde deine Bank per FinTS, dann ruft Klarix die Umsätze für dich ab. Neue Buchungen holst du jederzeit mit „Synchronisieren“ unter „Transaktionen“. Von Hand erfassen kannst du sie nicht." },
     "s4": { "title": "Ordne Kategorien zu", "body": "Mit Kategorien siehst du, wohin dein Geld fließt. Klarix ordnet Ausgaben automatisch zu, die Kategorien verwaltest du unter „Kategorien“." },
     "s5": { "title": "Plane Budget und Sparziele", "body": "Lege monatliche Budgets fest und verfolge deine Sparziele. Das Dashboard zeigt dir jederzeit, wo du stehst." },
-    "s6": { "title": "Hilfe findest du hier", "body": "Mit dem Fragezeichen oben rechts zeigt dir jede Seite ihre Hinweise noch einmal. Unter „Mein Konto“ startest du diese Einführung und alle Hinweise neu." }
+    "s6": { "title": "Hilfe findest du hier", "body": "Mit dem Fragezeichen oben rechts zeigt dir jede Seite ihre Hinweise noch einmal. Unter „Einstellungen“ im Bereich „Hilfe und Info“ startest du diese Einführung und alle Hinweise neu." }
   },
   "hints": {
     "label": "Hinweise zu dieser Seite",

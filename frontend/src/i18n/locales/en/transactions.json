@@ -65,14 +65,10 @@
     "allMonths": "All months",
     "months_one": "{{count}} month",
     "months_other": "{{count}} months",
-    "allAccounts": "All accounts",
-    "accounts_one": "{{count}} account",
-    "accounts_other": "{{count}} accounts",
     "allCategories": "All categories",
     "categories_one": "{{count}} category",
     "categories_other": "{{count}} categories",
     "monthLabel": "Months",
-    "accountLabel": "Accounts",
     "categoryLabel": "Categories",
     "reset": "Reset"
   },
@@ -164,6 +160,10 @@
     "recurringFailedMessage": "The loan “{{name}}” was created. The transaction could not be saved as recurring, though. You can mark it as recurring yourself in the transaction list."
   },
   "hints": {
+    "account": {
+      "title": "Choose an account",
+      "body": "Shows the transactions of a single account or of all accounts. “All accounts” is always the last choice. Your choice also applies on the dashboard and in the budget planner and survives a reload."
+    },
     "sync": {
       "title": "Sync",
       "body": "Fetches new bookings from all connected banks. The list below updates by itself afterwards."
@@ -174,7 +174,7 @@
     },
     "filters": {
       "title": "Search and filter",
-      "body": "Narrow the list by text, type, month, account or category. The filters stay when you reload the page."
+      "body": "Narrow the list by text, type, month or category. The filters stay when you reload the page."
     },
     "list": {
       "title": "Your transactions",

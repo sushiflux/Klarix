@@ -25,8 +25,6 @@
     "action": "Create account"
   },
   "accounts": {
-    "label": "Choose account",
-    "all": "All accounts",
     "balanceSettings": "Balance settings",
     "sync": "Synchronise",
     "syncAll": "Synchronise all"
@@ -50,9 +48,12 @@
     "ytd": "{{month}} · {{amount}} this year",
     "bankAt": "Bank · {{date}}",
     "accountCount": "{{included}} of {{total}} accounts",
-    "inclPending": "incl. pending items ({{amount}})",
-    "inclUpcoming": "incl. upcoming direct debits ({{amount}})",
-    "inclRecurring": "incl. recurring transactions ({{amount}})"
+    "run": {
+      "booked": "booked: {{amount}}",
+      "pending": "incl. pending: {{amount}}",
+      "upcoming": "incl. upcoming direct debits: {{amount}}",
+      "recurring": "incl. recurring: {{amount}}"
+    }
   },
   "analytics": {
     "title": "Analytics",
@@ -118,7 +119,7 @@
   "hints": {
     "accounts": {
       "title": "Choose an account",
-      "body": "Switch between all accounts and a single account here. “Balance settings” decides which accounts count towards the total balance."
+      "body": "Switch between all accounts and a single account here. “Balance settings” decides which accounts count towards the total balance. Your choice also applies on “Transactions” and in the budget planner."
     },
     "kpis": {
       "title": "Your figures",

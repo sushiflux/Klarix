@@ -48,7 +48,10 @@ public sealed class SetupFlowTests : IAsyncLifetime
         var response = await PostSetup("AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH");
 
         var body = await response.ShouldBeErrorAsync(HttpStatusCode.BadRequest, "setup.code_invalid");
-        Assert.Contains("setup-code.txt", body.GetProperty("message").GetString());
+        // Accurate on every platform: under IIS the console log goes nowhere, so the file comes first.
+        Assert.Equal(
+            "Setup-Code ist falsch. Er steht in der Datei setup-code.txt im Datenordner auf dem Server, bei Docker und Unraid auch im Container-Log.",
+            body.GetProperty("message").GetString());
         Assert.DoesNotContain(_app.DataPath, body.GetRawText());   // the server path stays out of the response
         Assert.DoesNotContain(real, body.GetRawText());
         Assert.True(File.Exists(CodeFile));

@@ -24,22 +24,7 @@
 .cl-dash-loading { display: flex; justify-content: center; padding: 4rem 0; }
 .cl-dash-error { margin-bottom: 1rem; }
 
-/* ═══════════════ ACCOUNT BAR ═══════════════ */
-
-.cl-dash-accounts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
-  margin-bottom: 1rem;
-}
-.cl-dash-accounts-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.cl-dash-accounts-actions .cl-btn,
-.cl-dash-accounts-actions .cl-loading-btn-label { display: inline-flex; align-items: center; gap: 0.5rem; }
-/* Long account names wrap inside their segment instead of being cut (the shared bar clips by default) */
-.cl-dash-accounts .cl-seg-item { white-space: normal; text-align: left; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
-.cl-dash-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; }
+/* The account bar (cl-dash-accounts, cl-dash-dot) lives in styles/account-selector.css, shared with Transactions and Budget */
 
 /* ═══════════════ KPI TILES ═══════════════ */
 
@@ -289,3 +274,12 @@
   .cl-dashboard--animated .cl-dashboard-main > * { animation: none; }
   .cl-legend-table-row::before, .cl-catbar-fill, .cl-dash-refreshing { transition: none; }
 }
+
+/* Running balances under the big number: every possible line owns a slot, sized by an invisible copy of its text (not DOM text) */
+.cl-bal-slot { position: relative; }
+.cl-bal-slot::before {
+  content: attr(data-ghost);
+  content: attr(data-ghost) / "";
+  display: block; visibility: hidden; overflow-wrap: anywhere;
+}
+.cl-bal-slot-text { position: absolute; inset: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

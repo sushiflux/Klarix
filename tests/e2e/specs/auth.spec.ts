@@ -126,7 +126,7 @@ test.describe('forced password change', () => {
 test.describe('sessions and roles', () => {
   test('a session that an administrator ends is answered with a notice on the sign-in page', async ({ page, asNewUser }) => {
     const { user } = await asNewUser({ path: '/profile' })
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
 
     // the administrator resets the password: every session of the user ends at once
     const admin = await adminClient(test.info().parallelIndex)
@@ -148,7 +148,7 @@ test.describe('sessions and roles', () => {
     await page.goto('/admin?tab=users')
     await expect(page.getByRole('heading', { name: 'No access' })).toBeVisible()
     // the frame stays: the user can leave
-    await expect(page.getByRole('link', { name: 'Mein Konto' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Konten', exact: true })).toBeVisible()
 
     for (const path of ['/users', '/system/info', '/activity-log', '/updates']) {
       const result = await api.call('GET', path)
@@ -183,11 +183,11 @@ test.describe('sessions and roles', () => {
 
   test('an expired access token is renewed silently through the refresh cookie; the view stays', async ({ page, asNewUser }) => {
     await asNewUser({ path: '/profile' })
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     // the access token is useless now (as if its 15 minutes were over); the cookie is intact
     await page.evaluate(() => localStorage.setItem('klarix_token', 'abgelaufen'))
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     await expect(page.getByLabel('Anzeigename')).not.toHaveValue('')
     expect(await page.evaluate(() => localStorage.getItem('klarix_token'))).not.toBe('abgelaufen')
     expect(new URL(page.url()).pathname).toBe('/profile')

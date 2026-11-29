@@ -21,8 +21,8 @@ test.describe('replacing the authenticator app', () => {
     const old = await enableTotp(api) // uses the code of step -1
     const worker = testInfo.parallelIndex
 
-    await page.goto('/profile')
-    await expect(page.getByText('Aktiv. Zum Deaktivieren bestätige dein Passwort.')).toBeVisible()
+    await page.goto('/profile?tab=security')
+    await expect(page.getByText('Beim Anmelden wird zusätzlich ein Code abgefragt')).toBeVisible()
     await page.getByRole('button', { name: 'Authenticator-App ersetzen' }).click()
 
     // 1. nothing new exists before the confirmation: the step-up dialog is the only thing on offer, no QR code, no secret yet

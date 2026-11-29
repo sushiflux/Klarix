@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import Field, { type FieldProps } from '../../components/form/Field'
 import { HEX_COLOR } from './colorRule'
 
-type Binding = Pick<FieldProps, 'name' | 'rules' | 'submitted' | 'onValidity'>
+type Binding = Pick<FieldProps, 'name' | 'rules' | 'submitted' | 'onValidity' | 'resetKey'>
 
 interface Props {
   binding: Binding

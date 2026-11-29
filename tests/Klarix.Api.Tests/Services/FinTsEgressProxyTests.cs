@@ -185,6 +185,23 @@ public sealed class FinTsEgressProxyTests
         Assert.Equal(port, p);
     }
 
+    // Container stop: the hosted installer disposes the proxy, then the DI container disposes the singleton again.
+    [Fact]
+    public async Task Disposing_twice_does_not_throw()
+    {
+        var proxy = Proxy(false, _ => [IPAddress.Loopback]);
+        await proxy.DisposeAsync();
+        await proxy.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task A_proxy_that_was_never_started_can_be_disposed_twice()
+    {
+        var proxy = new FinTsEgressProxy(new FinTsAddressGuard(false, (_, _) => Task.FromResult<IPAddress[]>([])), NullLogger<FinTsEgressProxy>.Instance);
+        await proxy.DisposeAsync();
+        await proxy.DisposeAsync();
+    }
+
     internal static int FreePort()
     {
         var l = new TcpListener(IPAddress.Loopback, 0);
@@ -237,6 +254,32 @@ public sealed class FinTsEgressThroughLibfintxTests
         Assert.NotNull(failure);
         Assert.Equal("bank.url_not_allowed", failure.Code);
         Assert.Equal(0, bank.Connections);
+    }
+
+    // The real shutdown sequence: the hosted installer stops (and disposes) the proxy, then the container
+    // disposes the singleton once more. Neither step may throw, and the process-wide proxy is restored.
+    [Fact]
+    public async Task Stopping_the_installer_and_then_disposing_the_proxy_does_not_throw()
+    {
+        var previous = WebRequest.DefaultWebProxy;
+        try
+        {
+            var guard = new FinTsAddressGuard(false, (_, _) => Task.FromResult<IPAddress[]>([IPAddress.Loopback]));
+            var proxy = new FinTsEgressProxy(guard, NullLogger<FinTsEgressProxy>.Instance);
+            var installer = new FinTsEgressInstaller(proxy, guard, NullLogger<FinTsEgressInstaller>.Instance);
+
+            await installer.StartAsync(TestContext.Current.CancellationToken);
+            Assert.Same(proxy, WebRequest.DefaultWebProxy);
+
+            await installer.StopAsync(TestContext.Current.CancellationToken);
+            await proxy.DisposeAsync();
+
+            Assert.Same(previous, WebRequest.DefaultWebProxy);
+        }
+        finally
+        {
+            WebRequest.DefaultWebProxy = previous;
+        }
     }
 
     [Fact]

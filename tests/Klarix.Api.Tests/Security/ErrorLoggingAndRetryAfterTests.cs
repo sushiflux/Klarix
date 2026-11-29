@@ -9,8 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Klarix.Api.Tests.Security;
 
-// Operator log levels of deliberate 503 answers, Retry-After of every 429, and the start-up gate
-// that keeps the expected first database connection error out of the log.
+// Operator log levels of deliberate 503 answers and of the expected refresh-flow 401s, and the Retry-After of every 429.
 public class ErrorLoggingAndRetryAfterTests
 {
     private static async Task<(DefaultHttpContext Http, CapturingLoggerProvider Log)> WriteAsync(
@@ -51,27 +50,37 @@ public class ErrorLoggingAndRetryAfterTests
         Assert.Equal(LogLevel.Error, Assert.Single(internalError.Entries).Level);
     }
 
-    // ---------- start-up gate ----------
-
-    [Fact]
-    public void The_start_up_gate_hides_connection_errors_only_while_the_database_is_migrated()
+    [Theory]
+    [InlineData(ErrorCodes.TokenExpired)]
+    [InlineData(ErrorCodes.RefreshConflict)]
+    public async Task The_expected_refresh_flow_answers_are_logged_at_debug_only(string code)
     {
-        try
-        {
-            Assert.True(StartupLogGate.Allow(LogLevel.Error), "outside the migration an error is logged");
+        var log = new CapturingLoggerProvider();
+        // The default minimum level of AddLogging is Information, which would hide the Debug line before it reaches the provider.
+        var services = new ServiceCollection().AddLogging(b => b.ClearProviders().SetMinimumLevel(LogLevel.Debug).AddProvider(log)).BuildServiceProvider();
+        var http = new DefaultHttpContext { RequestServices = services };
+        http.Response.Body = new MemoryStream();
 
-            StartupLogGate.Begin();
-            Assert.False(StartupLogGate.Allow(LogLevel.Error), "the expected first connection error is hidden");
-            Assert.True(StartupLogGate.Allow(LogLevel.Critical), "a critical line is never hidden");
-            Assert.True(StartupLogGate.Allow(LogLevel.Warning));
-            Assert.False(StartupLogGate.Allow(LogLevel.Information), "the configured Warning floor still applies");
-        }
-        finally
-        {
-            StartupLogGate.End();
-        }
+        await ApiError.WriteAsync(http, 401, code, "Nachricht.");
 
-        Assert.True(StartupLogGate.Allow(LogLevel.Error));
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Debug, entry.Level);
+        Assert.Equal(401, http.Response.StatusCode);
+        http.Response.Body.Position = 0;
+        var body = await System.Text.Json.JsonDocument.ParseAsync(http.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal(code, body.RootElement.GetProperty("code").GetString());
+        Assert.Equal("Nachricht.", body.RootElement.GetProperty("message").GetString());
+        Assert.False(string.IsNullOrEmpty(body.RootElement.GetProperty("errorId").GetString()));
+    }
+
+    [Theory]
+    [InlineData(401, ErrorCodes.SessionRevoked)]
+    [InlineData(401, ErrorCodes.RefreshReused)]
+    [InlineData(400, ErrorCodes.BadRequest)]
+    public async Task Every_other_4xx_without_an_exception_stays_at_information(int status, string code)
+    {
+        var (_, log) = await WriteAsync(status, code);
+        Assert.Equal(LogLevel.Information, Assert.Single(log.Entries).Level);
     }
 
     // ---------- Retry-After ----------

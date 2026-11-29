@@ -18,11 +18,13 @@ import RecentCard from './dashboard/RecentCard'
 import { CategoryChart, TrendChart } from './dashboard/ChartPanels'
 import { BalanceDialog, CategoryListDialog, RangeDialog, TxListDialog } from './dashboard/Dialogs'
 import type { LegendRow } from './dashboard/LegendTable'
-import { computeBalances, loadIncluded, saveIncluded } from './dashboard/balance'
-import { dayPart, fullDate, longDate, money, monthYear, percent, signedMoney } from './dashboard/format'
+import BalanceSub from './dashboard/BalanceSub'
+import { balanceLines, computeBalances, loadIncluded, reservedBalanceLines, saveIncluded } from './dashboard/balance'
+import { dayPart, fullDate, longDate, money, monthYear, percent } from './dashboard/format'
 import { useDashboardBase, useDashboardData, type DashboardQuery } from './dashboard/useDashboardData'
 import { PERIOD_MONTHS, useDashboardUrl } from './dashboard/useDashboardUrl'
 import { useQuickSync } from './dashboard/useQuickSync'
+import { useAccountSelection } from '../hooks/useAccountSelection'
 import '../styles/dashboard.css'
 import { STORAGE_KEYS } from '../storage/keys'
 
@@ -53,18 +55,22 @@ export default function Dashboard() {
   useScreenHints(SCREEN_HINTS)
 
   const url = useDashboardUrl()
+  const selection = useAccountSelection()
   const { base, error: baseError, loading: baseLoading, reload: reloadBase } = useDashboardBase(mock)
   const accounts = useMemo(() => base?.accounts ?? [], [base])
 
-  // Selected account, period and variants: the address wins, then what is stored on the server, then the defaults
-  const selectedId = url.account !== null && accounts.some((s) => s.account.id === url.account) ? url.account : null
+  // Selected account (shared with Transactions and Budget: the address wins, then the last choice, then the first account), period
+  // and variants (the address wins, then what is stored on the server, then the defaults)
+  const selectedId = selection.selectedId
   const selectedAccount = selectedId !== null ? accounts.find((s) => s.account.id === selectedId) : undefined
+  // With a single account there is nothing to tell apart, so titles and labels stay general
+  const namedAccount = selection.canChoose ? selectedAccount : undefined
   const months = url.months ?? base?.settings.months ?? DEFAULT_MONTHS
   const [variantOverride, setVariantOverride] = useState<{ trend?: ChartVariant; cat?: ChartVariant }>({})
   const trendVariant = variantOverride.trend ?? base?.settings.trendVariant ?? 'bar'
   const catVariant = variantOverride.cat ?? base?.settings.catVariant ?? 'donut'
 
-  const query: DashboardQuery | null = !mock && base ? { accountId: selectedId, months, range: url.range } : null
+  const query: DashboardQuery | null = !mock && base && selection.ready ? { accountId: selectedId, months, range: url.range } : null
   const { data, error: dataError, loading: dataLoading, refreshing, reload: reloadData } = useDashboardData(query)
 
   const [includedOverride, setIncludedOverride] = useState<number[] | null>(null)
@@ -163,23 +169,14 @@ export default function Dashboard() {
   const repaid = debtOriginal > 0 ? Math.min(1 - debtTotal / debtOriginal, 1) : 0
   const month = monthYear(now)
 
-  const balanceSub = (() => {
-    if (bal.pendingOnly === 0 && bal.upcoming === 0 && bal.recurring === 0) {
-      if (selectedAccount) {
-        return selectedAccount.bankBalanceAt
-          ? t('kpi.bankAt', { date: new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(selectedAccount.bankBalanceAt)) })
-          : selectedAccount.account.type
-      }
-      return t('kpi.accountCount', { included: included.length, total: accounts.length })
-    }
-    return (
-      <>
-        {bal.pendingOnly !== 0 && <div className="cl-statcard-subline">{t('kpi.inclPending', { amount: signedMoney(bal.pendingOnly) })}</div>}
-        {bal.upcoming !== 0 && <div className="cl-statcard-subline">{t('kpi.inclUpcoming', { amount: signedMoney(bal.upcoming) })}</div>}
-        {bal.recurring !== 0 && <div className="cl-statcard-subline">{t('kpi.inclRecurring', { amount: signedMoney(bal.recurring) })}</div>}
-      </>
-    )
-  })()
+  // Under the big number: running balances like the bank app (booked, incl. pending, incl. upcoming direct debits, incl. recurring);
+  // without any of them the bank date, the account type or the number of included accounts.
+  const balanceRest = selectedAccount
+    ? selectedAccount.bankBalanceAt
+      ? t('kpi.bankAt', { date: new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(selectedAccount.bankBalanceAt)) })
+      : selectedAccount.account.type
+    : t('kpi.accountCount', { included: included.length, total: accounts.length })
+  const balanceSub = <BalanceSub lines={balanceLines(bal)} reserve={reservedBalanceLines(bal)} rest={balanceRest} />
 
   const analyticsTitle = url.range
     ? `${longDate(url.range.from)} – ${longDate(url.range.to)}`
@@ -204,9 +201,7 @@ export default function Dashboard() {
 
       {!mock && (
         <AccountBar
-          accounts={accounts}
-          selectedId={selectedId}
-          onSelect={(id) => url.patch({ account: id === null ? null : String(id) })}
+          selection={selection}
           onOpenBalanceSettings={() => url.patch({ dialog: 'balance' })}
           syncCount={connectionsInScope.length}
           syncing={syncing}
@@ -217,7 +212,7 @@ export default function Dashboard() {
       <div className={`cl-dashboard-grid${refreshing ? ' cl-dash-refreshing' : ''}`}>
         <div className="cl-dashboard-kpis" data-hint="dash-kpis">
           {kpi(t('kpi.balance'), money(bal.current), 'account_balance_wallet', bal.current >= 0 ? 'action' : 'expense', balanceSub)}
-          {kpi(selectedAccount ? t('kpi.netFor', { name: selectedAccount.account.name }) : t('kpi.net'), money(net), 'balance', net >= 0 ? 'income' : 'expense', month)}
+          {kpi(namedAccount ? t('kpi.netFor', { name: namedAccount.account.name }) : t('kpi.net'), money(net), 'balance', net >= 0 ? 'income' : 'expense', month)}
           {kpi(t('kpi.income'), money(figures.income), 'arrow_downward', 'income', t('kpi.ytd', { month, amount: money(figures.incomeYtd) }))}
           {kpi(t('kpi.expenses'), money(figures.expenses), 'arrow_upward', 'expense', t('kpi.ytd', { month, amount: money(figures.expensesYtd) }))}
           {kpi(t('kpi.savings'), savingsRate, 'savings', 'action', t('kpi.savingsSub'))}
@@ -296,7 +291,7 @@ export default function Dashboard() {
             </div>
           </section>
 
-          <RecentCard transactions={figures.recentTransactions} accountName={selectedAccount?.account.name} />
+          <RecentCard transactions={figures.recentTransactions} accountName={namedAccount?.account.name} />
         </div>
       </div>
 

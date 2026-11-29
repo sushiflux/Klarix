@@ -74,10 +74,10 @@ test.describe("What's new", () => {
     // the layout asks the server once after it appeared (nothing to show for this account); only then the account becomes "unseen",
     // so the dialog below can only come from the click
     const asked = page.waitForResponse((r) => r.url().endsWith('/api/whats-new'))
-    await signIn(user, '/about')
+    await signIn(user, '/profile?tab=help')
     await asked
     await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
-    await expect(page.getByRole('heading', { name: 'Über Klarix', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Über Klarix', level: 2 })).toBeVisible()
     await expect(dialog(page)).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Neuigkeiten anzeigen' }).or(page.getByRole('link', { name: 'Neuigkeiten anzeigen' })).click()

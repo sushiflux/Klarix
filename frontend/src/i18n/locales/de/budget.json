@@ -12,6 +12,7 @@
     "plannedSub": "Summe aller Posten",
     "actual": "Tatsächliche Ausgaben",
     "actualSub": "Laufender Monat",
+    "actualSubFor": "Laufender Monat · nur {{name}}",
     "remaining": "Verbleibend",
     "available": "Noch verfügbar",
     "over": "Budget überschritten"
@@ -65,6 +66,10 @@
     "delete": "Budget für „{{name}}“ konnte nicht gelöscht werden"
   },
   "hints": {
+    "account": {
+      "title": "Konto wählen",
+      "body": "Wählst du ein Konto, zählen bei „Ausgegeben“ nur die Buchungen dieses Kontos. Die geplanten Beträge gelten unabhängig vom Konto. „Alle Konten“ steht immer ganz rechts, deine Wahl gilt auch auf dem Dashboard und bei den Transaktionen."
+    },
     "kpis": {
       "title": "Die Kennzahlen",
       "body": "Oben siehst du, wie viel du für den Monat geplant hast, wie viel schon ausgegeben ist und was noch übrig bleibt."

@@ -65,14 +65,10 @@
     "allMonths": "Alle Monate",
     "months_one": "{{count}} Monat",
     "months_other": "{{count}} Monate",
-    "allAccounts": "Alle Konten",
-    "accounts_one": "{{count}} Konto",
-    "accounts_other": "{{count}} Konten",
     "allCategories": "Alle Kategorien",
     "categories_one": "{{count}} Kategorie",
     "categories_other": "{{count}} Kategorien",
     "monthLabel": "Monate",
-    "accountLabel": "Konten",
     "categoryLabel": "Kategorien",
     "reset": "Zurücksetzen"
   },
@@ -164,6 +160,10 @@
     "recurringFailedMessage": "Der Kredit „{{name}}“ wurde angelegt. Die Transaktion konnte aber nicht als wiederkehrend hinterlegt werden. Du kannst sie in der Transaktionsliste selbst als wiederkehrend markieren."
   },
   "hints": {
+    "account": {
+      "title": "Konto wählen",
+      "body": "Zeigt die Transaktionen eines einzelnen Kontos oder aller Konten. „Alle Konten“ steht immer ganz rechts. Deine Wahl gilt auch auf dem Dashboard und im Budgetplaner und bleibt beim Neuladen erhalten."
+    },
     "sync": {
       "title": "Synchronisieren",
       "body": "Holt neue Buchungen von allen verbundenen Banken. Die Liste darunter aktualisiert sich danach von selbst."
@@ -174,7 +174,7 @@
     },
     "filters": {
       "title": "Suchen und filtern",
-      "body": "Grenze die Liste nach Text, Typ, Monat, Konto oder Kategorie ein. Die Filter bleiben beim Neuladen der Seite erhalten."
+      "body": "Grenze die Liste nach Text, Typ, Monat oder Kategorie ein. Die Filter bleiben beim Neuladen der Seite erhalten."
     },
     "list": {
       "title": "Deine Transaktionen",

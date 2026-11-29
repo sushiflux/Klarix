@@ -42,7 +42,7 @@ test.describe('offline', () => {
 
     await page.route('**/api/**', (route) => route.abort('connectionrefused'))
     // the next thing the app asks for fails: it checks the health endpoint, that fails too
-    await page.getByRole('link', { name: 'Mein Konto' }).first().click()
+    await page.getByRole('link', { name: 'Konten', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Server not reachable' })).toBeVisible()
     await expect(page.getByText('Klarix cannot reach its server.')).toBeVisible()
 

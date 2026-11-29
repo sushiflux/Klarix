@@ -133,7 +133,8 @@ public class AuthController(
                 $"Die Datei {SetupCodeService.FileName} im Datenordner fehlt. Starte Klarix neu, dann wird ein neuer Setup-Code erzeugt.");
         if (!setupCode.Verify(req.SetupCode))
             return BadRequestError(ErrorCodes.SetupCodeInvalid,
-                $"Setup-Code ist falsch. Er steht im Server-Log von Klarix und in der Datei {SetupCodeService.FileName} im Datenordner auf dem Server.");
+                // The console log goes nowhere under IIS, so the file is named first and the log only for the container platforms.
+                $"Setup-Code ist falsch. Er steht in der Datei {SetupCodeService.FileName} im Datenordner auf dem Server, bei Docker und Unraid auch im Container-Log.");
 
         var (user, error) = await userSvc.CreateInitialAdminAsync(req.Username, req.Password, req.DisplayName);
         if (user is null) return Fail(error!);

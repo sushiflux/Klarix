@@ -12,6 +12,7 @@
     "plannedSub": "Sum of all items",
     "actual": "Actual spending",
     "actualSub": "Current month",
+    "actualSubFor": "Current month · {{name}} only",
     "remaining": "Remaining",
     "available": "Still available",
     "over": "Budget exceeded"
@@ -65,6 +66,10 @@
     "delete": "The budget for “{{name}}” could not be deleted"
   },
   "hints": {
+    "account": {
+      "title": "Choose an account",
+      "body": "If you pick an account, “Spent” only counts the bookings of that account. The planned amounts do not depend on the account. “All accounts” is always the last choice, and your choice also applies on the dashboard and on transactions."
+    },
     "kpis": {
       "title": "Key figures",
       "body": "At the top you see how much you planned for the month, how much is already spent and what is left."

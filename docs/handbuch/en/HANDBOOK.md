@@ -94,18 +94,27 @@ On every page Klarix has three parts ({{fig:layout}}):
 
 ![The layout of Klarix](bilder/layout.png "The dashboard with the sidebar on the left, the top bar at the top and the content")
 
-In the sidebar you find:
+In the sidebar all pages stand one below the other. Every page has its own entry:
 
 | Entry | What it is for |
 |---|---|
 | Dashboard | Overview of balance, income and expenses (chapter {{chapter:dashboard}}) |
 | Accounts | Add and fetch bank accounts (chapter {{chapter:accounts}}) |
-| Finances | Group with transactions, budget, savings goals, loans, categories and anomalies |
-| App administration | Settings for the whole installation, for administrators only (chapter {{chapter:admin}}) |
-| My account | Your personal settings (chapter {{chapter:account}}) |
-| Info symbol | The "About Klarix" page (chapter {{chapter:about}}) |
+| Transactions | See, search and sort all bookings (chapter {{chapter:transactions}}) |
+| Budget planner | Set monthly budgets (chapter {{chapter:budget}}) |
+| Savings goals | Create goals and put money aside (chapter {{chapter:goals}}) |
+| Loans | Follow loans and repayments (chapter {{chapter:debts}}) |
+| Categories | Manage categories and payment methods (chapter {{chapter:categories}}) |
+| Anomalies | Unusual spending and subscriptions that became more expensive (chapter {{chapter:anomalies}}) |
 
-As long as you have not added an account, Dashboard and Finances are greyed out. Klarix then tells you to add an account first.
+At the very bottom of the sidebar are two more entries:
+
+- **App administration:** settings for the whole installation. Only administrators see this entry (chapter {{chapter:admin}}).
+- **Light or dark:** the button switches the colour scheme. Its label names the design it switches to: "Dark theme" switches to dark, "Light theme" to light. It is a button and not a page, so it is never marked as the current page.
+
+You do not find your personal settings in the sidebar but in the user menu at the top (section 3.4).
+
+As long as you have not added an account, Transactions, Budget planner, Savings goals, Loans, Categories and Anomalies are greyed out. Klarix then tells you to add an account first.
 
 With the arrow at the top of the sidebar you fold it into a narrow rail. Klarix remembers this. At the top of the unfolded sidebar you see the lettering "Klarix" with the coloured x; in the narrow rail you see only the x. On small screens (a phone, for example) the sidebar becomes a menu that you open with the menu symbol at the top left.
 
@@ -135,7 +144,7 @@ The **live help** explains Klarix on the real controls.
 
 ![A hint of the live help on a control](bilder/helper-hint.png "The dimmed page, a frame around the account selection and a card with the explanation")
 
-Under "My account" you restart the introduction and all hints from the beginning (section 13.6).
+Under "Settings" on the tab "Help and info" you restart the introduction and all hints from the beginning (section 13.6).
 
 The **handbook** is part of Klarix. You do not need an internet connection for it. It appears in the language in which Klarix is currently shown. At the top of the handbook you download it as a PDF or switch the language.
 
@@ -143,11 +152,12 @@ The **handbook** is part of Klarix. You do not need an internet connection for i
 
 A click on your name opens the menu ({{fig:usermenu}}).
 
-![The user menu](bilder/usermenu.png "The open user menu with My account, Appearance Light and Dark and Language DE and EN")
+![The user menu](bilder/usermenu.png "The open user menu with Settings and Language DE and EN")
 
-- **My account** opens your personal settings.
-- **Appearance:** switches between **Light** and **Dark**.
+- **Settings** opens your personal settings (chapter {{chapter:account}}).
 - **Language:** switches between **DE** (German) and **EN** (English).
+
+You do not set light or dark in the menu but with the button at the bottom of the sidebar (section 3.1) or in the settings on the tab "Appearance".
 
 On the very first start Klarix takes light or dark from your device and the language from your browser. Your later choice applies from then on. Your browser remembers both, so they apply only in this browser.
 
@@ -163,12 +173,14 @@ The dashboard is your home page. It shows at a glance how your money is doing.
 
 ## 4.1 Choosing the account
 
-At the top you choose which data the dashboard shows ({{fig:dashboard-top}}, number 1):
+At the top you choose which data the dashboard shows ({{fig:dashboard-top}}, number 1). The **account selection** is a bar with one entry per account, in the order in which you added the accounts:
 
-- **All accounts:** shows the sum.
-- **One account:** shows only this account.
+- **One account:** shows only this account. When you open the page for the first time, the account you added first is chosen.
+- **All accounts:** shows the sum. This entry is always at the far right, as the last choice.
 - **Balance settings:** sets which accounts count towards the total balance ({{fig:dashboard-balance}}). This choice applies only in this browser.
 - **Synchronise all** (or **Synchronise** for a single account): fetches new transactions from the bank.
+
+The same account selection is on **Transactions** (chapter {{chapter:transactions}}) and in the **Budget planner** (chapter {{chapter:budget}}). Your choice applies on all three pages: if you choose an account on the dashboard and go to the transactions, you see the same account there. Klarix also remembers the choice after a reload and the next time you sign in in this browser. If you have only one account, there is nothing to choose and the bar of accounts does not appear.
 
 ![Account selection and key figures of the dashboard](bilder/dashboard-top.png "The account selection at the top and the six key figures below it")
 
@@ -180,12 +192,25 @@ Below that are six tiles (number 2). They only show values, they are not buttons
 
 | Tile | Meaning |
 |---|---|
-| Balance | The balance the bank last reported, plus pending and upcoming transactions |
+| Balance | The balance the bank last reported, plus pending, upcoming and recurring transactions (see below) |
 | Net (month) | Income minus expenses in the current month |
 | Income (month) | Everything that came in this month |
 | Expenses (month) | Everything that went out this month |
 | Savings rate | Which share of your monthly income is left over |
 | Total debts | The remaining debt of all loans and how much of it is already repaid |
+
+### The balance in steps
+
+Under the big number of the tile **Balance** there are running balances, just as you know them from your bank's app. Every line contains everything that is in the lines above it, and every line is a balance, not a partial amount:
+
+- **booked:** the balance the bank last reported.
+- **incl. pending:** plus the transactions the bank has already marked as pending but not booked yet.
+- **incl. upcoming direct debits:** plus the direct debits the bank has announced and that fall due later.
+- **incl. recurring:** plus the recurring bookings that are still due this month (section 6.4).
+
+An example with made-up numbers: "booked: 1,250.00 €", below it "incl. pending: 1,180.00 €" and "incl. upcoming direct debits: 1,120.00 €". The big number is always the last balance of the list, so here 1,120.00 €.
+
+A line appears only if there is something for it. If your account has nothing pending, upcoming or recurring, you see the date of the last bank fetch, the account type or the number of included accounts instead. The tile keeps its height when a line is added after a fetch.
 
 ## 4.3 Charts
 
@@ -329,8 +354,10 @@ Above the list (2) you narrow down the bookings:
 
 - **Search:** by text, also by the name of the category.
 - **Type:** All, Income or Expenses.
-- **Months, accounts, categories:** you can choose several.
-- **Reset:** removes all filters.
+- **Months, categories:** you can choose several.
+- **Reset:** removes all filters. The account stays chosen.
+
+You choose the **account** not in a filter but in the account selection right above the list (section 4.1). It applies to the list, to the recurring bookings and to the category suggestions. "All accounts" is always at the far right there.
 
 The filters stay when you reload the page.
 
@@ -419,6 +446,8 @@ The page ({{fig:budget}}) shows:
 2. **Add budget:** adds a new budget.
 3. **Budget cards:** one per category. The bin deletes the budget, **Edit** changes the amount.
 4. **Progress:** The bar shows how much is used. From 80 % it says "Almost full", above 100 % "Exceeded".
+
+Above the key figures is the **account selection** (section 4.1). If you choose an account, only the bookings of this account count towards the actual spending, and the key figure names the account. The planned amounts do not change: a budget belongs to the category and applies to all accounts. "All accounts" adds up all spending.
 
 This is how you add a budget ({{fig:budget-dialog}}):
 
@@ -532,37 +561,65 @@ The page ({{fig:countdown}}) shows:
 
 How the administrator switches the page on and adds entries is described in section 14.6.
 
-# 13 My account {#account}
+# 13 Settings {#account}
 
-Under **My account** you set everything that concerns only you. You reach the page through the sidebar or your user menu.
+Under **Settings** you set everything that concerns only you. You open the page through the user menu: click your name at the top, then **Settings** (section 3.4).
 
-![The My account page](bilder/account.png "The cards Profile, Appearance, Change password, Two-factor authentication, Security keys and Help, numbered 1 to 5")
+The page has four **tabs** ({{fig:account}}). A tab is a bar of index cards: you click a name and below it you see the matching part of the page.
 
-## 13.1 Profile and settings
+![The Settings page](bilder/account.png "The tabs Profile, Appearance, Security and Help and info, and below them the section Name and e-mail")
 
-On the first card ({{fig:account}}, number 1) you see your **username**. You cannot change it. You can change:
+| Tab | What you set there |
+|---|---|
+| Profile | Display name and email (section 13.1) |
+| Appearance | Light or dark, language, design, dashboard animations and icon style (section 13.2) |
+| Security | Password, two-factor authentication, security keys and passkeys (sections 13.3 to 13.5) |
+| Help and info | Introduction, handbook, version, what's new and licences (section 13.6) |
 
-- **Display name:** how you appear in Klarix.
-- **Email** (optional).
-- **Dashboard animations:** switches whether the charts appear animated on every visit.
-- **Icon style:** chooses the set of symbols Klarix uses for categories (Material Icons, Material Symbols, Lucide, Phosphor or Font Awesome).
+This is how every tab is built:
+
+- A tab consists of **sections** that stand one below the other. Each section has a heading with a small symbol.
+- In a section every setting has its own row. On the left it says what the setting does. On the right you operate it.
+- If a section has changes that you have to save, it has its own **Save** button at the bottom right. It saves only this section. You stay on the tab, and Klarix shows "Saved.".
+- The chosen tab is in the address of the browser. If you reload the page, you stay on the same tab.
+
+## 13.1 Profile
+
+The section **Name and e-mail** has three rows:
+
+- **Username:** you sign in with it. You cannot change it.
+- **Display name:** how you appear in the top bar and the menu.
+- **Email** (optional): the field may stay empty.
 
 Changes apply only after **Save**.
 
-## 13.2 Appearance: light, dark, language and design
+## 13.2 Appearance: light, dark, language, design
 
-The card **Appearance** (number 2, {{fig:account-appearance}}) has three settings. All take effect at once and apply only in this browser.
+The tab **Appearance** has two sections ({{fig:account-appearance}}). They differ in where the setting applies.
 
-- **Light or dark:** the colour scheme.
-- **Language:** German or English.
+**In this browser** takes effect at once, without saving, and applies only in this browser:
+
+- **Light or dark:** the colour scheme. You also switch it with the button at the bottom of the sidebar (section 3.1).
+- **Language:** German or English. You also change it in the user menu.
 - **Design:** **Classic** or **Light**. Classic is the familiar, strong look. Light is calmer and brighter, with soft surfaces and fine lines. The design is independent of whether you chose light or dark.
 
-![Setting the appearance](bilder/account-appearance.png "The Appearance card with the switches Light and Dark, DE and EN, and Classic and Light")
+**In your account** is stored in your account and applies on every device. Changes apply only after **Save**:
 
-## 13.3 Changing your password
+- **Dashboard animations:** the switch decides whether the charts appear animated on every visit to the dashboard.
+- **Icon style:** chooses the set of symbols Klarix uses for categories (Material Icons, Material Symbols, Lucide, Phosphor or Font Awesome). Every tile shows three sample symbols.
 
-1. In the card **Change password** (number 3), enter your **current password**.
-2. Enter the **new password** twice. You see the rules while you type.
+![Setting the appearance](bilder/account-appearance.png "The sections In this browser and In your account with the switches Light and Dark, DE and EN, and Classic and Light")
+
+## 13.3 Security: changing your password
+
+The tab **Security** has three sections: **Change password**, **Two-factor authentication** and **Security keys and passkeys** ({{fig:account-security}}).
+
+![Password and two-factor protection](bilder/account-security.png "The sections Change password and Two-factor authentication on the tab Security")
+
+This is how you change your password:
+
+1. In the section **Change password**, enter your **current password**.
+2. Enter the **new password** and repeat it in the third row. You see the rules while you type.
 3. Click **Change password**.
 
 Afterwards Klarix ends all other sessions of your account. You stay signed in on this device.
@@ -571,39 +628,46 @@ Afterwards Klarix ends all other sessions of your account. You stay signed in on
 
 **Two-factor authentication** (2FA) protects your account twice: by your password and by a code that changes every 30 seconds. An **authenticator app** on your phone creates the code, for example Google Authenticator or Authy.
 
-This is how you turn it on (number 4):
+In the row **Status** the section shows whether the protection is **Active** or **Not active**.
 
-1. Click **Turn on**.
+This is how you turn it on:
+
+1. In the section **Two-factor authentication**, click **Turn on**.
 2. Scan the QR code with your authenticator app. If that does not work, type in the shown key by hand.
 3. Enter the 6-digit code from the app.
 4. Click **Confirm and activate**.
 5. Klarix shows you **recovery codes**. Keep them safe. Each code works exactly once, in case you no longer have access to the app. You see them only this one time.
 
-If you want to switch to another authenticator app, click **Replace authenticator app**. Klarix asks for your password and the current code (section 14.8). The old app keeps working until you have confirmed the new code. Afterwards new recovery codes apply and the old ones expire.
+If you want to switch to another authenticator app, click **Replace** in the row **Authenticator app**. Klarix asks for your password and the current code (section 14.8). The old app keeps working until you have confirmed the new code. Afterwards new recovery codes apply and the old ones expire.
 
-To turn it off, click **Turn off** and confirm with your password. If the administrator requires two-factor sign-in, you cannot turn it off.
+To turn it off, enter your password in the row **Password** and click **Turn off**. If the administrator requires two-factor sign-in, you cannot turn it off.
 
 ## 13.5 Security keys and passkeys
 
 A **security key** is a small device (for example a USB stick) that you plug into the computer. A **passkey** is a key that your device manages itself, for example with a fingerprint or face recognition. A key works as a second factor. A passkey replaces password and code completely.
 
-![Password and two-factor protection](bilder/account-security.png "The cards Change password and Two-factor authentication")
+The section **Security keys and passkeys** lists your keys with the date they were created and last used. If you have none yet, it says "No keys yet".
 
-1. In the card **Security keys and passkeys**, click **Add**.
+1. In the section, click **Add**.
 2. If you like, give the key a name, for example "Laptop".
 3. Choose **Add security key** or **Add passkey**.
 4. Klarix asks for your password (section 14.8). Enter it and confirm.
 5. Confirm in your browser's window with the key or your biometrics.
 
-To remove one, click **Remove** next to the name and confirm with your password as well. Afterwards you can no longer sign in with this key.
+To remove one, click the bin symbol next to the name and confirm with **Remove** and your password. Afterwards you can no longer sign in with this key.
 
 The password prompt protects you: somebody who only has brief access to an open session cannot add a key of their own to your account.
 
 > [!NOTE] Passkeys and security keys need a connection over **HTTPS** and a real name for the server, not just an IP address. Your browser tells you if this is missing.
 
-## 13.6 Help and introduction
+## 13.6 Help and info
 
-The card **Help and introduction** (number 5) restarts the introduction and all page hints from the beginning with **Restart introduction and hints**.
+The tab **Help and info** has three sections: **Help**, **About Klarix** and **Third-party licences**. Chapter {{chapter:about}} describes the last two.
+
+In the section **Help**:
+
+- **Introduction and hints:** with **Restart**, Klarix shows the introduction and the hints of all pages from the beginning again.
+- **Manual:** with **Open manual** you open this handbook in a new tab, at the place that fits the settings.
 
 # 14 App administration {#admin}
 
@@ -719,18 +783,16 @@ When you save something that affects everybody, or change users, Klarix opens th
 
 The confirmation then applies for 5 minutes. You do not have to enter your change again, Klarix carries it out itself after the confirmation.
 
-# 15 About Klarix and what's new {#about}
+# 15 Version, what's new and licences {#about}
 
-Through the info symbol in the sidebar you reach the page **About Klarix** ({{fig:about}}). Every user sees it.
+This information is under **Settings** on the tab **Help and info** (section 13.6, {{fig:about}}). You reach it through the user menu. Every user sees it.
 
-![The About Klarix page](bilder/about.png "The page with the version number, the button Show what's new, the link to the project and the licence list")
+![The Help and info tab](bilder/about.png "The tab with the sections Help, About Klarix and Third-party licences")
 
 There you find:
 
-- the **version** of Klarix and the **channel** (Release, Beta or Nightly),
-- **Show what's new:** shows what is new in this and the latest versions,
-- the link to the project on GitHub, where you can report bugs and wishes,
-- the **third-party licences:** every component Klarix is built on, with version, licence and licence text (chapter {{chapter:license}}).
+- in the section **About Klarix** the **version** of Klarix and the **channel** (Release, Beta or Nightly), the button **Show what's new** and the link **Project on GitHub**, where you can report bugs and wishes,
+- in the section **Third-party licences** the **licence list**: every component Klarix is built on, with version, licence and licence text (chapter {{chapter:license}}). The list is folded at first and names only the number of components. With **Show licence list** you unfold it, with **Hide licence list** you fold it again. If you reload the page, it stays unfolded.
 
 ## 15.1 What's new
 
@@ -738,7 +800,7 @@ After an update Klarix opens the window **What's new** once ({{fig:whatsnew}}). 
 
 ![What's new](bilder/whatsnew.png "The What's new window with one version, the areas and the block For admins")
 
-You close the window with **Close**. After that it does not open by itself again. Through the About page you can call it up at any time.
+You close the window with **Close**. After that it does not open by itself again. With **Show what's new** under **Settings** on the tab **Help and info** you can call it up at any time.
 
 # 16 Installation and operation {#install}
 
@@ -976,7 +1038,7 @@ Klarix runs on your own server. You decide who can access it.
 
 **In the data folder on the server:** Klarix's keys and, until the setup, the setup code.
 
-**In your browser:** the sign-in (a token), your choice of light or dark, language and design, which hints of the live help you have seen, the state of the sidebar and some views such as the dashboard period. A cookie serves to renew the sign-in. It is invisible to the page's scripts and is sent only to Klarix.
+**In your browser:** the sign-in (a token), your choice of light or dark, language and design, the account you last chose in the account selection, which hints of the live help you have seen, the state of the sidebar and some views such as the dashboard period. A cookie serves to renew the sign-in. It is invisible to the page's scripts and is sent only to Klarix.
 
 **Who Klarix talks to:**
 
@@ -1071,7 +1133,7 @@ In short (a plain summary, **not legal advice**; the licence text decides):
 - Not allowed is offering a product that competes with Klarix.
 - There is no warranty.
 
-The required notices and an additional permission for the bundled library libfintx (LGPL-3.0) are in the file `NOTICE` in the project. The name "Klarix" and the logo are not covered by the code licence. You see the licences of all other components used in Klarix under **About Klarix** (chapter {{chapter:about}}).
+The required notices and an additional permission for the bundled library libfintx (LGPL-3.0) are in the file `NOTICE` in the project. The name "Klarix" and the logo are not covered by the code licence. You see the licences of all other components used in Klarix under **Settings** on the tab **Help and info** (chapter {{chapter:about}}).
 
 # 21 Terms {#terms}
 

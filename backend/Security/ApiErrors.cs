@@ -135,7 +135,11 @@ public static class ApiError
             logger.LogWarning(exception, "Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
                 errorId, status, code, ctx.Request.Method, ctx.Request.Path.Value);
         else
-            logger.LogInformation("Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
+            // An expired 15-minute access token and the two-tab refresh race are the normal refresh
+            // flow (the frontend renews silently), not failures: Debug keeps them out of the
+            // operator's log. Every other 4xx stays at Information.
+            logger.Log(code is ErrorCodes.TokenExpired or ErrorCodes.RefreshConflict ? LogLevel.Debug : LogLevel.Information,
+                "Fehler-ID {ErrorId}: {Status} {Code} bei {Method} {Path}",
                 errorId, status, code, ctx.Request.Method, ctx.Request.Path.Value);
 
         if (ctx.Response.HasStarted) return;

@@ -50,7 +50,7 @@ const SHOTS = [
   { id: 'usermenu', path: '/', h: 700, act: async (p) => { await p.evaluate(() => { const t = document.querySelector('.cl-topbar'); if (t) t.style.paddingRight = '40px' }); await p.locator('.cl-usergroup-name').click(); await p.waitForTimeout(400) }, clip: ['.cl-usergroup', '.cl-usermenu'], pad: 24 },
   { id: 'helper-hint', path: '/', h: 760, session: { screens: [] }, wait: 2500, act: async (p) => { await p.waitForSelector('.cl-helper-card[data-ready]', { timeout: 9000 }) }, clip: ['.cl-helper-spot', '.cl-helper-card'], pad: 120 },
   { id: 'helper-intro', path: '/', h: 760, session: { intro: false }, wait: 1800, act: async (p) => { await p.waitForSelector('.cl-helper-intro', { timeout: 9000 }); await p.waitForTimeout(600) }, clip: ['.cl-helper-intro'], pad: 28 },
-  { id: 'whatsnew', path: '/about', h: 800, act: async (p, t) => { await p.getByRole('button', { name: t.whatsNew }).first().click(); await p.waitForTimeout(700) }, clip: [DIALOG], pad: 8 },
+  { id: 'whatsnew', path: '/profile?tab=help', h: 800, act: async (p, t) => { await p.getByRole('button', { name: t.whatsNew }).first().click(); await p.waitForTimeout(700) }, clip: [DIALOG], pad: 8 },
   { id: 'update-dialog', path: '/', opts: { update: true }, h: 900, act: async (p) => { await p.locator('.cl-update-trigger, [class*="cl-update-trigger"]').first().click(); await p.waitForTimeout(700) }, clip: [DIALOG], pad: 8 },
 
   // ── dashboard
@@ -99,9 +99,9 @@ const SHOTS = [
   { id: 'countdown', path: '/countdown', w: 1100, h: 900, clip: ['[data-hint="countdown-main"]', '[data-hint="countdown-details"]', '[data-hint="countdown-select"]', '[data-hint="countdown-continue"]'], pad: 16, marks: [['[data-hint="countdown-main"]', 1], ['[data-hint="countdown-details"]', 2], ['[data-hint="countdown-select"]', 3], ['[data-hint="countdown-continue"]', 4]] },
 
   // ── my account
-  { id: 'account', path: '/profile', w: 1100, h: 1700, opts: { passkeys: true }, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="account-profile"]', 1], ['[data-hint="account-appearance"]', 2], ['[data-hint="account-password"]', 3], ['[data-hint="account-twofa"]', 4], ['[data-hint="account-helper"]', 5]] },
-  { id: 'account-appearance', path: '/profile', w: 1100, h: 1700, clip: ['[data-hint="account-appearance"]'], pad: 8 },
-  { id: 'account-security', path: '/profile', w: 1100, h: 1700, opts: { passkeys: true }, clip: ['[data-hint="account-twofa"]', '[data-hint="account-password"]'], pad: 8 },
+  { id: 'account', path: '/profile?tab=profile', w: 1100, h: 700, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="account-tabs"]', 1], ['[data-hint="account-profile"]', 2]] },
+  { id: 'account-appearance', path: '/profile?tab=appearance', w: 1100, h: 1400, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="account-appearance"]', 1]] },
+  { id: 'account-security', path: '/profile?tab=security', w: 1100, h: 1700, opts: { passkeys: true }, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="account-password"]', 1], ['[data-hint="account-twofa"]', 2], ['[data-hint="account-passkeys"]', 3]] },
 
   // ── app administration
   { id: 'admin-general', path: '/admin?tab=general', w: 1100, h: 1100, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="admin-tabs"]', 1], ['[data-hint="admin-modules"]', 2], ['[data-hint="admin-announcement"]', 3], ['[data-hint="admin-save"]', 4]] },
@@ -114,7 +114,7 @@ const SHOTS = [
   { id: 'stepup', path: '/admin?tab=general', h: 900, opts: { stepUp: true }, act: async (p) => { await p.locator('[data-hint="admin-save"]').click(); await p.waitForTimeout(900) }, clip: [DIALOG], pad: 8 },
 
   // ── about
-  { id: 'about', path: '/about', w: 1100, h: 900, clip: ['.cl-page'], pad: 8 },
+  { id: 'about', path: '/profile?tab=help', w: 1100, h: 900, clip: ['.cl-page'], pad: 8 },
 ]
 
 const browser = await chromium.launch()

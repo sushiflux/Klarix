@@ -81,21 +81,51 @@ const LEICHT_ONLY: TokenPair[] = [
   { name: 'accent line vs segment tint (UI)', fg: '--c-primary', bg: '--c-primary-l@--c-input-bg', min: UI },
 ]
 
-/** Real elements of "Mein Konto" (signed in). */
-const PROFILE_ELEMENTS: ElementCheck[] = [
+/** Real elements of "Einstellungen" (signed in): what every tab shares, plus what only some tabs show. */
+const SETTINGS_COMMON: ElementCheck[] = [
   { name: 'page title', selector: '.cl-page-title', min: TEXT, kind: 'text' },
   { name: 'page subtitle', selector: '.cl-page-sub', min: TEXT, kind: 'text' },
-  { name: 'card heading', selector: '.cl-card-header', min: TEXT, kind: 'text' },
-  { name: 'card text', selector: '.cl-card-text', min: TEXT, kind: 'text' },
-  { name: 'field label', selector: '.cl-card label', min: TEXT, kind: 'text' },
-  { name: 'field text', selector: '.cl-card .cl-field-control:not(:disabled)', min: TEXT, kind: 'text' },
-  { name: 'field border', selector: '.cl-card .cl-field-control:not(:disabled)', min: UI, kind: 'border' },
-  { name: 'primary button text', selector: '.cl-card .cl-btn-primary', min: TEXT, kind: 'text' },
+  { name: 'section heading', selector: '.cl-set-h', min: TEXT, kind: 'text' },
+  { name: 'section heading icon (UI)', selector: '.cl-set-h svg', min: UI, kind: 'text' },
+  { name: 'row label', selector: '.cl-set-row-t', min: TEXT, kind: 'text' },
+  { name: 'row explanation', selector: '.cl-set-row-d', min: TEXT, kind: 'text' },
   { name: 'segment text (not selected)', selector: '[role="radio"][aria-checked="false"]', min: TEXT, kind: 'text' },
   { name: 'segment text (selected)', selector: '[role="radio"][aria-checked="true"]', min: TEXT, kind: 'text' },
   { name: 'sidebar entry', selector: '.cl-sidebar .cl-nav-item:not(.active)', min: TEXT, kind: 'text' },
-  { name: 'sidebar entry (current page)', selector: '.cl-sidebar .cl-nav-item.active', min: TEXT, kind: 'text' },
   { name: 'user name in the top bar', selector: '.cl-usergroup-display', min: TEXT, kind: 'text' },
+  { name: 'sign-out button at rest, icon (UI)', selector: '.cl-usergroup-logout', min: UI, kind: 'text' },
+  { name: 'light/dark row in the sidebar, icon (UI)', selector: '.cl-sidebar .cl-nav-item--action .cl-nav-icon', min: UI, kind: 'text' },
+  { name: 'light/dark row in the sidebar, label', selector: '.cl-sidebar .cl-nav-item--action .cl-nav-label', min: TEXT, kind: 'text' },
+]
+const FIELDS: ElementCheck[] = [
+  { name: 'field text', selector: '.cl-set-panel .cl-field-control:not(:disabled)', min: TEXT, kind: 'text' },
+  { name: 'field border', selector: '.cl-set-panel .cl-field-control:not(:disabled)', min: UI, kind: 'border' },
+]
+const SETTINGS_TABS: { tab: string; extra: ElementCheck[] }[] = [
+  { tab: 'profile', extra: [...FIELDS, { name: 'primary button text', selector: '.cl-set-panel .cl-btn-primary', min: TEXT, kind: 'text' }] },
+  { tab: 'appearance', extra: [
+    { name: 'primary button text', selector: '.cl-set-panel .cl-btn-primary', min: TEXT, kind: 'text' },
+    { name: 'footer note', selector: '.cl-set-foot-note', min: TEXT, kind: 'text' },
+    { name: 'section note', selector: '.cl-set-note', min: TEXT, kind: 'text' },
+    { name: 'icon style tile text', selector: '.cl-icon-pack-tile-label', min: TEXT, kind: 'text' },
+  ] },
+  { tab: 'security', extra: [
+    ...FIELDS,
+    { name: 'primary button text', selector: '.cl-set-panel .cl-btn-primary', min: TEXT, kind: 'text' },
+    { name: 'create button text', selector: '.cl-set-panel .cl-add-accent', min: TEXT, kind: 'text' },
+    { name: 'status chip', selector: '.cl-set-chip', min: TEXT, kind: 'text' },
+  ] },
+  { tab: 'help', extra: [
+    { name: 'neutral button text', selector: '.cl-set-panel .cl-btn-ghost', min: TEXT, kind: 'text' },
+    { name: 'neutral button border (UI)', selector: '.cl-set-panel .cl-btn-ghost', min: UI, kind: 'border' },
+    { name: 'credit line', selector: '.cl-set-credit .cl-credit', min: TEXT, kind: 'text' },
+  ] },
+]
+
+/** The settings page has no entry of its own in the sidebar any more, so the current-page entry is measured on a page that has one. */
+const CURRENT_ENTRY: ElementCheck[] = [
+  { name: 'sidebar entry (current page)', selector: '.cl-sidebar .cl-nav-item.active', min: TEXT, kind: 'text' },
+  { name: 'sidebar entry', selector: '.cl-sidebar .cl-nav-item:not(.active)', min: TEXT, kind: 'text' },
 ]
 
 function report(title: string, rows: Measured[]) {
@@ -138,14 +168,22 @@ for (const theme of THEMES) {
           monthlyPayment: 150, startDate: '2026-01-01', notes: '', color: '#6366f1', lenderId: null,
         })
 
-        await page.goto('/profile')
-        await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+        // every tab of the settings page, with the elements that only that tab shows
+        for (const { tab, extra } of SETTINGS_TABS) {
+          await page.goto(`/profile?tab=${tab}`)
+          await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
+          await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+          const rows = await measureElements(page, [...SETTINGS_COMMON, ...extra])
+          expect(report('element', rows), `contrast of the settings tab ${tab} in ${theme} / ${design}`).toEqual([])
+        }
+
+        await page.goto('/accounts')
+        await expect(page.getByRole('heading', { name: 'Konten', level: 1 })).toBeVisible()
         await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
-        const rows = await measureElements(page, PROFILE_ELEMENTS)
-        expect(report('element', rows), `contrast of my account in ${theme} / ${design}`).toEqual([])
+        expect(report('element', await measureElements(page, CURRENT_ENTRY)), `contrast of the sidebar in ${theme} / ${design}`).toEqual([])
 
         const problems: string[] = []
-        for (const path of ['/', '/profile', '/accounts', '/transactions', '/budget', '/goals', '/debts', '/categories', '/about']) {
+        for (const path of ['/', '/profile', '/profile?tab=appearance', '/profile?tab=security', '/profile?tab=help&licenses=1', '/accounts', '/transactions', '/budget', '/goals', '/debts', '/categories']) {
           await page.goto(path)
           await expect(page.locator('main .cl-page-title').first()).toBeVisible()
           await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))

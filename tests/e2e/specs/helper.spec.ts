@@ -102,14 +102,38 @@ test.describe('live helper', () => {
     await expect(page.getByText(/Schritt 1 von \d+/)).toBeVisible()
   })
 
-  test('"Einführung und Hinweise neu starten" in my account forgets everything and shows the intro again', async ({ page, asNewUser }) => {
+  test('the hints of the settings only point at controls of the tab on display: the tab bar, the controls of that tab, the question mark', async ({ page, asNewUser }) => {
+    await asNewUser({ path: '/' })
+    for (const [tab, steps] of [['profile', 3], ['appearance', 3], ['security', 5], ['help', 3]] as const) {
+      await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
+      await page.goto(`/profile?tab=${tab}`)
+      await expect(page.locator('[data-helper="true"]').getByText(`Schritt 1 von ${steps}`), `tab ${tab}`).toBeVisible()
+      await page.getByRole('button', { name: 'Überspringen', exact: true }).click()
+    }
+  })
+
+  test('"Neu starten" under Help and info in the settings forgets everything and shows the intro again', async ({ page, asNewUser }) => {
     await asNewUser({ path: '/' })
     await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: ['account'] })))
-    await page.goto('/profile')
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await page.goto('/profile?tab=help')
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     await expect(page.locator('[data-helper="true"]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Einführung und Hinweise neu starten' }).click()
+    await page.getByRole('button', { name: 'Neu starten' }).click()
     await expect(intro(page)).toBeVisible()
     expect((await seen(page)).intro).toBe(false)
+  })
+})
+
+test.describe('live helper timing', () => {
+  test.use({ helperSeen: false })
+
+  test('the hints of a first-visited page appear within about a second, also on an empty list page', async ({ page, asNewUser }) => {
+    await asNewUser({ path: '/' })
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
+    const t0 = Date.now()
+    await page.goto('/debts')
+    // no debts: only the "add" control exists, the other steps are skipped; the card must not wait for them
+    await expect(page.locator('[data-helper="true"]').getByText(/Schritt 1 von \d+/)).toBeVisible({ timeout: 1500 })
+    expect(Date.now() - t0).toBeLessThan(2500)
   })
 })

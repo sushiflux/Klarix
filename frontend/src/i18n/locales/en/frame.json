@@ -7,7 +7,6 @@
     "main": "Main navigation",
     "dashboard": "Dashboard",
     "accounts": "Accounts",
-    "finance": "Finances",
     "transactions": "Transactions",
     "budget": "Budget planner",
     "goals": "Savings goals",
@@ -15,10 +14,13 @@
     "categories": "Categories",
     "anomalies": "Anomalies",
     "administration": "App administration",
-    "account": "My account",
-    "about": "About {{app}}",
+    "settings": "Settings",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
+    "themeToDark": "Switch to dark mode",
+    "themeToLight": "Switch to light mode",
+    "themeShortDark": "Dark theme",
+    "themeShortLight": "Light theme",
     "needsAccount": "Add an account first."
   },
   "topbar": {
@@ -30,7 +32,6 @@
     "roleAdmin": "Administrator",
     "roleUser": "User",
     "logout": "Sign out",
-    "appearance": "Appearance",
     "light": "Light",
     "dark": "Dark",
     "language": "Language"
@@ -81,9 +82,8 @@
     "key": "Security key"
   },
   "account": {
-    "title": "My account",
+    "title": "Settings",
     "sub": "Personal settings, password and sign-in",
-    "profile": "Profile and settings",
     "username": "Username",
     "displayName": "Display name",
     "email": "Email (optional)",
@@ -120,15 +120,12 @@
   },
   "about": {
     "title": "About {{app}}",
-    "sub": "Version, what's new and the software it uses",
     "description": "Self-hosted household budget app with direct bank sync (FinTS).",
     "version": "Version",
     "whatsNew": "Show what's new",
     "repository": "Project on GitHub",
     "madeBy": "Made by SushiFlux",
-    "madeByText": "Klarix is a hobby project and runs entirely on your own server. You can report bugs and wishes in the project on GitHub.",
     "licenses": "Third-party licences",
-    "licensesText": "Klarix is built on free software. The list names every component with its version, licence and licence text.",
     "showLicenses": "Show licence list",
     "hideLicenses": "Hide licence list",
     "licensesFailed": "The licence list could not be loaded"

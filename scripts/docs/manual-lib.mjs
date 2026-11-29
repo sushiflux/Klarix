@@ -117,48 +117,58 @@ export function createRenderer({ Marked, versionLine }) {
 // ── HTML manual (part of the app: served from /handbuch/<lang>/index.html, strict CSP: no inline script, own fonts, own stylesheet)
 const webCss = `
 ${INTER_WEIGHTS.filter((w) => w <= 700).flatMap((w) => interFiles(w).map((f, i) => `@font-face { font-family: Inter; src: url(fonts/${f}) format('woff2'); font-weight: ${w}; font-style: normal; font-display: swap;${i ? ' unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;' : ''} }`)).join('\n')}
-:root { --bg: #ffffff; --panel: #f7f5fb; --ink: #17102b; --ink-2: #3b3354; --muted: #5f587a; --line: #e2dcef; --accent: #b3135a; --accent-2: #7a22cf;
-  --note: #5b3fc4; --note-bg: #f3f0fd; --tip: #0f7a55; --tip-bg: #e8f7f0; --warn: #b3261e; --warn-bg: #fdeceb; --open: #8f5206; --open-bg: #fff4e0; --decision: #7a22cf; --decision-bg: #f4ecfd; --code-bg: #0f0320; }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #120a22; --panel: #1b1230; --ink: #f1ecfb; --ink-2: #d4cbe8; --muted: #b0a6cc; --line: #35294f; --accent: #ff7aad; --accent-2: #c79bff;
-    --note: #b9a6ff; --note-bg: #1f1840; --tip: #5fd8a5; --tip-bg: #0f2a22; --warn: #ff8f87; --warn-bg: #351618; --open: #f0b25a; --open-bg: #33230a; --decision: #c79bff; --decision-bg: #2a1a48; }
-}
+/* Neutral surfaces: the values of the app's tokens (frontend/src/styles/variables.css, light and dark), copied because the manual is standalone.
+   The brand colours only accent (links, numbers, captions, the line of the current contents entry). data-theme is set by manual-web.js before first paint. */
+:root { color-scheme: light; --top-h: 3.4rem; --bg: #ffffff; --panel: #f3f4f6; --ink: #111827; --ink-2: #4b5563; --muted: #5b6370; --line: #e5e7eb; --line-strong: #7d8590; --accent: #b3135a; --accent-2: #7a22cf;
+  --note: #2c46b0; --note-bg: #eff6ff; --tip: #15803d; --tip-bg: #f0fdf4; --warn: #b01c1c; --warn-bg: #fef2f2; --open: #92400e; --open-bg: #fffbeb; --decision: #7a22cf; --decision-bg: #f3f4f6; --code-bg: #1a1a1a; --code-ink: #e8e8e8; --code-line: #ff7aad; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #0f0f0f; --panel: #1a1a1a; --ink: #e8e8e8; --ink-2: #a3a3a3; --muted: #a3a3a3; --line: #2e2e2e; --line-strong: #767676; --accent: #ff7aad; --accent-2: #c79bff;
+  --note: #8ea6f6; --note-bg: #0d1f40; --tip: #4ade80; --tip-bg: #0a2417; --warn: #f87171; --warn-bg: #2d0d0d; --open: #f0b25a; --open-bg: #2a1800; --decision: #c79bff; --decision-bg: #1a1a1a; --code-bg: #1a1a1a; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 5rem; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 Inter, system-ui, "Segoe UI", sans-serif; }
 a { color: var(--accent); }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; border-radius: 4px; }
-.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 1rem; min-height: var(--top-h); padding: 0.6rem 1rem; background: var(--bg); border-bottom: 1px solid var(--line); }
 .top .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; color: var(--ink); text-decoration: none; }
 .top .brand img { height: 28px; width: auto; }
 .top .spacer { flex: 1; }
-.top a.pill { padding: 0.35rem 0.8rem; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 0.875rem; font-weight: 600; }
-.top a.pill:hover { background: var(--bg); }
-.layout { display: grid; grid-template-columns: 19rem minmax(0, 1fr); max-width: 80rem; margin: 0 auto; }
-nav.toc { position: sticky; top: 3.4rem; align-self: start; max-height: calc(100vh - 3.4rem); overflow: auto; padding: 1.25rem 1rem 2rem 1.25rem; font-size: 0.9rem; }
+.top a.pill { padding: 0.35rem 0.8rem; border: 1px solid var(--line-strong); border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 0.875rem; font-weight: 600; }
+.top a.pill:hover { background: var(--panel); }
+/* Full width: the contents sit at the left edge, the content column takes the rest; only running text keeps a readable measure. */
+.layout { display: grid; grid-template-columns: 19rem minmax(0, 1fr); }
+nav.toc { position: sticky; top: var(--top-h); align-self: start; height: calc(100vh - var(--top-h)); overflow: auto; padding: 1rem 0 2rem; background: var(--panel); border-right: 1px solid var(--line); font-size: 0.9rem; }
 nav.toc ol { list-style: none; margin: 0; padding: 0; }
-nav.toc a { display: flex; gap: 0.5rem; padding: 0.25rem 0; color: var(--ink-2); text-decoration: none; }
+nav.toc a { position: relative; display: flex; gap: 0.5rem; padding: 0.25rem 1rem 0.25rem 1.1rem; color: var(--ink-2); text-decoration: none; }
 nav.toc a:hover { color: var(--accent); }
+/* current entry: thin straight accent line flush on the left edge, stronger text */
+nav.toc a::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; }
+nav.toc a.current { color: var(--ink); font-weight: 700; }
+nav.toc a.current::before { background: var(--accent); }
+nav.toc a.parent { color: var(--ink); }
 nav.toc .l1 { margin-top: 0.7rem; font-weight: 700; } nav.toc .l1 a { color: var(--ink); }
+nav.toc .l1 a:hover { color: var(--accent); }
 nav.toc .no { min-width: 1.6rem; color: var(--accent-2); font-weight: 700; }
-nav.toc .l2 a { padding-left: 2.1rem; font-size: 0.84rem; }
-main { padding: 1.5rem 2rem 5rem; max-width: 52rem; }
-h1.chapter { margin: 3.5rem 0 1.2rem; padding-bottom: 0.8rem; border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, #ff367d, #9b2cfc 60%, transparent) 1; font-size: 2rem; line-height: 1.2; }
+nav.toc .l2 a { padding-left: 3.2rem; font-size: 0.84rem; }
+main { min-width: 0; padding: 1.5rem 2rem 5rem; }
+main > :is(p, ul, ol, h2, h3, h4, blockquote, hr, dl, h1.chapter) { max-width: 52rem; }
+h1.chapter { margin: 3.5rem 0 1.2rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--line); font-size: 2rem; line-height: 1.2; }
 h1.chapter:first-child { margin-top: 0.5rem; }
-.chapter-no { display: inline-block; margin-right: 0.6rem; color: var(--accent-2); font-weight: 800; }
+.chapter-no { display: inline-block; margin-right: 0.6rem; color: var(--accent-2); font-weight: 700; }
 .chapter-no::after { content: "."; color: var(--accent); }
 h2 { margin: 2.2rem 0 0.6rem; font-size: 1.35rem; } h3 { margin: 1.6rem 0 0.4rem; font-size: 1.1rem; color: var(--ink-2); }
 .section-no { color: var(--accent); margin-right: 0.3rem; }
 li { margin: 0.3rem 0; } li::marker { color: var(--accent); font-weight: 700; }
 code { font: 0.86em "JetBrains Mono", Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0.05rem 0.3rem; }
-pre { background: var(--code-bg); color: #ece6f8; border-radius: 8px; border-left: 4px solid #ff367d; padding: 0.9rem 1.1rem; overflow-x: auto; }
+pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-left: 3px solid var(--code-line); border-radius: 6px; padding: 0.9rem 1.1rem; overflow-x: auto; }
+:root[data-theme="dark"] pre { --code-ink: #e8e8e8; --code-line: #ff7aad; }
 pre code { background: none; border: 0; padding: 0; color: inherit; }
-table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1rem 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 0.93rem; }
-th { text-align: left; background: #4a1580; color: #fff; padding: 0.55rem 0.75rem; } td { padding: 0.5rem 0.75rem; border-top: 1px solid var(--line); vertical-align: top; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 1rem 0; border: 1px solid var(--line-strong); border-radius: 6px; overflow: hidden; font-size: 0.93rem; }
+th { text-align: left; background: var(--panel); color: var(--ink); font-weight: 600; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--line-strong); } td { padding: 0.5rem 0.75rem; border-top: 1px solid var(--line); vertical-align: top; }
 tbody tr:nth-child(even) td { background: var(--panel); }
-blockquote { margin: 1.2rem 0; padding: 0.8rem 1rem; border-left: 4px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; }
+blockquote { margin: 1.2rem 0; padding: 0.8rem 1rem; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 6px 6px 0; }
 blockquote p:last-child { margin-bottom: 0; }
-.callout-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
+.callout-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
 .callout-icon { width: 16px; height: 16px; }
 .callout.note { border-color: var(--note); background: var(--note-bg); } .callout.note .callout-head { color: var(--note); }
 .callout.tip { border-color: var(--tip); background: var(--tip-bg); } .callout.tip .callout-head { color: var(--tip); }
@@ -166,12 +176,12 @@ blockquote p:last-child { margin-bottom: 0; }
 .callout.open { border-color: var(--open); background: var(--open-bg); } .callout.open .callout-head { color: var(--open); }
 .callout.decision { border-color: var(--decision); background: var(--decision-bg); } .callout.decision .callout-head { color: var(--decision); }
 figure { margin: 1.6rem 0; }
-figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
-figcaption { margin-top: 0.5rem; font-size: 0.88rem; color: var(--muted); }
+figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: 6px; background: #fff; }
+figcaption { margin-top: 0.5rem; font-size: 0.88rem; color: var(--muted); max-width: 52rem; }
 .fig-label { font-weight: 700; color: var(--accent); }
-@media (max-width: 62rem) { .layout { grid-template-columns: 1fr; } nav.toc { position: static; max-height: none; border-bottom: 1px solid var(--line); } main { padding: 1.2rem 1rem 4rem; } }
+@media (max-width: 62rem) { .layout { grid-template-columns: 1fr; } nav.toc { position: static; height: auto; max-height: none; border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 1.2rem 1rem 4rem; } table { display: block; overflow-x: auto; } }
 @media (max-width: 40rem) { .top { padding: 0.5rem 0.75rem; } .top .brand span { display: none; } .top a.pill { font-size: 0.8rem; padding: 0.3rem 0.55rem; } }
-@media print { .top, nav.toc { display: none; } .layout { display: block; } }
+@media print { .top, nav.toc { display: none; } .layout { display: block; } main { padding: 0; } main > * { max-width: none; } }
 `
 
 function buildWeb(doc, pdfName, otherLang, otherLabel, outDir) {
@@ -181,7 +191,7 @@ function buildWeb(doc, pdfName, otherLang, otherLabel, outDir) {
     : `<li class="l2"><a href="#${e.id}">${e.title}</a></li>`).join('')
   return `<!doctype html>
 <html lang="${meta.lang || 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(meta.title)} ${escape(meta.subtitle)}</title><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="manual.css"></head>
+<title>${escape(meta.title)} ${escape(meta.subtitle)}</title><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="manual.css"><script src="manual.js"></script></head>
 <body>
 <header class="top"><a class="brand" href="#start"><img src="logo.png" alt=""><span>${escape(meta.title)} · ${escape(meta.subtitle)}</span></a><span class="spacer"></span>
 <a class="pill" href="${pdfName}">${en ? 'Download PDF' : 'Als PDF herunterladen'}</a><a class="pill" href="../${otherLang}/index.html" hreflang="${otherLang}">${otherLabel}</a></header>
@@ -207,6 +217,7 @@ export function writeWebManual({ root, render, fontFile, lang, mdPath, pdfFile, 
   const webDoc = render(md, (href) => href)
   writeFileSync(join(web, 'index.html'), buildWeb(webDoc, pdfFile, otherLang, otherLabel, web))
   writeFileSync(join(web, 'manual.css'), webCss)
+  copyFileSync(join(root, 'scripts/docs/manual-web.js'), join(web, 'manual.js'))
   copyFileSync(join(root, 'branding/logo-256.png'), join(web, 'logo.png'))
   copyFileSync(join(root, 'branding/favicon-32.png'), join(web, 'favicon-32.png'))
   copyFileSync(join(root, 'branding/favicon.ico'), join(web, 'favicon.ico'))

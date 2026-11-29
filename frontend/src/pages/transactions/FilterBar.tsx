@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown } from 'lucide-react'
 import Segmented from '../../components/controls/Segmented'
 import * as catApi from '../../api/categories'
-import { monthName, type Acc, type Cat } from './shared'
+import { monthName, type Cat } from './shared'
 
 export type TypeFilter = '' | 'Income' | 'Expense'
-type Kind = 'month' | 'acc' | 'cat'
+type Kind = 'month' | 'cat'
 
 interface Props {
   search: string
@@ -14,20 +14,18 @@ interface Props {
   type: TypeFilter
   onType: (value: TypeFilter) => void
   months: string[]
-  accs: string[]
   cats: string[]
   onToggle: (kind: Kind, value: string) => void
-  accounts: Acc[]
   categories: Cat[]
   canReset: boolean
   onReset: () => void
 }
 
 /**
- * Search, type choice (Segmented) and three multi-select filters (months, accounts, categories) that open a checkbox list.
- * Every value is held by the page in the URL, so a reload keeps the filtered view.
+ * Search, type choice (Segmented) and two multi-select filters (months, categories) that open a checkbox list. The account has its own
+ * bar above (shared with Dashboard and Budget). Every value is held by the page in the URL, so a reload keeps the filtered view.
  */
-export default function FilterBar({ search, onSearch, type, onType, months, accs, cats, onToggle, accounts, categories, canReset, onReset }: Props) {
+export default function FilterBar({ search, onSearch, type, onType, months, cats, onToggle, categories, canReset, onReset }: Props) {
   const { t } = useTranslation('transactions')
   const [open, setOpen] = useState<Kind | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
@@ -49,9 +47,6 @@ export default function FilterBar({ search, onSearch, type, onType, months, accs
   }, [open])
 
   const monthLabel = months.length === 0 ? t('filter.allMonths') : months.length === 1 ? monthName(Number(months[0]), 'short') : t('filter.months', { count: months.length })
-  const accLabel = accs.length === 0 ? t('filter.allAccounts')
-    : accs.length === 1 ? (accounts.find(({ account }) => String(account.id) === accs[0])?.account.name ?? t('filter.accounts', { count: 1 }))
-    : t('filter.accounts', { count: accs.length })
   const catLabel = cats.length === 0 ? t('filter.allCategories')
     : cats.length === 1 ? (categories.find((c) => String(c.id) === cats[0])?.name ?? t('filter.categories', { count: 1 }))
     : t('filter.categories', { count: cats.length })
@@ -102,20 +97,6 @@ export default function FilterBar({ search, onSearch, type, onType, months, accs
               <label key={i} className="cl-filter-check-row">
                 <input type="checkbox" checked={months.includes(String(i))} onChange={() => onToggle('month', String(i))} />
                 {monthName(i, 'short')}
-              </label>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="cl-filter-popover-wrap">
-        {trigger('acc', accLabel, accs.length > 0, t('filter.accountLabel'))}
-        {open === 'acc' && (
-          <div className="cl-filter-popover" role="group" aria-label={t('filter.accountLabel')}>
-            {accounts.map(({ account: a }) => (
-              <label key={a.id} className="cl-filter-check-row">
-                <input type="checkbox" checked={accs.includes(String(a.id))} onChange={() => onToggle('acc', String(a.id))} />
-                {a.name}
               </label>
             ))}
           </div>

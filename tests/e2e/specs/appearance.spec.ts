@@ -1,4 +1,4 @@
-// "Mein Konto": theme, language and design (Klassisch / Leicht) apply at once and persist; own profile and password forms keep the user in place.
+// "Einstellungen": theme, language and design (Klassisch / Leicht) apply at once and persist (tab "Darstellung"); own profile and password forms keep the user in place.
 import { CHANGED_PASSWORD, USER_PASSWORD } from '../support/api.ts'
 import { expect, test } from '../support/test.ts'
 import { fieldMessage, successMessage, typeInto } from '../support/ui.ts'
@@ -8,7 +8,7 @@ const html = (page: import('@playwright/test').Page, attribute: string) => page.
 
 test.describe('appearance', () => {
   test('design Klassisch/Leicht switches at once, sets html data-design and survives F5', async ({ page, asNewUser }) => {
-    await asNewUser({ path: '/profile' })
+    await asNewUser({ path: '/profile?tab=appearance' })
     expect(await html(page, 'data-design')).toBe('klassisch')
 
     const design = page.getByRole('radiogroup', { name: 'Design' })
@@ -18,14 +18,15 @@ test.describe('appearance', () => {
     expect(await page.evaluate(() => localStorage.getItem('klarix_design'))).toBe('leicht')
     // the user stays where they are
     expect(new URL(page.url()).pathname).toBe('/profile')
+    expect(new URL(page.url()).searchParams.get('tab')).toBe('appearance')
 
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     expect(await html(page, 'data-design')).toBe('leicht')
     await expect(page.getByRole('radiogroup', { name: 'Design' }).getByRole('radio', { name: 'Leicht' })).toBeChecked()
 
     // independent of light/dark: switching the theme keeps the design
-    await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Dunkel' }).click()
+    await page.getByRole('radiogroup', { name: 'Hell oder Dunkel' }).getByRole('radio', { name: 'Dunkel' }).click()
     await expect.poll(() => html(page, 'data-theme')).toBe('dark')
     expect(await html(page, 'data-design')).toBe('leicht')
 
@@ -35,14 +36,14 @@ test.describe('appearance', () => {
   })
 
   test('theme light/dark: the choice is stored, survives F5 and wins over the system setting afterwards', async ({ page, asNewUser }) => {
-    await asNewUser({ path: '/profile' })
+    await asNewUser({ path: '/profile?tab=appearance' })
     expect(await html(page, 'data-theme')).toBe('light')
 
-    await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Dunkel' }).click()
+    await page.getByRole('radiogroup', { name: 'Hell oder Dunkel' }).getByRole('radio', { name: 'Dunkel' }).click()
     await expect.poll(() => html(page, 'data-theme')).toBe('dark')
     expect(await page.evaluate(() => localStorage.getItem('klarix_theme'))).toBe('dark')
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     expect(await html(page, 'data-theme')).toBe('dark')
 
     // the system is light, the stored choice is dark: the stored choice counts
@@ -50,37 +51,42 @@ test.describe('appearance', () => {
     await page.reload()
     expect(await html(page, 'data-theme')).toBe('dark')
 
-    await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Hell' }).click()
+    await page.getByRole('radiogroup', { name: 'Hell oder Dunkel' }).getByRole('radio', { name: 'Hell' }).click()
     await expect.poll(() => html(page, 'data-theme')).toBe('light')
   })
 
   test('language de/en: the whole UI switches, html lang follows, the choice survives F5', async ({ page, asNewUser }) => {
-    await asNewUser({ path: '/profile' })
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await asNewUser({ path: '/profile?tab=appearance' })
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     expect(await html(page, 'lang')).toBe('de')
 
     await page.getByRole('radiogroup', { name: 'Sprache' }).getByRole('radio', { name: 'EN' }).click()
-    await expect(page.getByRole('heading', { name: 'My account', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Accounts' })).toBeVisible()
     expect(await html(page, 'lang')).toBe('en')
 
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'My account', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible()
 
     await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: 'DE' }).click()
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     expect(await html(page, 'lang')).toBe('de')
   })
 
-  test('the user menu in the top bar switches theme and language too', async ({ page, asNewUser }) => {
+  test('the sidebar button switches the theme, the user menu holds the language and the link to the settings', async ({ page, asNewUser }) => {
     const { user } = await asNewUser({ path: '/' })
-    await page.getByRole('button', { name: new RegExp(user.username) }).click()
-    await page.getByRole('radiogroup', { name: 'Darstellung' }).getByRole('radio', { name: 'Dunkel' }).click()
+    // light/dark: one button in the sidebar, its label names the theme a click switches to
+    await page.getByRole('button', { name: 'Dunkles Design', exact: true }).click()
     await expect.poll(() => html(page, 'data-theme')).toBe('dark')
+    await expect(page.getByRole('button', { name: 'Helles Design', exact: true })).toBeVisible()
+    // the menu under the name has no theme bar any more
+    await page.getByRole('button', { name: new RegExp(user.username) }).click()
+    await expect(page.getByRole('radiogroup', { name: 'Darstellung' })).toHaveCount(0)
     await page.getByRole('radiogroup', { name: 'Sprache' }).getByRole('radio', { name: 'EN' }).click()
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
-    await expect(page.getByRole('banner').getByRole('link', { name: 'My account' })).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('link', { name: 'Settings' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Light theme', exact: true })).toBeVisible()
   })
 })
 
@@ -137,8 +143,8 @@ test.describe('my account keeps the user in place', () => {
   })
 
   test('changing the own password stays on the page; mismatch and wrong current password are flagged at the fields', async ({ page, asNewUser, api }) => {
-    const { user } = await asNewUser({ path: '/profile' })
-    const form = page.locator('.cl-pwd-form')
+    const { user } = await asNewUser({ path: '/profile?tab=security' })
+    const form = page.getByRole('region', { name: 'Passwort ändern' })
     const current = form.getByLabel('Aktuelles Passwort')
     const next = form.getByLabel('Neues Passwort', { exact: true })
     const repeat = form.getByLabel('Neues Passwort wiederholen')

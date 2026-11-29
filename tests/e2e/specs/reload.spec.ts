@@ -73,13 +73,19 @@ test.describe('F5 keeps the view', () => {
 
   test('savings goals and loans: an open dialog', async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
-    await createAccount(api)
-    for (const [path, title] of [['/goals?dialog=new', 'Neues Sparziel'], ['/debts?dialog=new', 'Neuer Kredit'], ['/budget?dialog=new', 'Neues Budget']] as const) {
+    const account = await createAccount(api)
+    // The budget planner shares the account selection: it writes the resolved account into the address once (the address says what is shown)
+    for (const [path, expected, title] of [
+      ['/goals?dialog=new', '/goals?dialog=new', 'Neues Sparziel'],
+      ['/debts?dialog=new', '/debts?dialog=new', 'Neuer Kredit'],
+      ['/budget?dialog=new', `/budget?dialog=new&account=${account.id}`, 'Neues Budget'],
+    ] as const) {
       await page.goto(path)
       await expect(page.getByRole('dialog', { name: title })).toBeVisible()
+      await expect.poll(() => url(page)).toBe(expected)
       await page.reload()
       await expect(page.getByRole('dialog', { name: title })).toBeVisible()
-      expect(url(page)).toBe(path)
+      expect(url(page)).toBe(expected)
     }
   })
 
@@ -92,16 +98,19 @@ test.describe('F5 keeps the view', () => {
   })
 
   test('my account and about: the two-factor dialog and the licence list', async ({ page, asNewUser }) => {
-    await asNewUser({ path: '/profile' })
+    await asNewUser({ path: '/profile?tab=security' })
     await page.getByRole('button', { name: 'Aktivieren' }).click()
     await expect(page.getByRole('dialog', { name: 'Zwei-Faktor-Authentifizierung einrichten' })).toBeVisible()
     const before = url(page)
     expect(before).toContain('dialog=2fa')
+    expect(before).toContain('tab=security')
     await page.reload()
     await expect(page.getByRole('dialog', { name: 'Zwei-Faktor-Authentifizierung einrichten' })).toBeVisible()
     expect(url(page)).toBe(before)
 
+    // the old address of the About page leads to the tab "Hilfe und Info"
     await page.goto('/about')
+    await expect(page).toHaveURL(/\/profile\?tab=help/)
     await page.getByRole('button', { name: 'Lizenzliste anzeigen' }).click()
     await expect(page).toHaveURL(/licenses=1/)
     await page.reload()

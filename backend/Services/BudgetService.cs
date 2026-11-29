@@ -59,7 +59,8 @@ public class BudgetService(IDbContextFactory<AppDbContext> factory)
     // einer Unterkategorie (z.B. "Steam") automatisch in das Budget ihrer Oberkategorie (z.B.
     // "Games") einfließen — Budgets existieren per Definition nur auf Oberkategorien-Ebene
     // (siehe UpsertAsync), daher ist das Dictionary immer nach Oberkategorie-Id verschlüsselt.
-    public async Task<Dictionary<int, decimal>> GetActualSpendingAsync(int userId, int month, int year)
+    // accountId != null: only the bookings of that account count (null = all accounts).
+    public async Task<Dictionary<int, decimal>> GetActualSpendingAsync(int userId, int month, int year, int? accountId = null)
     {
         await using var db = await factory.CreateDbContextAsync();
         var txns = await db.Transactions
@@ -67,7 +68,8 @@ public class BudgetService(IDbContextFactory<AppDbContext> factory)
                         t.Type == TransactionType.Expense &&
                         t.Date.Month == month &&
                         t.Date.Year == year &&
-                        t.CategoryId.HasValue)
+                        t.CategoryId.HasValue &&
+                        (accountId == null || t.AccountId == accountId))
             .ToListAsync();
 
         var catParents = await db.Categories

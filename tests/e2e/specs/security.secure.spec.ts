@@ -10,8 +10,8 @@ import { randomPassword, wrongPassword } from '../support/secrets.ts'
 test.describe('passkeys ask for step-up', () => {
   test('adding a passkey needs the password first (cancel does nothing), removing one needs it again after a reload', async ({ page, context, newUser, signIn }) => {
     const user = await newUser()
-    const { api } = await signIn(user, '/profile')
-    await expect(page.getByRole('heading', { name: 'Mein Konto' })).toBeVisible()
+    const { api } = await signIn(user, '/profile?tab=security')
+    await expect(page.getByRole('heading', { name: 'Einstellungen' })).toBeVisible()
 
     // the browser has a (virtual) authenticator that approves every ceremony: whatever the app does reaches a working key
     const cdp = await context.newCDPSession(page)
@@ -53,7 +53,7 @@ test.describe('passkeys ask for step-up', () => {
     await stepUp.getByLabel('Dein Passwort').fill(user.password)
     await stepUp.getByRole('button', { name: 'Bestätigen' }).click()
     await expect(addDialog).toBeHidden()
-    const row = page.locator('.cl-credential-row', { hasText: 'E2E Schlüssel' })
+    const row = page.locator('.cl-set-row', { hasText: 'E2E Schlüssel' })
     await expect(row).toBeVisible()
     await expect(row).toContainText('Passkey')
     expect(await storedKeys()).toBe(1)
@@ -88,7 +88,7 @@ test.describe('passkeys ask for step-up', () => {
 
   test('an administrator resetting the password of a user removes the passkeys of that user', async ({ page, context, newUser, signIn }) => {
     const user = await newUser()
-    const { api } = await signIn(user, '/profile')
+    const { api } = await signIn(user, '/profile?tab=security')
     const cdp = await context.newCDPSession(page)
     await cdp.send('WebAuthn.enable')
     await cdp.send('WebAuthn.addVirtualAuthenticator', {
@@ -99,7 +99,7 @@ test.describe('passkeys ask for step-up', () => {
     const stepUp = page.getByRole('alertdialog', { name: 'Zur Sicherheit bestätigen' })
     await stepUp.getByLabel('Dein Passwort').fill(user.password)
     await stepUp.getByRole('button', { name: 'Bestätigen' }).click()
-    await expect(page.locator('.cl-credential-row')).toHaveCount(1)
+    await expect(page.getByRole('button', { name: /^Schlüssel .* entfernen$/ })).toHaveCount(1)
     const [key] = await api.ok<{ id: number; isDiscoverable: boolean }[]>('GET', '/profile/webauthn')
     expect(key.isDiscoverable).toBe(false) // a plain security key, not a passkey
 

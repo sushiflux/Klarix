@@ -282,10 +282,6 @@ public class BankSyncService(
             connectionId, bca.Id, bookedStatements.Count, pendingStatements.Count,
             pendingStatements.Sum(s => s.SwiftTransactions.Count));
 
-        var swiftTxns = bookedStatements
-            .SelectMany(stmt => stmt.SwiftTransactions)
-            .ToList();
-
         foreach (var s in bookedStatements)
             logger.LogDebug(
                 "Statement (Verbindung {ConnectionId}, Konto {BcaId}): StartDate={StartDate} StartBalance={StartBalance} EndDate={EndDate} EndBalance={EndBalance}",
@@ -294,11 +290,7 @@ public class BankSyncService(
         // Prefer the closing balance embedded in the MT940 statements.
         // A separate Balance() call is unreliable after a decoupled TAN flow
         // because the TAN is single-use and would already be consumed.
-        decimal? bankBalance = bookedStatements
-            .Where(s => s.EndBalance != 0)
-            .OrderByDescending(s => s.EndDate)
-            .Select(s => (decimal?)s.EndBalance)
-            .FirstOrDefault();
+        decimal? bankBalance = ClosingBalance(bookedStatements);
 
         // HKSAL (client.Balance) öffnet einen EIGENEN FinTS-Dialog und löst damit eine zweite
         // starke Authentifizierung aus — bei App-Bestätigung also einen zweiten Push aufs Handy,
@@ -335,42 +327,58 @@ public class BankSyncService(
                 connectionId, bca.Id, bankBalance);
         }
 
-        static (string Desc, string Notes, decimal Amount, TransactionType Type, DateTime Date,
-                string? Iban, string? Bic, string? Mref, string? Cred, string? Eref, string? Kref)
-            ParseSwift(libfintx.Swift.SwiftTransaction swift)
-        {
-            var partner = swift.PartnerName?.Trim() ?? "";
-            var remit   = swift.SVWZ?.Trim()
-                       ?? swift.Description?.Trim()
-                       ?? swift.Text?.Trim()
-                       ?? "";
-            var desc  = string.IsNullOrEmpty(partner) ? remit : partner;
-            var notes = string.IsNullOrEmpty(partner) ? "" : remit;
-            var amount = Math.Abs(swift.Amount);
-            var type   = swift.Amount < 0 ? TransactionType.Expense : TransactionType.Income;
-
-            // SEPA-Referenzfelder: leere Strings auf null normalisieren, damit "nicht
-            // vorhanden" konsistent null ist (siehe TransactionMatching.MatchesRecurring, das
-            // sonst zwei leere Strings fälschlich als übereinstimmende Referenz werten würde).
-            // "NONREF" ist der offizielle SEPA-Konventionswert für "keine Kontoinhaber-Referenz
-            // angegeben" (kein Datenfehler der Bank) — wird von libfintx unverändert durchgereicht
-            // und tauchte dadurch im Transaktions-Detail-Panel als scheinbar echter Wert auf
-            // (beobachtet bei einer Kartenzahlung, Kontoinhaber-Referenz "NONREF"). Wie ein leerer
-            // Wert behandeln, damit die Zeile im Frontend ausgeblendet bleibt.
-            static string? Norm(string? s) =>
-                string.IsNullOrWhiteSpace(s) || s.Trim().Equals("NONREF", StringComparison.OrdinalIgnoreCase)
-                    ? null : s.Trim();
-
-            return (string.IsNullOrWhiteSpace(desc) ? "Bankimport" : desc, notes, amount, type, swift.ValueDate,
-                Norm(swift.IBAN), Norm(swift.BIC), Norm(swift.MREF), Norm(swift.CRED), Norm(swift.EREF),
-                Norm(swift.CustomerReference) ?? Norm(swift.KREF));
-        }
-
         if (!bca.AccountId.HasValue)
             throw new InvalidOperationException($"BankConnectionAccount {bca.Id} hat kein zugeordnetes Konto.");
 
-        int importedCount;
-        int accountId = bca.AccountId.Value;
+        var reconciled = await ReconcileTransactionsAsync(
+            db, bca.AccountId.Value, userId, rules, unbekanntId, connectionId, bca.Id,
+            bookedStatements, pendingStatements, bankBalance, pendingAmount, upcomingAmount);
+        var importedCount = reconciled.Imported;
+        pendingAmount  = reconciled.PendingAmount;
+        upcomingAmount = reconciled.UpcomingAmount;
+
+        logger.LogInformation("Ergebnis für Verbindung {ConnectionId}, Konto {BcaId}: {NewCount} neue Buchungen.",
+            connectionId, bca.Id, importedCount);
+        logger.LogDebug("Salden für Verbindung {ConnectionId}, Konto {BcaId}: bankBalance={BankBalance} pendingAmount={PendingAmount} upcomingAmount={UpcomingAmount}",
+            connectionId, bca.Id, bankBalance, pendingAmount, upcomingAmount);
+
+        bca.LastSync           = DateTime.UtcNow;
+        bca.LastBankBalance    = bankBalance;
+        bca.LastPendingAmount  = pendingAmount;
+        bca.LastUpcomingAmount = upcomingAmount;
+        bca.LastImportedCount  = importedCount;
+
+        return importedCount;
+    }
+
+    // The closing balance of the newest booked statement, or null when no statement carries one.
+    // libfintx' SwiftStatement.EndBalance is a plain decimal, so 0 cannot tell "closing balance of
+    // exactly 0,00" from "not reported". What does tell them apart is EndDate: MT940Parser sets it
+    // only from a closing balance field (62F/62M); a statement that ends without one (cut-off
+    // answer) is still yielded with EndDate = default and an EndBalance that is just the opening
+    // balance plus the lines seen so far. A real balance of 0,00 must count, otherwise the code
+    // falls back to HKSAL, which opens its own dialog and triggers a second SCA push.
+    public static decimal? ClosingBalance(IEnumerable<libfintx.Swift.SwiftStatement> bookedStatements) =>
+        bookedStatements
+            .Where(s => s.EndDate != default)
+            .OrderByDescending(s => s.EndDate)
+            .Select(s => (decimal?)s.EndBalance)
+            .FirstOrDefault();
+
+    public sealed record ReconcileResult(int Imported, decimal? PendingAmount, decimal? UpcomingAmount);
+
+    // Brings the stored transactions of one account in line with what the bank reported: new booked
+    // lines are added, pending (MT942) lines are kept as IsPending rows, pending rows the bank no
+    // longer reports are removed, and the account's opening-balance offset is recalculated. Public
+    // so it can be driven with fake bank data; the caller saves the context.
+    public async Task<ReconcileResult> ReconcileTransactionsAsync(
+        AppDbContext db, int accountId, int userId, IReadOnlyList<CategoryRuleInfo> rules, int? unbekanntId,
+        int connectionId, int bcaId,
+        IReadOnlyList<libfintx.Swift.SwiftStatement> bookedStatements,
+        IReadOnlyList<libfintx.Swift.SwiftStatement> pendingStatements,
+        decimal? bankBalance, decimal? pendingAmount, decimal? upcomingAmount)
+    {
+        var swiftTxns = bookedStatements.SelectMany(stmt => stmt.SwiftTransactions).ToList();
 
         // Volle (getrackte) Entitäten statt nur einer Projektion — die Pending-Verarbeitung
         // unten muss eine bereits vorhandene, z.B. per CSV importierte Zeile in-place auf
@@ -379,31 +387,61 @@ public class BankSyncService(
             .Where(t => t.UserId == userId && t.AccountId == accountId)
             .ToListAsync();
 
-        var existingByKey = existing
+        // Every stored row per duplicate key. A key can occur more than once (two identical card
+        // payments on one day), so each bank line claims its own row instead of all lines hitting
+        // the first one; see Claim.
+        var rowsByKey = existing
             .GroupBy(t => TransactionMatching.DupeKey(t.Date.ToString("yyyy-MM-dd"), t.Amount, t.Description))
-            .ToDictionary(g => g.Key, g => g.First());
-        var existingSet = existingByKey.Keys.ToHashSet();
+            .ToDictionary(g => g.Key, g => g.ToList());
+        var claimed = new HashSet<KlarixTransaction>();
+
+        // stalePendingIds starts with every row currently marked pending. Each one the bank
+        // confirms in this sync (still pending, or now booked and converted in place) is taken out
+        // again; the rest counts as booked-and-gone or cancelled and is removed below. It has to
+        // exist before the booked lines are processed, because a booked line converts a pending row
+        // and that row must never be deleted as "no longer reported as pending".
+        var stalePendingIds = existing.Where(t => t.IsPending).Select(t => t.Id).ToHashSet();
+
+        // Per key: how many pending lines of this response are already accounted for by a booked
+        // line (a new booked row or a converted pending row). Such a pending line is skipped, so the
+        // same item neither shows up twice nor is turned back into pending in the same sync.
+        var bookedKeys = new Dictionary<string, int>();
 
         var newTxns = new List<KlarixTransaction>();
         foreach (var swift in swiftTxns)
         {
             var (desc, notes, amount, type, date, iban, bic, mref, cred, eref, kref) = ParseSwift(swift);
             var key = TransactionMatching.DupeKey(date.ToString("yyyy-MM-dd"), amount, desc);
-            if (existingSet.Contains(key))
+            rowsByKey.TryGetValue(key, out var group);
+            var matchedRow = Claim(group, preferPending: false, claimed);
+            if (matchedRow is not null)
             {
+                // A pending row the bank now reports as booked (same date, amount and text) becomes
+                // the booked transaction in place. Skipping the line instead would leave the row
+                // pending, the pending loop below would no longer see it in the MT942 data, and it
+                // would be deleted: the transaction would vanish from the list.
+                if (matchedRow.IsPending)
+                {
+                    matchedRow.IsPending    = false;
+                    matchedRow.IsBankSynced = true;
+                    stalePendingIds.Remove(matchedRow.Id);
+                    bookedKeys[key] = bookedKeys.GetValueOrDefault(key) + 1;
+                    logger.LogDebug("Gebuchte Position (Verbindung {ConnectionId}, Konto {BcaId}) vom {Date} — bestehende vorgemerkte Transaktion {Id} auf gebucht umgestellt.",
+                        connectionId, bcaId, date.ToString("yyyy-MM-dd"), matchedRow.Id);
+                }
+
                 // Bereits gebuchte Zeile, die vor Einführung der SEPA-Referenzfelder gesynced
                 // wurde (oder deren Bank sie beim ersten Sync nicht mitlieferte), rückwirkend
                 // nachtragen — die Bank meldet dieselbe Buchung oft noch über Tage/Wochen im
                 // MT940-Bereich, auch wenn sie längst gebucht ist. Nur befüllen, was noch leer
                 // ist, damit ein einmal gesetzter Wert nicht durch eine leere spätere Meldung
                 // überschrieben wird.
-                var existingTx = existingByKey[key];
-                existingTx.RecipientIban ??= iban;
-                existingTx.RecipientBic  ??= bic;
-                existingTx.MandateReference  ??= mref;
-                existingTx.CreditorId        ??= cred;
-                existingTx.EndToEndReference  ??= eref;
-                existingTx.CustomerReference  ??= kref;
+                matchedRow.RecipientIban ??= iban;
+                matchedRow.RecipientBic  ??= bic;
+                matchedRow.MandateReference  ??= mref;
+                matchedRow.CreditorId        ??= cred;
+                matchedRow.EndToEndReference  ??= eref;
+                matchedRow.CustomerReference  ??= kref;
                 continue;
             }
 
@@ -422,19 +460,12 @@ public class BankSyncService(
                 RecipientIban = iban, RecipientBic = bic, MandateReference = mref,
                 CreditorId = cred, EndToEndReference = eref, CustomerReference = kref,
             });
+            bookedKeys[key] = bookedKeys.GetValueOrDefault(key) + 1;
         }
 
         // Vorgemerkte Umsätze aus den MT942-Statements (s.o.). bookedKeys verhindert, dass ein
-        // Umsatz doppelt auftaucht, falls er in dieser Antwort sowohl noch als "pending" als
-        // auch schon als gebucht gemeldet wurde. stalePendingIds startet mit allen aktuell als
-        // vorgemerkt markierten Zeilen — jede, die in diesem Sync erneut bestätigt wird (egal
-        // ob neu angelegt oder wiedererkannt), fliegt unten wieder raus; der Rest gilt als
-        // inzwischen gebucht/storniert und wird danach entfernt.
-        var bookedKeys = newTxns
-            .Select(t => TransactionMatching.DupeKey(t.Date.ToString("yyyy-MM-dd"), t.Amount, t.Description))
-            .ToHashSet();
-        var stalePendingIds = existing.Where(t => t.IsPending).Select(t => t.Id).ToHashSet();
-
+        // Umsatz doppelt auftaucht oder wieder auf "vorgemerkt" zurückfällt, falls er in dieser
+        // Antwort sowohl noch als "pending" als auch schon als gebucht gemeldet wurde.
         var pendingTxns = new List<KlarixTransaction>();
         decimal pendingNet  = 0; // Buchungsdatum <= heute — bereits vom verfügbaren Guthaben abgezogen
         decimal upcomingNet = 0; // Buchungsdatum > heute — von der Bank angekündigt, aber noch nicht fällig
@@ -443,10 +474,17 @@ public class BankSyncService(
             var (desc, notes, amount, type, date, iban, bic, mref, cred, eref, kref) = ParseSwift(swift);
             var key = TransactionMatching.DupeKey(date.ToString("yyyy-MM-dd"), amount, desc);
 
-            if (bookedKeys.Contains(key))
+            rowsByKey.TryGetValue(key, out var group);
+
+            // Skipped only when no stored pending row of this key is left that the line could stand
+            // for: with two identical stored pending rows, one booked and one still pending line, the
+            // pending line belongs to the second row and keeps it alive.
+            var unclaimedPendingRow = group?.Any(t => t.IsPending && !claimed.Contains(t)) == true;
+            if (!unclaimedPendingRow && bookedKeys.TryGetValue(key, out var bookedLeft) && bookedLeft > 0)
             {
+                bookedKeys[key] = bookedLeft - 1;
                 logger.LogDebug("Vorgemerkte Position (Verbindung {ConnectionId}, Konto {BcaId}) vom {Date} ist in diesem Sync bereits gebucht — übersprungen.",
-                    connectionId, bca.Id, date.ToString("yyyy-MM-dd"));
+                    connectionId, bcaId, date.ToString("yyyy-MM-dd"));
                 continue;
             }
 
@@ -474,7 +512,8 @@ public class BankSyncService(
             // gemeldet, und spätere MT942-Meldungen enthalten teils vollständigere Referenz-
             // daten als die erste (Bank-abhängig). Ohne dieses Nachziehen blieben die Felder
             // dauerhaft leer, sobald die Zeile beim allerersten Sync schon existierte.
-            if (existingByKey.TryGetValue(key, out var matched))
+            var matched = Claim(group, preferPending: true, claimed);
+            if (matched is not null)
             {
                 stalePendingIds.Remove(matched.Id);
                 if (!matched.IsBankSynced)
@@ -482,7 +521,7 @@ public class BankSyncService(
                     matched.IsBankSynced = true;
                     matched.IsPending    = true;
                     logger.LogDebug("Vorgemerkte Position (Verbindung {ConnectionId}, Konto {BcaId}) vom {Date} — bestehende Transaktion {Id} als vorgemerkt markiert.",
-                        connectionId, bca.Id, date.ToString("yyyy-MM-dd"), matched.Id);
+                        connectionId, bcaId, date.ToString("yyyy-MM-dd"), matched.Id);
                 }
                 matched.RecipientIban = iban ?? matched.RecipientIban;
                 matched.RecipientBic  = bic  ?? matched.RecipientBic;
@@ -495,7 +534,7 @@ public class BankSyncService(
 
             var categoryId = mlCategoryService.MatchWithMlFallback(desc, rules, userId);
             logger.LogDebug("Vorgemerkte Position (Verbindung {ConnectionId}, Konto {BcaId}) vom {Date} — neu angelegt.",
-                connectionId, bca.Id, date.ToString("yyyy-MM-dd"));
+                connectionId, bcaId, date.ToString("yyyy-MM-dd"));
 
             pendingTxns.Add(new KlarixTransaction
             {
@@ -527,33 +566,70 @@ public class BankSyncService(
 
         db.Transactions.AddRange(newTxns);
         db.Transactions.AddRange(pendingTxns);
-        importedCount = newTxns.Count;
 
         if (bankBalance.HasValue)
         {
             var account = await db.Accounts.FindAsync(accountId);
             if (account is not null && account.UserId == userId)
             {
+                // Offset so that CurrentBalance + sum of all stored rows = bankBalance after the save.
+                // The query sees the stored rows (stale ones already deleted, a converted row still
+                // counts with its unchanged amount); the rows added in this sync are not stored yet and
+                // are subtracted here, the new pending rows included.
                 var existingSum = await db.Transactions
                     .Where(t => t.AccountId == accountId && t.UserId == userId)
                     .SumAsync(t => t.Type == TransactionType.Income ? t.Amount : -t.Amount);
-                var importedSum = newTxns.Sum(t => t.Type == TransactionType.Income ? t.Amount : -t.Amount);
-                account.CurrentBalance = bankBalance.Value - existingSum - importedSum;
+                var addedSum = newTxns.Concat(pendingTxns).Sum(t => t.Type == TransactionType.Income ? t.Amount : -t.Amount);
+                account.CurrentBalance = bankBalance.Value - existingSum - addedSum;
             }
         }
 
-        logger.LogInformation("Ergebnis für Verbindung {ConnectionId}, Konto {BcaId}: {NewCount} neue Buchungen.",
-            connectionId, bca.Id, importedCount);
-        logger.LogDebug("Salden für Verbindung {ConnectionId}, Konto {BcaId}: bankBalance={BankBalance} pendingAmount={PendingAmount} upcomingAmount={UpcomingAmount}",
-            connectionId, bca.Id, bankBalance, pendingAmount, upcomingAmount);
+        return new ReconcileResult(newTxns.Count, pendingAmount, upcomingAmount);
+    }
 
-        bca.LastSync           = DateTime.UtcNow;
-        bca.LastBankBalance    = bankBalance;
-        bca.LastPendingAmount  = pendingAmount;
-        bca.LastUpcomingAmount = upcomingAmount;
-        bca.LastImportedCount  = importedCount;
+    // The stored row a bank line belongs to, or null when there is none. rows = every stored row
+    // with the line's duplicate key. Each line claims a row nobody claimed yet in this sync, so two
+    // identical items (same day, amount and text) map to two rows; when all are claimed the first
+    // is shared (the earlier behaviour). A booked line prefers booked rows, a pending line prefers
+    // pending rows.
+    private static KlarixTransaction? Claim(List<KlarixTransaction>? rows, bool preferPending, HashSet<KlarixTransaction> claimed)
+    {
+        if (rows is null || rows.Count == 0) return null;
+        var ordered = rows.OrderBy(t => t.IsPending == preferPending ? 0 : 1).ToList();
+        var pick = ordered.FirstOrDefault(t => !claimed.Contains(t)) ?? ordered[0];
+        claimed.Add(pick);
+        return pick;
+    }
 
-        return importedCount;
+    private static (string Desc, string Notes, decimal Amount, TransactionType Type, DateTime Date,
+            string? Iban, string? Bic, string? Mref, string? Cred, string? Eref, string? Kref)
+        ParseSwift(libfintx.Swift.SwiftTransaction swift)
+    {
+        var partner = swift.PartnerName?.Trim() ?? "";
+        var remit   = swift.SVWZ?.Trim()
+                   ?? swift.Description?.Trim()
+                   ?? swift.Text?.Trim()
+                   ?? "";
+        var desc  = string.IsNullOrEmpty(partner) ? remit : partner;
+        var notes = string.IsNullOrEmpty(partner) ? "" : remit;
+        var amount = Math.Abs(swift.Amount);
+        var type   = swift.Amount < 0 ? TransactionType.Expense : TransactionType.Income;
+
+        // SEPA-Referenzfelder: leere Strings auf null normalisieren, damit "nicht
+        // vorhanden" konsistent null ist (siehe TransactionMatching.MatchesRecurring, das
+        // sonst zwei leere Strings fälschlich als übereinstimmende Referenz werten würde).
+        // "NONREF" ist der offizielle SEPA-Konventionswert für "keine Kontoinhaber-Referenz
+        // angegeben" (kein Datenfehler der Bank) — wird von libfintx unverändert durchgereicht
+        // und tauchte dadurch im Transaktions-Detail-Panel als scheinbar echter Wert auf
+        // (beobachtet bei einer Kartenzahlung, Kontoinhaber-Referenz "NONREF"). Wie ein leerer
+        // Wert behandeln, damit die Zeile im Frontend ausgeblendet bleibt.
+        static string? Norm(string? s) =>
+            string.IsNullOrWhiteSpace(s) || s.Trim().Equals("NONREF", StringComparison.OrdinalIgnoreCase)
+                ? null : s.Trim();
+
+        return (string.IsNullOrWhiteSpace(desc) ? "Bankimport" : desc, notes, amount, type, swift.ValueDate,
+            Norm(swift.IBAN), Norm(swift.BIC), Norm(swift.MREF), Norm(swift.CRED), Norm(swift.EREF),
+            Norm(swift.CustomerReference) ?? Norm(swift.KREF));
     }
 
     // Gemeinsamer TANDialog-Aufbau für SyncAsync und DiscoverAccountsAsync — identisches

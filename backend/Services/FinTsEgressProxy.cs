@@ -223,8 +223,14 @@ public sealed class FinTsEgressProxy : IWebProxy, IAsyncDisposable
     private static Task WriteStatusAsync(NetworkStream stream, string status, CancellationToken ct) =>
         stream.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"), ct).AsTask();
 
+    // Idempotent: FinTsEgressInstaller.StopAsync disposes the proxy and the container disposes the
+    // singleton again at shutdown. The second call used to hit the disposed CancellationTokenSource
+    // (ObjectDisposedException at every container stop).
+    private int _disposed;
+
     public async ValueTask DisposeAsync()
     {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
         _stop.Cancel();
         _listener.Stop();
         if (_acceptLoop is not null)

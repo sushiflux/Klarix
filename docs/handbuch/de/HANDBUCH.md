@@ -94,18 +94,27 @@ Klarix besteht auf jeder Seite aus drei Teilen ({{fig:layout}}):
 
 ![Der Aufbau von Klarix](bilder/layout.png "Das Dashboard mit der Seitenleiste links, der Kopfleiste oben und dem Inhalt")
 
-In der Seitenleiste findest du:
+In der Seitenleiste stehen alle Seiten untereinander. Jede Seite hat einen eigenen Eintrag:
 
 | Eintrag | Wofür er da ist |
 |---|---|
 | Dashboard | Überblick über Kontostand, Einnahmen und Ausgaben (Kapitel {{chapter:dashboard}}) |
 | Konten | Bankkonten anlegen und abrufen (Kapitel {{chapter:accounts}}) |
-| Finanzen | Gruppe mit Transaktionen, Budget, Sparzielen, Krediten, Kategorien und Auffälligkeiten |
-| App-Administration | Einstellungen für die ganze Installation, nur für Administratoren (Kapitel {{chapter:admin}}) |
-| Mein Konto | Deine persönlichen Einstellungen (Kapitel {{chapter:account}}) |
-| Info-Symbol | Die Seite „Über Klarix“ (Kapitel {{chapter:about}}) |
+| Transaktionen | Alle Buchungen ansehen, suchen und sortieren (Kapitel {{chapter:transactions}}) |
+| Budget-Planer | Monatsbudgets festlegen (Kapitel {{chapter:budget}}) |
+| Sparziele | Ziele anlegen und Geld zurücklegen (Kapitel {{chapter:goals}}) |
+| Kredite | Kredite und Rückzahlungen verfolgen (Kapitel {{chapter:debts}}) |
+| Kategorien | Kategorien und Zahlungsarten verwalten (Kapitel {{chapter:categories}}) |
+| Auffälligkeiten | Ungewöhnliche Ausgaben und teurer gewordene Abos (Kapitel {{chapter:anomalies}}) |
 
-Solange du noch kein Konto angelegt hast, sind Dashboard und Finanzen ausgegraut. Klarix zeigt dir dann, dass du zuerst ein Konto anlegen musst.
+Ganz unten in der Seitenleiste stehen zwei weitere Einträge:
+
+- **App-Administration:** Einstellungen für die ganze Installation. Den Eintrag sehen nur Administratoren (Kapitel {{chapter:admin}}).
+- **Hell oder Dunkel:** Der Knopf wechselt das Farbschema. Seine Beschriftung nennt das Design, zu dem er wechselt: „Dunkles Design“ schaltet auf Dunkel, „Helles Design“ auf Hell. Er ist ein Knopf und keine Seite, darum ist er nie als aktuelle Seite markiert.
+
+Deine persönlichen Einstellungen findest du nicht in der Seitenleiste, sondern im Benutzermenü oben (Abschnitt 3.4).
+
+Solange du noch kein Konto angelegt hast, sind Transaktionen, Budget-Planer, Sparziele, Kredite, Kategorien und Auffälligkeiten ausgegraut. Klarix zeigt dir dann, dass du zuerst ein Konto anlegen musst.
 
 Mit dem Pfeil oben in der Seitenleiste klappst du sie zu einer schmalen Leiste ein. Klarix merkt sich das. Im Kopf der ausgeklappten Seitenleiste steht die Schrift „Klarix“ mit dem farbigen x; in der schmalen Leiste siehst du nur das x. Auf kleinen Bildschirmen (zum Beispiel am Handy) wird die Seitenleiste zu einem Menü, das du über das Menü-Symbol oben links öffnest.
 
@@ -135,7 +144,7 @@ Die **Live-Hilfe** erklärt dir Klarix an den echten Bedienelementen.
 
 ![Ein Hinweis der Live-Hilfe an einem Bedienelement](bilder/helper-hint.png "Die abgedunkelte Seite, ein Rahmen um die Kontoauswahl und eine Karte mit der Erklärung")
 
-Unter „Mein Konto“ startest du die Einführung und alle Hinweise noch einmal von vorn (Abschnitt 13.6).
+Unter „Einstellungen“ im Reiter „Hilfe und Info“ startest du die Einführung und alle Hinweise noch einmal von vorn (Abschnitt 13.6).
 
 Das **Handbuch** ist Teil von Klarix. Du brauchst dafür keine Internetverbindung. Es erscheint in der Sprache, in der Klarix gerade angezeigt wird. Oben im Handbuch lädst du es als PDF herunter oder wechselst die Sprache.
 
@@ -143,11 +152,12 @@ Das **Handbuch** ist Teil von Klarix. Du brauchst dafür keine Internetverbindun
 
 Ein Klick auf deinen Namen öffnet das Menü ({{fig:usermenu}}).
 
-![Das Benutzermenü](bilder/usermenu.png "Das geöffnete Benutzermenü mit Mein Konto, Darstellung Hell und Dunkel und Sprache DE und EN")
+![Das Benutzermenü](bilder/usermenu.png "Das geöffnete Benutzermenü mit Einstellungen und Sprache DE und EN")
 
-- **Mein Konto** öffnet deine persönlichen Einstellungen.
-- **Darstellung:** Wechselt zwischen **Hell** und **Dunkel**.
+- **Einstellungen** öffnet deine persönlichen Einstellungen (Kapitel {{chapter:account}}).
 - **Sprache:** Wechselt zwischen **DE** (Deutsch) und **EN** (Englisch).
+
+Hell oder Dunkel stellst du nicht im Menü ein, sondern mit dem Knopf unten in der Seitenleiste (Abschnitt 3.1) oder in den Einstellungen im Reiter „Darstellung“.
 
 Beim allerersten Start übernimmt Klarix Hell oder Dunkel von deinem Gerät und die Sprache von deinem Browser. Deine spätere Wahl gilt danach. Beides merkt sich der Browser, es gilt also nur in diesem Browser.
 
@@ -163,12 +173,14 @@ Das Dashboard ist deine Startseite. Es zeigt auf einen Blick, wie es um dein Gel
 
 ## 4.1 Konto wählen
 
-Oben wählst du, welche Daten das Dashboard zeigt ({{fig:dashboard-top}}, Nummer 1):
+Oben wählst du, welche Daten das Dashboard zeigt ({{fig:dashboard-top}}, Nummer 1). Die **Kontoauswahl** ist eine Leiste mit einem Eintrag je Konto, in der Reihenfolge, in der du die Konten angelegt hast:
 
-- **Alle Konten:** zeigt die Summe.
-- **Ein Konto:** zeigt nur dieses Konto.
+- **Ein Konto:** zeigt nur dieses Konto. Beim ersten Öffnen ist das zuerst angelegte Konto gewählt.
+- **Alle Konten:** zeigt die Summe. Dieser Eintrag steht immer ganz rechts, als letzte Wahl.
 - **Bilanz-Einstellungen:** legt fest, welche Konten in die Gesamtbilanz zählen ({{fig:dashboard-balance}}). Diese Auswahl gilt nur in diesem Browser.
 - **Alle synchronisieren** (oder **Synchronisieren** bei einem einzelnen Konto): holt neue Umsätze von der Bank.
+
+Dieselbe Kontoauswahl gibt es auch bei **Transaktionen** (Kapitel {{chapter:transactions}}) und im **Budget-Planer** (Kapitel {{chapter:budget}}). Deine Wahl gilt auf allen drei Seiten: Wählst du im Dashboard ein Konto und wechselst zu den Transaktionen, siehst du dort dasselbe Konto. Klarix merkt sich die Wahl auch nach dem Neuladen und beim nächsten Anmelden in diesem Browser. Hast du nur ein Konto, gibt es nichts zu wählen und die Leiste mit den Konten erscheint nicht.
 
 ![Kontoauswahl und Kennzahlen des Dashboards](bilder/dashboard-top.png "Oben die Kontoauswahl, darunter die sechs Kennzahlen")
 
@@ -180,12 +192,25 @@ Darunter stehen sechs Kacheln (Nummer 2). Sie zeigen nur Werte, es sind keine Sc
 
 | Kachel | Bedeutung |
 |---|---|
-| Kontostand | Der Stand, den die Bank zuletzt gemeldet hat, plus vorgemerkte und anstehende Umsätze |
+| Kontostand | Der Stand, den die Bank zuletzt gemeldet hat, plus vorgemerkte, anstehende und wiederkehrende Umsätze (siehe unten) |
 | Bilanz (Monat) | Einnahmen minus Ausgaben im laufenden Monat |
 | Einnahmen (Monat) | Alles, was in diesem Monat eingegangen ist |
 | Ausgaben (Monat) | Alles, was in diesem Monat abgegangen ist |
 | Sparrate | Welcher Anteil deiner monatlichen Einnahmen übrig bleibt |
 | Gesamtschulden | Die Restschuld aller Kredite und wie viel davon schon getilgt ist |
+
+### Der Kontostand in Schritten
+
+Unter der großen Zahl der Kachel **Kontostand** stehen laufende Stände, so wie du sie aus der App deiner Bank kennst. Jede Zeile enthält alles, was in den Zeilen darüber steht, und jede Zeile ist ein Stand, kein Teilbetrag:
+
+- **gebucht:** der Stand, den die Bank zuletzt gemeldet hat.
+- **inkl. vorgemerkt:** dazu die Umsätze, die die Bank schon vorgemerkt, aber noch nicht gebucht hat.
+- **inkl. anstehende Lastschriften:** dazu die Lastschriften, die die Bank angekündigt hat und die erst später fällig werden.
+- **inkl. wiederkehrende:** dazu die wiederkehrenden Buchungen, die in diesem Monat noch ausstehen (Abschnitt 6.4).
+
+Ein Beispiel mit erfundenen Zahlen: „gebucht: 1.250,00 €“, darunter „inkl. vorgemerkt: 1.180,00 €“ und „inkl. anstehende Lastschriften: 1.120,00 €“. Die große Zahl ist immer der letzte Stand der Liste, hier also 1.120,00 €.
+
+Eine Zeile erscheint nur, wenn es dafür etwas gibt. Hat dein Konto nichts Vorgemerktes, Anstehendes und Wiederkehrendes, siehst du stattdessen das Datum des letzten Bankabrufs, den Kontotyp oder die Zahl der einbezogenen Konten. Die Kachel behält ihre Höhe, wenn nach einem Abruf eine Zeile dazukommt.
 
 ## 4.3 Diagramme
 
@@ -329,8 +354,10 @@ Mit **Synchronisieren** (1 in {{fig:transactions-list}}) holst du neue Buchungen
 
 - **Suchen:** nach Text, auch nach dem Namen der Kategorie.
 - **Typ:** Alle, Einnahmen oder Ausgaben.
-- **Monate, Konten, Kategorien:** Du kannst mehrere auswählen.
-- **Zurücksetzen:** hebt alle Filter auf.
+- **Monate, Kategorien:** Du kannst mehrere auswählen.
+- **Zurücksetzen:** hebt alle Filter auf. Das Konto bleibt dabei gewählt.
+
+Das **Konto** wählst du nicht im Filter, sondern in der Kontoauswahl direkt über der Liste (Abschnitt 4.1). Sie wirkt auf die Liste, auf die wiederkehrenden Buchungen und auf die Kategorie-Vorschläge. „Alle Konten“ steht dort immer ganz rechts.
 
 Die Filter bleiben erhalten, wenn du die Seite neu lädst.
 
@@ -419,6 +446,8 @@ Die Seite ({{fig:budget}}) zeigt:
 2. **Budget hinzufügen:** legt ein neues Budget an.
 3. **Budgetkarten:** eine pro Kategorie. Der Papierkorb löscht das Budget, **Bearbeiten** ändert den Betrag.
 4. **Fortschritt:** Der Balken zeigt, wie viel verbraucht ist. Ab 80 % steht „Fast voll“, über 100 % „Überzogen“.
+
+Über den Kennzahlen steht die **Kontoauswahl** (Abschnitt 4.1). Wählst du ein Konto, zählen bei den tatsächlichen Ausgaben nur die Buchungen dieses Kontos, und die Kennzahl nennt den Kontonamen. Die geplanten Beträge ändern sich nicht: Ein Budget gehört zur Kategorie und gilt für alle Konten. „Alle Konten“ zählt alle Ausgaben zusammen.
 
 So legst du ein Budget an ({{fig:budget-dialog}}):
 
@@ -532,37 +561,65 @@ Die Seite ({{fig:countdown}}) zeigt:
 
 Wie der Administrator die Seite einschaltet und Einträge anlegt, steht in Abschnitt 14.6.
 
-# 13 Mein Konto {#account}
+# 13 Einstellungen {#account}
 
-Unter **Mein Konto** stellst du alles ein, was nur dich betrifft. Du erreichst die Seite über die Seitenleiste oder dein Benutzermenü.
+Unter **Einstellungen** stellst du alles ein, was nur dich betrifft. Du öffnest die Seite über das Benutzermenü: Klicke oben auf deinen Namen und dann auf **Einstellungen** (Abschnitt 3.4).
 
-![Die Seite Mein Konto](bilder/account.png "Die Karten Profil, Darstellung, Passwort ändern, Zwei-Faktor-Authentifizierung, Sicherheitsschlüssel und Hilfe, nummeriert von 1 bis 5")
+Die Seite hat vier **Reiter** ({{fig:account}}). Ein Reiter ist eine Leiste mit Karteikarten: Du klickst auf einen Namen und siehst darunter den passenden Teil der Seite.
 
-## 13.1 Profil und Einstellungen
+![Die Seite Einstellungen](bilder/account.png "Die Reiter Profil, Darstellung, Sicherheit und Hilfe und Info und darunter der Abschnitt Name und E-Mail")
 
-Auf der ersten Karte ({{fig:account}}, Nummer 1) siehst du deinen **Benutzernamen**. Den kannst du nicht ändern. Du kannst ändern:
+| Reiter | Was du dort einstellst |
+|---|---|
+| Profil | Anzeigename und E-Mail (Abschnitt 13.1) |
+| Darstellung | Hell oder Dunkel, Sprache, Design, Dashboard-Animationen und Icon-Stil (Abschnitt 13.2) |
+| Sicherheit | Passwort, Zwei-Faktor-Authentifizierung, Sicherheitsschlüssel und Passkeys (Abschnitte 13.3 bis 13.5) |
+| Hilfe und Info | Einführung, Handbuch, Version, Neuigkeiten und Lizenzen (Abschnitt 13.6) |
 
-- **Anzeigename:** So erscheinst du in Klarix.
-- **E-Mail** (freiwillig).
-- **Dashboard-Animationen:** Schaltet ein, ob die Diagramme bei jedem Aufruf animiert erscheinen.
-- **Icon-Stil:** Wählt den Satz von Symbolen, den Klarix für Kategorien nutzt (Material Icons, Material Symbols, Lucide, Phosphor oder Font Awesome).
+So ist jeder Reiter aufgebaut:
+
+- Ein Reiter besteht aus **Abschnitten**, die untereinander stehen. Jeder Abschnitt hat eine Überschrift mit einem kleinen Symbol.
+- In einem Abschnitt hat jede Einstellung eine eigene Zeile. Links steht, was sie bewirkt. Rechts bedienst du sie.
+- Hat ein Abschnitt Änderungen, die du speichern musst, steht unten rechts sein eigener Knopf **Speichern**. Er speichert nur diesen Abschnitt. Du bleibst auf dem Reiter, und Klarix zeigt „Gespeichert.“.
+- Der gewählte Reiter steht in der Adresse des Browsers. Lädst du die Seite neu, bleibst du auf demselben Reiter.
+
+## 13.1 Profil
+
+Der Abschnitt **Name und E-Mail** hat drei Zeilen:
+
+- **Benutzername:** Damit meldest du dich an. Du kannst ihn nicht ändern.
+- **Anzeigename:** So erscheinst du in der Kopfleiste und im Menü.
+- **E-Mail** (freiwillig): Das Feld darf leer bleiben.
 
 Die Änderungen gelten erst nach **Speichern**.
 
-## 13.2 Darstellung: Hell, Dunkel, Sprache und Design
+## 13.2 Darstellung: Hell, Dunkel, Sprache, Design
 
-Die Karte **Darstellung** (Nummer 2, {{fig:account-appearance}}) hat drei Einstellungen. Alle wirken sofort und gelten nur in diesem Browser.
+Der Reiter **Darstellung** hat zwei Abschnitte ({{fig:account-appearance}}). Sie unterscheiden sich darin, wo die Einstellung gilt.
 
-- **Hell oder Dunkel:** das Farbschema.
-- **Sprache:** Deutsch oder Englisch.
+**In diesem Browser** wirkt sofort, ohne Speichern, und gilt nur in diesem Browser:
+
+- **Hell oder Dunkel:** das Farbschema. Du schaltest es auch mit dem Knopf unten in der Seitenleiste um (Abschnitt 3.1).
+- **Sprache:** Deutsch oder Englisch. Du wechselst sie auch im Benutzermenü.
 - **Design:** **Klassisch** oder **Leicht**. Klassisch ist das bekannte, kräftige Aussehen. Leicht ist ruhiger und heller, mit weichen Flächen und feinen Linien. Das Design ist unabhängig davon, ob du Hell oder Dunkel gewählt hast.
 
-![Darstellung einstellen](bilder/account-appearance.png "Die Karte Darstellung mit den Schaltern Hell und Dunkel, DE und EN sowie Klassisch und Leicht")
+**In deinem Konto** wird in deinem Konto gespeichert und gilt auf jedem Gerät. Die Änderungen gelten erst nach **Speichern**:
 
-## 13.3 Passwort ändern
+- **Dashboard-Animationen:** Der Schalter bestimmt, ob die Diagramme bei jedem Aufruf des Dashboards animiert erscheinen.
+- **Icon-Stil:** Wählt den Satz von Symbolen, den Klarix für Kategorien nutzt (Material Icons, Material Symbols, Lucide, Phosphor oder Font Awesome). Jede Kachel zeigt drei Beispielsymbole.
 
-1. Gib in der Karte **Passwort ändern** (Nummer 3) dein **aktuelles Passwort** ein.
-2. Gib das **neue Passwort** zweimal ein. Die Regeln siehst du schon beim Tippen.
+![Darstellung einstellen](bilder/account-appearance.png "Die Abschnitte In diesem Browser und In deinem Konto mit den Schaltern Hell und Dunkel, DE und EN sowie Klassisch und Leicht")
+
+## 13.3 Sicherheit: Passwort ändern
+
+Der Reiter **Sicherheit** hat drei Abschnitte: **Passwort ändern**, **Zwei-Faktor-Authentifizierung** und **Sicherheitsschlüssel und Passkeys** ({{fig:account-security}}).
+
+![Passwort und Zwei-Faktor-Schutz](bilder/account-security.png "Die Abschnitte Passwort ändern und Zwei-Faktor-Authentifizierung auf dem Reiter Sicherheit")
+
+So änderst du dein Passwort:
+
+1. Gib im Abschnitt **Passwort ändern** dein **aktuelles Passwort** ein.
+2. Gib das **neue Passwort** ein und wiederhole es in der dritten Zeile. Die Regeln siehst du schon beim Tippen.
 3. Klicke auf **Passwort ändern**.
 
 Danach beendet Klarix alle anderen Sitzungen mit deinem Konto. Du bleibst an diesem Gerät angemeldet.
@@ -571,39 +628,46 @@ Danach beendet Klarix alle anderen Sitzungen mit deinem Konto. Du bleibst an die
 
 Die **Zwei-Faktor-Authentifizierung** (2FA) schützt dein Konto doppelt: durch dein Passwort und durch einen Code, der sich alle 30 Sekunden ändert. Den Code erzeugt eine **Authenticator-App** auf deinem Handy, zum Beispiel Google Authenticator oder Authy.
 
-So schaltest du sie ein (Nummer 4):
+Der Abschnitt zeigt in der Zeile **Status**, ob der Schutz **Aktiv** oder **Nicht aktiv** ist.
 
-1. Klicke auf **Aktivieren**.
+So schaltest du sie ein:
+
+1. Klicke im Abschnitt **Zwei-Faktor-Authentifizierung** auf **Aktivieren**.
 2. Scanne den QR-Code mit deiner Authenticator-App. Geht das nicht, tippe den angezeigten Schlüssel von Hand ein.
 3. Gib den 6-stelligen Code aus der App ein.
 4. Klicke auf **Bestätigen und aktivieren**.
 5. Klarix zeigt dir **Wiederherstellungscodes**. Bewahre sie sicher auf. Jeder Code funktioniert genau einmal, falls du keinen Zugriff mehr auf die App hast. Du siehst sie nur dieses eine Mal.
 
-Möchtest du die Authenticator-App wechseln, klickst du auf **Authenticator-App ersetzen**. Klarix fragt dich dafür nach deinem Passwort und dem aktuellen Code (Abschnitt 14.8). Die alte App funktioniert so lange weiter, bis du den neuen Code bestätigt hast. Danach gelten neue Wiederherstellungscodes, die alten verfallen.
+Möchtest du die Authenticator-App wechseln, klickst du in der Zeile **Authenticator-App** auf **Ersetzen**. Klarix fragt dich dafür nach deinem Passwort und dem aktuellen Code (Abschnitt 14.8). Die alte App funktioniert so lange weiter, bis du den neuen Code bestätigt hast. Danach gelten neue Wiederherstellungscodes, die alten verfallen.
 
-Zum Ausschalten klickst du auf **Deaktivieren** und bestätigst mit deinem Passwort. Verlangt der Administrator die Zwei-Faktor-Anmeldung, kannst du sie nicht ausschalten.
+Zum Ausschalten gibst du in der Zeile **Passwort** dein Passwort ein und klickst auf **Deaktivieren**. Verlangt der Administrator die Zwei-Faktor-Anmeldung, kannst du sie nicht ausschalten.
 
 ## 13.5 Sicherheitsschlüssel und Passkeys
 
 Ein **Sicherheitsschlüssel** ist ein kleines Gerät (zum Beispiel ein USB-Stick), das du an den Rechner steckst. Ein **Passkey** ist ein Schlüssel, den dein Gerät selbst verwaltet, zum Beispiel mit Fingerabdruck oder Gesichtserkennung. Ein Schlüssel dient als zweiter Faktor. Ein Passkey ersetzt Passwort und Code ganz.
 
-![Passwort und Zwei-Faktor-Schutz](bilder/account-security.png "Die Karten Passwort ändern und Zwei-Faktor-Authentifizierung")
+Der Abschnitt **Sicherheitsschlüssel und Passkeys** listet deine Schlüssel mit dem Datum der Anlage und der letzten Benutzung. Hast du noch keinen, steht dort „Noch keine Schlüssel“.
 
-1. Klicke in der Karte **Sicherheitsschlüssel und Passkeys** auf **Hinzufügen**.
+1. Klicke im Abschnitt auf **Hinzufügen**.
 2. Gib dem Schlüssel auf Wunsch einen Namen, zum Beispiel „Laptop“.
 3. Wähle **Sicherheitsschlüssel hinzufügen** oder **Passkey hinzufügen**.
 4. Klarix fragt nach deinem Passwort (Abschnitt 14.8). Gib es ein und bestätige.
 5. Bestätige im Fenster deines Browsers mit dem Schlüssel oder deiner Biometrie.
 
-Zum Entfernen klickst du neben dem Namen auf **Entfernen** und bestätigst ebenfalls mit deinem Passwort. Danach kannst du dich mit diesem Schlüssel nicht mehr anmelden.
+Zum Entfernen klickst du neben dem Namen auf das Papierkorb-Symbol und bestätigst mit **Entfernen** und deinem Passwort. Danach kannst du dich mit diesem Schlüssel nicht mehr anmelden.
 
 Die Passwortabfrage schützt dich: Wer nur kurz Zugriff auf eine offene Sitzung hat, kann so keinen eigenen Schlüssel für dein Konto hinterlegen.
 
 > [!HINWEIS] Passkeys und Sicherheitsschlüssel brauchen eine Verbindung über **HTTPS** und einen echten Namen für den Server, keine reine IP-Adresse. Dein Browser meldet, wenn das fehlt.
 
-## 13.6 Hilfe und Einführung
+## 13.6 Hilfe und Info
 
-Die Karte **Hilfe und Einführung** (Nummer 5) startet mit **Einführung und Hinweise neu starten** die Einführung und alle Seitenhinweise noch einmal von vorn.
+Der Reiter **Hilfe und Info** hat drei Abschnitte: **Hilfe**, **Über Klarix** und **Lizenzen von Drittanbietern**. Die beiden letzten beschreibt Kapitel {{chapter:about}}.
+
+Im Abschnitt **Hilfe**:
+
+- **Einführung und Hinweise:** Mit **Neu starten** zeigt Klarix die Einführung und die Hinweise aller Seiten noch einmal von vorn.
+- **Handbuch:** Mit **Handbuch öffnen** öffnest du dieses Handbuch in einem neuen Tab, an der Stelle, die zu den Einstellungen passt.
 
 # 14 App-Administration {#admin}
 
@@ -719,18 +783,16 @@ Wenn du etwas speicherst, das alle betrifft, oder Benutzer änderst, öffnet Kla
 
 Die Bestätigung gilt danach 5 Minuten. Du musst deine Änderung nicht noch einmal eingeben, Klarix führt sie nach der Bestätigung selbst aus.
 
-# 15 Über Klarix und Neuigkeiten {#about}
+# 15 Version, Neuigkeiten und Lizenzen {#about}
 
-Über das Info-Symbol in der Seitenleiste erreichst du die Seite **Über Klarix** ({{fig:about}}). Sie sieht jeder Benutzer.
+Diese Angaben stehen unter **Einstellungen** im Reiter **Hilfe und Info** (Abschnitt 13.6, {{fig:about}}). Du erreichst sie über das Benutzermenü. Sie sieht jeder Benutzer.
 
-![Die Seite Über Klarix](bilder/about.png "Die Seite mit der Versionsnummer, dem Knopf Neuigkeiten anzeigen, dem Link zum Projekt und der Lizenzliste")
+![Der Reiter Hilfe und Info](bilder/about.png "Der Reiter mit den Abschnitten Hilfe, Über Klarix und Lizenzen von Drittanbietern")
 
 Du findest dort:
 
-- die **Version** von Klarix und den **Kanal** (Release, Beta oder Nightly),
-- **Neuigkeiten anzeigen:** zeigt, was in dieser und den letzten Versionen neu ist,
-- den Link zum Projekt auf GitHub, wo du Fehler und Wünsche melden kannst,
-- die **Lizenzen von Drittanbietern:** jede Komponente, auf der Klarix aufbaut, mit Version, Lizenz und Lizenztext (Kapitel {{chapter:license}}).
+- im Abschnitt **Über Klarix** die **Version** von Klarix und den **Kanal** (Release, Beta oder Nightly), den Knopf **Neuigkeiten anzeigen** und den Link **Projekt auf GitHub**, wo du Fehler und Wünsche melden kannst,
+- im Abschnitt **Lizenzen von Drittanbietern** die **Lizenzliste**: jede Komponente, auf der Klarix aufbaut, mit Version, Lizenz und Lizenztext (Kapitel {{chapter:license}}). Die Liste ist zuerst eingeklappt und nennt nur die Zahl der Komponenten. Mit **Lizenzliste anzeigen** klappst du sie auf, mit **Lizenzliste ausblenden** wieder zu. Lädst du die Seite neu, bleibt sie aufgeklappt.
 
 ## 15.1 Was ist neu
 
@@ -738,7 +800,7 @@ Nach einem Update öffnet Klarix einmal das Fenster **Was ist neu** ({{fig:whats
 
 ![Was ist neu](bilder/whatsnew.png "Das Fenster Was ist neu mit einer Version, den Bereichen und dem Block Für Admins")
 
-Du schließt das Fenster mit **Schließen**. Danach öffnet es sich nicht von selbst wieder. Über die Seite „Über Klarix“ rufst du es jederzeit auf.
+Du schließt das Fenster mit **Schließen**. Danach öffnet es sich nicht von selbst wieder. Mit **Neuigkeiten anzeigen** unter **Einstellungen** im Reiter **Hilfe und Info** rufst du es jederzeit auf.
 
 # 16 Installation und Betrieb {#install}
 
@@ -976,7 +1038,7 @@ Klarix läuft auf deinem eigenen Server. Du entscheidest, wer darauf zugreift.
 
 **Im Datenordner auf dem Server:** die Schlüssel von Klarix und, bis zur Einrichtung, der Setup-Code.
 
-**In deinem Browser:** die Anmeldung (ein Token), die Wahl von Hell oder Dunkel, Sprache und Design, welche Hinweise der Live-Hilfe du gesehen hast, der Zustand der Seitenleiste und einige Ansichten wie der Dashboard-Zeitraum. Ein Cookie dient der Erneuerung der Anmeldung. Es ist für Skripte der Seite unsichtbar und wird nur an Klarix geschickt.
+**In deinem Browser:** die Anmeldung (ein Token), die Wahl von Hell oder Dunkel, Sprache und Design, das zuletzt gewählte Konto in der Kontoauswahl, welche Hinweise der Live-Hilfe du gesehen hast, der Zustand der Seitenleiste und einige Ansichten wie der Dashboard-Zeitraum. Ein Cookie dient der Erneuerung der Anmeldung. Es ist für Skripte der Seite unsichtbar und wird nur an Klarix geschickt.
 
 **Mit wem Klarix spricht:**
 
@@ -1071,7 +1133,7 @@ Kurz gefasst (eine einfache Zusammenfassung, **keine Rechtsberatung**; maßgebli
 - Nicht erlaubt ist, ein Produkt anzubieten, das mit Klarix im Wettbewerb steht.
 - Es gibt keine Gewährleistung.
 
-Die Pflichthinweise und eine Zusatzerlaubnis für die mitgelieferte Bibliothek libfintx (LGPL-3.0) stehen in der Datei `NOTICE` im Projekt. Der Name „Klarix“ und das Logo gehören nicht zur Code-Lizenz. Die Lizenzen aller anderen verwendeten Komponenten siehst du in Klarix unter **Über Klarix** (Kapitel {{chapter:about}}).
+Die Pflichthinweise und eine Zusatzerlaubnis für die mitgelieferte Bibliothek libfintx (LGPL-3.0) stehen in der Datei `NOTICE` im Projekt. Der Name „Klarix“ und das Logo gehören nicht zur Code-Lizenz. Die Lizenzen aller anderen verwendeten Komponenten siehst du in Klarix unter **Einstellungen** im Reiter **Hilfe und Info** (Kapitel {{chapter:about}}).
 
 # 21 Begriffe {#terms}
 

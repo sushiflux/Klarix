@@ -233,7 +233,7 @@ html[data-design="leicht"] .cl-card-title svg { color: var(--c-text-3); }
 
 /* ═══════════════ 4. CARDS: borderless, a surface step instead of a frame ═══════════════ */
 
-html[data-design="leicht"] :is(.cl-card, .cl-stat, .cl-statcard, .cl-bd-kpi, .cl-bd-card, .cl-goal-card, .cl-debt-card, .cl-status-icon) {
+html[data-design="leicht"] :is(.cl-card, .cl-stat, .cl-statcard, .cl-bd-kpi, .cl-bd-card, .cl-goal-card, .cl-debt-card, .cl-status-icon, .cl-set-panel) {
   border-color: transparent;
   border-radius: var(--r-card);
   box-shadow: none;
@@ -268,7 +268,6 @@ html[data-design="leicht"] .cl-icon-btn:hover { background: var(--c-surface-2); 
 html[data-design="leicht"] .cl-icon-btn--danger:hover { background: var(--c-expense-bg); color: var(--c-expense); }
 html[data-design="leicht"] .cl-sidebar .cl-icon-btn:hover,
 html[data-design="leicht"] .cl-topbar .cl-icon-btn:hover { color: var(--c-primary-text); }
-html[data-design="leicht"] .cl-info-btn.active,
 html[data-design="leicht"] .cl-topbar .cl-icon-btn.active { color: var(--c-primary-text); background: transparent; }
 
 /* ═══════════════ 6. INPUTS, FIELD, SEGMENTED ═══════════════ */

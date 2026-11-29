@@ -1,20 +1,18 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, LogOut, UserRound, Sun, Moon } from 'lucide-react'
+import { ChevronDown, LogOut, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { useTheme } from '../../context/ThemeContext'
 import { useLanguage } from '../../hooks/useLanguage'
 import Segmented from '../controls/Segmented'
 import Tip from './Tip'
 
 // The signed-in user's name is a button; the sign-out icon sits right next to it in ONE connected group (shared frame, thin
 // divider). The dropdown hangs flush under the group: same width, one continuous outline. It holds the person's own items only
-// (own account, appearance, language). Everything that changes the instance lives under "App-Administration".
+// (own settings, language). The light/dark switch has its own button in the sidebar. Everything that changes the instance lives under "App-Administration".
 export default function UserMenu() {
   const { t } = useTranslation('frame')
   const { user, logout } = useAuth()
-  const { theme, setTheme } = useTheme()
   const { language, setLanguage } = useLanguage()
   const location = useLocation()
   const [openAt, setOpenAt] = useState<string | null>(null)
@@ -58,22 +56,8 @@ export default function UserMenu() {
         <div className="cl-usermenu" id={panelId}>
           <Link to="/profile" className="cl-usermenu-item" onClick={() => setOpenAt(null)}>
             <UserRound size={16} aria-hidden="true" />
-            <span>{t('nav.account')}</span>
+            <span>{t('nav.settings')}</span>
           </Link>
-          <div className="cl-usermenu-row">
-            <span className="cl-usermenu-label">{t('user.appearance')}</span>
-            <Segmented
-              ariaLabel={t('user.appearance')}
-              size="sm"
-              fullWidth
-              value={theme === 'dark' ? 'dark' : 'light'}
-              onChange={(v: string) => setTheme(v === 'dark' ? 'dark' : 'light')}
-              options={[
-                { value: 'light', label: t('user.light'), icon: <Sun size={14} /> },
-                { value: 'dark', label: t('user.dark'), icon: <Moon size={14} /> },
-              ]}
-            />
-          </div>
           <div className="cl-usermenu-row">
             <span className="cl-usermenu-label">{t('user.language')}</span>
             <Segmented

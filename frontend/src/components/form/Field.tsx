@@ -47,6 +47,8 @@ export interface FieldProps {
   onBlur?: () => void
   onValidity?: (state: FieldState) => void
   className?: string
+  /** Changes when the form was reset (set by `useFormValidation.field`): the field turns back to untouched. */
+  resetKey?: number
 }
 
 /**
@@ -56,7 +58,7 @@ export interface FieldProps {
 export default function Field({
   name, label, value, onChange, type = 'text', as = 'input', rules = [], submitted = false, serverError, hint, reserve = [],
   placeholder, autoComplete, disabled, required, maxLength, inputMode, rows = 3, autoFocus, revealable, suffix, inputRef, inputProps,
-  onKeyDown, onBlur, onValidity, className = '',
+  onKeyDown, onBlur, onValidity, className = '', resetKey = 0,
 }: FieldProps) {
   const { t } = useTranslation('forms')
   const id = useId()
@@ -71,6 +73,13 @@ export default function Field({
   if (serverError !== prevServer) {
     setPrevServer(serverError)
     setServerAt(serverError ? value : null)
+  }
+  // A form reset (`useFormValidation.reset`) bumps `resetKey`: the field is untouched again and forgets stale server answers.
+  const [prevResetKey, setPrevResetKey] = useState(resetKey)
+  if (resetKey !== prevResetKey) {
+    setPrevResetKey(resetKey)
+    setDirty(false)
+    setServerAt(null)
   }
   const serverShown = serverError && serverAt === value ? serverError : null
 

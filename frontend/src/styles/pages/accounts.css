@@ -2,8 +2,9 @@
 
 .cl-account-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 1.5rem;
+  align-items: start;
 }
 
 .cl-account-load-error { margin-bottom: 1rem; }

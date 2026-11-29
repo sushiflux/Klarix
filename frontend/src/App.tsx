@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router'
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router'
 import { AuthProvider } from './context/AuthContext'
 import { ThemeProvider } from './context/ThemeContext'
 import { DesignProvider } from './components/design/DesignProvider'
@@ -25,6 +25,7 @@ import './styles/pages/goals.css'
 import './styles/pages/budget.css'
 import './styles/pages/admin.css'
 import './styles/pages/profile.css'
+import './styles/pages/settings.css'
 import './styles/pages/recurring.css'
 import './styles/pages/categories.css'
 
@@ -40,7 +41,6 @@ const Debts              = lazy(() => import('./pages/Debts'))
 const Anomalies          = lazy(() => import('./pages/Anomalies'))
 const AdminHub           = lazy(() => import('./pages/admin/AdminHub'))
 const Profile            = lazy(() => import('./pages/Profile'))
-const About              = lazy(() => import('./pages/About'))
 const ChangePassword     = lazy(() => import('./pages/ChangePassword'))
 const Setup2FA           = lazy(() => import('./pages/Setup2FA'))
 const Countdown          = lazy(() => import('./pages/Countdown'))
@@ -74,6 +74,13 @@ function AuthSignalListener() {
 // Old admin addresses (bookmarks) lead to the matching tab of the one App-Administration page
 const adminTab = (tab: string) => <Navigate to={`/admin?tab=${tab}`} replace />
 
+// The About page moved into the settings (tab "Hilfe und Info"); old links to /about keep working and keep an open licence list.
+function AboutRedirect() {
+  const { search } = useLocation()
+  const licenses = new URLSearchParams(search).get('licenses') === '1'
+  return <Navigate to={`/profile?tab=help${licenses ? '&licenses=1' : ''}`} replace />
+}
+
 export default function App() {
   const content = (
     <ThemeProvider>
@@ -103,7 +110,7 @@ export default function App() {
               <Route path="/profile"      element={<Profile />} />
               <Route path="/categories"   element={<Categories />} />
               <Route path="/anomalies"    element={<Anomalies />} />
-              <Route path="/about"        element={<About />} />
+              <Route path="/about"        element={<AboutRedirect />} />
 
               {/* ── App-Administration: one page for administrators, tabs in the URL (?tab=) ── */}
               <Route element={<RequireAdmin />}>

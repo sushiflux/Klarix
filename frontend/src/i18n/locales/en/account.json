@@ -1,23 +1,95 @@
 {
   "appearance": {
-    "title": "Appearance",
     "design": "Design",
     "classic": "Classic",
     "light": "Light",
-    "designText": "The design applies at once and only in this browser. Light and dark stay independent of it.",
     "designSoon": "The “Light” design follows in a later update. You will switch it here then, independent of light and dark."
   },
-  "helper": {
-    "title": "Help and introduction",
-    "text": "Klarix shows a short introduction on the first start and each page’s hints once. The question mark at the top right brings back the hints of the current page at any time.",
-    "restart": "Restart introduction and hints"
+  "settings": {
+    "tabs": {
+      "label": "Settings sections",
+      "profile": "Profile",
+      "appearance": "Appearance",
+      "security": "Security",
+      "help": "Help and info"
+    },
+    "profile": {
+      "title": "Name and e-mail",
+      "usernameDesc": "Used to sign in, cannot be changed",
+      "displayNameDesc": "How you appear in the header and the menu",
+      "emailDesc": "May stay empty"
+    },
+    "browser": {
+      "title": "In this browser",
+      "themeTitle": "Light or dark",
+      "note": "Applies at once, no saving.",
+      "themeDesc": "Applies at once. Also through the {{button}} {{place}}",
+      "sunButton": "sun button",
+      "moonButton": "moon button",
+      "placeSidebar": "at the bottom of the sidebar",
+      "placeMenu": "in the menu on the left",
+      "languageDesc": "Applies at once. Also in the user menu at the top right",
+      "designDesc": "Applies at once in this browser, independent of light and dark"
+    },
+    "account": {
+      "title": "In your account",
+      "note": "Stored in your account, on every device.",
+      "animationsTitle": "Dashboard animations",
+      "animationsDesc": "Play on every visit to the dashboard",
+      "iconStyleDesc": "Which symbols the interface uses"
+    },
+    "password": {
+      "currentDesc": "To confirm that it is you",
+      "newDesc": "The rules show while you type",
+      "repeatDesc": "Enter it once more to check"
+    },
+    "twofa": {
+      "status": "Status",
+      "statusOn": "An extra code is asked for when you sign in",
+      "statusOff": "Protects your account with a code from an authenticator app in addition to the password",
+      "chipOn": "Active",
+      "chipOff": "Not active",
+      "app": "Authenticator app",
+      "appDesc": "Sets the app up again for the codes",
+      "replace": "Replace",
+      "passwordDesc": "Confirm to turn it off"
+    },
+    "passkeys": {
+      "securityKeyBadge": "Security key",
+      "emptyTitle": "No keys yet",
+      "emptyDesc": "Add a security key or passkey to sign in with it"
+    },
+    "help": {
+      "title": "Help",
+      "introTitle": "Introduction and hints",
+      "introDesc": "Shows the introduction and every page’s hints again",
+      "restart": "Restart",
+      "manualTitle": "Manual",
+      "manualDesc": "Opens at the place that fits the settings",
+      "manual": "Open manual"
+    },
+    "about": {
+      "product": "Product",
+      "versionDesc": "Installed version and release channel",
+      "project": "Project",
+      "projectDesc": "Source code, bugs and wishes on GitHub",
+      "madeByDesc": "A hobby project that runs on your own server"
+    },
+    "licenses": {
+      "title": "Licence list",
+      "loading": "Loading …",
+      "count_one": "{{count}} component with licence and licence text, open to every user",
+      "count_other": "{{count}} components with licence and licence text, open to every user"
+    }
   },
   "hints": {
-    "profile": { "title": "Your profile", "body": "Name, e-mail, dashboard animations and icon style are yours. Changes apply after “Save”, and you stay on this page." },
-    "appearance": { "title": "Appearance", "body": "Light or dark, German or English and the design apply at once, in this browser only." },
+    "tabs": { "title": "Sections", "body": "The settings are grouped by topic: Profile, Appearance, Security, and Help and info. The chosen section is in the address, so a reload brings you back to the same place." },
+    "profile": { "title": "Your profile", "body": "Display name and e-mail are yours. Changes apply after “Save”, and you stay in the same place." },
+    "appearance": { "title": "Appearance", "body": "Light or dark, German or English and the design apply at once, in this browser only. Below, you save dashboard animations and icon style in your account." },
     "password": { "title": "Change password", "body": "Enter your current password once and the new one twice. The rules show while you type." },
     "twofa": { "title": "Two-factor protection", "body": "A code from an authenticator app protects your account in addition to the password. You switch it on and off here." },
-    "restart": { "title": "Restart the introduction", "body": "Start the introduction and the hints of every page again from the beginning." },
+    "passkeys": { "title": "Security keys and passkeys", "body": "Here you see your keys, remove one or add a new one. A passkey signs you in without a password." },
+    "restart": { "title": "Help and manual", "body": "Start the introduction and the hints of every page again from the beginning here, or open the manual." },
     "helper": { "title": "Hints at any time", "body": "The question mark shows the hints of any page again." }
   }
 }

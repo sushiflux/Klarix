@@ -97,15 +97,17 @@
 .cl-sidebar--rail .cl-sidebar-tools { justify-content: center; padding: 0.25rem 0; }
 .cl-sidebar--rail .cl-nav-item { padding: 0; justify-content: center; }
 
-/* Pinned at the bottom: app administration and the user area as two separate entries, then the small info icon */
+/* Pinned at the bottom: the app administration (admins only), then the light/dark button. The icon sits on the same vertical axis
+   as the icons of the rows above (the button is 48 px wide, the row icons start 1.125rem in). */
 .cl-sidebar-pinned {
   flex-shrink: 0;
   border-top: 1px solid var(--c-sidebar-border);
   padding-top: 0.25rem;
 }
-.cl-sidebar-info { display: flex; justify-content: flex-start; padding: 0 0.5rem 0.25rem; }
-.cl-sidebar--rail .cl-sidebar-info { justify-content: center; padding: 0 0 0.25rem; }
-.cl-info-btn.active { color: var(--c-text); background: var(--c-surface-2); }
+/* The light/dark row is a button with the look of a navigation entry; it never gets the active accent line */
+.cl-nav-item--action { appearance: none; -webkit-appearance: none; margin: 0; line-height: inherit; }
+.cl-nav-item--action::before { content: none; }
+.cl-sidebar-pinned { padding-bottom: 0.25rem; }
 
 /* Icon buttons of the frame: 48 px target, frameless, visible focus ring (global :focus-visible) */
 .cl-sidebar .cl-icon-btn, .cl-topbar .cl-icon-btn {
@@ -193,26 +195,33 @@
 .cl-usergroup-role { font-size: 0.72rem; color: var(--c-text-3); }
 .cl-usergroup-chevron { flex-shrink: 0; color: var(--c-text-3); transition: transform 0.18s ease; }
 .cl-usergroup.open .cl-usergroup-chevron { transform: rotate(180deg); }
-.cl-usergroup > .cl-tip-wrap { border-left: 1px solid var(--c-border); }
+.cl-usergroup > .cl-tip-wrap { border-left: 1px solid var(--c-expense-bd); }
+/* Sign-out is no deletion, but it is the one "leave" action of the group: the soft destructive tint at rest (icon 4.8:1 or more on
+   the tint in every theme and design), the full destructive fill with the light icon on hover and keyboard focus. */
 .cl-usergroup-logout {
   display: flex; align-items: center; justify-content: center;
   width: var(--target); height: 100%;
-  background: transparent; border: none; cursor: pointer;
-  color: var(--c-text-2);
+  background: var(--c-expense-bg); border: none; cursor: pointer;
+  color: var(--c-expense);
+  transition: background-color 0.15s, color 0.15s;
   border-radius: 0 var(--r-btn) var(--r-btn) 0;
 }
-.cl-usergroup-logout:hover { background: var(--c-expense-bg); color: var(--c-expense); }
+.cl-usergroup-logout:hover, .cl-usergroup-logout:focus-visible { background: var(--c-danger); color: var(--c-on-accent); }
+/* While the menu hangs below, the group's lower corners are square so no tint or hover shows a rounded notch */
+.cl-usergroup.open .cl-usergroup-logout, .cl-usergroup.open .cl-usergroup-name { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
-/* Dropdown: top flush with the group's lower edge, exactly as wide as the group, one continuous outline */
+/* Dropdown: top flush with the group's lower edge and its right edge, as wide as the group (name plus sign-out), one continuous
+   outline. Where the group is narrower than the menu content (names hidden on small screens) the menu grows to the left, never to
+   the right out of the window. */
 .cl-usermenu {
-  position: absolute; top: 100%; left: -1px; right: -1px;
+  position: absolute; top: 100%; right: -1px;
+  width: max-content; min-width: calc(100% + 2px); max-width: calc(100vw - 1rem);
   z-index: 50;
   background: var(--c-surface);
   border: 1px solid var(--c-border-strong); border-top: 1px solid var(--c-border);
   border-radius: 0 0 var(--r-btn) var(--r-btn);
   box-shadow: var(--s-lg);
   padding: 0.25rem 0;
-  min-width: 220px;
 }
 .cl-usermenu-item {
   display: flex; align-items: center; gap: 0.625rem;
@@ -357,7 +366,6 @@
   .cl-topbar-brand { display: none; }
   .cl-topbar-actions .cl-tip-wrap:has([data-hint="manual"]) { display: none; }
   .cl-usergroup { margin-left: 0.25rem; }
-  .cl-usermenu { min-width: 200px; left: auto; }
 }
 
 .cl-page-fill { min-height: 100%; }

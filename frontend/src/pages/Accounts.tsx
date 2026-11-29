@@ -55,7 +55,7 @@ export default function Accounts() {
     setBankConnections(Array.isArray(banks) ? banks : [])
     setLoadError(null)
     setLoading(false)
-    // The sidebar hides Dashboard and Finanzen while no account exists (see AppLayout/Sidebar); every caller of load() (create, delete,
+    // The sidebar locks the rows that need an account while none exists (see AppLayout/Sidebar); every caller of load() (create, delete,
     // first load) keeps the global presence up to date this way.
     refreshAccountsPresence()
   }, [refreshAccountsPresence])

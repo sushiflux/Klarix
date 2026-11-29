@@ -19,6 +19,8 @@ export const STORAGE_KEYS = {
   animDashboard: `${KEY_PREFIX}anim_dashboard`,
   calPinned: `${KEY_PREFIX}cal_pinned`,
   balanceAccounts: `${KEY_PREFIX}balance_accounts`,
+  /** JSON map user id -> last chosen account ("all" or an account id), see hooks/accountSelection.ts */
+  accountSelection: `${KEY_PREFIX}account_selection`,
   txSelection: `${KEY_PREFIX}tx_selection`,
   bankSetupDraft: `${KEY_PREFIX}bank_setup_draft`,
   helperSeen: `${KEY_PREFIX}helper_seen`,

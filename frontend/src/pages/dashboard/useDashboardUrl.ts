@@ -7,8 +7,6 @@ const DIALOGS: DashboardDialog[] = ['balance', 'range', 'categories', 'subcatego
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 export interface DashboardUrl {
-  /** Selected account (null = all accounts). */
-  account: number | null
   /** Preset period from the URL (null = use the stored one). */
   months: number | null
   /** Individual period; takes precedence over `months`. */
@@ -21,8 +19,9 @@ export interface DashboardUrl {
 }
 
 /**
+ * The selected account (?account=<id> or ?account=all) is handled by the shared hook useAccountSelection.
  * Everything the user can see or open on the dashboard lives in the query string, so F5 keeps the exact view:
- * ?account=3 &months=6 &from=2026-01-01&to=2026-03-31 &dialog=range|balance|categories|subcategories|income|expense &cat=12
+ * ?months=6 &from=2026-01-01&to=2026-03-31 &dialog=range|balance|categories|subcategories|income|expense &cat=12
  */
 export function useDashboardUrl(): DashboardUrl {
   const [params] = useSearchParams()
@@ -39,7 +38,6 @@ export function useDashboardUrl(): DashboardUrl {
   const dialogRaw = params.get('dialog') as DashboardDialog | null
 
   return {
-    account: int('account'),
     months: monthsRaw !== null && (PERIOD_MONTHS as readonly number[]).includes(monthsRaw) ? monthsRaw : null,
     range: from && to && DATE.test(from) && DATE.test(to) && from <= to ? { from, to } : null,
     dialog: dialogRaw && DIALOGS.includes(dialogRaw) ? dialogRaw : null,

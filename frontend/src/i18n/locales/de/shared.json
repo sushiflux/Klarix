@@ -56,5 +56,9 @@
     "suggestion": "Vorschlag",
     "none": "Keine Icons gefunden.",
     "limit": "Die ersten {{count}} Treffer werden gezeigt. Suche genauer für mehr."
+  },
+  "accountSelector": {
+    "label": "Konto auswählen",
+    "all": "Alle Konten"
   }
 }

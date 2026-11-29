@@ -16,11 +16,13 @@ public class BudgetsController(BudgetService svc, ActivityLogService log) : ApiC
     private int    UserId   => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private string UserName => User.FindFirst("name")?.Value ?? "";
 
+    // accountId (optional): the actual spending counts only the bookings of that account. The planned amounts belong to the
+    // category and stay the same, and an id of someone else's account simply matches no booking of the caller.
     [HttpGet]
-    public async Task<IActionResult> GetByMonth([FromQuery] int month, [FromQuery] int year)
+    public async Task<IActionResult> GetByMonth([FromQuery] int month, [FromQuery] int year, [FromQuery] int? accountId = null)
     {
         var budgets  = await svc.GetByMonthAsync(UserId, month, year);
-        var spending = await svc.GetActualSpendingAsync(UserId, month, year);
+        var spending = await svc.GetActualSpendingAsync(UserId, month, year, accountId);
         var result   = budgets.Select(b => new
         {
             b.Id, b.CategoryId, b.PlannedAmount, b.Month, b.Year,

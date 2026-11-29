@@ -75,7 +75,7 @@ test.describe('maintenance mode', () => {
     }
 
     // the page: the next request ends in the full-page 503 notice (always English) with the message
-    await page.getByRole('link', { name: 'Mein Konto' }).first().click()
+    await page.getByRole('link', { name: 'Konten', exact: true }).click()
     await expect(page.getByRole('heading', { name: 'Temporarily unavailable' })).toBeVisible()
     await expect(page.locator('.cl-status-text', { hasText: 'Wartung E2E: Klarix ist gleich wieder da.' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
@@ -87,7 +87,7 @@ test.describe('maintenance mode', () => {
     await setSettings({ maintenanceEnabled: false, maintenanceMessage: '' })
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(page.getByRole('heading', { name: 'Temporarily unavailable' })).toBeHidden()
-    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 }).or(page.getByRole('heading', { name: 'Mein Konto', level: 1 }))).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 }).or(page.getByRole('heading', { name: 'Konten', level: 1 }))).toBeVisible()
   })
 
   test('the sign-in page works during maintenance and an administrator can sign in', async ({ page }) => {
@@ -106,7 +106,7 @@ test.describe('announcement banner', () => {
   test('lies over the content (nothing moves), can be dismissed and stays dismissed after F5', async ({ page, newUser, signIn }) => {
     const user = await newUser()
     await signIn(user, '/profile')
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     const before = await snapshot(page)
 
     await setSettings({ announcementEnabled: true, announcementText: 'Ankündigung E2E: Wartung am Freitag.', announcementType: 'warning' })
@@ -121,7 +121,7 @@ test.describe('announcement banner', () => {
     await banner.getByRole('button', { name: 'Hinweis ausblenden' }).click()
     await expect(banner).toBeHidden()
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     await expect(page.getByRole('status').filter({ hasText: 'Ankündigung E2E' })).toHaveCount(0)
   })
 })
@@ -146,10 +146,10 @@ test.describe('module switches', () => {
 
 test.describe('password policy', () => {
   test('the rules of the administrator reach the forms live and the server', async ({ page, asNewUser, api }) => {
-    const { user } = await asNewUser({ path: '/profile' })
+    const { user } = await asNewUser({ path: '/profile?tab=security' })
     await setSettings({ securityMinPasswordLength: 12, securityRequireNumber: true })
     await page.reload()
-    const form = page.locator('.cl-pwd-form')
+    const form = page.getByRole('region', { name: 'Passwort ändern' })
     await typeInto(form.getByLabel('Neues Passwort', { exact: true }), filler(3))
     await expect(fieldMessage(form, 'next')).toContainText('Zu kurz: 3 von mindestens 12 Zeichen.')
     await form.getByLabel('Neues Passwort', { exact: true }).fill(filler(12))

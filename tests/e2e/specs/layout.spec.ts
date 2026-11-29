@@ -60,8 +60,8 @@ for (const language of ['de', 'en'] as const) {
       })
 
       test('own password form: live messages come and go in their reserved room', async ({ page, asNewUser }) => {
-        await asNewUser({ path: '/profile' })
-        const form = page.locator('.cl-pwd-form')
+        await asNewUser({ path: '/profile?tab=security' })
+        const form = page.getByRole('region', { name: t.change })
         await expect(form).toBeVisible()
         const idle = await snapshot(page)
 

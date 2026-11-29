@@ -8,6 +8,8 @@ import { useConfirm, useInform } from '../components/dialogs/useConfirm'
 import { useScreenHints } from '../components/helper/useScreenHints'
 import type { ScreenHints } from '../components/helper/types'
 import CornerAction from '../components/controls/CornerAction'
+import AccountSelector from '../components/shared/AccountSelector'
+import { useAccountSelection } from '../hooks/useAccountSelection'
 import ErrorNotice from '../components/feedback/ErrorNotice'
 import Modal from '../components/shared/Modal'
 import CategoryIcon from '../components/shared/CategoryIcon'
@@ -26,6 +28,7 @@ const URL_DEFAULTS = { dialog: '', id: '' }
 const SCREEN_HINTS: ScreenHints = {
   screen: 'budget',
   steps: [
+    { id: 'account', target: 'budget-account', titleKey: 'budget:hints.account.title', bodyKey: 'budget:hints.account.body' },
     { id: 'kpis', target: 'budget-kpis', titleKey: 'budget:hints.kpis.title', bodyKey: 'budget:hints.kpis.body' },
     { id: 'add', target: 'budget-add', titleKey: 'budget:hints.add.title', bodyKey: 'budget:hints.add.body' },
     { id: 'cards', target: 'budget-cards', titleKey: 'budget:hints.cards.title', bodyKey: 'budget:hints.cards.body' },
@@ -57,9 +60,15 @@ export default function Budget() {
   const [reloadKey, setReloadKey] = useState(0)
   const [url, setUrl] = useUrlParams(URL_DEFAULTS)
 
+  // The account choice is shared with Dashboard and Transactions (?account=<id> or ?account=all). It limits the spending ("actual") to
+  // the bookings of that account; the planned amounts belong to the category, not to an account.
+  const accountSelection = useAccountSelection()
+  const { ready, selectedId, selected, canChoose } = accountSelection
+
   useEffect(() => {
+    if (!ready) return
     let alive = true
-    Promise.all([budgetApi.getByMonth(month, year), catApi.getAll()])
+    Promise.all([budgetApi.getByMonth(month, year, selectedId), catApi.getAll()])
       .then(([b, c]) => {
         if (!alive) return
         setBudgets(b)
@@ -69,11 +78,11 @@ export default function Budget() {
       .catch((err) => { if (alive) setLoadError(err) })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [month, year, reloadKey])
+  }, [month, year, reloadKey, ready, selectedId])
 
   const retry = () => { setLoading(true); setReloadKey((k) => k + 1) }
   const refresh = async () => {
-    const [b, c] = await Promise.all([budgetApi.getByMonth(month, year), catApi.getAll()])
+    const [b, c] = await Promise.all([budgetApi.getByMonth(month, year, selectedId), catApi.getAll()])
     setBudgets(b)
     setCats(c)
   }
@@ -120,6 +129,8 @@ export default function Budget() {
         </div>
       </div>
 
+      <AccountSelector selection={accountSelection} hint="budget-account" />
+
       {loadError != null && (
         <div className="cl-bd-notice"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
       )}
@@ -146,7 +157,7 @@ export default function Budget() {
             <div className="cl-bd-kpi">
               <div className="cl-bd-kpi-label">{t('kpi.actual')}</div>
               <div className="cl-bd-kpi-value">{money(totalActual)}</div>
-              <div className="cl-bd-kpi-sub">{t('kpi.actualSub')}</div>
+              <div className="cl-bd-kpi-sub">{canChoose && selected ? t('kpi.actualSubFor', { name: selected.account.name }) : t('kpi.actualSub')}</div>
             </div>
             <div className="cl-bd-kpi" data-tone={isOver ? 'over' : 'ok'}>
               <div className="cl-bd-kpi-label">{t('kpi.remaining')}</div>

@@ -15,7 +15,7 @@ export interface LayoutSnapshot {
   page: { scrollWidth: number; clientWidth: number }
 }
 
-const SELECTOR = 'h1, h2, h3, label, input, textarea, select, button, a[href], [role="switch"], [role="radio"], .cl-card, .cl-field, .cl-notice, .cl-modal, .cl-dialog'
+const SELECTOR = 'h1, h2, h3, label, input, textarea, select, button, a[href], [role="switch"], [role="radio"], .cl-card, .cl-field, .cl-notice, .cl-modal, .cl-dialog, .cl-set-panel, .cl-set-row, .cl-set-foot'
 
 /** Boxes of everything visible inside the scope (the whole page when no scope is given). */
 export async function snapshot(page: Page, scope?: Locator): Promise<LayoutSnapshot> {
@@ -31,7 +31,7 @@ export async function snapshot(page: Page, scope?: Locator): Promise<LayoutSnaps
         const style = getComputedStyle(el)
         if (style.visibility === 'hidden' || style.display === 'none') continue
         // The copy button swaps its label in place: one key for both states
-        const container = el.matches('.cl-card, .cl-field, .cl-notice, .cl-modal, .cl-dialog') && !el.hasAttribute('data-field-name')
+        const container = el.matches('.cl-card, .cl-field, .cl-notice, .cl-modal, .cl-dialog, .cl-set-panel, .cl-set-row, .cl-set-foot') && !el.hasAttribute('data-field-name')
         const label = el.classList.contains('cl-copy-btn')
           ? 'copy-button'
           : container

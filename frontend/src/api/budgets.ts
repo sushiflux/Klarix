@@ -10,8 +10,9 @@ export interface BudgetItem {
   category?: { id: number; name: string; color: string; icon: string }
 }
 
-export const getByMonth = (month: number, year: number) =>
-  api.get<BudgetItem[]>('/budgets', { params: { month, year } }).then((r) => r.data)
+/** `accountId` limits the actual spending (`actual`) to the transactions of that account; the planned amounts are the same for every account. */
+export const getByMonth = (month: number, year: number, accountId?: number | null) =>
+  api.get<BudgetItem[]>('/budgets', { params: { month, year, ...(accountId != null ? { accountId } : {}) } }).then((r) => r.data)
 
 export const upsert = (data: { categoryId: number; plannedAmount: number; month: number; year: number }) =>
   api.put('/budgets', data)

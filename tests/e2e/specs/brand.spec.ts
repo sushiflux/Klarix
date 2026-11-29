@@ -262,11 +262,10 @@ for (const l of languages) {
       })
     }
 
-    test('about page: the wordmark instead of mark and name', async ({ asNewUser, page }) => {
-      await asNewUser({ path: '/about' })
-      await expect(page.locator('.cl-about-brand')).toBeVisible()
-      await expect(page.locator('.cl-about-brand img')).toHaveCount(1)
-      await expectWordmark(page.locator('.cl-about-brand img'), 'dark')
+    test('settings, tab "Hilfe und Info": the wordmark instead of mark and name', async ({ asNewUser, page }) => {
+      await asNewUser({ path: '/profile?tab=help' })
+      await expect(page.locator('img.cl-set-wordmark')).toHaveCount(1)
+      await expectWordmark(page.locator('img.cl-set-wordmark'), 'dark')
     })
 
     test('favicon: /favicon.ico is an ICO and no link points to the old SVG', async ({ page }) => {

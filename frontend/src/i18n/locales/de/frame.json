@@ -7,7 +7,6 @@
     "main": "Hauptnavigation",
     "dashboard": "Dashboard",
     "accounts": "Konten",
-    "finance": "Finanzen",
     "transactions": "Transaktionen",
     "budget": "Budget-Planer",
     "goals": "Sparziele",
@@ -15,10 +14,13 @@
     "categories": "Kategorien",
     "anomalies": "Auffälligkeiten",
     "administration": "App-Administration",
-    "account": "Mein Konto",
-    "about": "Über {{app}}",
+    "settings": "Einstellungen",
     "collapse": "Seitenleiste einklappen",
     "expand": "Seitenleiste ausklappen",
+    "themeToDark": "Dunkle Darstellung einschalten",
+    "themeToLight": "Helle Darstellung einschalten",
+    "themeShortDark": "Dunkles Design",
+    "themeShortLight": "Helles Design",
     "needsAccount": "Lege zuerst ein Konto an."
   },
   "topbar": {
@@ -30,7 +32,6 @@
     "roleAdmin": "Administrator",
     "roleUser": "Benutzer",
     "logout": "Abmelden",
-    "appearance": "Darstellung",
     "light": "Hell",
     "dark": "Dunkel",
     "language": "Sprache"
@@ -81,9 +82,8 @@
     "key": "Sicherheitsschlüssel"
   },
   "account": {
-    "title": "Mein Konto",
+    "title": "Einstellungen",
     "sub": "Persönliche Einstellungen, Passwort und Anmeldung",
-    "profile": "Profil und Einstellungen",
     "username": "Benutzername",
     "displayName": "Anzeigename",
     "email": "E-Mail (optional)",
@@ -120,15 +120,12 @@
   },
   "about": {
     "title": "Über {{app}}",
-    "sub": "Version, Neuigkeiten und verwendete Software",
     "description": "Selbst betriebenes Haushaltsbuch mit direkter Bankanbindung (FinTS).",
     "version": "Version",
     "whatsNew": "Neuigkeiten anzeigen",
     "repository": "Projekt auf GitHub",
     "madeBy": "Gemacht von SushiFlux",
-    "madeByText": "Klarix ist ein Hobbyprojekt und läuft vollständig auf deinem eigenen Server. Fehler und Wünsche kannst du im Projekt auf GitHub melden.",
     "licenses": "Lizenzen von Drittanbietern",
-    "licensesText": "Klarix baut auf freier Software auf. Die Liste nennt jede Komponente mit Version, Lizenz und Lizenztext.",
     "showLicenses": "Lizenzliste anzeigen",
     "hideLicenses": "Lizenzliste ausblenden",
     "licensesFailed": "Die Lizenzliste konnte nicht geladen werden"

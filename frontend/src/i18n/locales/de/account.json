@@ -1,23 +1,95 @@
 {
   "appearance": {
-    "title": "Darstellung",
     "design": "Design",
     "classic": "Klassisch",
     "light": "Leicht",
-    "designText": "Das Design gilt sofort und nur in diesem Browser. Hell und Dunkel bleibt unabhängig davon.",
     "designSoon": "Das Design „Leicht“ folgt in einem späteren Update. Dann stellst du es hier ein, unabhängig von Hell und Dunkel."
   },
-  "helper": {
-    "title": "Hilfe und Einführung",
-    "text": "Klarix zeigt dir beim ersten Start eine kurze Einführung und auf jeder Seite einmal ihre Hinweise. Mit dem Fragezeichen oben rechts rufst du die Hinweise der aktuellen Seite jederzeit wieder auf.",
-    "restart": "Einführung und Hinweise neu starten"
+  "settings": {
+    "tabs": {
+      "label": "Bereiche der Einstellungen",
+      "profile": "Profil",
+      "appearance": "Darstellung",
+      "security": "Sicherheit",
+      "help": "Hilfe und Info"
+    },
+    "profile": {
+      "title": "Name und E-Mail",
+      "usernameDesc": "Zum Anmelden, kann nicht geändert werden",
+      "displayNameDesc": "So erscheinst du in der Kopfzeile und im Menü",
+      "emailDesc": "Darf leer bleiben"
+    },
+    "browser": {
+      "title": "In diesem Browser",
+      "themeTitle": "Hell oder Dunkel",
+      "note": "Gilt sofort, ohne Speichern.",
+      "themeDesc": "Gilt sofort. Auch über den {{button}} {{place}}",
+      "sunButton": "Sonnen-Knopf",
+      "moonButton": "Mond-Knopf",
+      "placeSidebar": "unten in der Seitenleiste",
+      "placeMenu": "im Menü links",
+      "languageDesc": "Gilt sofort. Auch im Benutzermenü oben rechts",
+      "designDesc": "Gilt sofort in diesem Browser, unabhängig von Hell und Dunkel"
+    },
+    "account": {
+      "title": "In deinem Konto",
+      "note": "Im Konto, auf jedem Gerät.",
+      "animationsTitle": "Dashboard-Animationen",
+      "animationsDesc": "Bei jedem Aufruf des Dashboards abspielen",
+      "iconStyleDesc": "Welche Symbole die Oberfläche verwendet"
+    },
+    "password": {
+      "currentDesc": "Zur Bestätigung, dass du es bist",
+      "newDesc": "Die Regeln siehst du schon beim Tippen",
+      "repeatDesc": "Zur Kontrolle noch einmal eingeben"
+    },
+    "twofa": {
+      "status": "Status",
+      "statusOn": "Beim Anmelden wird zusätzlich ein Code abgefragt",
+      "statusOff": "Schützt dein Konto zusätzlich zum Passwort mit einem Code aus einer Authenticator-App",
+      "chipOn": "Aktiv",
+      "chipOff": "Nicht aktiv",
+      "app": "Authenticator-App",
+      "appDesc": "Richtet die App für die Codes neu ein",
+      "replace": "Ersetzen",
+      "passwordDesc": "Zum Deaktivieren bestätigen"
+    },
+    "passkeys": {
+      "securityKeyBadge": "Sicherheitsschlüssel",
+      "emptyTitle": "Noch keine Schlüssel",
+      "emptyDesc": "Füge einen Sicherheitsschlüssel oder Passkey hinzu, um dich damit anzumelden"
+    },
+    "help": {
+      "title": "Hilfe",
+      "introTitle": "Einführung und Hinweise",
+      "introDesc": "Zeigt die Einführung und alle Seitenhinweise erneut",
+      "restart": "Neu starten",
+      "manualTitle": "Handbuch",
+      "manualDesc": "Öffnet sich an der Stelle, die zu den Einstellungen passt",
+      "manual": "Handbuch öffnen"
+    },
+    "about": {
+      "product": "Produkt",
+      "versionDesc": "Installierte Version und Veröffentlichungskanal",
+      "project": "Projekt",
+      "projectDesc": "Quelltext, Fehler und Wünsche auf GitHub",
+      "madeByDesc": "Hobbyprojekt, läuft auf deinem eigenen Server"
+    },
+    "licenses": {
+      "title": "Lizenzliste",
+      "loading": "Wird geladen …",
+      "count_one": "{{count}} Komponente mit Lizenz und Lizenztext, für jeden Benutzer offen",
+      "count_other": "{{count}} Komponenten mit Lizenz und Lizenztext, für jeden Benutzer offen"
+    }
   },
   "hints": {
-    "profile": { "title": "Dein Profil", "body": "Name, E-Mail, Dashboard-Animationen und Icon-Stil gehören dir. Änderungen gelten erst nach „Speichern“, du bleibst dabei auf dieser Seite." },
-    "appearance": { "title": "Darstellung", "body": "Hell oder Dunkel, Deutsch oder Englisch und das Design wirken sofort, nur in diesem Browser." },
+    "tabs": { "title": "Bereiche", "body": "Die Einstellungen sind nach Themen geordnet: Profil, Darstellung, Sicherheit sowie Hilfe und Info. Der gewählte Bereich steht in der Adresse, ein Neuladen bringt dich zurück an dieselbe Stelle." },
+    "profile": { "title": "Dein Profil", "body": "Anzeigename und E-Mail gehören dir. Änderungen gelten erst nach „Speichern“, du bleibst dabei an derselben Stelle." },
+    "appearance": { "title": "Darstellung", "body": "Hell oder Dunkel, Deutsch oder Englisch und das Design wirken sofort, nur in diesem Browser. Darunter speicherst du Dashboard-Animationen und Icon-Stil in deinem Konto." },
     "password": { "title": "Passwort ändern", "body": "Gib dein aktuelles Passwort einmal und das neue zweimal ein. Die Regeln siehst du schon beim Tippen." },
     "twofa": { "title": "Zwei-Faktor-Schutz", "body": "Ein Code aus einer Authenticator-App schützt dein Konto zusätzlich zum Passwort. Du kannst ihn hier ein- und ausschalten." },
-    "restart": { "title": "Einführung neu starten", "body": "Hier startest du die Einführung und die Hinweise aller Seiten noch einmal von vorn." },
+    "passkeys": { "title": "Sicherheitsschlüssel und Passkeys", "body": "Hier siehst du deine Schlüssel, entfernst einen oder fügst einen neuen hinzu. Ein Passkey meldet dich ganz ohne Passwort an." },
+    "restart": { "title": "Hilfe und Handbuch", "body": "Hier startest du die Einführung und die Hinweise aller Seiten noch einmal von vorn oder öffnest das Handbuch." },
     "helper": { "title": "Hinweise jederzeit", "body": "Das Fragezeichen zeigt dir auf jeder Seite ihre Hinweise noch einmal." }
   }
 }

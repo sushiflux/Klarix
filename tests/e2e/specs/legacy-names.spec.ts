@@ -78,7 +78,7 @@ test.describe('old browser state of the previous name', () => {
     )
 
     await page.goto('/profile')
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     expect(new URL(page.url()).pathname).toBe('/profile')
     expect(await page.evaluate(() => localStorage.getItem('klarix_token'))).toBeTruthy()
 
@@ -93,6 +93,6 @@ test.describe('old browser state of the previous name', () => {
     // and it keeps working with the new cookie alone
     await page.evaluate(() => localStorage.setItem('klarix_token', 'abgelaufen'))
     await page.reload()
-    await expect(page.getByRole('heading', { name: 'Mein Konto', level: 1 })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
   })
 })
