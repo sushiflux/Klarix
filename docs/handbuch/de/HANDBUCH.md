@@ -39,17 +39,17 @@ Deine Daten bleiben auf deinem Server. Klarix schickt sie nicht an Dritte (Kapit
 
 Beim allerersten Aufruf gibt es noch kein Konto. Klarix hat bewusst kein Standardkonto wie „admin/admin“. Du richtest das erste Konto selbst ein. Es bekommt die Rolle **Administrator** (Kapitel {{chapter:admin}}).
 
-Damit nicht jeder, der die Adresse kennt, das erste Konto anlegen kann, brauchst du einen **Setup-Code**. Das ist ein Code aus 32 Zeichen, den Klarix beim ersten Start in eine Datei schreibt.
+Damit nicht jeder, der die Adresse kennt, das erste Konto anlegen kann, brauchst du einen **Setup-Code**. Das ist ein Code aus 32 Zeichen, den Klarix bei jedem Start in sein Log und in eine Datei schreibt, solange noch kein Konto existiert.
 
 1. Öffne Klarix im Browser, zum Beispiel unter `http://dein-server:8080`.
-2. Suche die Datei `setup-code.txt` im Datenordner von Klarix. Bei Docker ist das `/data/setup-code.txt`, bei Unraid `/mnt/user/appdata/klarix/setup-code.txt`, beim Windows-Installer `klarix-data\setup-code.txt` im Installationsordner.
-3. Öffne die Datei und kopiere den Code. Er sieht so aus: `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`.
+2. Hole dir den Code. Bei Docker und Unraid steht er im **Log** von Klarix (Abschnitt 16.2 und 16.3). Die Zeile beginnt mit „Ersteinrichtung offen“. Alternativ liegt er in der Datei `setup-code.txt` im Datenordner. Bei Docker ist das `/data/setup-code.txt`, bei Unraid `/mnt/user/appdata/klarix/setup-code.txt`, beim Windows-Installer `klarix-data\setup-code.txt` im Installationsordner. Beim Windows-Installer gibt es kein sichtbares Log, dort nimmst du die Datei.
+3. Kopiere den Code. Er sieht so aus: `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`.
 4. Trage in Klarix Benutzername, Passwort (zweimal) und den Setup-Code ein ({{fig:login-setup}}).
 5. Klicke auf **Einrichten und anmelden**.
 
 ![Das erste Administratorkonto mit dem Setup-Code einrichten](bilder/login-setup.png "Das Formular zum Einrichten mit den Feldern Benutzername, Passwort, Passwort wiederholen und Setup-Code")
 
-Der Code steht nur in der Datei, nicht im Protokoll (Log) des Servers. Groß- und Kleinschreibung, Striche und Leerzeichen spielen beim Eintippen keine Rolle. Nach dem Einrichten löscht Klarix die Datei. Der Code gilt nur für dieses eine Mal.
+Das **Log** ist die Ausgabe, die Klarix beim Arbeiten schreibt. Der Code steht darin, solange noch kein Konto existiert. Er gilt aber nur, solange die Datei `setup-code.txt` existiert. Ein alter Log-Eintrag nützt nach der Einrichtung nichts. Groß- und Kleinschreibung, Striche und Leerzeichen spielen beim Eintippen keine Rolle. Nach dem Einrichten löscht Klarix die Datei. Der Code gilt nur für dieses eine Mal.
 
 > [!TIPP] Wähle ein langes Passwort, das du nirgends sonst benutzt. Die Regeln siehst du schon beim Tippen unter dem Feld.
 
@@ -818,12 +818,12 @@ volumes:
 
 1. Speichere die Datei als `docker-compose.yml` und passe die Werte an.
 2. Starte mit `docker compose up -d`.
-3. Öffne `http://<Server>:8080` und richte das erste Konto mit dem Setup-Code ein (Abschnitt 2.1). Den Code zeigt dir `docker compose exec klarix cat /data/setup-code.txt`.
+3. Öffne `http://<Server>:8080` und richte das erste Konto mit dem Setup-Code ein (Abschnitt 2.1). Den Code zeigt dir `docker compose logs klarix`. Suche die Zeile „Ersteinrichtung offen“. Das Log bleibt bei einem Neustart erhalten. Legst du den Container neu an, ist es leer. Dann hilft die Datei: `docker compose exec -u 99:100 klarix cat /data/setup-code.txt` (mit deinen Werten für `PUID` und `PGID`, falls du sie geändert hast).
 
 Gut zu wissen:
 
 - Der Container läuft **nie als root**. Mit `PUID` und `PGID` legst du den Benutzer fest. Der Wert `0` wird abgelehnt.
-- Alles, was Klarix schreibt, liegt im Volume `/data`: die erzeugten Schlüssel (Datei `klarix_secrets.env`, bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`), der Setup-Code und die Protokolle. Die Schlüssel erzeugt Klarix beim ersten Start selbst. Du musst sie nirgends eintragen.
+- Alles, was Klarix schreibt, liegt im Volume `/data`: die erzeugten Schlüssel (Datei `klarix_secrets.env`, bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`), und der Setup-Code. Das Protokoll schreibt Klarix nicht in eine Datei, sondern auf die Konsole des Containers (`docker compose logs klarix`). Die Schlüssel erzeugt Klarix beim ersten Start selbst. Du musst sie nirgends eintragen.
 - Das Wurzel-Dateisystem des Containers ist schreibgeschützt. Das ist beabsichtigt.
 
 ## 16.3 Unraid
@@ -835,7 +835,7 @@ Unraid ist ein Betriebssystem für Heimserver. Klarix hat dafür eine fertige Vo
 3. Fülle die Felder aus: **Web UI Port** (Standard 8080), **App Data** (Standard `/mnt/user/appdata/klarix`) und **Database Host**, **Port**, **Name**, **User** und **Password**.
 4. Trage bei **Allowed Hosts** den Namen ein, unter dem du Klarix aufrufst (Abschnitt 16.5). Der Eintrag **Trusted Proxies** ist nur nötig, wenn ein Reverse Proxy davor steht.
 5. Klicke auf **Apply** und öffne `http://<Unraid-IP>:8080`.
-6. Richte das erste Konto mit dem Setup-Code ein. Du findest ihn in `/mnt/user/appdata/klarix/setup-code.txt`.
+6. Richte das erste Konto mit dem Setup-Code ein. Du findest ihn im Log: Klicke im Reiter **Docker** auf das Symbol von Klarix und wähle **Logs**. Suche die Zeile „Ersteinrichtung offen“. Alternativ liegt er in `/mnt/user/appdata/klarix/setup-code.txt`. Öffne die Datei in der Shell des Unraid-Servers. Die Konsole des Containers kann sie nicht lesen.
 
 Die Vorlage startet den Container schon mit den Sicherheitseinstellungen (`PUID` 99 und `PGID` 100, nur drei Rechte, schreibgeschütztes Dateisystem). Verändere sie nur, wenn du weißt, warum.
 
@@ -856,7 +856,7 @@ Für Windows Server gibt es einen **Installer**. Er richtet Klarix unter **IIS**
 
 Der Installer aktiviert IIS bei Bedarf, lädt das **ASP.NET Core 11 Hosting Bundle** von Microsoft (nur mit gültiger Signatur) und richtet Website und Anwendungspool ein. Dafür braucht der Server beim Installieren eine Internetverbindung. Er erzeugt die Schlüssel zufällig und setzt Berechtigungen: Der Programmordner ist schreibgeschützt, nur der Ordner `klarix-data` und die Protokolle sind beschreibbar.
 
-Den Setup-Code findest du in `<Installationsverzeichnis>\klarix-data\setup-code.txt`. Die Datei ist für normale Benutzer nicht lesbar, öffne sie als Administrator.
+Unter IIS gibt es kein sichtbares Log von Klarix. Den Setup-Code findest du deshalb nur in `<Installationsverzeichnis>\klarix-data\setup-code.txt`. Die Datei ist für normale Benutzer nicht lesbar, öffne sie als Administrator.
 
 **Update:** Führe den neuen Installer über die bestehende Installation aus. Verbindung, Port und Schlüssel bleiben erhalten. Mache vorher eine Sicherung der Datenbank (Kapitel {{chapter:backup}}).
 
@@ -992,7 +992,7 @@ Jede Fehlermeldung von Klarix ist vollständig lesbar und hat eine **Fehler-ID**
 ## 19.1 Anmeldung und Konto
 
 **Ich sehe nach dem ersten Aufruf kein Konto und kenne den Setup-Code nicht.**
-Der Code steht in der Datei `setup-code.txt` im Datenordner (Abschnitt 2.1). Fehlt die Datei, startet der Server neu: Solange noch kein Konto existiert, erzeugt er die Datei neu.
+Bei Docker und Unraid steht der Code im Log von Klarix (Zeile „Ersteinrichtung offen“) und in der Datei `setup-code.txt` im Datenordner (Abschnitt 2.1). Unter Windows Server gibt es nur die Datei. Fehlt die Datei, starte den Server neu: Solange noch kein Konto existiert, erzeugt er die Datei neu und schreibt den Code wieder ins Log. Ist das Log nach dem Neuanlegen des Containers leer, starte ihn einmal neu oder lies die Datei.
 
 **Klarix meldet „Setup-Code“ ist falsch.**
 Prüfe, ob du den ganzen Code kopiert hast (8 Blöcke zu je 4 Zeichen). Striche, Leerzeichen und Großschreibung spielen keine Rolle.

@@ -1,6 +1,6 @@
 import api from './client'
 
-// Step-up token cache (memory only; the server keeps it in memory as well, backend-api.md section 5).
+// Step-up token cache (memory only; the server keeps it in memory as well).
 let token: string | null = null
 let expiresAt = 0
 

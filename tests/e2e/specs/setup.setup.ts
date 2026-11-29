@@ -21,6 +21,10 @@ test('first administrator is created with the setup code', async ({ page, reques
   const repeat = page.getByLabel('Passwort wiederholen')
   const code = page.getByLabel('Setup-Code')
 
+  await test.step('the hint under the setup-code field says where the code is, with the file name the server reports', async () => {
+    await expect(page.getByText('Den Setup-Code findest du im Log von Klarix (Docker, Unraid: Container-Log) oder in der Datei setup-code.txt im Datenordner (Docker: /data).')).toBeVisible()
+  })
+
   await test.step('live validation: the message is there on the first keystroke, before any blur or click', async () => {
     await typeInto(password, filler(1))
     await expect(fieldMessage(page, 'password')).toContainText('Zu kurz: 1 von mindestens 8 Zeichen.')

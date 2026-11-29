@@ -36,7 +36,9 @@ public sealed class KlarixLogFormatter : ConsoleFormatter, IDisposable
         if (msg is null) return;
 
         var category  = entry.Category ?? "";
-        var level     = entry.LogLevel;
+        if (IsSuppressed(category, entry.EventId)) return;
+
+        var level    = entry.LogLevel;
         var timestamp = _options.TimestampFormat is { } fmt
             ? DateTime.Now.ToString(fmt)
             : null;
@@ -72,6 +74,15 @@ public sealed class KlarixLogFormatter : ConsoleFormatter, IDisposable
 
         writer.WriteLine();
     }
+
+    // DataProtection warns "No XML encryptor configured. Key {...} may be persisted to storage in
+    // unencrypted form." Nothing here is protected with DataProtection and the key folder is
+    // protected by file rights instead, so the warning is noise. Only this one event is dropped
+    // (other warnings of the same category stay); the console logger skips a line when the
+    // formatter writes nothing.
+    private static bool IsSuppressed(string category, EventId eventId) =>
+        eventId.Id == 35
+        && category == "Microsoft.AspNetCore.DataProtection.KeyManagement.XmlKeyManager";
 
     private static string GetCategoryColor(string category, string msg)
     {

@@ -33,16 +33,105 @@ public sealed partial class SetupCodeServiceTests : IDisposable
     }
 
     [Fact]
-    public void The_log_names_the_file_but_never_the_code()
+    public void While_setup_is_open_a_new_file_logs_code_and_path_in_one_warning()
     {
         var svc = Create();
         svc.EnsureForSetup(setupRequired: true);
         var code = CodeOf(svc);
 
-        Assert.NotEmpty(_log.Entries);
+        var entry = Assert.Single(_log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Equal(
+            $"Ersteinrichtung offen: Setup-Code {code}, auch in {svc.FilePath}. Nur damit lässt sich das erste Administratorkonto anlegen; nach der Einrichtung ist er ungültig.",
+            entry.Message);
+    }
+
+    [Fact]
+    public void While_setup_is_open_an_existing_file_logs_code_and_path_on_every_start()
+    {
+        Create().EnsureForSetup(true);
+        var svc = Create();
+        var code = CodeOf(svc);
+        _log.Entries.Clear();
+
+        svc.EnsureForSetup(true);
+
+        var entry = Assert.Single(_log.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains($"Setup-Code {code}, auch in {svc.FilePath}.", entry.Message);
+    }
+
+    [Theory]
+    [InlineData("AAAA-BBBB\nsecond line")]               // several lines
+    [InlineData("AAAA-ÄÖÜ")]                // not ASCII
+    [InlineData("AAAA\u001b[31mBBBB")]                    // control character
+    public void An_operator_file_that_is_not_one_printable_ASCII_line_only_gets_the_path_line(string content)
+    {
+        var svc = Create();
+        File.WriteAllText(svc.FilePath, content);
+
+        svc.EnsureForSetup(true);
+
+        var entry = Assert.Single(_log.Entries);
+        Assert.Contains(svc.FilePath, entry.Message);
+        Assert.DoesNotContain("AAAA", entry.Message);
+        Assert.DoesNotContain("Setup-Code {", entry.Message);
+        Assert.DoesNotContain("auch in", entry.Message);
+    }
+
+    [Fact]
+    public void An_oversized_operator_file_only_gets_the_path_line()
+    {
+        var svc = Create();
+        var big = new string('A', Klarix.Api.Security.FieldRules.CodeMaxLength + 1);
+        File.WriteAllText(svc.FilePath, big);
+
+        svc.EnsureForSetup(true);
+
+        var entry = Assert.Single(_log.Entries);
+        Assert.Contains(svc.FilePath, entry.Message);
+        Assert.DoesNotContain(big, entry.Message);
+    }
+
+    [Fact]
+    public void An_empty_operator_file_only_gets_the_path_line()
+    {
+        var svc = Create();
+        File.WriteAllText(svc.FilePath, "\n");
+
+        svc.EnsureForSetup(true);
+
+        var entry = Assert.Single(_log.Entries);
+        Assert.DoesNotContain("auch in", entry.Message);
+        Assert.Contains(svc.FilePath, entry.Message);
+    }
+
+    [Fact]
+    public void Once_setup_is_done_nothing_about_the_code_is_logged()
+    {
+        var svc = Create();
+        svc.EnsureForSetup(true);
+        var code = CodeOf(svc);
+        _log.Entries.Clear();
+
+        svc.EnsureForSetup(setupRequired: false);
+
         Assert.All(_log.Entries, e => Assert.DoesNotContain(code, e.Message));
         Assert.All(_log.Entries, e => Assert.DoesNotContain(code.Replace("-", ""), e.Message));
-        Assert.Contains(_log.Entries, e => e.Message.Contains(svc.FilePath));
+        Assert.DoesNotContain(_log.Entries, e => e.Message.Contains("Setup-Code"));
+    }
+
+    [Fact]
+    public void Verify_checks_the_file_only_so_the_logged_code_plays_no_role()
+    {
+        var svc = Create();
+        svc.EnsureForSetup(true);
+        var logged = CodeOf(svc);
+        Assert.Contains(logged, Assert.Single(_log.Entries).Message);
+        File.WriteAllText(svc.FilePath, "ZZZZ-ZZZZ\n");   // the file changed; the log line still shows the old code
+
+        Assert.False(svc.Verify(logged));
+        Assert.True(svc.Verify("ZZZZ-ZZZZ"));
     }
 
     [Fact]

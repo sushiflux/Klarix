@@ -49,7 +49,7 @@
     "setupTitle": "Welcome to {{app}}",
     "setupDesc": "Set up your administrator account to get started.",
     "setupCode": "Setup code",
-    "setupCodeHint": "You find the setup code in the file {{file}} in Klarix's data folder (Docker: /data). It is not in the log, only the path of the file is.",
+    "setupCodeHint": "You find the setup code in Klarix's log (Docker, Unraid: the container log) or in the file {{file}} in its data folder (Docker: /data).",
     "setupSubmit": "Set up and sign in",
     "setupFailed": "Setup failed",
     "setupStateFailed": "The setup state could not be checked",

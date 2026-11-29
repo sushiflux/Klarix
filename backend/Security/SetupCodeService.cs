@@ -8,8 +8,10 @@ namespace Klarix.Api.Security;
 // First-admin setup code. While no user exists, a one-time code sits in a file only the app's own
 // account can read; whoever registers with that code becomes the first administrator. That keeps
 // "first come, first served" out of a fresh installation that is already reachable on the network.
-// The log names the file, never the code. After a successful setup the file is deleted; if it is
-// lost while still no user exists, the next start writes a new one.
+// While no user exists, every start logs the code and the file path, so it can be read in a
+// container log without shell access. That is safe only because the code is checked against the
+// file, never against the log, and is worthless once the file is deleted after a successful setup.
+// If the file is lost while still no user exists, the next start writes a new one.
 public sealed class SetupCodeService(DataPaths paths, ILogger<SetupCodeService> logger)
 {
     public const string FileName = "setup-code.txt";
@@ -31,14 +33,37 @@ public sealed class SetupCodeService(DataPaths paths, ILogger<SetupCodeService> 
         if (File.Exists(FilePath))
         {
             Restrict(FilePath);
-            logger.LogWarning("Ersteinrichtung offen: Der Setup-Code steht in {Path}. Nur damit lässt sich das erste Administratorkonto anlegen.", FilePath);
+            var existing = ReadLoggableCode();
+            if (existing is not null)
+                LogOpenSetup(existing);
+            else
+                logger.LogWarning("Ersteinrichtung offen: Der Setup-Code steht in {Path}. Nur damit lässt sich das erste Administratorkonto anlegen.", FilePath);
             return;
         }
 
         var code = NewCode();
         Directory.CreateDirectory(paths.DataRoot);
         WriteRestricted(FilePath, code + Environment.NewLine);
-        logger.LogWarning("Ersteinrichtung offen: Neuer Setup-Code wurde in {Path} geschrieben. Nur damit lässt sich das erste Administratorkonto anlegen.", FilePath);
+        LogOpenSetup(code);
+    }
+
+    private void LogOpenSetup(string code) =>
+        logger.LogWarning("Ersteinrichtung offen: Setup-Code {Code}, auch in {Path}. Nur damit lässt sich das erste Administratorkonto anlegen; nach der Einrichtung ist er ungültig.", code, FilePath);
+
+    // The file may have been created or edited by the operator, so its content only goes into the
+    // log if it is a single short line of printable ASCII (no log injection, no dumped file).
+    private string? ReadLoggableCode()
+    {
+        try
+        {
+            var text = File.ReadAllText(FilePath).Trim();
+            if (text.Length == 0 || text.Length > FieldRules.CodeMaxLength) return null;
+            return text.All(c => c is >= ' ' and <= '~') ? text : null;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public bool IsAvailable => File.Exists(FilePath);

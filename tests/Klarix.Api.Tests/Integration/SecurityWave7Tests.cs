@@ -6,7 +6,7 @@ using OtpNet;
 
 namespace Klarix.Api.Tests.Integration;
 
-// Wave 7 security fixes through the real app (contract: backend-api.md section 20). Every test is the
+// Wave 7 security fixes through the real app. Every test is the
 // regression test of one finding of review wave 6 / pentest wave 6.
 public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
 {

@@ -1,6 +1,6 @@
 name: Release
 
-# A tag starting with "v" decides channel and targets (skill release):
+# A tag starting with "v" decides channel and targets (release rules):
 #   v<year>.<month>.<commit>                  release  -> Docker <version> + latest + beta + nightly
 #   v<year>.<month>.<commit>.<n>.<n>-beta     beta     -> Docker <id> + beta
 #   v<year>.<month>.<commit>.<n>.<n>-nightly  nightly  -> Docker <id> + nightly
@@ -272,6 +272,10 @@ jobs:
       - name: Build and push to the staging tag (linux/amd64, linux/arm64)
         id: build
         uses: docker/build-push-action@v7
+        env:
+          # The build record (.dockerbuild workflow artifact) holds BuildKit's own provenance of the build even with
+          # provenance: false, so it is not uploaded; the job summary stays.
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
         with:
           context: .
           file: ./Dockerfile
@@ -279,6 +283,10 @@ jobs:
           push: true
           tags: ${{ env.STAGING }}
           labels: ${{ steps.meta.outputs.labels }}
+          # No provenance or SBOM attestation: BuildKit would embed the whole GitHub event payload (including the pusher's e-mail
+          # address) in the public image. The image carries only its layers and labels.
+          provenance: false
+          sbom: false
           build-args: |
             KLARIX_CHANNEL=${{ needs.prepare.outputs.channel }}
           cache-from: type=gha,scope=klarix-image
@@ -330,6 +338,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Promotion without a rebuild: the release tags point at the exact multi-arch digest that image-scan checked and scanned.
+      # The staging image has no attestations (see provenance: false above), so the promoted tags carry none either.
       - name: Tag the scanned digest
         env:
           IMAGE: ${{ needs.prepare.outputs.image }}

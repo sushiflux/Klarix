@@ -36,7 +36,8 @@ Das Handbuch beschreibt jede Seite, die Installation, die Datensicherung und den
 
 Klarix braucht eine **PostgreSQL**-Datenbank (die Datenbank und ihr Benutzer müssen vor dem ersten Start
 existieren). Beim allerersten Aufruf richtest du das erste Administratorkonto mit einem **Setup-Code** ein, den Klarix
-beim ersten Start in die Datei `setup-code.txt` im Datenordner schreibt. Der Standardport ist **8080**.
+bei jedem Start in sein Log (Docker, Unraid) und in die Datei `setup-code.txt` im Datenordner schreibt, solange noch
+kein Konto existiert. Der Standardport ist **8080**.
 
 | Ziel | Anleitung |
 |---|---|
@@ -114,8 +115,8 @@ right and comes as a PDF: [Handbook (English)](docs/handbuch/en/HANDBOOK.md), [P
 ### Installation
 
 Klarix needs a **PostgreSQL** database (the database and its user must exist before the first start). On the
-very first visit you set up the first administrator account with a **setup code** that Klarix writes into the file
-`setup-code.txt` in the data folder on the first start. The default port is **8080**.
+very first visit you set up the first administrator account with a **setup code** that Klarix writes into its log (Docker,
+Unraid) and into the file `setup-code.txt` in the data folder on every start as long as no account exists. The default port is **8080**.
 
 - Unraid: [deploy/unraid/HOW-TO-DEPLOY.md](deploy/unraid/HOW-TO-DEPLOY.md) and the template
   [deploy/unraid/klarix.xml](deploy/unraid/klarix.xml)

@@ -7,7 +7,7 @@ export interface ActivityLogEntry {
   action: string
   category: string
   occurredAt: string
-  // New columns (backend-api.md section 14); omitted when empty
+  // New columns; omitted when empty
   targetUserId?: number
   targetName?: string
   detail?: string

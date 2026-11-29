@@ -43,10 +43,12 @@ und Host, Benutzer und Passwort der PostgreSQL-Datenbank eintragen.
      ins Log, mit der Adresse zum Eintragen.
    - **PUID / PGID** (erweitert): Standard `99` / `100`. `0` wird abgelehnt, der Container läuft nie als root.
 3. **Apply**, dann `http://<Unraid-IP>:8080` öffnen. Es gibt kein Standardkonto und keinen voreingestellten
-   Benutzer. Das erste Administratorkonto legst du mit dem **Setup-Code** an: Klarix schreibt ihn beim ersten Start
-   in die Datei `setup-code.txt` im Datenordner (Unraid: `/mnt/user/appdata/klarix/setup-code.txt`, im Container
-   `/data/setup-code.txt`). Der Code steht nicht im Log, nur der Pfad der Datei. Nach dem Anlegen des Kontos
-   löscht Klarix die Datei.
+   Benutzer. Das erste Administratorkonto legst du mit dem **Setup-Code** an: Klarix schreibt ihn bei jedem Start,
+   solange noch kein Konto existiert, ins Log (Docker-Reiter, Klarix-Symbol, **Logs**, Zeile „Ersteinrichtung offen“)
+   und in die Datei `setup-code.txt` im Datenordner (Unraid: `/mnt/user/appdata/klarix/setup-code.txt`, im Container
+   `/data/setup-code.txt`). Die Unraid-Konsole des Containers kann die Datei nicht lesen (der Container läuft ohne
+   Root-Rechte); nimm das Log oder die Host-Shell. Nach dem Anlegen des Kontos löscht Klarix die Datei, ein alter
+   Log-Eintrag ist dann wertlos.
 
 Klarix legt alle Tabellen beim ersten Start selbst an. Geheimnisse (JWT-Secret, Verschlüsselungsschlüssel)
 erzeugt der Container selbst, du musst sie nirgends eintragen.

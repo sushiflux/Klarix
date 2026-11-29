@@ -9,6 +9,14 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.11.5.0.459 (α) · Docker
+
+### 🛠️ For admins
+
+**Setup**
+- 🔄 **Change:** Until the setup is done, Klarix also shows the setup code for the first administrator account in its log (with Docker and Unraid in the container log), so you no longer have to look for the file. After the setup it is no longer valid.
+- 🔧 **Fix:** The log no longer shows harmless warnings about ports and key storage at startup.
+
 ## v2026.11.4.0.1078 (α) · Docker
 
 - ✨ **New:** Klarix is a household budget app that you run yourself: it fetches your transactions directly from your German bank through FinTS, including approval in your banking app, without any third-party provider.
@@ -25,6 +33,14 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.11.5.0.459 (α) · Docker
+
+### 🛠️ Für Admins
+
+**Einrichtung**
+- 🔄 **Geändert:** Den Setup-Code für das erste Administratorkonto zeigt Klarix bis zur Einrichtung auch im Log an (bei Docker und Unraid im Container-Log), du musst die Datei nicht mehr suchen. Nach der Einrichtung ist er ungültig.
+- 🔧 **Behoben:** Beim Start stehen keine harmlosen Warnungen zu Ports und zur Schlüsselablage mehr im Log.
 
 ## v2026.11.4.0.1078 (α) · Docker
 

@@ -1,4 +1,4 @@
-// Extracts one version's entry from a bilingual customer changelog (skill "release", changelogs.md).
+// Extracts one version's entry from a bilingual customer changelog (format: see CHANGELOG.md).
 // The GitHub release body is only that version's entry, English and German, never the whole file.
 // Shared by the release workflow and by release-notes.test.ts.
 //

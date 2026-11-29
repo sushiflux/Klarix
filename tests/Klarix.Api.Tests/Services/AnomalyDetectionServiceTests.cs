@@ -4,7 +4,7 @@ using Klarix.Api.Tests.Support;
 
 namespace Klarix.Api.Tests.Services;
 
-// Structured fields of GET /api/anomalies (backend-api.md section 17), on the production model in SQLite.
+// Structured fields of GET /api/anomalies, on the production model in SQLite.
 // The service reads DateTime.Now, so the data is built relative to "now" and the month is read once.
 public sealed class AnomalyDetectionServiceTests : IDisposable
 {

@@ -20,7 +20,7 @@ public sealed record ChangelogEntry(
     string? Platforms,                                // text after " · " in the heading, if any
     IReadOnlyDictionary<string, ChangelogContent> ByLanguage);   // keys "en" and "de"
 
-// Parses the customer changelog files (skill release/changelogs.md): bilingual, English section
+// Parses the customer changelog files: bilingual, English section
 // first (<a id="english">), then German (<a id="deutsch">); each entry is `## v<version>[ (α|β)][ · platforms]`,
 // grouped by `### Area`, optionally followed by `### 🛠️ For admins` with bold area labels and
 // closed by `### General`. The same format is read by the release notes script in CI.

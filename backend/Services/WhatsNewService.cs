@@ -15,7 +15,7 @@ public sealed record WhatsNewDto(
     string CurrentVersion, string Display, string Channel, string? LastSeenVersion,
     bool AutoOpen, IReadOnlyList<WhatsNewEntryDto> Entries);
 
-// "What's new" (skill release/updates.md): every changelog entry of the running channel that is
+// "What's new": every changelog entry of the running channel that is
 // newer than the version this user last saw, up to and including the running version, newest
 // first. The last shown version is stored per user; a first installation stores its own version
 // at account creation, so nothing opens there.

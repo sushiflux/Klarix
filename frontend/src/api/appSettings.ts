@@ -4,7 +4,7 @@ export type AnnouncementType = 'info' | 'warning' | 'error'
 export type UpdateChannelSetting = 'auto' | 'release' | 'beta' | 'nightly'
 
 // Administrators get everything. Everybody else only gets the module switches, the announcement and the maintenance fields
-// (backend-api.md section 13); the optional fields are missing for them.
+// the optional fields are missing for them.
 export interface AppSettings {
   featureGoals: boolean
   featureDebts: boolean

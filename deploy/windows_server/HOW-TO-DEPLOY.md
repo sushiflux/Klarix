@@ -20,9 +20,9 @@
    - PostgreSQL-Verbindung (Host, Port, Datenbankname, Benutzer, Passwort). Klarix unterstützt nur PostgreSQL
      (Version 18 oder 19, empfohlen 19).
 3. Fertig. Klarix ist unter `http://<hostname>:<Port>` erreichbar. Es gibt kein Standardkonto. Das erste
-   Administratorkonto legst du mit dem **Setup-Code** an: Klarix schreibt ihn beim ersten Start in die Datei
-   `<Installationsverzeichnis>\klarix-data\setup-code.txt` (mit eingeschränkten Zugriffsrechten). Der
-   Code steht nicht im Log. Nach dem Anlegen des Kontos löscht Klarix die Datei.
+   Administratorkonto legst du mit dem **Setup-Code** an: Klarix schreibt ihn beim Start in die Datei
+   `<Installationsverzeichnis>\klarix-data\setup-code.txt` (mit eingeschränkten Zugriffsrechten). Unter IIS gibt es
+   kein sichtbares Log, deshalb gilt nur die Datei. Nach dem Anlegen des Kontos löscht Klarix die Datei.
 
 Der Installer erledigt automatisch:
 

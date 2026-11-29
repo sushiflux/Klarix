@@ -2,7 +2,7 @@ import { isAxiosError } from 'axios'
 import i18n from '../i18n'
 import { STORAGE_KEYS } from '../storage/keys'
 
-/** Normalised error as the UI shows it. The server shape is { code, message, errorId, details?, fields? } (backend-api.md section 1). */
+/** Normalised error as the UI shows it. The server shape is { code, message, errorId, details?, fields? }. */
 export type ApiError = {
   code: string
   message: string

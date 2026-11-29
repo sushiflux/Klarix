@@ -6,7 +6,7 @@ import { STORAGE_KEYS } from '../storage/keys'
 export { takeSessionNotice }
 
 // Same origin in every real topology (Caddy, Vite proxy, IIS, the backend serving the build), so no withCredentials and no CORS.
-// The CSRF header is required by the server on every non-GET request (backend-api.md section 2); harmless on GET.
+// The CSRF header is required by the server on every non-GET request; harmless on GET.
 const api = axios.create({ baseURL: '/api', headers: { 'X-Klarix-Request': '1' } })
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean }
@@ -39,7 +39,7 @@ async function refreshOnce(): Promise<RefreshResult> {
 
 async function doRefresh(): Promise<RefreshResult> {
   let result = await refreshOnce()
-  // Another tab rotated the cookie a moment ago: retry once after a short pause (backend-api.md section 1)
+  // Another tab rotated the cookie a moment ago: retry once after a short pause
   if ('error' in result && result.error.code === 'auth.refresh_conflict') {
     await wait(300)
     result = await refreshOnce()

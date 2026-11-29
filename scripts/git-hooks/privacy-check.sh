@@ -2,7 +2,7 @@
 # Privacy check of the staged change (called by pre-commit). Fails the commit when
 #   - a file below intern/ is staged (the folder is private and git-ignored), or
 #   - an ADDED line carries details of the developer's machine or private contact data: Windows user paths, drive paths of the
-#     developer's project folder, tool folders (.claude, .gemini), AppData paths or e-mail addresses at private mail providers.
+#     developer's project folder, editor and tool folders, AppData paths or e-mail addresses at private mail providers.
 # Single private IPv4 addresses (CIDR networks such as 172.16.0.0/12 are generic and not reported) only produce a warning, because tests
 # legitimately use example addresses; the person committing checks that none is a real home-network host.
 # The check script and its test contain the patterns on purpose. .gitignore and .dockerignore name the ignored tool folders on purpose and are not scanned.
@@ -26,7 +26,9 @@ added=$(git diff --cached --unified=0 --no-color --diff-filter=ACMR -- . ':(excl
     /^\+/ { print file ":" line ":" substr($0, 2); line++ }
 ')
 
-path_pattern='([A-Za-z]:[\\/]+Users[\\/]|Users[\\/]+Flux|[A-Za-z]:[\\/]+Projekte|\.claude[\\/]|\.gemini|AppData[\\/]+(Local|Roaming))'
+# Windows paths are case-insensitive, so the drive form also matches "c:\users\..."; the drive-less form stays case-sensitive because
+# lower-case "users/" is common in URLs and API routes.
+path_pattern='((?i:[A-Za-z]:[\\/]+Users[\\/])|Users[\\/]+(?![<{%$*]|user\b|username\b|name\b|you\b|your|example|Public\b|Default\b|Shared\b|\.\.\.)[A-Za-z0-9_.-]|[A-Za-z]:[\\/]+Projekte|\.claude[\\/]|\.gemini|AppData[\\/]+(Local|Roaming))'
 ip_pattern='\b(192\.168|10\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01]))\.[0-9]{1,3}\.[0-9]{1,3}\b(?!/[0-9])'
 mail_pattern='[A-Za-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|gmx|web|t-online|icloud|yahoo)\.[a-z.]+'
 

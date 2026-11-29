@@ -519,7 +519,7 @@ begin
   end;
 end;
 
-// Own dialog for a taken port (skill: shipped builds). Returns the chosen free port, or '' on cancel.
+// Own dialog for a taken port for a taken port. Returns the chosen free port, or '' on cancel.
 function AskForFreePort(Port: Integer; const Holder, Suggest: String): String;
 var
   Form: TSetupForm;

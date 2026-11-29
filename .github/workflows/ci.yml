@@ -270,7 +270,7 @@ jobs:
           fi
 
       # Regenerates THIRD-PARTY-NOTICES.md from the real package metadata and fails on missing,
-      # unknown or disallowed licences (skill haertung, "Dependency licences").
+      # unknown or disallowed licences (licence policy in scripts/notices/policy.json).
       - name: Third-party notices and licence policy
         run: node scripts/notices/generate.ts
 
@@ -406,7 +406,7 @@ jobs:
           echo "No klarix_secrets.env was created, fluxo_secrets.env is unchanged."
 
           # The health probe still honours the legacy variable FLUXO_HEALTH_PORT (the new name wins when both are set)
-          run_app -e ASPNETCORE_URLS=http://+:8081 -e FLUXO_HEALTH_PORT=8081
+          run_app -e ASPNETCORE_HTTP_PORTS=8081 -e FLUXO_HEALTH_PORT=8081
           ok=0
           for _ in $(seq 1 45); do
             if docker exec klarix-ci-app /app/healthcheck.sh; then ok=1; break; fi

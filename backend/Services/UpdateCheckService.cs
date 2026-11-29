@@ -31,7 +31,7 @@ public sealed record UpdateStatusDto(
     string Platform,            // docker | windows | other
     string? Command);           // the update command where one exists (docker compose)
 
-// Update check (skill release/updates.md), run on the server so every window shows the same
+// Update check, run on the server so every window shows the same
 // state: reads the GitHub releases of the product repository, picks the best build the chosen
 // channel offers and compares it with the running one by the channel-aware order (same year and
 // commit first, then release above beta above nightly). Successful results are cached; a failure is

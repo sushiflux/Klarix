@@ -1,6 +1,6 @@
 import api from './client'
 
-/** GET /api/auth/rules: the single source of the client-side limits (backend-api.md section 4). */
+/** GET /api/auth/rules: the single source of the client-side limits. */
 export interface AuthRules {
   password: { minLength: number; maxLength: number; requireUppercase: boolean; requireNumber: boolean }
   username: { minLength: number; maxLength: number; pattern: string; patternFlags?: string; patternMessage?: string }

@@ -1,6 +1,6 @@
 // Derives everything the release workflow needs from the pushed tag.
 //
-// Rules implemented here (skill "release", versionierung.md and SKILL.md "Tags", "Docker tags"):
+// Rules implemented here (tag naming and Docker tags per channel):
 //   v<year>.<month>.<commit>               -> release, Docker <version> + latest + beta + nightly
 //   v<five-segment id>-beta                -> beta,    Docker <id> + beta
 //   v<five-segment id>-nightly             -> nightly, Docker <id> + nightly

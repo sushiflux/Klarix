@@ -1,4 +1,4 @@
-/* Design "Leicht" (variant B "PlatinVault", decision 2026-11-26). Imported once by main.tsx after every other stylesheet.
+/* Design "Leicht" (variant B, light, decision 2026-11-26). Imported once by main.tsx after every other stylesheet.
 
    Everything of this look lives under html[data-design="leicht"], so "Klassisch" stays untouched; the choice is independent of
    light/dark (data-theme). Order of work: tokens first (so charts, which read the tokens in JavaScript, follow), then component

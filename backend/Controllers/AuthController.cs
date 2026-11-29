@@ -113,7 +113,7 @@ public class AuthController(
     // ── First-run setup ───────────────────────────────────────
 
     // Only the file name is sent, not the server path: the instance is still unclaimed and anyone
-    // can ask. The full path is in the server log (SetupCodeService).
+    // can ask. The code and the full path are in the server log (SetupCodeService).
     [HttpGet("setup-required")]
     public async Task<IActionResult> SetupRequired()
     {
@@ -133,7 +133,7 @@ public class AuthController(
                 $"Die Datei {SetupCodeService.FileName} im Datenordner fehlt. Starte Klarix neu, dann wird ein neuer Setup-Code erzeugt.");
         if (!setupCode.Verify(req.SetupCode))
             return BadRequestError(ErrorCodes.SetupCodeInvalid,
-                $"Setup-Code ist falsch. Er steht in der Datei {SetupCodeService.FileName} im Datenordner von Klarix auf dem Server (Pfad: siehe Server-Log).");
+                $"Setup-Code ist falsch. Er steht im Server-Log von Klarix und in der Datei {SetupCodeService.FileName} im Datenordner auf dem Server.");
 
         var (user, error) = await userSvc.CreateInitialAdminAsync(req.Username, req.Password, req.DisplayName);
         if (user is null) return Fail(error!);

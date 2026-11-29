@@ -70,6 +70,46 @@ test('privacy check: a developer machine path or a private mail address in an ad
   }
 })
 
+test('privacy check: real user paths without a drive letter or in lower case stop the commit', () => {
+  const bs = String.fromCharCode(92)
+  for (const text of ['cd /c/Users/Someone/x\n', 'see /mnt/c/Users/Someone/x\n', `// c:${bs}users${bs}someone${bs}x\n`, 'home /Users/jdoe/x\n']) {
+    const r = makeRepo()
+    try {
+      r.write('src.txt', text)
+      r.git('add', 'src.txt')
+      const commit = r.git('commit', '-q', '-m', 'test')
+      assert.notEqual(commit.status, 0, text)
+      assert.match(commit.stderr, /src\.txt:\d+:/, text)
+    } finally {
+      rmSync(r.dir, { recursive: true, force: true })
+    }
+  }
+})
+
+test('privacy check: lower-case "users/" in a URL or route is not a machine path', () => {
+  const r = makeRepo()
+  try {
+    r.write('api.ts', "get('/api/users/42')\n")
+    r.git('add', 'api.ts')
+    const commit = r.git('commit', '-q', '-m', 'test')
+    assert.equal(commit.status, 0, commit.stderr)
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true })
+  }
+})
+
+test('privacy check: placeholder user names in a path are allowed', () => {
+  const r = makeRepo()
+  try {
+    r.write('doc.txt', 'path /Users/<user>/x and /Users/username/y\n')
+    r.git('add', 'doc.txt')
+    const commit = r.git('commit', '-q', '-m', 'test')
+    assert.equal(commit.status, 0, commit.stderr)
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true })
+  }
+})
+
 test('privacy check: a single private IP only warns, a CIDR network is not reported', () => {
   const r = makeRepo()
   try {

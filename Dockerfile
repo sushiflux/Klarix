@@ -48,8 +48,10 @@ RUN sed -i 's/\r$//' ./entrypoint.sh ./healthcheck.sh && chmod 755 ./entrypoint.
 
 ENV ASPNETCORE_ENVIRONMENT=Production
 # The port inside the container stays fixed; the host port is the user's mapping. Docker lets non-root processes bind it
-# (net.ipv4.ip_unprivileged_port_start=0 in container namespaces); on a runtime that does not, set ASPNETCORE_URLS to a port above 1023.
-ENV ASPNETCORE_URLS=http://+:80
+# (net.ipv4.ip_unprivileged_port_start=0 in container namespaces); on a runtime that does not, set ASPNETCORE_HTTP_PORTS to a port above 1023.
+# ASPNETCORE_HTTP_PORTS (not ASPNETCORE_URLS) is the documented way for containers: the base image already sets it to 8080, and a
+# set ASPNETCORE_URLS would override it and log a warning on every start. A user-set ASPNETCORE_URLS still takes precedence.
+ENV ASPNETCORE_HTTP_PORTS=80
 ENV Frontend__Path=/app/frontend
 ENV Jwt__Issuer=klarix-api
 ENV Jwt__Audience=klarix-ui

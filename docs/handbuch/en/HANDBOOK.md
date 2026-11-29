@@ -39,17 +39,17 @@ Your data stays on your server. Klarix does not send it to third parties (chapte
 
 On the very first visit there is no account yet. Klarix deliberately has no default account like "admin/admin". You set up the first account yourself. It gets the role **Administrator** (chapter {{chapter:admin}}).
 
-So that not everybody who knows the address can create the first account, you need a **setup code**. This is a code of 32 characters that Klarix writes into a file on the first start.
+So that not everybody who knows the address can create the first account, you need a **setup code**. This is a code of 32 characters that Klarix writes into its log and into a file on every start as long as no account exists.
 
 1. Open Klarix in your browser, for example at `http://your-server:8080`.
-2. Find the file `setup-code.txt` in Klarix's data folder. With Docker this is `/data/setup-code.txt`, on Unraid `/mnt/user/appdata/klarix/setup-code.txt`, with the Windows installer `klarix-data\setup-code.txt` in the installation folder.
-3. Open the file and copy the code. It looks like this: `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`.
+2. Get the code. With Docker and Unraid it is in Klarix's **log** (sections 16.2 and 16.3). The line starts with "Ersteinrichtung offen". Alternatively it is in the file `setup-code.txt` in the data folder. With Docker this is `/data/setup-code.txt`, on Unraid `/mnt/user/appdata/klarix/setup-code.txt`, with the Windows installer `klarix-data\setup-code.txt` in the installation folder. With the Windows installer there is no visible log, so use the file.
+3. Copy the code. It looks like this: `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`.
 4. In Klarix, enter a username, a password (twice) and the setup code ({{fig:login-setup}}).
 5. Click **Set up and sign in**.
 
 ![Setting up the first administrator account with the setup code](bilder/login-setup.png "The setup form with the fields Username, Password, Repeat password and Setup code")
 
-The code is only in the file, not in the server's log. Upper and lower case, dashes and spaces do not matter when you type it. After the setup Klarix deletes the file. The code works only once.
+The **log** is the output Klarix writes while it runs. The code is in it as long as no account exists. It is valid only as long as the file `setup-code.txt` exists, so an old log entry is worthless after the setup. Upper and lower case, dashes and spaces do not matter when you type it. After the setup Klarix deletes the file. The code works only once.
 
 > [!TIP] Choose a long password that you use nowhere else. You see the rules while you type, below the field.
 
@@ -818,12 +818,12 @@ volumes:
 
 1. Save the file as `docker-compose.yml` and adjust the values.
 2. Start with `docker compose up -d`.
-3. Open `http://<server>:8080` and set up the first account with the setup code (section 2.1). `docker compose exec klarix cat /data/setup-code.txt` shows you the code.
+3. Open `http://<server>:8080` and set up the first account with the setup code (section 2.1). `docker compose logs klarix` shows you the code. Look for the line "Ersteinrichtung offen". The log survives a restart. If you recreate the container, it is empty. Then use the file: `docker compose exec -u 99:100 klarix cat /data/setup-code.txt` (with your own values for `PUID` and `PGID` if you changed them).
 
 Good to know:
 
 - The container **never runs as root**. With `PUID` and `PGID` you set the user. The value `0` is refused.
-- Everything Klarix writes lives in the volume `/data`: the generated keys (file `klarix_secrets.env`, `fluxo_secrets.env` on installations from the Fluxo era), the setup code and the logs. Klarix creates the keys itself on the first start. You do not have to enter them anywhere.
+- Everything Klarix writes lives in the volume `/data`: the generated keys (file `klarix_secrets.env`, `fluxo_secrets.env` on installations from the Fluxo era), and the setup code. Klarix does not write the log to a file but to the container's console (`docker compose logs klarix`). Klarix creates the keys itself on the first start. You do not have to enter them anywhere.
 - The container's root file system is read-only. This is intended.
 
 ## 16.3 Unraid
@@ -835,7 +835,7 @@ Unraid is an operating system for home servers. Klarix has a ready-made template
 3. Fill in the fields: **Web UI Port** (default 8080), **App Data** (default `/mnt/user/appdata/klarix`) and **Database Host**, **Port**, **Name**, **User** and **Password**.
 4. At **Allowed Hosts** enter the name under which you open Klarix (section 16.5). The entry **Trusted Proxies** is only needed when a reverse proxy sits in front.
 5. Click **Apply** and open `http://<Unraid-IP>:8080`.
-6. Set up the first account with the setup code. You find it in `/mnt/user/appdata/klarix/setup-code.txt`.
+6. Set up the first account with the setup code. You find it in the log: on the **Docker** tab, click Klarix's icon and choose **Logs**. Look for the line "Ersteinrichtung offen". Alternatively it is in `/mnt/user/appdata/klarix/setup-code.txt`. Open the file in the shell of the Unraid server. The container's console cannot read it.
 
 The template already starts the container with the security settings (`PUID` 99 and `PGID` 100, only three privileges, read-only file system). Change them only if you know why.
 
@@ -856,7 +856,7 @@ For Windows Server there is an **installer**. It sets up Klarix under **IIS**. I
 
 The installer switches IIS on if needed, downloads the **ASP.NET Core 11 Hosting Bundle** from Microsoft (only with a valid signature) and sets up the website and application pool. For this the server needs an internet connection during installation. It generates the keys randomly and sets permissions: the program folder is read-only, only the folder `klarix-data` and the logs are writable.
 
-You find the setup code in `<installation folder>\klarix-data\setup-code.txt`. The file is not readable for normal users, open it as administrator.
+Under IIS there is no visible Klarix log. So you find the setup code only in `<installation folder>\klarix-data\setup-code.txt`. The file is not readable for normal users, open it as administrator.
 
 **Update:** run the new installer over the existing installation. Connection, port and keys are kept. Make a backup of the database first (chapter {{chapter:backup}}).
 
@@ -992,7 +992,7 @@ Every error message from Klarix is fully readable and has an **error ID**. With 
 ## 19.1 Sign-in and account
 
 **On the first visit I see no account and do not know the setup code.**
-The code is in the file `setup-code.txt` in the data folder (section 2.1). If the file is missing, restart the server: as long as no account exists, it creates the file again.
+With Docker and Unraid the code is in Klarix's log (line "Ersteinrichtung offen") and in the file `setup-code.txt` in the data folder (section 2.1). On Windows Server there is only the file. If the file is missing, restart the server: as long as no account exists, it creates the file again and writes the code to the log again. If the log is empty after you recreated the container, restart it once or read the file.
 
 **Klarix says the setup code is wrong.**
 Check that you copied the whole code (8 blocks of 4 characters). Dashes, spaces and upper case do not matter.

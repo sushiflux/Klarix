@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 namespace Klarix.Api.Versioning;
 
-// The one place that knows which version is running (skill release/versionierung.md): reads
+// The one place that knows which version is running: reads
 // version.txt next to the binaries (copied there by the csproj for every build and publish) and
 // formats the readable form. Nothing else assembles a version string by hand.
 //

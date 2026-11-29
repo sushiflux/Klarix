@@ -1,5 +1,5 @@
 {
-  "_comment": "Licence policy of skill haertung (Dependency licences). allowed: ship their texts in the notices. review: only after the owner decided (record it under decisions). disallowed: never in this product. lgplExceptions: LGPL is refused for every package except these exact ids (owner decision 2026-11-26: only libfintx). forbiddenInShipped: packages that make the generator fail when they are part of a shipped dependency set. overrides: licence looked up by hand where the package metadata has none; always with the source.",
+  "_comment": "Licence policy of the dependency licence check. allowed: ship their texts in the notices. review: only after the owner decided (record it under decisions). disallowed: never in this product. lgplExceptions: LGPL is refused for every package except these exact ids (owner decision 2026-11-26: only libfintx). forbiddenInShipped: packages that make the generator fail when they are part of a shipped dependency set. overrides: licence looked up by hand where the package metadata has none; always with the source.",
   "allowed": [
     "MIT",
     "MIT-0",
@@ -85,7 +85,7 @@
     },
     "Inno Setup runtime": {
       "status": "accepted",
-      "reason": "Listed as an allowed installer in skill release (windows-installer.md); licence re-checked on 2026-11-26: use for any purpose including commercial, notices must be kept.",
+      "reason": "Free installer builder; licence re-checked on 2026-11-26: use for any purpose including commercial, notices must be kept.",
       "date": "2026-11-26",
       "notice": "Part of the Windows installer. Inno Setup is free software with its own permissive licence."
     }

@@ -8,7 +8,7 @@
 // backend/obj/project.assets.json + the NuGet cache (needs `npm ci --prefix frontend` and
 // `dotnet restore backend/Klarix.Api.csproj` first). Packages listed in policy.json "forbiddenInShipped" (the proprietary SQL Server client components) make the run fail. Components that no package manager knows about
 // are listed in scripts/notices/extra.json. The rules live in scripts/notices/policy.json
-// (skill haertung, "Dependency licences"): the result is a failing exit code on missing, unknown or
+// (licence policy): the result is a failing exit code on missing, unknown or
 // disallowed licences. Licences that need the owner's decision are flagged at the top of the file.
 //
 // Only erasable TypeScript syntax is used, so the file runs with plain `node` (type stripping).

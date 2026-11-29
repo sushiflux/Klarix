@@ -4,7 +4,7 @@ using Klarix.Api.Tests.Support;
 
 namespace Klarix.Api.Tests.Security;
 
-// Input limits of goals, loans and budgets (backend-api.md section 18). The numbers are written out here on
+// Input limits of goals, loans and budgets. The numbers are written out here on
 // purpose: if FieldRules changes, the contract with the frontend changes and this test has to be touched.
 public class FinanceInputValidationTests
 {

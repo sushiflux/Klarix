@@ -4,7 +4,7 @@
 #>
 
 $script:RootDir = Split-Path -Parent $PSScriptRoot
-# Scratch or test stacks use their own Compose project name (skill rule); KLARIX_COMPOSE_PROJECT overrides the default
+# Scratch or test stacks use their own Compose project name; KLARIX_COMPOSE_PROJECT overrides the default
 # (FLUXO_COMPOSE_PROJECT is its legacy name and is still read when only the old one is set).
 $script:ProjectName = if ($env:KLARIX_COMPOSE_PROJECT) { $env:KLARIX_COMPOSE_PROJECT } elseif ($env:FLUXO_COMPOSE_PROJECT) { $env:FLUXO_COMPOSE_PROJECT } else { 'klarix' }
 # Legacy: before the rename the dev stack ran as Compose project "fluxo" (containers fluxo-*). Only the real stack (default project name)

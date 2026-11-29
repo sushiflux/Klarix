@@ -27,7 +27,7 @@ export interface AuthCtx {
   /** Kept for old call sites: the stored user is read synchronously, so this is always false. */
   loading: boolean
   login: (username: string, password: string) => Promise<User | TwoFactorChallenge>
-  /** First-run setup: needs the setup code the server wrote into its data folder (backend-api.md, section 3). */
+  /** First-run setup: needs the setup code the server wrote into its data folder. */
   setup: (username: string, password: string, displayName: string, setupCode: string) => Promise<User>
   completeTwoFactorLogin: (twoFactorToken: string, code: string) => Promise<User>
   completeWebAuthnLogin: (twoFactorToken: string) => Promise<User>
