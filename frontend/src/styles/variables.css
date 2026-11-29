@@ -97,16 +97,20 @@
   /* ── Credit line: the heart is green and readable in every theme ── */
   --c-heart: #15803d;
 
-  /* ── Brand panel of the login page: a fixed dark panel in both themes ── */
+  /* ── Sign-in page: a fixed dark brand surface in both themes (the page also carries data-theme="dark") ── */
   --c-brand-bg:         #1e0838;
   --c-brand-bg-2:       #0f0320;
   --c-brand-glow:       rgba(155, 44, 252, 0.18);
+  --c-brand-glow-pink:   rgba(254, 61, 130, 0.20);   /* soft glows in the logo colours behind the card */
+  --c-brand-glow-violet: rgba(229, 30, 253, 0.18);
   --c-brand-text:       #ffffff;
+  --c-brand-card-bg:    rgba(255, 255, 255, 0.08);   /* frosted glass tint of the sign-in card */
+  --c-brand-card-bd:    rgba(255, 255, 255, 0.16);
   --c-brand-text-2:     #d9cfee;
-  --c-brand-card-bg:    rgba(255,255,255,0.07);
-  --c-brand-card-bd:    rgba(255,255,255,0.16);
-  --c-brand-icon:       #ff7aad;
-  --c-brand-heart:      #4ade80;
+  --c-brand-field-bg:   rgba(0, 0, 0, 0.28);          /* fields on the glass: a dark tint of the glass itself, not a solid box */
+  --c-brand-field-bd:   rgba(255, 255, 255, 0.58);    /* 3:1 against the glass */
+  --c-brand-btn-off-bg: rgba(255, 255, 255, 0.14);    /* sign-in button while the fields are empty: a calm fill, the text stays at full strength */
+
 
   --c-scrim: rgba(15, 23, 42, 0.55);
 

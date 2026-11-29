@@ -1,66 +1,90 @@
-/* ═══════════════ LOGIN (1/3 form, 2/3 brand panel) ═══════════════ */
+/* ═══════════════ LOGIN (one centred column on the brand gradient, frosted glass card) ═══════════════ */
 
-.cl-login { display: flex; min-height: 100vh; min-height: 100dvh; }
-
-/* Fixed dark brand panel in both themes (tokens --c-brand-*), calm: no heavy type, no coloured shadows */
-.cl-login-brand {
-  flex: 1;
-  background: linear-gradient(160deg, var(--c-brand-bg) 0%, var(--c-brand-bg-2) 100%);
-  --c-heart: var(--c-brand-heart);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: space-between;
-  padding: 4rem 3rem 2rem;
-  position: relative; overflow: hidden;
-  color: var(--c-brand-text);
-}
-.cl-login-brand::after {
-  content: ''; position: absolute; bottom: -160px; right: -120px;
-  width: 600px; height: 600px; border-radius: 50%;
-  background: radial-gradient(circle, var(--c-brand-glow) 0%, transparent 65%);
-  pointer-events: none;
-}
-.cl-login-brand-top { position: relative; z-index: 1; max-width: 560px; width: 100%; text-align: center; margin: auto 0; }
-
-.cl-login-brand-logo { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.cl-login-logo-mark { width: 72px; height: auto; }
-.cl-login-logo-text { width: 200px; height: auto; margin-top: -2.25rem; }
-
-.cl-login-app-name { font-size: 3rem; font-weight: 600; color: var(--c-brand-text); letter-spacing: -0.03em; margin-top: 0.5rem; line-height: 1.1; }
-.cl-login-tagline  { font-size: 1rem; color: var(--c-brand-text-2); margin: 1.25rem auto 0; line-height: 1.7; max-width: 440px; }
-.cl-login-cards {
-  list-style: none;
-  margin: 2.5rem auto 0; max-width: 520px;
-  display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;
-}
-.cl-login-card {
-  display: flex; align-items: center; gap: 0.875rem;
-  background: var(--c-brand-card-bg);
-  border: 1px solid var(--c-brand-card-bd);
-  border-radius: var(--r-card);
-  padding: 0.875rem 1rem;
-  text-align: left;
-}
-.cl-login-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.cl-login-card svg { color: var(--c-brand-icon); flex-shrink: 0; }
-.cl-login-card-title { font-size: 0.85rem; font-weight: 600; color: var(--c-brand-text); }
-.cl-login-card-sub   { font-size: 0.78rem; color: var(--c-brand-text-2); margin-top: 0.15rem; line-height: 1.4; }
-.cl-login-brand-footer {
-  position: relative; z-index: 1; padding-top: 2rem;
-  display: flex; justify-content: center;
-}
-.cl-login-brand-footer .cl-version { color: var(--c-brand-text-2); }
-
-.cl-login-form-panel {
-  flex: 0 0 33.333%; min-width: 360px;
+.cl-login {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 100vh; min-height: 100dvh;
   display: flex; flex-direction: column; align-items: center;
-  background: var(--c-bg);
-  padding: 1rem 2rem 1.25rem;
+  background: linear-gradient(160deg, var(--c-brand-bg) 0%, var(--c-brand-bg-2) 100%);
+  color: var(--c-text); padding: 0 1rem 1.25rem;
 }
-.cl-login-lang { align-self: flex-end; }
-/* Anchored near the top: the form can change its height (setup, code, errors) without the card jumping */
-.cl-login-box { width: 100%; max-width: 420px; margin-top: 12vh; }
-.cl-login-box h2 { font-size: 1.5rem; font-weight: 600; color: var(--c-heading); letter-spacing: -0.02em; margin-bottom: 0.375rem; }
-.cl-login-desc   { font-size: 0.875rem; color: var(--c-text-2); margin-bottom: 1.75rem; line-height: 1.6; }
+/* Calm colour for the glass to pick up: two large, soft glows in the logo colours around the card, one violet glow bottom right */
+.cl-login::before, .cl-login::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.cl-login::before {
+  inset: 0;
+  background:
+    radial-gradient(48vmin 44vmin at calc(50% - 20vmin) 62%, var(--c-brand-glow-pink) 0%, transparent 70%),
+    radial-gradient(48vmin 44vmin at calc(50% + 20vmin) 70%, var(--c-brand-glow-violet) 0%, transparent 70%);
+}
+.cl-login::after {
+  bottom: -160px; right: -120px; width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, var(--c-brand-glow) 0%, transparent 65%);
+}
+
+/* Centred by a fixed anchor, not by flex: the top offset is computed from a reference height of the normal column (wordmark, claim and the card of the
+   sign-in step without a message). When the form grows (message, setup, code step) it only extends downwards and nothing above it moves.
+   On short screens the minimum spacing applies and the page scrolls; the version line below never overlaps the card. */
+.cl-login { --cl-login-ref: 590px; }
+.cl-login-col {
+  width: 100%; max-width: 420px;
+  padding-top: max(2.5rem, calc((100vh - var(--cl-login-ref)) / 2));
+  padding-top: max(2.5rem, calc((100dvh - var(--cl-login-ref)) / 2));
+}
+
+.cl-login-head { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+.cl-login-logo-text { width: min(300px, 100%); height: auto; }
+.cl-login-claim { font-size: 1.25rem; font-weight: 600; color: var(--c-brand-text); letter-spacing: -0.01em; line-height: 1.3; }
+
+/* Frosted glass over the gradient; solid where the browser cannot blur the backdrop or the user asks for less transparency */
+.cl-login-box {
+  margin-top: 2rem; padding: 1.75rem;
+  background: var(--c-brand-card-bg); border: 1px solid var(--c-brand-card-bd); border-radius: var(--r-card);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cl-login-box { background: var(--c-surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cl-login-box { background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Controls on the glass (scoped to this page): translucent fields, readable secondary text, no fading of whole buttons */
+.cl-login .cl-login-box label,
+.cl-login .cl-login-desc,
+.cl-login .cl-login-box .cl-field-hint { color: var(--c-brand-text-2); }
+.cl-login .cl-login-box .cl-field input {
+  background: var(--c-brand-field-bg); border-color: var(--c-brand-field-bd); color: var(--c-text);
+}
+.cl-login .cl-login-box .cl-field input:focus {
+  background: var(--c-brand-field-bg); border-color: var(--c-focus); box-shadow: 0 0 0 1px var(--c-focus);
+}
+/* Browser autofill must not turn the field white: paint the autofill colour over with the dark surface */
+.cl-login .cl-login-box .cl-field input:-webkit-autofill,
+.cl-login .cl-login-box .cl-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--c-text); caret-color: var(--c-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--c-surface) inset; box-shadow: 0 0 0 1000px var(--c-surface) inset;
+}
+.cl-login .cl-login-box .cl-btn-ghost {
+  background: var(--c-brand-field-bg); border-color: var(--c-brand-field-bd); color: var(--c-text);
+}
+.cl-login .cl-login-box .cl-btn-ghost:hover:not(:disabled) { background: var(--c-brand-btn-off-bg); color: var(--c-text); }
+/* Disabled never means faded: the text keeps full strength, only the fill gets calmer */
+.cl-login .cl-login-box .cl-btn:disabled { opacity: 1; }
+/* The primary fill alone is only about 2.5:1 against the violet glass: the same light frame as its neighbours marks the edge */
+.cl-login .cl-login-box .cl-btn-primary { border-color: var(--c-brand-field-bd); }
+.cl-login .cl-login-box .cl-btn-primary:disabled {
+  background: var(--c-brand-btn-off-bg); border-color: var(--c-brand-field-bd); color: var(--c-text);
+}
+/* Heading row: the step heading and the language switch; a long heading wraps and the switch stays right */
+.cl-login-titlerow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.375rem 0.75rem; margin-bottom: 0.375rem; }
+.cl-login-titlerow h2 { margin: 0; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cl-login-lang { flex: 0 0 auto; margin-left: auto; }
+/* The switch as glass, like the passkey button: translucent dark tint, light frame, the active segment keeps its accent line */
+.cl-login .cl-login-lang .cl-seg { background: var(--c-brand-field-bg); border-color: var(--c-brand-field-bd); }
+.cl-login .cl-login-lang .cl-seg-item { background: transparent; color: var(--c-brand-text-2); }
+.cl-login .cl-login-lang .cl-seg-item + .cl-seg-item { border-left-color: var(--c-brand-field-bd); }
+.cl-login .cl-login-lang .cl-seg-item:hover:not(:disabled) { background: var(--c-brand-btn-off-bg); color: var(--c-text); }
+.cl-login .cl-login-lang .cl-seg-item[data-active] { background: var(--c-brand-btn-off-bg); color: var(--c-text); }
+.cl-login-box h2 { font-size: 1.25rem; font-weight: 600; color: var(--c-heading); letter-spacing: -0.01em; }
+.cl-login-desc   { font-size: 0.875rem; color: var(--c-text-2); margin-bottom: 1.5rem; line-height: 1.6; }
 
 .cl-login-box form { display: flex; flex-direction: column; gap: 0.25rem; }
 .cl-submit { width: 100%; justify-content: center; margin-top: 0.5rem; padding: 0.75rem; min-height: var(--target); }
@@ -74,15 +98,8 @@
   font-size: 0.85rem; font-weight: 500; overflow-wrap: anywhere;
 }
 .cl-login-notice svg { flex-shrink: 0; margin-top: 2px; }
-.cl-login-form-footer { margin-top: auto; padding-top: 2rem; display: none; }
-
-@media (max-width: 900px) {
-  /* The brand panel needs room: below 900 px only the form is shown (the version moves under it), never two cramped columns */
-  .cl-login-brand { display: none; }
-  .cl-login-form-panel { flex: 1; min-width: 0; padding: 1rem 1.25rem 1.25rem; }
-  .cl-login-box { margin-top: 6vh; }
-  .cl-login-form-footer { display: block; }
-}
+.cl-login-footer { margin-top: auto; padding-top: 2rem; display: flex; justify-content: center; }
+.cl-login-footer .cl-version { color: var(--c-brand-text-2); }
 
 /* ═══════════════ FORCED SCREENS (change password, set up 2FA) ═══════════════ */
 

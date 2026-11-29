@@ -45,7 +45,7 @@ const SHOTS = [
   // ── first start and frame
   { id: 'login-setup', path: '/login', guest: true, opts: { setupRequired: true }, h: 900, clip: ['.cl-login-box'], pad: 28 },
   { id: 'login', path: '/login', guest: true, h: 800, clip: ['.cl-login-box'], pad: 28 },
-  { id: 'layout', path: '/', h: 860, marks: [['.cl-sidebar', 1, { inside: true }], ['.cl-topbar', 2, { inside: true }], ['.cl-main', 3, { inside: true }]] },
+  { id: 'layout', path: '/', h: 860, marks: [['.cl-sidebar', 1, { inside: true, offset: [150, 6] }], ['.cl-topbar', 2, { inside: true }], ['.cl-main', 3, { inside: true }]] },
   { id: 'topbar', path: '/', opts: { update: true }, h: 700, clip: ['.cl-topbar-actions'], pad: 10, marks: [['[data-hint="helper"]', 1, { below: true }], ['[data-hint="manual"]', 2, { below: true }], ['.cl-update-trigger, [class*="cl-update"]', 3, { below: true }], ['[data-hint="admin"]', 4, { below: true }], ['[data-hint="user-menu"]', 5, { below: true }]] },
   { id: 'usermenu', path: '/', h: 700, act: async (p) => { await p.evaluate(() => { const t = document.querySelector('.cl-topbar'); if (t) t.style.paddingRight = '40px' }); await p.locator('.cl-usergroup-name').click(); await p.waitForTimeout(400) }, clip: ['.cl-usergroup', '.cl-usermenu'], pad: 24 },
   { id: 'helper-hint', path: '/', h: 760, session: { screens: [] }, wait: 2500, act: async (p) => { await p.waitForSelector('.cl-helper-card[data-ready]', { timeout: 9000 }) }, clip: ['.cl-helper-spot', '.cl-helper-card'], pad: 120 },
@@ -149,8 +149,9 @@ async function drawMarks(page, marks) {
       badge.setAttribute('data-doc-mark', '')
       const inside = o.inside
       badge.textContent = String(n)
-      const bl = o.below ? b.left + b.width / 2 - 13 : inside ? b.left + 8 : b.left - 14
-      const bt = o.below ? b.bottom - 8 : inside ? b.top + 8 : b.top - 14
+      const [ox, oy] = o.offset ?? [0, 0] // optional nudge of an inside badge (e.g. to sit beside the wordmark)
+      const bl = o.below ? b.left + b.width / 2 - 13 : inside ? b.left + 8 + ox : b.left - 14
+      const bt = o.below ? b.bottom - 8 : inside ? b.top + 8 + oy : b.top - 14
       badge.style.cssText = `position:fixed;left:${bl}px;top:${bt}px;width:26px;height:26px;border-radius:50%;background:${color};color:#fff;font:700 14px/26px Inter,system-ui,sans-serif;text-align:center;pointer-events:none;z-index:2147483001;box-shadow:0 1px 4px rgba(0,0,0,.35);`
       document.body.append(frame, badge)
       found.push([sel, true])

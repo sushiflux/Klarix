@@ -181,9 +181,9 @@ function buildWeb(doc, pdfName, otherLang, otherLabel, outDir) {
     : `<li class="l2"><a href="#${e.id}">${e.title}</a></li>`).join('')
   return `<!doctype html>
 <html lang="${meta.lang || 'de'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escape(meta.title)} ${escape(meta.subtitle)}</title><link rel="icon" href="logo.svg" type="image/svg+xml"><link rel="stylesheet" href="manual.css"></head>
+<title>${escape(meta.title)} ${escape(meta.subtitle)}</title><link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32"><link rel="icon" href="favicon.ico" sizes="any"><link rel="stylesheet" href="manual.css"></head>
 <body>
-<header class="top"><a class="brand" href="#start"><img src="logo.svg" alt=""><span>${escape(meta.title)} · ${escape(meta.subtitle)}</span></a><span class="spacer"></span>
+<header class="top"><a class="brand" href="#start"><img src="logo.png" alt=""><span>${escape(meta.title)} · ${escape(meta.subtitle)}</span></a><span class="spacer"></span>
 <a class="pill" href="${pdfName}">${en ? 'Download PDF' : 'Als PDF herunterladen'}</a><a class="pill" href="../${otherLang}/index.html" hreflang="${otherLang}">${otherLabel}</a></header>
 <div class="layout"><nav class="toc" aria-label="${en ? 'Contents' : 'Inhalt'}"><ol>${tocHtml}</ol></nav><main>${html}</main></div>
 </body></html>`
@@ -207,7 +207,9 @@ export function writeWebManual({ root, render, fontFile, lang, mdPath, pdfFile, 
   const webDoc = render(md, (href) => href)
   writeFileSync(join(web, 'index.html'), buildWeb(webDoc, pdfFile, otherLang, otherLabel, web))
   writeFileSync(join(web, 'manual.css'), webCss)
-  writeFileSync(join(web, 'logo.svg'), readFileSync(join(root, 'branding/logo.svg')))
+  copyFileSync(join(root, 'branding/logo-256.png'), join(web, 'logo.png'))
+  copyFileSync(join(root, 'branding/favicon-32.png'), join(web, 'favicon-32.png'))
+  copyFileSync(join(root, 'branding/favicon.ico'), join(web, 'favicon.ico'))
   for (const n of names) copyFileSync(join(dir, n), join(web, n))
   for (const w of INTER_WEIGHTS.filter((x) => x <= 700)) for (const f of interFiles(w)) {
     const src = fontFile(f)

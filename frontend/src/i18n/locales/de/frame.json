@@ -37,16 +37,7 @@
   },
   "announcement": { "dismiss": "Hinweis ausblenden" },
   "login": {
-    "tagline1": "Deine Finanzen.",
-    "tagline2": "Klar im Blick.",
-    "taglineText": "Behalte den Überblick über Einnahmen, Ausgaben und Budgets: einfach, sicher und übersichtlich.",
-    "cards": {
-      "dashboard": { "title": "Dashboard", "text": "Alle Kennzahlen auf einen Blick" },
-      "bank": { "title": "Bankanbindung", "text": "Umsätze direkt per FinTS abrufen" },
-      "goals": { "title": "Budgets und Sparziele", "text": "Planen und den Fortschritt verfolgen" },
-      "categories": { "title": "Kategorien", "text": "Ausgaben automatisch zuordnen" },
-      "selfhosted": { "title": "Selbst gehostet", "text": "Deine Daten bleiben auf deinem Server" }
-    },
+    "claim": "Deine Finanzen – klar im Blick",
     "title": "Willkommen zurück",
     "desc": "Melde dich an, um deine Finanzdaten zu sehen.",
     "username": "Benutzername",

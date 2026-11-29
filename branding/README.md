@@ -1,63 +1,67 @@
 # Klarix branding
 
 The single source for the brand assets. Copies elsewhere in the repository (frontend, installer, Unraid
-template) are generated or copied from here and never edited by hand. All SVG files are tightly cropped, have a
-transparent background and contain no font references (the lettering is outlines).
+template) are generated or copied from here and never edited by hand. All logo files are PNG with a transparent
+background (32 bit, straight alpha), tightly cropped with a margin of 1 % of the long side. They are raster images: the
+mark is 484 x 433 px plus margin, so it is never scaled up beyond the sizes below.
 
-| File | Use |
-|---|---|
-| `branding.json` | Product name, publisher, tagline, description, repository, image, brand colours, font. The product name is read from here (frontend and installer images), not typed again. |
-| `logo.svg` | The mark (two crossing angles forming an X) with the pink-to-violet gradient, for any background. |
-| `logo-white.svg`, `logo-black.svg` | The mark in one colour (white, black `#0B0B0B`) where a single colour is needed. |
-| `wordmark.svg` | "Klarix" with dark text (`#1A1A1A`) and the gradient x, for light backgrounds. |
-| `wordmark-white.svg` | "Klarix" with white text and the gradient x, for dark backgrounds and the `#1e0838` brand panel. |
-| `wordmark-mono-black.svg`, `wordmark-mono-white.svg` | "Klarix" completely one colour (`#0B0B0B`, `#FFFFFF`), for print, stamps and one-colour media. |
-| `lockup.svg`, `lockup-white.svg` | Mark and lettering side by side (dark text for light grounds, white text for dark grounds). |
-| `favicon.svg` | Simplified mark for 16 and 32 px (no sparkle, narrower centre). Gradient colours, legible on light and dark browser tabs. |
-| `vorlagen/installer-wizard.html` | Template of the Windows installer images; `deploy/windows_server/assets/build-assets.ps1` renders it to the wizard bitmaps and `klarix.ico`. |
+| File | Size (px) | Use |
+|---|---|---|
+| `branding.json` | - | Product name, publisher, tagline, description, repository, image, brand colours. The product name is read from here (frontend and installer images), not typed again. |
+| `logo.png` | 494 x 443 | The mark, a coloured X (pink on the left, violet on the right, darker lens in the middle), for any background. Full source resolution. |
+| `logo-256.png` | 256 x 230 | The same mark in the size the app uses (largest use 84 px wide, 3x for sharp screens). |
+| `icon.png` | 494 x 494 | The mark centred on a square transparent canvas, pixel for pixel the same as `logo.png`, for app icons (for example the Unraid template). |
+| `wordmark.png` | 1159 x 338 | "Klarix" with dark letters (`#1D1D1D`) and the coloured x, for light backgrounds. |
+| `wordmark-white.png` | 1159 x 338 | The same wordmark with white letters and the coloured x, for dark backgrounds and the `#1e0838` brand panel. |
+| `wordmark-mono-white.png` | 1159 x 338 | "Klarix" entirely in white, including the x. For placing next to or under the mark on dark backgrounds and the `#1e0838` brand panel, so the coloured X appears only once. |
+| `wordmark-mono-dark.png` | 1159 x 338 | "Klarix" entirely in `#1D1D1D`, including the x. The same use on light backgrounds. |
+| `favicon.ico` | 16, 32, 48 | Browser tab and shortcut icon, three sizes in one file. |
+| `favicon-16.png`, `favicon-32.png`, `favicon-48.png`, `favicon-64.png` | 16, 32, 48, 64 (square) | The mark centred on a square canvas with a 3 % margin (none at 16 px). |
+| `vorlagen/installer-wizard.html` | - | Template of the Windows installer images; `deploy/windows_server/assets/build-assets.ps1` renders it to the wizard bitmaps and `klarix.ico`. |
 
 ## Which file the app shows
 
-| Place | Mark | Lettering |
-|---|---|---|
-| Light theme | `logo-black.svg` (sidebar, About) | `wordmark.svg`: dark text, gradient x |
-| Dark theme | `logo-white.svg` | `wordmark-white.svg`: white text, gradient x |
-| Sign-in brand panel (`#1e0838`) | `logo-white.svg` or `logo.svg` | `wordmark-white.svg` |
+| Place | File |
+|---|---|
+| Sign-in page (on the brand gradient, 300 px) | `wordmark-white.png` alone, no separate mark |
+| Sidebar head, expanded (116 px), and top bar on narrow screens | `wordmark.png` in the light theme, `wordmark-white.png` in the dark theme |
+| About page (168 px) | `wordmark.png` or `wordmark-white.png` by theme |
+| Sidebar, slim rail (28 px) | `logo-256.png`: the wordmark does not fit, the mark stands in |
+| Browser tab | `favicon.ico`, `favicon-32.png`, `favicon-16.png` |
 
-`frontend/src/assets/brand/` holds copies of `logo.svg`, `logo-white.svg`, `logo-black.svg`, `wordmark.svg` and
-`wordmark-white.svg` (used by `frontend/src/components/brand/Logo.tsx`). The one-colour lettering is not used in the app.
+`frontend/src/assets/brand/` holds copies of `logo-256.png` (as `logo.png`), `wordmark.png` and `wordmark-white.png`
+(used by `frontend/src/components/brand/Logo.tsx`); `frontend/public/` holds copies of the favicon files.
 
 ## Colours
 
+Measured from the pixels of the files.
+
 | Token | Value | Use |
 |---|---|---|
-| `logoGradientStart` | `#fd3f7b` | left end of the mark gradient (pink); the full gradient runs `#fd3f7b`, `#fe358b`, `#fc2f9f`, `#f32cc3`, `#e325e3`, `#d723fc`, `#cf27ff` |
-| `logoGradientEnd` | `#cf27ff` | right end of the mark gradient (violet) |
-| `wordmarkGradientStart` | `#fe3a93` | start of the gradient in the x (bottom left) |
-| `wordmarkGradientEnd` | `#d12cfc` | end of the gradient in the x (top right) |
-| `wordmarkTextDark` | `#1A1A1A` | text of `wordmark.svg` |
-| `wordmarkTextLight` | `#FFFFFF` | text of `wordmark-white.svg` |
-| `monoBlack`, `monoWhite` | `#0B0B0B`, `#FFFFFF` | one-colour versions |
+| `logoGradientStart` | `#fe3d82` | left (pink) end of the mark |
+| `logoGradientEnd` | `#e51efd` | right (violet) end of the mark |
+| `wordmarkGradientStart` | `#fe3c82` | pink end of the x in the wordmark (left) |
+| `wordmarkGradientEnd` | `#e21cf7` | violet end of the x in the wordmark (right) |
+| `wordmarkTextDark` | `#1D1D1D` | letters of `wordmark.png`; the whole of `wordmark-mono-dark.png` |
+| `wordmarkTextLight` | `#FFFFFF` | letters of `wordmark-white.png`; the whole of `wordmark-mono-white.png` |
 | `brandPanel` | `#1e0838` | fixed dark panel on the sign-in page |
 
 The colours of the app interface itself are theme tokens (light and dark) in `frontend/src/styles/variables.css`.
 
-## Font
-
-Inter Tight Bold (700), SIL Open Font License 1.1, Copyright 2022 The Inter Project Authors,
-https://github.com/rsms/inter-tight (licence text: https://openfontlicense.org). Only the outlines of the letters "Klari"
-are embedded as paths in the SVG files. No font file is shipped, so the licence text does not have to be shipped; this
-note is the attribution.
-
 ## Usage rules
 
-- Colour wordmark on white or very light backgrounds, the white-text version on dark or coloured ones. Never stretch,
-  recolour, rotate or add effects. The lettering is always the bold version.
-- Keep clear space around the mark of at least a quarter of its width (the files are cropped tightly, the clear space
-  is added when placing them).
-- Mark alone for small sizes (icon, favicon, 55 px wizard image), lettering below or next to the mark for large areas.
-- The mark uses an SVG mask (the sparkle is a real hole); browsers, Inkscape and librsvg render it.
+- Dark-letter wordmark on white or very light backgrounds, the white-letter version on dark or coloured ones. Never
+  stretch, recolour, rotate or add effects; scale proportionally only (the mark is not square: 494 x 443).
+- Keep clear space around the mark of at least a quarter of its width (the files carry only a 1 % margin, the clear
+  space is added when placing them).
+- The single-colour wordmarks (`wordmark-mono-white.png`, `wordmark-mono-dark.png`) are for the rare case that the wordmark has to
+  stand right next to the coloured mark, so the X appears only once. The app itself uses the versions with the coloured x.
+- The mark alone for small sizes (icon, favicon, 55 px wizard image), the wordmark below or next to the mark for large
+  areas. Where the wordmark fits it is used alone; the mark stands in only where the wordmark cannot (rail, icons).
+- Do not enlarge the PNG files beyond their pixel size; for print or posters a vector or a higher-resolution drawing
+  would be needed.
+- For text use the real text "Klarix", not the image.
 
 ## Tagline
 
-German: "Deine Finanzen. Klar im Blick." English: "Your finances. Clear at a glance." (chosen by the owner, 2026-11-28).
+German: "Deine Finanzen – klar im Blick". English: "Your finances – clear at a glance" (chosen by the owner, 2026-11-28; spaced en dash so it fits on one line, 2026-11-29). It is shown as the one-line claim on the sign-in page.

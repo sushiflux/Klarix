@@ -2,7 +2,7 @@ import { Link, NavLink } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Menu, BookOpen, CircleHelp, Settings } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { APP_NAME } from '../../constants'
+import { Wordmark } from '../brand/Logo'
 import UpdateNotice from '../update/UpdateNotice'
 import UserMenu from './UserMenu'
 import Tip from './Tip'
@@ -34,7 +34,7 @@ export default function TopBar({ showMenuButton, drawerOpen, onMenu }: Props) {
           <Menu size={20} />
         </button>
       )}
-      {showMenuButton && <Link to="/" className="cl-topbar-brand"><span className="cl-logo-name">{APP_NAME}</span></Link>}
+      {showMenuButton && <Link to="/" className="cl-topbar-brand"><Wordmark width={96} /></Link>}
       <div className="cl-topbar-spacer" />
 
       <div className="cl-topbar-actions">

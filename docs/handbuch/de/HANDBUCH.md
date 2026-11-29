@@ -61,7 +61,9 @@ Der Code steht nur in der Datei, nicht im Protokoll (Log) des Servers. Groß- un
 
 ![Die Anmeldeseite](bilder/login.png "Die Anmeldeseite mit Benutzername, Passwort, Anmelden und Mit Passkey anmelden")
 
-Mit **Mit Passkey anmelden** meldest du dich ohne Passwort an, wenn du einen Passkey eingerichtet hast (Abschnitt 13.5). Oben rechts wechselst du zwischen Deutsch und Englisch.
+Über dem Anmeldefeld steht die Schrift „Klarix“ mit dem farbigen x, darunter der Satz „Deine Finanzen – klar im Blick“. Das Bild zeigt nur das Anmeldefeld.
+
+Mit **Mit Passkey anmelden** meldest du dich ohne Passwort an, wenn du einen Passkey eingerichtet hast (Abschnitt 13.5). Mit **DE | EN** im Anmeldefeld, rechts neben der Überschrift, wechselst du zwischen Deutsch und Englisch.
 
 Hast du die Zwei-Faktor-Anmeldung aktiviert, fragt Klarix danach den 6-stelligen Code aus deiner Authenticator-App. Du kannst stattdessen einen Wiederherstellungscode oder einen Sicherheitsschlüssel benutzen.
 
@@ -105,7 +107,7 @@ In der Seitenleiste findest du:
 
 Solange du noch kein Konto angelegt hast, sind Dashboard und Finanzen ausgegraut. Klarix zeigt dir dann, dass du zuerst ein Konto anlegen musst.
 
-Mit dem Pfeil oben in der Seitenleiste klappst du sie zu einer schmalen Leiste ein. Klarix merkt sich das. Auf kleinen Bildschirmen (zum Beispiel am Handy) wird die Seitenleiste zu einem Menü, das du über das Menü-Symbol oben links öffnest.
+Mit dem Pfeil oben in der Seitenleiste klappst du sie zu einer schmalen Leiste ein. Klarix merkt sich das. Im Kopf der ausgeklappten Seitenleiste steht die Schrift „Klarix“ mit dem farbigen x; in der schmalen Leiste siehst du nur das x. Auf kleinen Bildschirmen (zum Beispiel am Handy) wird die Seitenleiste zu einem Menü, das du über das Menü-Symbol oben links öffnest.
 
 ## 3.2 Die Kopfleiste
 

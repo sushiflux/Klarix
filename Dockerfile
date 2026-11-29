@@ -13,9 +13,9 @@ COPY frontend/package*.json ./
 RUN npm ci
 COPY version.txt /src/version.txt
 # The HTML manual is generated into frontend/public/handbuch by the prebuild step (scripts/docs/build-web.mjs) from the single source in
-# docs/handbuch (Markdown, pictures, PDFs); it needs the logo, too. vite.config.ts reads the product name for the page title from
+# docs/handbuch (Markdown, pictures, PDFs); it needs the logo and favicon files, too. vite.config.ts reads the product name for the page title from
 # branding/branding.json. Nothing of it is committed under frontend/.
-COPY branding/logo.svg branding/branding.json /src/branding/
+COPY branding/logo.png branding/logo-256.png branding/favicon-32.png branding/favicon.ico branding/branding.json /src/branding/
 COPY docs/handbuch/ /src/docs/handbuch/
 COPY scripts/docs/ /src/scripts/docs/
 COPY frontend/ ./
@@ -54,6 +54,8 @@ ENV Frontend__Path=/app/frontend
 ENV Jwt__Issuer=klarix-api
 ENV Jwt__Audience=klarix-ui
 ENV KLARIX_CHANNEL=$KLARIX_CHANNEL
+# Unraid shows this icon for containers that are added without a template
+LABEL net.unraid.docker.icon="https://raw.githubusercontent.com/sushiflux/unraid-templates/main/icons/klarix.png"
 
 # The entrypoint starts as root only to hand /data to PUID:PGID (default 99:100), then drops privileges and refuses UID/GID 0.
 # Run it with: --security-opt no-new-privileges:true --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID

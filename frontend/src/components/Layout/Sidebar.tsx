@@ -8,7 +8,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import { useAppSettings } from '../../context/AppSettingsContext'
 import { useAccountsPresence } from '../../context/AccountsContext'
-import { LogoMark } from '../brand/Logo'
+import { LogoMark, Wordmark } from '../brand/Logo'
 import { APP_NAME } from '../../constants'
 import Tip from './Tip'
 
@@ -156,8 +156,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
       >
         <div className="cl-sidebar-head">
           <Link to="/" className="cl-logo" onClick={onNavigate} aria-label={APP_NAME}>
-            <LogoMark size={28} className="cl-logo-img" />
-            <span className="cl-logo-name cl-nav-label">{APP_NAME}</span>
+            {/* The wordmark where it fits; the slim rail only has room for the mark. Both keep the head at the same height. */}
+            {rail ? <LogoMark size={28} className="cl-logo-img" /> : <Wordmark width={116} className="cl-logo-wordmark" />}
           </Link>
         </div>
 

@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { LayoutDashboard, Landmark, PiggyBank, Tags, ShieldCheck, Info } from 'lucide-react'
+import { Info } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getSetupState, type SetupState } from '../api/auth'
 import { takeSessionNotice } from '../api/client'
@@ -14,7 +14,7 @@ import Field from '../components/form/Field'
 import LoadingButton from '../components/controls/LoadingButton'
 import Segmented from '../components/controls/Segmented'
 import ErrorNotice from '../components/feedback/ErrorNotice'
-import { LogoMark, Wordmark } from '../components/brand/Logo'
+import { Wordmark } from '../components/brand/Logo'
 import VersionLabel from '../components/brand/VersionLabel'
 import { APP_NAME } from '../constants'
 import { STORAGE_KEYS } from '../storage/keys'
@@ -35,14 +35,6 @@ function takeReturnTo(): string | null {
   } catch { /* storage refused */ }
   return null
 }
-
-const FEATURES = [
-  { key: 'dashboard', icon: LayoutDashboard },
-  { key: 'bank', icon: Landmark },
-  { key: 'goals', icon: PiggyBank },
-  { key: 'categories', icon: Tags },
-  { key: 'selfhosted', icon: ShieldCheck },
-] as const
 
 type Mode = 'login' | 'setup' | 'twofactor'
 
@@ -159,42 +151,30 @@ export default function Login() {
     <ErrorNotice className="cl-login-error" error={error} title={mode === 'setup' ? t('login.setupFailed') : mode === 'twofactor' ? t('login.codeFailed') : t('login.failed')} />
   )
 
-  return (
-    <div className="cl-login">
-      <div className="cl-login-brand">
-        <div className="cl-login-brand-top">
-          <div className="cl-login-brand-logo">
-            <LogoMark tone="white" size={72} className="cl-login-logo-mark" />
-            <Wordmark tone="white" width={200} className="cl-login-logo-text" />
-          </div>
-          <h1 className="cl-login-app-name">{t('login.tagline1')}<br />{t('login.tagline2')}</h1>
-          <p className="cl-login-tagline">{t('login.taglineText')}</p>
-          <ul className="cl-login-cards">
-            {FEATURES.map(({ key, icon: Icon }) => (
-              <li className="cl-login-card" key={key}>
-                <Icon size={22} aria-hidden="true" />
-                <div>
-                  <div className="cl-login-card-title">{t(`login.cards.${key}.title`)}</div>
-                  <div className="cl-login-card-sub">{t(`login.cards.${key}.text`)}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-        {/* Below the panel only the running version with its channel symbol: no credit line, no copyright */}
-        <div className="cl-login-brand-footer"><VersionLabel /></div>
+  // The language switch sits in the heading row of the card (right of the step heading), where it never moves when a message appears below
+  const titleRow = (title: string) => (
+    <div className="cl-login-titlerow">
+      <h2>{title}</h2>
+      <div className="cl-login-lang">
+        <Segmented ariaLabel={t('user.language')} size="sm" value={language} onChange={(v: string) => setLanguage(v === 'de' ? 'de' : 'en')}
+          options={[{ value: 'de', label: 'DE' }, { value: 'en', label: 'EN' }]} />
       </div>
+    </div>
+  )
 
-      <div className="cl-login-form-panel">
-        <div className="cl-login-lang">
-          <Segmented ariaLabel={t('user.language')} size="sm" value={language} onChange={(v: string) => setLanguage(v === 'de' ? 'de' : 'en')}
-            options={[{ value: 'de', label: 'DE' }, { value: 'en', label: 'EN' }]} />
+  return (
+    // data-theme="dark": the page is a fixed dark brand surface in both themes, so it carries the dark tokens itself
+    <div className="cl-login" data-theme="dark">
+      <div className="cl-login-col">
+        <div className="cl-login-head">
+          <Wordmark tone="white" width={300} className="cl-login-logo-text" />
+          <h1 className="cl-login-claim">{t('login.claim')}</h1>
         </div>
 
         <div className="cl-login-box">
           {setupState === null ? null : mode === 'setup' ? (
             <>
-              <h2>{t('login.setupTitle', { app: APP_NAME })}</h2>
+              {titleRow(t('login.setupTitle', { app: APP_NAME }))}
               <p className="cl-login-desc">{t('login.setupDesc')}</p>
 
               <form onSubmit={submitSetup} noValidate>
@@ -214,7 +194,7 @@ export default function Login() {
             </>
           ) : mode === 'twofactor' ? (
             <>
-              <h2>{t('login.codeTitle')}</h2>
+              {titleRow(t('login.codeTitle'))}
               <p className="cl-login-desc">{t('login.codeDesc')}</p>
 
               <form onSubmit={submitTwoFactor} noValidate>
@@ -235,7 +215,7 @@ export default function Login() {
             </>
           ) : (
             <>
-              <h2>{t('login.title')}</h2>
+              {titleRow(t('login.title'))}
               <p className="cl-login-desc">{t('login.desc')}</p>
 
               {notice && (
@@ -262,9 +242,10 @@ export default function Login() {
             </>
           )}
         </div>
-
-        <div className="cl-login-form-footer"><VersionLabel /></div>
       </div>
+
+      {/* Only the running version with its channel symbol below the form: no credit line, no copyright */}
+      <div className="cl-login-footer"><VersionLabel /></div>
     </div>
   )
 }

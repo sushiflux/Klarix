@@ -58,6 +58,8 @@ void i18n.use(initReactI18next).init({
   defaultNS: 'common',
   interpolation: { escapeValue: false },
   returnNull: false,
+  // Empty catalogue strings are deliberate (e.g. the English credit line has nothing after the heart); do not show the key instead.
+  returnEmptyString: true,
 })
 
 if (typeof document !== 'undefined') document.documentElement.lang = initial

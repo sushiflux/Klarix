@@ -31,7 +31,7 @@
   <Category>Productivity: Finance:</Category>
   <WebUI>http://[IP]:[PORT:80]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/sushiflux/Klarix/main/deploy/unraid/fluxo.xml</TemplateURL>
-  <Icon>https://raw.githubusercontent.com/sushiflux/Klarix/main/branding/logo.svg</Icon>
+  <Icon>https://raw.githubusercontent.com/sushiflux/unraid-templates/main/icons/klarix.png</Icon>
   <!-- Hardening: no new privileges, only the three capabilities the entrypoint needs to hand the data folder
        to PUID/PGID and drop root, read-only root filesystem with a RAM disk for /tmp. -->
   <ExtraParams>--restart=unless-stopped --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --read-only --tmpfs /tmp</ExtraParams>

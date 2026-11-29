@@ -61,7 +61,9 @@ The code is only in the file, not in the server's log. Upper and lower case, das
 
 ![The sign-in page](bilder/login.png "The sign-in page with Username, Password, Sign in and Sign in with passkey")
 
-With **Sign in with passkey** you sign in without a password if you have set up a passkey (section 13.5). At the top right you switch between German and English.
+Above the sign-in card you see the lettering "Klarix" with the coloured x, and below it the line "Your finances – clear at a glance". The picture shows only the card.
+
+With **Sign in with passkey** you sign in without a password if you have set up a passkey (section 13.5). With **DE | EN** in the card, to the right of the heading, you switch between German and English.
 
 If you have turned on two-factor sign-in, Klarix then asks for the 6-digit code from your authenticator app. You can use a recovery code or a security key instead.
 
@@ -105,7 +107,7 @@ In the sidebar you find:
 
 As long as you have not added an account, Dashboard and Finances are greyed out. Klarix then tells you to add an account first.
 
-With the arrow at the top of the sidebar you fold it into a narrow rail. Klarix remembers this. On small screens (a phone, for example) the sidebar becomes a menu that you open with the menu symbol at the top left.
+With the arrow at the top of the sidebar you fold it into a narrow rail. Klarix remembers this. At the top of the unfolded sidebar you see the lettering "Klarix" with the coloured x; in the narrow rail you see only the x. On small screens (a phone, for example) the sidebar becomes a menu that you open with the menu symbol at the top left.
 
 ## 3.2 The top bar
 

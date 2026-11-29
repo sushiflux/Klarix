@@ -23,8 +23,9 @@ const read = (p) => readFileSync(join(ROOT, p), 'utf8').replace(/\r\n/g, '\n')
 
 const versionLine = read('version.txt').split('\n')[0].trim()
 const render = createRenderer({ Marked, versionLine })
-const logoSvg = readFileSync(join(ROOT, 'branding/logo.svg'), 'utf8').replace(/<\?xml[^>]*>/, '')
-const watermark = logoSvg
+// The mark is a transparent raster logo (494x443); the box fixes the width, the height follows, so it is never distorted
+const logoImg = `<img src="data:image/png;base64,${readFileSync(join(ROOT, 'branding/logo.png')).toString('base64')}" alt="">`
+const watermark = logoImg
 
 // ── fonts (installed into the temporary node_modules of the container)
 const fontFile = (pkg, file) => new URL(`./node_modules/@fontsource/${pkg}/files/${file}`, import.meta.url)
@@ -61,10 +62,10 @@ strong, b { font-weight: 700; }
   background: radial-gradient(85% 55% at 92% 4%, rgba(255, 54, 125, 0.40) 0%, rgba(255, 54, 125, 0) 62%),
     radial-gradient(70% 50% at 0% 100%, rgba(155, 44, 252, 0.38) 0%, rgba(155, 44, 252, 0) 62%), linear-gradient(165deg, #1e0838 0%, #0f0320 68%);
   color: #e9e2f6; display: flex; flex-direction: column; justify-content: space-between; padding: 26mm 22mm 16mm; }
-.cover-watermark { position: absolute; right: -30mm; bottom: 22mm; width: 150mm; height: 150mm; opacity: 0.12; transform: rotate(-6deg); }
-.cover-watermark svg, .cover-logo svg { width: 100%; height: 100%; }
+.cover-watermark { position: absolute; right: -30mm; bottom: 22mm; width: 150mm; opacity: 0.12; transform: rotate(-6deg); }
+.cover-watermark img, .cover-logo img { display: block; width: 100%; height: auto; }
 .cover-brand { position: relative; display: flex; align-items: center; gap: 13px; font-size: 15pt; font-weight: 700; letter-spacing: 0.02em; color: #fff; }
-.cover-logo { width: 46px; height: 48px; filter: drop-shadow(0 8px 22px rgba(255, 54, 125, 0.5)); }
+.cover-logo { width: 46px; filter: drop-shadow(0 8px 22px rgba(255, 54, 125, 0.5)); }
 .cover-main { position: relative; }
 .cover-kicker { display: inline-block; margin: 0 0 5mm; padding: 1.4mm 3.2mm; border: 1px solid rgba(255, 122, 173, 0.6); border-radius: 999px;
   font-size: 7.8pt; font-weight: 700; letter-spacing: 0.28em; text-transform: uppercase; color: #ff9fc3; background: rgba(255, 54, 125, 0.08); }
@@ -154,7 +155,7 @@ function buildPdfHtml(doc, imageDataUri) {
   return `<!doctype html><html lang="${meta.lang || 'de'}"><head><meta charset="utf-8"><title>${escape(footerLabel)}</title><style>${pdfCss(docName, footerLabel)}</style></head><body>
 <section class="cover">
   <div class="cover-watermark">${watermark}</div>
-  <div class="cover-brand"><span class="cover-logo">${logoSvg}</span><span>${escape(meta.title ?? 'Klarix')}</span></div>
+  <div class="cover-brand"><span class="cover-logo">${logoImg}</span><span>${escape(meta.title ?? 'Klarix')}</span></div>
   <div class="cover-main">
     <div class="cover-kicker">${escape(meta.title ?? 'Klarix')}</div>
     <h1 class="cover-title">${escape(meta.subtitle ?? '')}</h1>

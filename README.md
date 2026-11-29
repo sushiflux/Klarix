@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="branding/logo.svg" alt="Klarix" width="96">
+  <img src="branding/logo.png" alt="Klarix" width="96">
 </p>
 
 # Klarix
@@ -11,7 +11,7 @@
 <a id="deutsch"></a>
 ## Deutsch
 
-**Deine Finanzen. Klar im Blick.** Vormals Fluxo: Bestehende Installationen laufen nach dem Update weiter, Daten, Konten und Anmeldungen bleiben. Was du beim Umstieg beachtest, steht im Handbuch im Kapitel „Umstieg von Fluxo“.
+**Deine Finanzen – klar im Blick.** Vormals Fluxo: Bestehende Installationen laufen nach dem Update weiter, Daten, Konten und Anmeldungen bleiben. Was du beim Umstieg beachtest, steht im Handbuch im Kapitel „Umstieg von Fluxo“.
 
 Klarix ist eine Haushaltsbuch-App, die du selbst betreibst. Sie verbindet sich über FinTS direkt mit deiner
 deutschen Bank, deine Umsätze kommen also ohne Drittanbieter an. Du sortierst sie in Kategorien, planst
@@ -92,7 +92,7 @@ Pflichthinweise und eine Zusatzerlaubnis für die mitgelieferte Bibliothek libfi
 <a id="english"></a>
 ## English
 
-**Your finances. Clear at a glance.** Formerly Fluxo: existing installations keep running after the update, and your data, accounts and sign-ins stay as they are. The manual chapter "Moving from Fluxo" explains what to look out for.
+**Your finances – clear at a glance.** Formerly Fluxo: existing installations keep running after the update, and your data, accounts and sign-ins stay as they are. The manual chapter "Moving from Fluxo" explains what to look out for.
 
 Klarix is a household budget app you run yourself. It connects directly to your German bank via FinTS, so your
 transactions arrive without a third-party service. Sort them into categories, plan budgets, savings goals and

@@ -8,7 +8,7 @@ import { openWhatsNew } from '../components/whatsnew/openWhatsNew'
 import { renderInline } from '../components/whatsnew/richText'
 import CreditLine from '../components/brand/CreditLine'
 import VersionLabel from '../components/brand/VersionLabel'
-import { LogoMark } from '../components/brand/Logo'
+import { Wordmark } from '../components/brand/Logo'
 import ErrorNotice from '../components/feedback/ErrorNotice'
 import CopyButton from '../components/feedback/CopyButton'
 import { APP_NAME, APP_REPOSITORY } from '../constants'
@@ -151,11 +151,8 @@ export default function About() {
       <div className="cl-about-grid">
         <section className="cl-card cl-card-pad cl-about-card" aria-labelledby="about-version">
           <div className="cl-about-brand">
-            <LogoMark size={44} />
-            <div>
-              <div className="cl-about-name">{APP_NAME}</div>
-              <div className="cl-about-desc">{t('about.description')}</div>
-            </div>
+            <Wordmark width={168} className="cl-about-wordmark" />
+            <div className="cl-about-desc">{t('about.description')}</div>
           </div>
           <h2 id="about-version" className="cl-about-h">{t('about.version')}</h2>
           <div className="cl-about-version"><VersionLabel badge /></div>

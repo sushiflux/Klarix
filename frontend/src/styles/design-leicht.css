@@ -91,16 +91,12 @@ html[data-design="leicht"] {
 
   --c-heart: #15803d;
 
-  /* ── Brand panel of the login page: a fixed navy panel in both themes ── */
+  /* ── Sign-in page: a fixed navy brand surface in both themes (the glows in the logo colours come from variables.css) ── */
   --c-brand-bg:         #13203d;
   --c-brand-bg-2:       #0b1120;
   --c-brand-glow:       rgba(125, 211, 252, 0.16);
-  --c-brand-text:       #ffffff;
   --c-brand-text-2:     #c9d4e8;
-  --c-brand-card-bg:    rgba(255, 255, 255, 0.06);
-  --c-brand-card-bd:    rgba(255, 255, 255, 0.16);
-  --c-brand-icon:       #7dd3fc;
-  --c-brand-heart:      #4ade80;
+
 
   --c-scrim: rgba(15, 23, 42, 0.5);
 
@@ -134,7 +130,8 @@ html[data-design="leicht"] {
 
 /* ═══════════════ 2. TOKENS: DARK (every colour token of the light block again) ═══════════════ */
 
-html[data-design="leicht"][data-theme="dark"] {
+html[data-design="leicht"][data-theme="dark"],
+html[data-design="leicht"] [data-theme="dark"] {
   color-scheme: dark;
 
   --c-bg:        #0b1120;
@@ -205,15 +202,6 @@ html[data-design="leicht"][data-theme="dark"] {
 
   --c-heart: #4ade80;
 
-  --c-brand-bg:         #13203d;
-  --c-brand-bg-2:       #0b1120;
-  --c-brand-glow:       rgba(125, 211, 252, 0.16);
-  --c-brand-text:       #ffffff;
-  --c-brand-text-2:     #c9d4e8;
-  --c-brand-card-bg:    rgba(255, 255, 255, 0.06);
-  --c-brand-card-bd:    rgba(255, 255, 255, 0.16);
-  --c-brand-icon:       #7dd3fc;
-  --c-brand-heart:      #4ade80;
 
   --c-scrim: rgba(3, 6, 14, 0.7);
 
@@ -304,7 +292,6 @@ html[data-design="leicht"] .cl-seg[data-size="sm"] .cl-seg-item { min-height: 40
 /* ═══════════════ 7. NAVIGATION: sidebar, rail, drawer, top bar ═══════════════ */
 
 html[data-design="leicht"] .cl-sidebar { border-right: 1px solid var(--c-sidebar-border); }
-html[data-design="leicht"] .cl-logo-name { font-size: 1.2rem; font-weight: 600; letter-spacing: -0.01em; }
 html[data-design="leicht"] .cl-nav-item { padding: 0 1.25rem; font-size: 1rem; font-weight: 500; gap: 0.75rem; }
 html[data-design="leicht"] .cl-nav-item:hover { color: var(--c-sidebar-text-h); }
 html[data-design="leicht"] .cl-nav-item.active { color: var(--c-primary-text); font-weight: 600; }
@@ -366,8 +353,4 @@ html[data-design="leicht"] .cl-helper-intro-icon { border-radius: var(--r-btn); 
 
 /* ═══════════════ 11. LOGIN AND STATUS ═══════════════ */
 
-html[data-design="leicht"] .cl-login-form-panel { background: var(--c-bg); }
-html[data-design="leicht"] .cl-login-box h2 { font-size: 1.6rem; letter-spacing: -0.01em; }
-html[data-design="leicht"] .cl-login-card { border-radius: var(--r-card); }
-html[data-design="leicht"] .cl-login-app-name { font-weight: 600; }
 html[data-design="leicht"] .cl-status-icon { border-radius: var(--r-card); }

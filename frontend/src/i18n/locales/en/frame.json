@@ -37,16 +37,7 @@
   },
   "announcement": { "dismiss": "Dismiss notice" },
   "login": {
-    "tagline1": "Your finances.",
-    "tagline2": "Clear at a glance.",
-    "taglineText": "Keep track of income, expenses and budgets: simple, secure and clear.",
-    "cards": {
-      "dashboard": { "title": "Dashboard", "text": "All key figures at a glance" },
-      "bank": { "title": "Bank connection", "text": "Fetch transactions directly via FinTS" },
-      "goals": { "title": "Budgets and savings goals", "text": "Plan and follow your progress" },
-      "categories": { "title": "Categories", "text": "Assign expenses automatically" },
-      "selfhosted": { "title": "Self-hosted", "text": "Your data stays on your server" }
-    },
+    "claim": "Your finances – clear at a glance",
     "title": "Welcome back",
     "desc": "Sign in to see your financial data.",
     "username": "Username",

@@ -14,7 +14,7 @@
   body.icon { background: transparent; }
   #stage { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: #ffffff; }
   body.icon #stage { background: transparent; }
-  img { display: block; }
+  img { display: block; height: auto; object-fit: contain; }
   .bar { position: absolute; left: 0; right: 0; bottom: 0; background: linear-gradient(90deg, #fd3f7b, #f32cc3, #cf27ff); }
 </style>
 </head>
@@ -37,16 +37,16 @@
     stage.appendChild(i)
   }
   if (mode === 'large') {
-    add('../logo.svg', Math.round(w * 0.5), { marginBottom: Math.round(h * 0.06) + 'px' })
-    add('../wordmark.svg', Math.round(w * 0.8)) // tightly cropped file, no margin to trim
+    add('../logo.png', Math.round(w * 0.5), { marginBottom: Math.round(h * 0.06) + 'px' })
+    add('../wordmark.png', Math.round(w * 0.8)) // tightly cropped file, no margin to trim
     const b = document.createElement('div')
     b.className = 'bar'
     b.style.height = Math.max(2, Math.round(h * 0.012)) + 'px'
     stage.appendChild(b)
   } else if (mode === 'small') {
-    add('../logo.svg', Math.round(w * 0.8))
+    add('../logo.png', Math.round(w * 0.8))
   } else {
-    add('../logo.svg', w)
+    add('../icon.png', w)
   }
 </script>
 </body>

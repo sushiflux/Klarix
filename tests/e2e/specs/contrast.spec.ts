@@ -3,6 +3,7 @@
 // background really behind them, and a sweep over every visible text of the main screens.
 import { createAccount } from '../support/api.ts'
 import { seedTransactions } from '../support/db.ts'
+import { measureOnGlass, type GlassCheck } from '../support/glass.ts'
 import { measureElements, measureTokenPairs, sweepText, type ElementCheck, type Measured, type TokenPair } from '../support/contrast.ts'
 import { expect, test } from '../support/test.ts'
 
@@ -57,10 +58,6 @@ const COMMON: TokenPair[] = [
   { name: 'top bar text', fg: '--c-text', bg: '--c-topbar-bg', min: TEXT },
   { name: 'top bar muted text', fg: '--c-text-3', bg: '--c-topbar-bg', min: TEXT },
   { name: 'heart in the credit line on the sidebar (UI)', fg: '--c-heart', bg: '--c-sidebar-bg', min: UI },
-  { name: 'login brand: text on panel', fg: '--c-brand-text', bg: '--c-brand-bg', min: TEXT },
-  { name: 'login brand: secondary text on panel', fg: '--c-brand-text-2', bg: '--c-brand-bg', min: TEXT },
-  { name: 'login brand: icon on panel (UI)', fg: '--c-brand-icon', bg: '--c-brand-bg', min: UI },
-  { name: 'login brand: heart on panel (UI)', fg: '--c-brand-heart', bg: '--c-brand-bg-2', min: UI },
   { name: 'channel badge dev', fg: '--c-ch-dev-fg', bg: '--c-ch-dev-bg', min: TEXT },
   { name: 'channel badge nightly', fg: '--c-ch-nightly-fg', bg: '--c-ch-nightly-bg', min: TEXT },
   { name: 'channel badge beta', fg: '--c-ch-beta-fg', bg: '--c-ch-beta-bg', min: TEXT },
@@ -82,16 +79,6 @@ const LEICHT_ONLY: TokenPair[] = [
   { name: 'avatar initials', fg: '--c-avatar-fg', bg: '--c-avatar-bg', min: TEXT },
   { name: 'primary text on a selected row tint', fg: '--c-primary-text', bg: '--c-primary-l@--c-surface', min: TEXT },
   { name: 'accent line vs segment tint (UI)', fg: '--c-primary', bg: '--c-primary-l@--c-input-bg', min: UI },
-]
-
-/** Real elements of the sign-in page (no session needed). */
-const LOGIN_ELEMENTS: ElementCheck[] = [
-  { name: 'sign-in title', selector: '.cl-login-box h2', min: TEXT, kind: 'text' },
-  { name: 'sign-in description', selector: '.cl-login-desc', min: TEXT, kind: 'text' },
-  { name: 'field label', selector: '.cl-login-box label', min: TEXT, kind: 'text' },
-  { name: 'field text', selector: '.cl-login-box .cl-field-control', min: TEXT, kind: 'text' },
-  { name: 'field border', selector: '.cl-login-box .cl-field-control', min: UI, kind: 'border' },
-  { name: 'primary button text', selector: '.cl-login-box .cl-submit', min: TEXT, kind: 'text' },
 ]
 
 /** Real elements of "Mein Konto" (signed in). */
@@ -138,16 +125,6 @@ for (const theme of THEMES) {
         expect(report('token', rows), `contrast of the token pairs in ${theme} / ${design}`).toEqual([])
       })
 
-      test('real elements of the sign-in page', async ({ page }) => {
-        await page.goto('/login')
-        await expect(page.getByRole('heading', { name: 'Willkommen bei Klarix' }).or(page.getByRole('heading', { name: 'Willkommen zurück' }))).toBeVisible()
-        const rows = await measureElements(page, LOGIN_ELEMENTS)
-        expect(report('element', rows), `contrast of the sign-in page in ${theme} / ${design}`).toEqual([])
-        const sweep = await sweepText(page)
-        expect(sweep.checked).toBeGreaterThan(5)
-        expect(sweep.offenders, `text below the required contrast on the sign-in page in ${theme} / ${design}`).toEqual([])
-      })
-
       test('real elements of my account and a sweep over the main screens', async ({ page, asNewUser, api }) => {
         const { user } = await asNewUser({ path: '/' })
         const account = await createAccount(api)
@@ -177,6 +154,79 @@ for (const theme of THEMES) {
         }
         expect(problems, `text below the required contrast in ${theme} / ${design}`).toEqual([])
       })
+    })
+  }
+}
+
+// The sign-in page is a fixed dark brand surface with a frosted glass card in both themes and both designs; contrast there is measured
+// against the real composite (see support/glass.ts). The three widths put the card over different parts of the gradient and the glows.
+const GLASS_STATES = [
+  { name: 'empty fields', fill: false },
+  { name: 'filled fields', fill: true },
+] as const
+
+for (const theme of THEMES) {
+  for (const design of DESIGNS) {
+    test.describe(`glass ${theme} / ${design}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.addInitScript(([t, d]) => {
+          try {
+            localStorage.setItem('klarix_theme', t)
+            localStorage.setItem('klarix_design', d)
+          } catch {
+            /* documents without storage */
+          }
+        }, [theme, design] as const)
+      })
+
+      for (const [width, height] of [[1470, 900], [360, 740], [1920, 1080]] as const) {
+        test(`sign-in on the glass at ${width} px: text, buttons, fields, borders and focus against the real composite`, async ({ page }, testInfo) => {
+          await page.setViewportSize({ width, height })
+          await page.goto('/login')
+          await expect(page.locator('.cl-login-box h2')).toBeVisible()
+          await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))
+
+          const rows: Measured[] = []
+          const add = async (state: string, checks: GlassCheck[]) => {
+            for (const r of await measureOnGlass(page, checks)) rows.push({ ...r, name: `${state}: ${r.name}` })
+          }
+          const common: GlassCheck[] = [
+            { name: 'claim', selector: '.cl-login-claim', min: TEXT, kind: 'text' },
+            { name: 'version', selector: '.cl-login-footer .cl-version-text', min: TEXT, kind: 'text' },
+            { name: 'card title', selector: '.cl-login-box h2', min: TEXT, kind: 'text' },
+            { name: 'description', selector: '.cl-login-desc', min: TEXT, kind: 'text' },
+            { name: 'field label', selector: '.cl-login-box label', min: TEXT, kind: 'text' },
+            { name: 'field border', selector: '.cl-login-box .cl-field-control', min: UI, kind: 'border' },
+            { name: 'passkey button text', selector: '.cl-login-secondary', min: TEXT, kind: 'text' },
+            { name: 'passkey button border', selector: '.cl-login-secondary', min: UI, kind: 'border' },
+            { name: 'language switch frame', selector: '.cl-login-lang .cl-seg', min: UI, kind: 'border' },
+            { name: 'language switch text (not selected)', selector: '.cl-login-lang [role="radio"][aria-checked="false"]', min: TEXT, kind: 'text' },
+            { name: 'language switch text (selected)', selector: '.cl-login-lang [role="radio"][aria-checked="true"]', min: TEXT, kind: 'text' },
+          ]
+          const submit: GlassCheck[] = [
+            { name: 'sign-in button text', selector: '.cl-submit', min: TEXT, kind: 'text' },
+            { name: 'sign-in button border', selector: '.cl-submit', min: UI, kind: 'border' },
+            { name: 'sign-in button fill vs glass (information: the frame is what marks the edge)', selector: '.cl-submit', min: 1, kind: 'fill' },
+          ]
+          for (const state of GLASS_STATES) {
+            if (state.fill) {
+              await page.getByRole('textbox').first().fill('some.user')
+              await page.locator('input[type=password]').first().fill('a-long-password-1')
+              await expect(page.locator('.cl-submit')).toBeEnabled()
+              await add(state.name, [{ name: 'field text', selector: '.cl-login-box .cl-field-control', min: TEXT, kind: 'text' }])
+              await page.getByRole('textbox').first().focus()
+              await add(state.name, [{ name: 'focus ring of the focused field', selector: '.cl-login-box .cl-field-control:focus', min: UI, kind: 'border' }])
+              await page.locator('body').click({ position: { x: 2, y: 2 } })
+            } else {
+              await expect(page.locator('.cl-submit')).toBeDisabled()
+            }
+            await add(state.name, [...common, ...submit])
+          }
+          console.log(`glass ${theme}/${design} ${width}px\n` + rows.map((r) => `  ${r.ratio.toFixed(2).padStart(6)} (min ${r.min})  ${r.name}${r.ratio < r.min ? "  <= " + r.detail : ""}`).join('\n'))
+          await testInfo.attach(`glass-${theme}-${design}-${width}.json`, { body: JSON.stringify(rows, null, 1), contentType: 'application/json' })
+          expect(report('glass', rows), `contrast on the sign-in glass in ${theme} / ${design} at ${width} px`).toEqual([])
+        })
+      }
     })
   }
 }
