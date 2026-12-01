@@ -64,8 +64,9 @@ test.describe('error notice: copy button', () => {
     await expect(notice.locator('.cl-copy-btn-cell[data-active="true"]')).toHaveText('Copied')
     const report = await pasteFromClipboard(page)
     expect(report).toContain('Sign-in failed (auth.invalid_credentials)')
-    // the server's message is German whatever the UI language is; it is copied as it is
-    expect(report).toContain('Benutzername oder Passwort falsch.')
+    // the server answers in the language of the UI (Accept-Language), and the copy keeps its message as it is
+    expect(report).toContain('User name or password is wrong.')
+    expect(report).not.toContain('Benutzername oder Passwort falsch.')
     expect(report).toContain('Error code: auth.invalid_credentials')
   })
 })

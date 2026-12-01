@@ -4,6 +4,7 @@ using Klarix.Api.Services;
 using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -21,7 +22,7 @@ public class DebtsController(DebtService svc, ActivityLogService log) : ApiContr
         Ok(await svc.GetAllAsync(UserId, accountId));
 
     [HttpPost]
-    [RequireFeature(AppSettingsService.Keys.FeatureDebts, "Kredite & Schulden")]
+    [RequireFeature(AppSettingsService.Keys.FeatureDebts)]
     public async Task<IActionResult> Create([FromBody] DebtInput input)
     {
         var invalid = FinanceInputValidation.Debt(input);
@@ -35,7 +36,7 @@ public class DebtsController(DebtService svc, ActivityLogService log) : ApiContr
     }
 
     [HttpPut("{id}")]
-    [RequireFeature(AppSettingsService.Keys.FeatureDebts, "Kredite & Schulden")]
+    [RequireFeature(AppSettingsService.Keys.FeatureDebts)]
     public async Task<IActionResult> Update(int id, [FromBody] DebtInput input)
     {
         var invalid = FinanceInputValidation.Debt(input);
@@ -44,29 +45,29 @@ public class DebtsController(DebtService svc, ActivityLogService log) : ApiContr
         if (!invalid.IsEmpty) return ValidationFailed(invalid);
         var (result, error) = await svc.UpdateAsync(UserId, id, input);
         if (error is not null) return Fail(error);
-        if (result is null) return NotFoundError("Kredit nicht gefunden.");
+        if (result is null) return NotFoundError(Messages.Finance.DebtNotFound);
         await log.LogAsync(UserId, UserName, LogActions.DebtUpdated, LogCategories.Data);
         return Ok(result);
     }
 
     [HttpDelete("{id}")]
-    [RequireFeature(AppSettingsService.Keys.FeatureDebts, "Kredite & Schulden")]
+    [RequireFeature(AppSettingsService.Keys.FeatureDebts)]
     public async Task<IActionResult> Delete(int id)
     {
         var ok = await svc.DeleteAsync(UserId, id);
-        if (!ok) return NotFoundError("Kredit nicht gefunden.");
+        if (!ok) return NotFoundError(Messages.Finance.DebtNotFound);
         await log.LogAsync(UserId, UserName, LogActions.DebtDeleted, LogCategories.Data);
         return NoContent();
     }
 
     [HttpPost("{id}/pay")]
-    [RequireFeature(AppSettingsService.Keys.FeatureDebts, "Kredite & Schulden")]
+    [RequireFeature(AppSettingsService.Keys.FeatureDebts)]
     public async Task<IActionResult> Pay(int id, [FromBody] PayRequest req)
     {
         var invalid = FinanceInputValidation.PositiveAmount(req.Amount);
         if (!invalid.IsEmpty) return ValidationFailed(invalid);
         var result = await svc.PayAsync(UserId, id, req.Amount, req.IsSonderzahlung);
-        return result is null ? NotFoundError("Kredit nicht gefunden.") : Ok(result);
+        return result is null ? NotFoundError(Messages.Finance.DebtNotFound) : Ok(result);
     }
 }
 

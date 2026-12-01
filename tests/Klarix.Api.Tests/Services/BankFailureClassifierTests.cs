@@ -74,12 +74,12 @@ public class BankFailureClassifierTests
 
     private static void AssertSafe(BankFailure failure, string host)
     {
-        Assert.Contains(host, failure.Message);
-        Assert.DoesNotContain(Pin, failure.Message);
-        Assert.DoesNotContain(BankUser, failure.Message);
-        Assert.DoesNotContain("/hbci", failure.Message);       // path of the URL
-        Assert.DoesNotContain("System.", failure.Message);     // no exception type names
-        Assert.DoesNotContain("   at ", failure.Message);      // no stack trace
+        Assert.Contains(host, failure.Message.ToString());
+        Assert.DoesNotContain(Pin, failure.Message.ToString());
+        Assert.DoesNotContain(BankUser, failure.Message.ToString());
+        Assert.DoesNotContain("/hbci", failure.Message.ToString());       // path of the URL
+        Assert.DoesNotContain("System.", failure.Message.ToString());     // no exception type names
+        Assert.DoesNotContain("   at ", failure.Message.ToString());      // no stack trace
     }
 
     private static int FreePort()
@@ -140,7 +140,7 @@ public class BankFailureClassifierTests
 
         Assert.NotNull(failure);
         Assert.Equal("bank.http_error", failure.Code);
-        Assert.Contains($"HTTP-Status {status}", failure.Message);
+        Assert.Contains($"HTTP-Status {status}", failure.Message.ToString());
         AssertSafe(failure, "127.0.0.1");
     }
 
@@ -186,8 +186,8 @@ public class BankFailureClassifierTests
 
         Assert.NotNull(failure);
         Assert.Equal(code, failure.Code);
-        Assert.Contains(reason, failure.Message);
-        Assert.Contains("bank.example", failure.Message);
+        Assert.Contains(reason, failure.Message.ToString());
+        Assert.Contains("bank.example", failure.Message.ToString());
     }
 
     [Theory]
@@ -243,9 +243,9 @@ public class BankFailureClassifierTests
         var failure = BankFailureClassifier.Classify(ex, $"https://alice:{urlPassword}@bank.example:8443/hbci/internal?pin={urlPin}");
 
         Assert.NotNull(failure);
-        Assert.Contains("bank.example", failure.Message);
+        Assert.Contains("bank.example", failure.Message.ToString());
         foreach (var leak in new[] { "alice", urlPassword, urlPin, "/hbci", "internal", "8443" })
-            Assert.DoesNotContain(leak, failure.Message);
+            Assert.DoesNotContain(leak, failure.Message.ToString());
     }
 
     [Fact]
@@ -254,7 +254,7 @@ public class BankFailureClassifierTests
         var echoed = TestSecrets.Value("pin");
         var failure = BankFailureClassifier.Classify(new SocketException((int)SocketError.ConnectionRefused), $"not a url with pin={echoed}");
         Assert.NotNull(failure);
-        Assert.DoesNotContain(echoed, failure.Message);
+        Assert.DoesNotContain(echoed, failure.Message.ToString());
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
 using Klarix.Api.Dtos;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,7 +18,10 @@ public class UserService(
     private static readonly string[] ValidRoles = ["Benutzer", "Administrator"];
 
     private static AppError UsernameTaken() =>
-        new(ErrorCodes.UsernameTaken, "Benutzername ist bereits vergeben.", StatusCodes.Status409Conflict);
+        new(ErrorCodes.UsernameTaken, Messages.Users.UsernameTaken, StatusCodes.Status409Conflict);
+
+    private static AppError RoleInvalid(string role) =>
+        new(ErrorCodes.RoleInvalid, Messages.Users.RoleInvalid.With(role, string.Join(", ", ValidRoles)));
 
     private static UserDto ToDto(ApplicationUser u) =>
         new(u.Id, u.Username, u.DisplayName, u.Email, u.Role, u.CreatedAt, u.LastLoginAt, u.MustChangePassword, u.CountdownEnabled, u.CountdownItemsJson);
@@ -54,7 +58,7 @@ public class UserService(
         return await DbConcurrency.RunSerializableAsync<(ApplicationUser?, AppError?)>(factory, async db =>
         {
             if (await db.Users.AnyAsync())
-                return (null, new AppError(ErrorCodes.SetupAlreadyDone, "Die Ersteinrichtung ist bereits abgeschlossen. Bitte melde dich an.", StatusCodes.Status409Conflict));
+                return (null, new AppError(ErrorCodes.SetupAlreadyDone, Messages.Auth.SetupAlreadyDone, StatusCodes.Status409Conflict));
 
             var user = new ApplicationUser
             {
@@ -85,7 +89,7 @@ public class UserService(
         var pwError = await appSettings.ValidatePasswordAsync(req.Password);
         if (pwError is not null) return (null, new AppError(ErrorCodes.PasswordPolicy, pwError));
         if (!ValidRoles.Contains(req.Role))
-            return (null, new AppError(ErrorCodes.RoleInvalid, $"Ungültige Rolle „{req.Role}“. Erlaubt: {string.Join(", ", ValidRoles)}."));
+            return (null, RoleInvalid(req.Role));
 
         await using var db = await factory.CreateDbContextAsync();
         var normalized = FieldRules.NormalizeUsername(canonical);
@@ -135,7 +139,7 @@ public class UserService(
     public async Task<(UserDto? User, AppError? Error)> UpdateAsync(int id, UpdateUserRequest req)
     {
         if (!ValidRoles.Contains(req.Role))
-            return (null, new AppError(ErrorCodes.RoleInvalid, $"Ungültige Rolle „{req.Role}“. Erlaubt: {string.Join(", ", ValidRoles)}."));
+            return (null, RoleInvalid(req.Role));
 
         var (dto, error, roleChanged) = await DbConcurrency.RunSerializableAsync<(UserDto?, AppError?, bool)>(factory, async db =>
         {
@@ -147,7 +151,7 @@ public class UserService(
             {
                 var adminCount = await db.Users.CountAsync(u => u.Role == "Administrator");
                 if (adminCount <= 1)
-                    return (null, new AppError(ErrorCodes.LastAdmin, "Mindestens ein Administrator muss verbleiben.", StatusCodes.Status409Conflict), false);
+                    return (null, new AppError(ErrorCodes.LastAdmin, Messages.Users.LastAdminMustRemain, StatusCodes.Status409Conflict), false);
             }
 
             user.DisplayName        = req.DisplayName.Trim();
@@ -186,7 +190,7 @@ public class UserService(
 
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(id);
-        if (user is null) return (new AppError(ErrorCodes.NotFound, $"Benutzer mit der Id {id} nicht gefunden.", StatusCodes.Status404NotFound), 0);
+        if (user is null) return (new AppError(ErrorCodes.NotFound, Messages.Users.NotFound.With(id), StatusCodes.Status404NotFound), 0);
 
         user.PasswordHash       = BCrypt.Net.BCrypt.HashPassword(newPassword);
         user.MustChangePassword = true;
@@ -202,7 +206,7 @@ public class UserService(
     public async Task<(bool Found, AppError? Error)> DeleteAsync(int id, int requesterId)
     {
         if (id == requesterId)
-            return (true, new AppError(ErrorCodes.SelfDelete, "Du kannst dein eigenes Konto nicht löschen.", StatusCodes.Status409Conflict));
+            return (true, new AppError(ErrorCodes.SelfDelete, Messages.Users.CannotDeleteSelf, StatusCodes.Status409Conflict));
 
         var result = await DbConcurrency.RunSerializableAsync<(bool, AppError?)>(factory, async db =>
         {
@@ -213,7 +217,7 @@ public class UserService(
             {
                 var adminCount = await db.Users.CountAsync(u => u.Role == "Administrator");
                 if (adminCount <= 1)
-                    return (true, new AppError(ErrorCodes.LastAdmin, "Der letzte Administrator kann nicht gelöscht werden.", StatusCodes.Status409Conflict));
+                    return (true, new AppError(ErrorCodes.LastAdmin, Messages.Users.LastAdminCannotBeDeleted, StatusCodes.Status409Conflict));
             }
 
             // Explicit instead of relying on DB cascades: budgets and recurring rules first, then

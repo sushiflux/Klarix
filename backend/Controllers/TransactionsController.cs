@@ -5,6 +5,7 @@ using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -82,7 +83,7 @@ public class TransactionsController(TransactionService svc, ActivityLogService l
         tx.User     = null;
         var (result, error) = await svc.UpdateAsync(tx);
         if (error is not null) return Fail(error);
-        if (result is null) return NotFoundError($"Transaktion {id} nicht gefunden.");
+        if (result is null) return NotFoundError(Messages.Finance.TransactionNotFound.With(id));
         await log.LogAsync(UserId, UserName, LogActions.TransactionUpdated, LogCategories.Data);
         return Ok(result);
     }
@@ -91,9 +92,9 @@ public class TransactionsController(TransactionService svc, ActivityLogService l
     public async Task<IActionResult> Delete(int id)
     {
         var (found, locked) = await svc.DeleteAsync(id, UserId);
-        if (!found) return NotFoundError($"Transaktion {id} nicht gefunden.");
+        if (!found) return NotFoundError(Messages.Finance.TransactionNotFound.With(id));
         if (locked) return Fail(StatusCodes.Status409Conflict, ErrorCodes.TransactionLocked,
-            "Transaktionen auf FinTS-verknüpften Konten können nicht gelöscht werden.");
+            Messages.Finance.TransactionLocked);
         await log.LogAsync(UserId, UserName, LogActions.TransactionDeleted, LogCategories.Data);
         return NoContent();
     }
@@ -124,7 +125,7 @@ public class TransactionsController(TransactionService svc, ActivityLogService l
 }
 
 public record BulkIdsRequest(
-    [MaxLength(FieldRules.MaxIdsPerRequest, ErrorMessage = "Höchstens {1} Einträge pro Anfrage.")] List<int> Ids);
+    [MaxLength(FieldRules.MaxIdsPerRequest, ErrorMessage = ModelMsg.MaxItems)] List<int> Ids);
 public record BulkCategoryRequest(
-    [MaxLength(FieldRules.MaxIdsPerRequest, ErrorMessage = "Höchstens {1} Einträge pro Anfrage.")] List<int> Ids,
+    [MaxLength(FieldRules.MaxIdsPerRequest, ErrorMessage = ModelMsg.MaxItems)] List<int> Ids,
     int? CategoryId);

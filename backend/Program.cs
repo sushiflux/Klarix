@@ -4,6 +4,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
 using Klarix.Api.Data;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Klarix.Api.Versioning;
@@ -150,9 +151,9 @@ builder.Services
                     ?? (ctx.AuthenticateFailure is SecurityTokenExpiredException ? ErrorCodes.TokenExpired : ErrorCodes.Unauthenticated);
                 var message = code switch
                 {
-                    ErrorCodes.TokenExpired   => "Deine Anmeldung ist abgelaufen. Bitte melde dich erneut an.",
-                    ErrorCodes.SessionRevoked => "Deine Sitzung wurde beendet, weil sich Passwort, Rolle oder Konto geändert haben. Bitte melde dich erneut an.",
-                    _                         => "Bitte melde dich an.",
+                    ErrorCodes.TokenExpired   => Messages.Auth.TokenExpired,
+                    ErrorCodes.SessionRevoked => Messages.Auth.SessionRevoked,
+                    _                         => Messages.Request.SignInPlease,
                 };
                 ctx.Response.Headers.WWWAuthenticate = "Bearer";
                 await ApiError.WriteAsync(ctx.HttpContext, StatusCodes.Status401Unauthorized, code, message);
@@ -164,9 +165,9 @@ builder.Services
                     .Any(a => a.Policy == Policies.AdminOnly) == true;
                 return adminOnly
                     ? ApiError.WriteAsync(ctx.HttpContext, StatusCodes.Status403Forbidden, ErrorCodes.AdminRequired,
-                        "Diese Funktion ist Administratoren vorbehalten.")
+                        Messages.Auth.AdminOnly)
                     : ApiError.WriteAsync(ctx.HttpContext, StatusCodes.Status403Forbidden, ErrorCodes.Forbidden,
-                        "Dafür fehlt dir die Berechtigung.");
+                        Messages.Request.NoPermission);
             },
         };
     });
@@ -198,9 +199,9 @@ builder.Services.AddRateLimiter(o =>
             ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))
             : 60;
         ctx.HttpContext.Response.Headers.RetryAfter = seconds.ToString();
-        var wait = seconds >= 90 ? $"{(int)Math.Ceiling(seconds / 60.0)} Minuten" : $"{seconds} Sekunden";
+        var wait = seconds >= 90 ? Messages.Units.Minutes((int)Math.Ceiling(seconds / 60.0)) : Messages.Units.Seconds(seconds);
         await ApiError.WriteAsync(ctx.HttpContext, StatusCodes.Status429TooManyRequests, ErrorCodes.RateLimited,
-            $"Zu viele Anfragen. Bitte warte {wait} und versuche es dann erneut.");
+            Messages.Request.TooManyRequests.With(wait));
     };
 
     o.AddPolicy(RateLimitPolicies.Auth,      ctx => PerIp(ctx, RateLimitPolicies.Auth,      10, TimeSpan.FromMinutes(5)));
@@ -309,7 +310,7 @@ builder.Services.AddControllers()
             var fields = ModelValidation.Fields(ctx.ModelState, bodyParameters);
             var message = fields.Count == 1 && fields.TryGetValue("", out var only)
                 ? only
-                : "Einige Eingaben sind ungültig. Die Hinweise stehen bei den jeweiligen Feldern.";
+                : Messages.Validation.Summary;
             return new ApiErrorResult(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed, message, fields: fields);
         };
     });
@@ -387,17 +388,17 @@ app.Use(async (ctx, next) =>
     catch (BadHttpRequestException ex) when (ex.StatusCode == StatusCodes.Status413PayloadTooLarge)
     {
         await ApiError.WriteAsync(ctx, StatusCodes.Status413PayloadTooLarge, ErrorCodes.PayloadTooLarge,
-            $"Die Anfrage ist zu groß (höchstens {MaxRequestBodyBytes / 1024} KB).", ex);
+            Messages.Request.TooLarge.With(MaxRequestBodyBytes / 1024), ex);
     }
     catch (BadHttpRequestException ex)
     {
         await ApiError.WriteAsync(ctx, StatusCodes.Status400BadRequest, ErrorCodes.BadRequest,
-            "Die Anfrage ist ungültig aufgebaut.", ex);
+            Messages.Request.Malformed, ex);
     }
     catch (DbConcurrency.ConcurrentChangeException ex)
     {
         await ApiError.WriteAsync(ctx, StatusCodes.Status409Conflict, ErrorCodes.ConcurrentChange,
-            "Die Daten wurden gerade gleichzeitig geändert. Bitte versuche es noch einmal.", ex);
+            Messages.Request.ConcurrentChange, ex);
     }
     catch (OperationCanceledException) when (ctx.RequestAborted.IsCancellationRequested)
     {
@@ -406,7 +407,7 @@ app.Use(async (ctx, next) =>
     catch (Exception ex)
     {
         await ApiError.WriteAsync(ctx, StatusCodes.Status500InternalServerError, ErrorCodes.Internal,
-            "Interner Fehler. Bitte versuche es später erneut; mit der Fehler-ID findet der Administrator die Ursache im Server-Log.", ex);
+            Messages.Request.Internal, ex);
     }
 });
 
@@ -457,15 +458,15 @@ app.UseStatusCodePages(async ctx =>
     if (!http.Request.Path.StartsWithSegments("/api")) return;
     var (code, message) = http.Response.StatusCode switch
     {
-        StatusCodes.Status401Unauthorized     => (ErrorCodes.Unauthenticated, "Bitte melde dich an."),
-        StatusCodes.Status403Forbidden        => (ErrorCodes.Forbidden, "Dazu fehlt dir die Berechtigung."),
-        StatusCodes.Status404NotFound         => (ErrorCodes.NotFound, "Diese API-Adresse gibt es nicht."),
-        StatusCodes.Status409Conflict         => (ErrorCodes.Conflict, "Die Anfrage passt nicht zum aktuellen Stand der Daten."),
-        StatusCodes.Status405MethodNotAllowed => (ErrorCodes.MethodNotAllowed, "Diese Methode ist für die API-Adresse nicht erlaubt."),
-        StatusCodes.Status415UnsupportedMediaType => (ErrorCodes.UnsupportedMedia, "Erwartet wird JSON (Content-Type: application/json)."),
-        StatusCodes.Status413PayloadTooLarge  => (ErrorCodes.PayloadTooLarge, $"Die Anfrage ist zu groß (höchstens {MaxRequestBodyBytes / 1024} KB)."),
-        >= 500                                => (ErrorCodes.Internal, "Interner Fehler. Bitte versuche es später erneut."),
-        _                                     => (ErrorCodes.BadRequest, "Die Anfrage wurde abgelehnt."),
+        StatusCodes.Status401Unauthorized     => (ErrorCodes.Unauthenticated, Messages.Request.SignInPlease),
+        StatusCodes.Status403Forbidden        => (ErrorCodes.Forbidden, Messages.Request.NoPermission),
+        StatusCodes.Status404NotFound         => (ErrorCodes.NotFound, Messages.Request.ApiAddressUnknown),
+        StatusCodes.Status409Conflict         => (ErrorCodes.Conflict, Messages.Request.ConflictWithState),
+        StatusCodes.Status405MethodNotAllowed => (ErrorCodes.MethodNotAllowed, Messages.Request.MethodNotAllowed),
+        StatusCodes.Status415UnsupportedMediaType => (ErrorCodes.UnsupportedMedia, Messages.Request.JsonExpected),
+        StatusCodes.Status413PayloadTooLarge  => (ErrorCodes.PayloadTooLarge, Messages.Request.TooLarge.With(MaxRequestBodyBytes / 1024)),
+        >= 500                                => (ErrorCodes.Internal, Messages.Request.InternalShort),
+        _                                     => (ErrorCodes.BadRequest, Messages.Request.Rejected),
     };
     await ApiError.WriteAsync(http, http.Response.StatusCode, code, message);
 });
@@ -493,21 +494,22 @@ app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 // Unknown API routes answer JSON 404 instead of falling through to the SPA's index.html.
 app.MapFallback("/api/{**rest}", (HttpContext ctx) =>
-    ApiError.WriteAsync(ctx, StatusCodes.Status404NotFound, ErrorCodes.NotFound, "Diese API-Adresse gibt es nicht."));
+    ApiError.WriteAsync(ctx, StatusCodes.Status404NotFound, ErrorCodes.NotFound, Messages.Request.ApiAddressUnknown));
 
 if (hasFrontend)
     app.MapFallback(() => Results.File(Path.Combine(frontendPath, "index.html"), "text/html"));
 
 app.Run();
 
-// Turns MVC model-state errors into German field messages. Messages set by our own attributes
-// (German) pass through; framework defaults (English, possibly with type names) are replaced.
+// Turns MVC model-state errors into field messages of the catalogue (written in the request's language
+// when the response goes out). Our own attributes carry a key (ModelMsg); framework defaults (English,
+// possibly with type names) are replaced.
 static class ModelValidation
 {
-    public static Dictionary<string, string> Fields(
+    public static Dictionary<string, Msg> Fields(
         Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary state, IReadOnlySet<string> bodyParameters)
     {
-        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var fields = new Dictionary<string, Msg>(StringComparer.Ordinal);
         foreach (var (key, entry) in state)
         {
             if (entry.Errors.Count == 0) continue;
@@ -515,12 +517,12 @@ static class ModelValidation
             // An error on the body parameter itself means the body is missing or not valid JSON.
             if (bodyParameters.Contains(key) || key is "" or "$")
             {
-                fields[""] = "Die Anfrage enthält kein gültiges JSON.";
+                fields[""] = Messages.Validation.BodyNotJson;
                 continue;
             }
             fields[FieldName(key)] = Translate(error.ErrorMessage, error.Exception is not null);
         }
-        if (fields.Count == 0) fields[""] = "Die Anfrage ist ungültig.";
+        if (fields.Count == 0) fields[""] = Messages.Validation.RequestInvalid;
         return fields;
     }
 
@@ -531,15 +533,13 @@ static class ModelValidation
         return string.Join('.', k.Split('.').Select(p => p.Length > 0 ? char.ToLowerInvariant(p[0]) + p[1..] : p));
     }
 
-    private static string Translate(string message, bool fromException)
+    private static Msg Translate(string message, bool fromException)
     {
-        if (fromException || string.IsNullOrWhiteSpace(message)) return "Ungültiger Wert.";
+        if (fromException || string.IsNullOrWhiteSpace(message)) return Messages.Validation.InvalidValue;
+        if (ModelMsg.Resolve(message) is { } own) return own;
         if (message.Contains("field is required", StringComparison.Ordinal) || message.Contains("is required.", StringComparison.Ordinal))
-            return "Pflichtfeld fehlt.";
-        if (message.StartsWith("The ", StringComparison.Ordinal) || message.Contains("JSON", StringComparison.Ordinal) ||
-            message.Contains("could not be converted", StringComparison.Ordinal) || message.Contains("is invalid", StringComparison.Ordinal) ||
-            message.Contains("non-empty request body", StringComparison.Ordinal))
-            return "Ungültiger Wert.";
-        return message;
+            return Messages.Validation.RequiredMissing;
+        // Any other framework default (English, with type or property names) says nothing the user can use.
+        return Messages.Validation.InvalidValue;
     }
 }

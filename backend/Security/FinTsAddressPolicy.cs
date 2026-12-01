@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Security;
 
@@ -93,7 +94,7 @@ public static class FinTsAddressPolicy
 
 // Thrown when a FinTS target is refused (does not resolve, or resolves to an address that is not
 // allowed). The message is safe to show; it deliberately does not say which of the two it was.
-public sealed class FinTsAddressRefusedException(string host) : Exception(FinTsAddressGuard.RefusedMessage(host))
+public sealed class FinTsAddressRefusedException(string host) : Exception(FinTsAddressGuard.RefusedMessage(host).ToString())
 {
     public string Host { get; } = host;
 }
@@ -118,12 +119,10 @@ public sealed class FinTsAddressGuard
 
     public bool AllowPrivateHosts { get; }
 
-    public static string RefusedMessage(string host) =>
-        $"Die FinTS-Adresse ({host}) ist nicht zulässig: Klarix verbindet sich nur mit Bank-Servern im Internet. " +
-        "Der Name muss sich zu einer öffentlichen Adresse auflösen lassen; Adressen im lokalen Netz oder auf diesem Server sind gesperrt. " +
-        "Bitte die FinTS-Adresse prüfen.";
+    // host is the host name, or Messages.Bank.UnknownHost when the address has none.
+    public static Msg RefusedMessage(object host) => Messages.Bank.AddressRefused.With(host);
 
-    public static AppError Refused(string host) => new(ErrorCodes.BankUrlNotAllowed, RefusedMessage(host));
+    public static AppError Refused(object host) => new(ErrorCodes.BankUrlNotAllowed, RefusedMessage(host));
 
     // The addresses a connection to this host may use, or null when the host is refused. Every
     // resolved address must be allowed: a name that mixes a public and an internal address is
@@ -151,7 +150,7 @@ public sealed class FinTsAddressGuard
     public async Task<AppError?> CheckUrlAsync(string url, CancellationToken ct = default)
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || string.IsNullOrEmpty(uri.Host))
-            return Refused("unbekannter Host");
+            return Refused(Messages.Bank.UnknownHost);
         return await ResolveAllowedAsync(uri.Host, ct) is null ? Refused(uri.Host) : null;
     }
 }

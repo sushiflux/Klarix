@@ -1,4 +1,5 @@
 using Klarix.Api.Data;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,8 +11,10 @@ namespace Klarix.Api.Services;
 // referenced row) would then hand out that foreign account's name, colour and balance.
 public static class OwnershipGuard
 {
-    public static AppError NotOwned(string what) =>
-        new(ErrorCodes.ForeignReference, $"{what} wurde nicht gefunden oder gehört nicht zu deinem Konto.");
+    // what: one of Messages.Finance.Foreign* with the id already bound (With(id)).
+    public static AppError NotOwned(Msg what) => new(ErrorCodes.ForeignReference, what);
+
+    public static AppError CategoryNotOwned(int id) => NotOwned(Messages.Finance.ForeignCategory.With(id));
 
     public static Task<bool> OwnsAccountAsync(AppDbContext db, int userId, int accountId) =>
         db.Accounts.AnyAsync(a => a.Id == accountId && a.UserId == userId);
@@ -40,11 +43,11 @@ public static class OwnershipGuard
     public static async Task<AppError?> CheckAsync(AppDbContext db, int userId,
         int? accountId = null, int? categoryId = null, int? debtId = null, int? lenderId = null, int? transactionId = null)
     {
-        if (accountId is { } a && !await OwnsAccountAsync(db, userId, a)) return NotOwned($"Konto {a}");
-        if (categoryId is { } c && !await CanUseCategoryAsync(db, userId, c)) return NotOwned($"Kategorie {c}");
-        if (debtId is { } d && !await OwnsDebtAsync(db, userId, d)) return NotOwned($"Kredit {d}");
-        if (lenderId is { } l && !await OwnsLenderAsync(db, userId, l)) return NotOwned($"Kreditgeber {l}");
-        if (transactionId is { } t && !await OwnsTransactionAsync(db, userId, t)) return NotOwned($"Transaktion {t}");
+        if (accountId is { } a && !await OwnsAccountAsync(db, userId, a)) return NotOwned(Messages.Finance.ForeignAccount.With(a));
+        if (categoryId is { } c && !await CanUseCategoryAsync(db, userId, c)) return CategoryNotOwned(c);
+        if (debtId is { } d && !await OwnsDebtAsync(db, userId, d)) return NotOwned(Messages.Finance.ForeignDebt.With(d));
+        if (lenderId is { } l && !await OwnsLenderAsync(db, userId, l)) return NotOwned(Messages.Finance.ForeignLender.With(l));
+        if (transactionId is { } t && !await OwnsTransactionAsync(db, userId, t)) return NotOwned(Messages.Finance.ForeignTransaction.With(t));
         return null;
     }
 }

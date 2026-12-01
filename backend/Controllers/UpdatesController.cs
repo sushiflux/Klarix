@@ -15,10 +15,10 @@ public class UpdatesController(UpdateCheckService updates) : ApiControllerBase
 {
     // State of the last check (kept on the server, so every window shows the same).
     [HttpGet]
-    public async Task<IActionResult> Get() => Ok(await updates.GetStatusAsync());
+    public async Task<IActionResult> Get() => Ok(await updates.GetStatusAsync(Language));
 
     // "Nach Updates suchen": asks the release source now.
     [HttpPost("check")]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
-    public async Task<IActionResult> Check() => Ok(await updates.CheckAsync(force: true));
+    public async Task<IActionResult> Check() => Ok(await updates.CheckAsync(force: true, Language));
 }

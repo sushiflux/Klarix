@@ -16,6 +16,7 @@ vi.stubGlobal('localStorage', storage(store))
 vi.stubGlobal('sessionStorage', storage(session))
 
 const { default: api, takeSessionNotice, AUTH_SIGNAL_EVENT, MAINTENANCE_EVENT } = await import('./client')
+const { setLanguage } = await import('../i18n')
 
 type Reply = { status: number; data?: unknown }
 let calls: InternalAxiosRequestConfig[] = []
@@ -49,6 +50,31 @@ describe('api client', () => {
     expect(calls[0].headers['X-Klarix-Request']).toBe('1')
     expect(calls[0].headers.Authorization).toBe('Bearer T1')
     expect(calls[0].withCredentials).toBeUndefined()
+  })
+
+  it('sends the UI language as Accept-Language and follows a language switch on the very next request', async () => {
+    script = () => ({ status: 200 })
+    setLanguage('de')
+    await api.get('/x')
+    expect(calls[0].headers['Accept-Language']).toBe('de')
+    setLanguage('en')
+    await api.get('/x')
+    expect(calls[1].headers['Accept-Language']).toBe('en')
+    setLanguage('de')
+  })
+
+  it('sends Accept-Language on the token refresh as well', async () => {
+    store.set(STORAGE_KEYS.token, 'old')
+    setLanguage('en')
+    script = (c) => {
+      if (c.url === '/api/auth/refresh') return { status: 200, data: { token: 'new' } }
+      return c.headers.Authorization === 'Bearer new' ? { status: 200 } : err(401, 'auth.token_expired')
+    }
+    await api.get('/accounts')
+    const refresh = calls.find((c) => c.url === '/api/auth/refresh')
+    expect(refresh?.headers['Accept-Language']).toBe('en')
+    expect(calls.at(-1)?.headers['Accept-Language']).toBe('en')
+    setLanguage('de')
   })
 
   it('refreshes once on auth.token_expired and repeats the request with the new token', async () => {

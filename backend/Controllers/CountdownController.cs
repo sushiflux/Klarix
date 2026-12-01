@@ -5,6 +5,7 @@ using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -20,7 +21,7 @@ public class CountdownController(IDbContextFactory<AppDbContext> factory) : ApiC
     {
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(UserId);
-        if (user is null) return NotFoundError("Dein Benutzerkonto existiert nicht mehr.");
+        if (user is null) return NotFoundError(Messages.Auth.AccountGone);
         return Ok(new CountdownDto(user.CountdownEnabled, user.CountdownItemsJson));
     }
 }

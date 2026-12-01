@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Fido2NetLib;
 using Klarix.Api.Data.Models;
 using Klarix.Api.Dtos;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -35,8 +36,6 @@ public class AuthController(
     // one. Remove together with the other Legacy* fallbacks in a release that ships at least 30 days after the first
     // release that sets the new name.
     public const string LegacyRefreshCookieName = "fluxo_refresh";
-
-    private const string SessionExpiredMessage = "Anmeldevorgang abgelaufen. Bitte melde dich erneut an.";
 
     private string ClientIpAddress => ClientIp.Address(HttpContext);
 
@@ -108,7 +107,7 @@ public class AuthController(
 
     private static IActionResult Locked(TimeSpan remaining) =>
         TooManyRequestsError(ErrorCodes.AccountLocked,
-            $"Zu viele fehlgeschlagene Versuche für dieses Konto. Bitte in {AccountThrottle.Minutes(remaining)} Minuten erneut versuchen.", remaining);
+            Messages.Auth.AccountLocked.With(Messages.Units.Minutes(AccountThrottle.MinutesCount(remaining))), remaining);
 
     // ── First-run setup ───────────────────────────────────────
 
@@ -127,14 +126,14 @@ public class AuthController(
     {
         if (!await authSvc.IsSetupRequiredAsync())
             return Fail(StatusCodes.Status409Conflict, ErrorCodes.SetupAlreadyDone,
-                "Die Ersteinrichtung ist bereits abgeschlossen. Bitte melde dich an.");
+                Messages.Auth.SetupAlreadyDone);
         if (!setupCode.IsAvailable)
             return Fail(StatusCodes.Status503ServiceUnavailable, ErrorCodes.SetupCodeUnavailable,
-                $"Die Datei {SetupCodeService.FileName} im Datenordner fehlt. Starte Klarix neu, dann wird ein neuer Setup-Code erzeugt.");
+                Messages.Auth.SetupCodeFileMissing.With(SetupCodeService.FileName));
         if (!setupCode.Verify(req.SetupCode))
             return BadRequestError(ErrorCodes.SetupCodeInvalid,
                 // The console log goes nowhere under IIS, so the file is named first and the log only for the container platforms.
-                $"Setup-Code ist falsch. Er steht in der Datei {SetupCodeService.FileName} im Datenordner auf dem Server, bei Docker und Unraid auch im Container-Log.");
+                Messages.Auth.SetupCodeWrong.With(SetupCodeService.FileName));
 
         var (user, error) = await userSvc.CreateInitialAdminAsync(req.Username, req.Password, req.DisplayName);
         if (user is null) return Fail(error!);
@@ -161,7 +160,8 @@ public class AuthController(
                 maxLength = FieldRules.UsernameMaxLength,
                 pattern   = FieldRules.UsernamePatternClient,
                 patternFlags = "u",
-                patternMessage = "Benutzername darf nur Buchstaben, Ziffern und . _ - @ enthalten.",
+                // In the language of the request (Accept-Language); the rest of this answer has no texts.
+                patternMessage = Messages.Auth.UsernamePatternHint.In(Language),
                 // The client applies pattern and lengths to the value after trim() and normalize("NFKC"),
                 // exactly like the server, so it is never stricter (fullwidth or decomposed input passes).
                 // The mixed-script rule is checked by the server only (400 user.username_mixed_scripts).
@@ -195,7 +195,7 @@ public class AuthController(
                     detail: $"Sperre für {AccountThrottle.Minutes(l)} Minuten nach {AccountThrottle.MaxFailures} Fehlversuchen");
                 return Locked(l);
             }
-            return UnauthorizedError(ErrorCodes.InvalidCredentials, "Benutzername oder Passwort falsch.");
+            return UnauthorizedError(ErrorCodes.InvalidCredentials, Messages.Auth.InvalidCredentials);
         }
         throttle.Reset(throttleKey);
 
@@ -220,7 +220,7 @@ public class AuthController(
     {
         var userId = twoFactorStates.Peek(req.TwoFactorToken);
         if (userId is null)
-            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.SignInExpired);
 
         var throttleKey = "2fa:" + userId.Value;
         if (throttle.LockedFor(throttleKey) is { } locked)
@@ -230,7 +230,7 @@ public class AuthController(
         }
 
         var user = await authSvc.GetByIdAsync(userId.Value);
-        if (user is null) return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+        if (user is null) return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.SignInExpired);
 
         if (!await twoFactorSvc.VerifyAsync(user.Id, req.Code))
         {
@@ -245,10 +245,8 @@ public class AuthController(
                 return Locked(l);
             }
             if (left == 0)
-                return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired,
-                    "Zu viele falsche Codes. Bitte melde dich erneut mit Passwort an.");
-            return UnauthorizedError(ErrorCodes.TwoFactorInvalid,
-                $"Code ungültig oder bereits verwendet. Noch {left} Versuch(e).");
+                return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.TooManyWrongCodes);
+            return UnauthorizedError(ErrorCodes.TwoFactorInvalid, Messages.Auth.CodeInvalidAttemptsLeft.With(left));
         }
 
         throttle.Reset(throttleKey);
@@ -263,7 +261,7 @@ public class AuthController(
     {
         var userId = twoFactorStates.Peek(req.TwoFactorToken);
         if (userId is null)
-            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.SignInExpired);
 
         var (options, ceremonyKey) = await webAuthnSvc.BeginLoginAssertionAsync(userId.Value);
         return Ok(new { options = WebAuthnJson.ToWireJson(options), ceremonyKey });
@@ -275,24 +273,24 @@ public class AuthController(
     {
         var userId = twoFactorStates.Peek(req.TwoFactorToken);
         if (userId is null)
-            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+            return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.SignInExpired);
 
         var assertionResponse = WebAuthnJson.TryFromWireJson<AuthenticatorAssertionRawResponse>(req.AssertionResponse);
         if (assertionResponse is null)
-            return BadRequestError(ErrorCodes.WebAuthnFailed, "Die Antwort des Sicherheitsschlüssels ist unvollständig oder beschädigt.");
+            return BadRequestError(ErrorCodes.WebAuthnFailed, Messages.Auth.SecurityKeyResponseBroken);
 
         var result = await webAuthnSvc.CompleteAssertionAsync(req.CeremonyKey, assertionResponse);
         if (!result.Success || result.UserId != userId)
         {
             await log.LogAsync(userId, "(WebAuthn)", LogActions.LoginFailed, LogCategories.Error);
             if (twoFactorStates.RegisterFailure(req.TwoFactorToken) == 0)
-                return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, "Zu viele Fehlversuche. Bitte melde dich erneut mit Passwort an.");
+                return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.TooManyFailedAttempts);
             return Fail(StatusCodes.Status401Unauthorized, ErrorCodes.WebAuthnFailed,
-                result.Error ?? "Sicherheitsschlüssel wurde nicht akzeptiert.", result.Cause);
+                result.Error ?? Messages.Auth.SecurityKeyNotAccepted, result.Cause);
         }
 
         var user = await authSvc.GetByIdAsync(userId.Value);
-        if (user is null) return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, SessionExpiredMessage);
+        if (user is null) return UnauthorizedError(ErrorCodes.TwoFactorSessionExpired, Messages.Auth.SignInExpired);
 
         twoFactorStates.Consume(req.TwoFactorToken);
         await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
@@ -317,18 +315,18 @@ public class AuthController(
     {
         var assertionResponse = WebAuthnJson.TryFromWireJson<AuthenticatorAssertionRawResponse>(req.AssertionResponse);
         if (assertionResponse is null)
-            return BadRequestError(ErrorCodes.WebAuthnFailed, "Die Antwort des Passkeys ist unvollständig oder beschädigt.");
+            return BadRequestError(ErrorCodes.WebAuthnFailed, Messages.Auth.PasskeyResponseBroken);
 
         var result = await webAuthnSvc.CompleteAssertionAsync(req.CeremonyKey, assertionResponse);
         if (!result.Success || result.UserId is null)
         {
             await log.LogAsync(null, "(passkey)", LogActions.LoginFailed, LogCategories.Error);
             return Fail(StatusCodes.Status401Unauthorized, ErrorCodes.WebAuthnFailed,
-                result.Error ?? "Passkey wurde nicht akzeptiert.", result.Cause);
+                result.Error ?? Messages.Auth.PasskeyNotAccepted, result.Cause);
         }
 
         var user = await authSvc.GetByIdAsync(result.UserId.Value);
-        if (user is null) return UnauthorizedError(ErrorCodes.WebAuthnFailed, "Zu diesem Passkey gibt es kein Konto mehr.");
+        if (user is null) return UnauthorizedError(ErrorCodes.WebAuthnFailed, Messages.Auth.PasskeyWithoutAccount);
 
         await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
         return await IssueTokensAsync(user);
@@ -342,7 +340,7 @@ public class AuthController(
     {
         var raw = ReadRefreshCookie(Request);
         if (string.IsNullOrEmpty(raw))
-            return UnauthorizedError(ErrorCodes.RefreshMissing, "Keine Sitzung vorhanden. Bitte melde dich an.");
+            return UnauthorizedError(ErrorCodes.RefreshMissing, Messages.Auth.RefreshMissing);
 
         var result = await refreshSvc.RotateAsync(raw, ClientIpAddress);
         if (!result.Success || result.User is null || result.RawToken is null)
@@ -351,18 +349,16 @@ public class AuthController(
             {
                 case RefreshFailure.Conflict:
                     // Another tab rotated the shared cookie a moment ago; keep the new cookie.
-                    return UnauthorizedError(ErrorCodes.RefreshConflict,
-                        "Die Sitzung wurde gerade in einem anderen Tab erneuert. Bitte die Anfrage wiederholen.");
+                    return UnauthorizedError(ErrorCodes.RefreshConflict, Messages.Auth.RefreshConflict);
                 case RefreshFailure.Reused:
                     ClearRefreshCookie();
-                    return UnauthorizedError(ErrorCodes.RefreshReused,
-                        "Sitzung aus Sicherheitsgründen beendet: Ein bereits verbrauchtes Sitzungs-Token wurde erneut verwendet. Bitte melde dich neu an.");
+                    return UnauthorizedError(ErrorCodes.RefreshReused, Messages.Auth.RefreshReused);
                 case RefreshFailure.Expired:
                     ClearRefreshCookie();
-                    return UnauthorizedError(ErrorCodes.RefreshInvalid, "Sitzung abgelaufen. Bitte melde dich neu an.");
+                    return UnauthorizedError(ErrorCodes.RefreshInvalid, Messages.Auth.RefreshExpired);
                 default:
                     ClearRefreshCookie();
-                    return UnauthorizedError(ErrorCodes.RefreshInvalid, "Sitzung ungültig oder beendet. Bitte melde dich neu an.");
+                    return UnauthorizedError(ErrorCodes.RefreshInvalid, Messages.Auth.RefreshInvalid);
             }
         }
 
@@ -376,9 +372,9 @@ public class AuthController(
     public async Task<IActionResult> Me()
     {
         if (UserSecurityCache.UserIdOf(User) is not { } id)
-            return UnauthorizedError(ErrorCodes.Unauthenticated, "Nicht angemeldet.");
+            return UnauthorizedError(ErrorCodes.Unauthenticated, Messages.Auth.NotSignedIn);
         var user = await authSvc.GetByIdAsync(id);
-        if (user is null) return NotFoundError("Dein Benutzerkonto existiert nicht mehr.");
+        if (user is null) return NotFoundError(Messages.Auth.AccountGone);
         return Ok(new { user.Id, user.Username, user.DisplayName });
     }
 
@@ -417,31 +413,30 @@ public class AuthController(
     public async Task<IActionResult> StepUp([FromBody] StepUpRequest req)
     {
         if (UserSecurityCache.UserIdOf(User) is not { } id)
-            return UnauthorizedError(ErrorCodes.Unauthenticated, "Nicht angemeldet.");
+            return UnauthorizedError(ErrorCodes.Unauthenticated, Messages.Auth.NotSignedIn);
 
         var throttleKey = "pw:" + id;
         if (throttle.LockedFor(throttleKey) is { } locked) return Locked(locked);
 
         var user = await authSvc.GetByIdAsync(id);
-        if (user is null) return UnauthorizedError(ErrorCodes.SessionRevoked, "Dein Benutzerkonto existiert nicht mehr.");
+        if (user is null) return UnauthorizedError(ErrorCodes.SessionRevoked, Messages.Auth.AccountGone);
 
         if (!await authSvc.VerifyPasswordAsync(id, req.Password ?? ""))
         {
             await log.LogAsync(id, user.Username, LogActions.StepUpFailed, LogCategories.Error, detail: "Passwort falsch");
             if (throttle.RegisterFailure(throttleKey) is { } l) return Locked(l);
-            return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, "Passwort ist falsch.");
+            return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, Messages.Auth.StepUpPasswordWrong);
         }
 
         if (user.TwoFactorEnabled)
         {
             if (string.IsNullOrWhiteSpace(req.Code))
-                return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed,
-                    "Bitte gib zusätzlich den Code aus deiner Authenticator-App ein.");
+                return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, Messages.Auth.StepUpCodeMissing);
             if (!await twoFactorSvc.VerifyAsync(id, req.Code))
             {
                 await log.LogAsync(id, user.Username, LogActions.StepUpFailed, LogCategories.Error, detail: "Zweiter Faktor falsch");
                 if (throttle.RegisterFailure(throttleKey) is { } l) return Locked(l);
-                return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, "Code ungültig oder bereits verwendet.");
+                return Fail(StatusCodes.Status400BadRequest, ErrorCodes.StepUpFailed, Messages.Auth.StepUpCodeInvalid);
             }
         }
 

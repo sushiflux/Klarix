@@ -1,4 +1,5 @@
 using System.Net;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Security;
 
@@ -61,7 +62,7 @@ public static class RequestHardening
             if (!isHealth && !hosts.IsAllowed(host))
             {
                 await ApiError.WriteAsync(ctx, StatusCodes.Status400BadRequest, ErrorCodes.HostNotAllowed,
-                    $"Unbekannter Hostname „{Truncate(host, 100)}“. Der Betreiber muss ihn in ALLOWED_HOSTS eintragen.");
+                    Messages.Request.HostNotAllowed.With(Truncate(host, 100)));
                 return;
             }
 
@@ -69,7 +70,7 @@ public static class RequestHardening
                 ctx.Request.Headers[CsrfHeaderName] != CsrfHeaderValue)
             {
                 await ApiError.WriteAsync(ctx, StatusCodes.Status403Forbidden, ErrorCodes.CsrfHeaderMissing,
-                    $"Anfrage abgelehnt: Der Header {CsrfHeaderName} fehlt. Bitte die Seite neu laden.");
+                    Messages.Request.CsrfHeaderMissing.With(CsrfHeaderName));
                 return;
             }
 

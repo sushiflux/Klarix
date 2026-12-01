@@ -87,7 +87,7 @@ public sealed class UsernameLookAlikeTests : IDisposable
         Assert.NotNull(error);
         Assert.Equal("user.username_mixed_scripts", error.Code);
         Assert.Equal(400, error.Status);
-        Assert.Contains("Schriften", error.Message);
+        Assert.Contains("Schriften", error.Message.ToString());
     }
 
     [Fact]
@@ -111,7 +111,7 @@ public sealed class UsernameLookAlikeTests : IDisposable
         Assert.Null(FieldRules.CheckUsername(new string('ａ', FieldRules.UsernameMaxLength)));          // 64 fullwidth -> 64 plain
         var tooLong = FieldRules.CheckUsername(string.Concat(Enumerable.Repeat("㎏", 40)));             // each becomes "kg": 80
         Assert.Equal("user.username_invalid", tooLong!.Code);
-        Assert.Contains("64", tooLong.Message);
+        Assert.Contains("64", tooLong.Message.ToString());
     }
 
     [Fact]

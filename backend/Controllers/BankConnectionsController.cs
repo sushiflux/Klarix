@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -23,15 +24,12 @@ public class BankConnectionsController(
     FinTsAddressGuard addressGuard,
     ILogger<BankConnectionsController> logger) : ApiControllerBase
 {
-    private const string ConnectionNotFound = "Bankverbindung nicht gefunden.";
-    private const string SyncNotFound       = "Synchronisation nicht gefunden oder bereits beendet.";
-
     // FinTS endpoints are public HTTPS servers. Requiring an absolute https URL keeps the server
     // from being pointed at plain-HTTP or non-HTTP targets (credentials would travel unencrypted).
     private static AppError? ValidateFinTsUrl(string? url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && !string.IsNullOrEmpty(u.Host)
             ? null
-            : new AppError(ErrorCodes.ValidationFailed, "Die FinTS-Adresse muss eine vollständige https://-Adresse sein.");
+            : new AppError(ErrorCodes.ValidationFailed, Messages.Bank.UrlNotHttps);
 
     // Format first, then the address check (SSRF guard, see FinTsAddressGuard): the host is
     // resolved here and every address must be a public one.
@@ -45,7 +43,7 @@ public class BankConnectionsController(
     public async Task<IActionResult> GetAll()
     {
         await using var db = await factory.CreateDbContextAsync();
-        var list = await db.BankConnections
+        var rows = await db.BankConnections
             .Where(bc => bc.UserId == UserId)
             .Select(bc => new
             {
@@ -54,13 +52,31 @@ public class BankConnectionsController(
                 {
                     bca.Id, bca.AccountId,
                     bca.BankAccountNumber, bca.Iban, bca.Bic, bca.SubAccount,
-                    bca.LastSync, bca.SyncStatus, bca.LastError, bca.LastErrorCode,
+                    bca.LastSync, bca.SyncStatus, bca.LastError, bca.LastErrorEn, bca.LastErrorCode,
                     bca.LastBankBalance, bca.LastPendingAmount, bca.LastUpcomingAmount, bca.LastImportedCount,
                     bca.IsActive,
                 }),
             })
             .OrderBy(bc => bc.BankName)
             .ToListAsync();
+
+        // The last failure is stored in both languages when it happens; the one of this request is
+        // returned as "lastError". Failures stored before the English text existed stay German.
+        var english = Language == UiLanguage.En;
+        var list = rows.Select(bc => new
+        {
+            bc.Id, bc.BankName, bc.BlzCode, bc.FinTsUrl, bc.CreatedAt, bc.Bic,
+            Accounts = bc.Accounts.Select(bca => new
+            {
+                bca.Id, bca.AccountId,
+                bca.BankAccountNumber, bca.Iban, bca.Bic, bca.SubAccount,
+                bca.LastSync, bca.SyncStatus,
+                LastError = english && bca.LastErrorEn is not null ? bca.LastErrorEn : bca.LastError,
+                bca.LastErrorCode,
+                bca.LastBankBalance, bca.LastPendingAmount, bca.LastUpcomingAmount, bca.LastImportedCount,
+                bca.IsActive,
+            }).ToList(),
+        });
         return Ok(list);
     }
 
@@ -73,7 +89,7 @@ public class BankConnectionsController(
     {
         if (await CheckFinTsUrlAsync(req.FinTsUrl) is { } urlError) return Fail(urlError);
         if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Pin))
-            return BadRequestError(ErrorCodes.ValidationFailed, "Anmeldename und PIN sind beim Anlegen Pflicht.");
+            return BadRequestError(ErrorCodes.ValidationFailed, Messages.Bank.CredentialsRequired);
         await using var db = await factory.CreateDbContextAsync();
 
         // Whitespace in der IBAN (aus der üblichen "DE00 0000 ..."-Anzeige-Formatierung oder
@@ -134,7 +150,7 @@ public class BankConnectionsController(
         var conn = await db.BankConnections
             .Include(bc => bc.Accounts)
             .FirstOrDefaultAsync(bc => bc.Id == id && bc.UserId == UserId);
-        if (conn is null) return NotFoundError(ConnectionNotFound);
+        if (conn is null) return NotFoundError(Messages.Bank.ConnectionNotFound);
         // An unchanged URL is not resolved again here; every sync checks it anyway.
         if (ValidateFinTsUrl(req.FinTsUrl) is { } urlError) return Fail(urlError);
         if (!string.Equals(req.FinTsUrl, conn.FinTsUrl, StringComparison.Ordinal) &&
@@ -172,7 +188,7 @@ public class BankConnectionsController(
         var conn = await db.BankConnections
             .Include(bc => bc.Accounts)
             .FirstOrDefaultAsync(bc => bc.Id == id && bc.UserId == UserId);
-        if (conn is null) return NotFoundError(ConnectionNotFound);
+        if (conn is null) return NotFoundError(Messages.Bank.ConnectionNotFound);
 
         var accountIds = conn.Accounts
             .Where(bca => bca.AccountId.HasValue)
@@ -205,7 +221,7 @@ public class BankConnectionsController(
     {
         var result = await syncSvc.SyncAsync(id, UserId, UserName);
         if (!result.Success)
-            return BadRequestError(result.ErrorCode ?? ErrorCodes.BankSyncFailed, result.Error ?? "Synchronisation mit der Bank fehlgeschlagen.");
+            return BadRequestError(result.ErrorCode ?? ErrorCodes.BankSyncFailed, result.Error ?? Messages.Bank.SyncFailed);
         return Ok(new { imported = result.Imported });
     }
 
@@ -214,7 +230,7 @@ public class BankConnectionsController(
     {
         await using var db = await factory.CreateDbContextAsync();
         var conn = await db.BankConnections.FirstOrDefaultAsync(bc => bc.Id == id && bc.UserId == UserId);
-        if (conn is null) return NotFoundError(ConnectionNotFound);
+        if (conn is null) return NotFoundError(Messages.Bank.ConnectionNotFound);
 
         var (key, state) = syncStates.Create(UserId, id);
         int  capturedUserId   = UserId;
@@ -240,7 +256,7 @@ public class BankConnectionsController(
                 var errorId = ApiError.NewErrorId();
                 logger.LogError(ex, "Fehler-ID {ErrorId}: Hintergrund-Sync für Verbindung {ConnectionId} abgebrochen.", errorId, id);
                 state.Status = "Error";
-                state.Error  = $"Unerwarteter Fehler beim Bank-Abruf (Fehler-ID {errorId}). Details stehen im Server-Log.";
+                state.Error  = Messages.Bank.Unexpected.With(errorId);
                 state.ErrorCode = ErrorCodes.BankSyncFailed;
             }
         });
@@ -252,13 +268,13 @@ public class BankConnectionsController(
     public IActionResult GetSyncStatus(int id, string key)
     {
         var state = syncStates.Get(key, UserId, id);
-        if (state is null) return NotFoundError(SyncNotFound);
+        if (state is null) return NotFoundError(Messages.Bank.SyncNotFound);
         return Ok(new
         {
             state.Status,
             state.TanMedium,
             state.Imported,
-            state.Error,
+            Error = state.Error?.In(Language),
             state.ErrorCode,
             state.AccountIndex,
             state.AccountTotal,
@@ -269,7 +285,7 @@ public class BankConnectionsController(
     public IActionResult SubmitTan(int id, string key, [FromBody] TanSubmit req)
     {
         var state = syncStates.Get(key, UserId, id);
-        if (state is null) return NotFoundError(SyncNotFound);
+        if (state is null) return NotFoundError(Messages.Bank.SyncNotFound);
         state.TanTcs.TrySetResult(req.Tan ?? "");
         state.Status = "Running";
         return Ok();
@@ -279,14 +295,14 @@ public class BankConnectionsController(
     public IActionResult CancelSync(int id, string key)
     {
         var state = syncStates.Get(key, UserId, id);
-        if (state is null) return NotFoundError(SyncNotFound);
+        if (state is null) return NotFoundError(Messages.Bank.SyncNotFound);
         state.TanTcs.TrySetResult("");
         syncStates.Remove(key);
         return NoContent();
     }
 }
 
-public record TanSubmit([StringLength(FieldRules.CodeMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string? Tan);
+public record TanSubmit([StringLength(FieldRules.CodeMaxLength, ErrorMessage = ModelMsg.MaxLen)] string? Tan);
 
 // Iban/AccountName/AccountColor nur beim Create relevant (Iban zusätzlich optional beim Update,
 // um sie nachträglich korrigieren zu können, z.B. bei einem Tippfehler). AccountNumber/Name/Color
@@ -295,12 +311,12 @@ public record TanSubmit([StringLength(FieldRules.CodeMaxLength, ErrorMessage = "
 // BEVOR die Action-Methode überhaupt läuft — beobachtet und behoben in einer früheren Session,
 // hier von vornherein vermieden.
 public record BankConnectionRequest(
-    [StringLength(FieldRules.NameMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string  BankName,
-    [Range(0, 99999999, ErrorMessage = "Die Bankleitzahl hat höchstens 8 Ziffern.")] int     BlzCode,
-    [StringLength(500, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string  FinTsUrl,
-    [StringLength(FieldRules.SecretFieldMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string  Username,
-    [StringLength(FieldRules.SecretFieldMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string  Pin,
-    [StringLength(11, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string? Bic = null,
-    [StringLength(42, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string? Iban = null,
-    [StringLength(FieldRules.NameMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string? AccountName = null,
-    [StringLength(FieldRules.ColorMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string? AccountColor = null);
+    [StringLength(FieldRules.NameMaxLength, ErrorMessage = ModelMsg.MaxLen)] string  BankName,
+    [Range(0, 99999999, ErrorMessage = ModelMsg.BlzDigits)] int     BlzCode,
+    [StringLength(500, ErrorMessage = ModelMsg.MaxLen)] string  FinTsUrl,
+    [StringLength(FieldRules.SecretFieldMaxLength, ErrorMessage = ModelMsg.MaxLen)] string  Username,
+    [StringLength(FieldRules.SecretFieldMaxLength, ErrorMessage = ModelMsg.MaxLen)] string  Pin,
+    [StringLength(11, ErrorMessage = ModelMsg.MaxLen)] string? Bic = null,
+    [StringLength(42, ErrorMessage = ModelMsg.MaxLen)] string? Iban = null,
+    [StringLength(FieldRules.NameMaxLength, ErrorMessage = ModelMsg.MaxLen)] string? AccountName = null,
+    [StringLength(FieldRules.ColorMaxLength, ErrorMessage = ModelMsg.MaxLen)] string? AccountColor = null);

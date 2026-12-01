@@ -1,5 +1,6 @@
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Services;
@@ -140,23 +141,23 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
 
     // Field messages for a rejected save (key = camelCase property name), empty when valid.
     // Checked on the server because the API accepts requests from anywhere, not only the settings page.
-    public static Dictionary<string, string> Validate(AppSettingsDto dto)
+    public static Dictionary<string, Msg> Validate(AppSettingsDto dto)
     {
-        var errors = new Dictionary<string, string>(StringComparer.Ordinal);
+        var errors = new Dictionary<string, Msg>(StringComparer.Ordinal);
         if (dto.SecurityMinPasswordLength < MinPasswordLengthFloor ||
             dto.SecurityMinPasswordLength > Klarix.Api.Security.FieldRules.PasswordMaxLength)
             errors["securityMinPasswordLength"] =
-                $"Die Mindestlänge muss zwischen {MinPasswordLengthFloor} und {Klarix.Api.Security.FieldRules.PasswordMaxLength} Zeichen liegen.";
+                Messages.Settings.MinLengthRange.With(MinPasswordLengthFloor, Klarix.Api.Security.FieldRules.PasswordMaxLength);
         if (!AnnouncementTypes.Contains(dto.AnnouncementType ?? ""))
-            errors["announcementType"] = $"Erlaubt sind: {string.Join(", ", AnnouncementTypes)}.";
+            errors["announcementType"] = Messages.Settings.AllowedValues.With(string.Join(", ", AnnouncementTypes));
         if ((dto.AnnouncementText ?? "").Length > AnnouncementTextMax)
-            errors["announcementText"] = $"Höchstens {AnnouncementTextMax} Zeichen erlaubt.";
+            errors["announcementText"] = Messages.Validation.MaxLength.With(AnnouncementTextMax);
         else if (dto.AnnouncementEnabled && string.IsNullOrWhiteSpace(dto.AnnouncementText))
-            errors["announcementText"] = "Bitte gib einen Text für das Banner ein oder schalte das Banner aus.";
+            errors["announcementText"] = Messages.Settings.BannerTextRequired;
         if ((dto.MaintenanceMessage ?? "").Length > MaintenanceMessageMax)
-            errors["maintenanceMessage"] = $"Höchstens {MaintenanceMessageMax} Zeichen erlaubt.";
+            errors["maintenanceMessage"] = Messages.Validation.MaxLength.With(MaintenanceMessageMax);
         if (dto.UpdateChannel is not null && !UpdateChannels.Contains(dto.UpdateChannel))
-            errors["updateChannel"] = $"Erlaubt sind: {string.Join(", ", UpdateChannels)}.";
+            errors["updateChannel"] = Messages.Settings.AllowedValues.With(string.Join(", ", UpdateChannels));
         return errors;
     }
 
@@ -169,18 +170,18 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
             s.SecurityRequireUppercase, s.SecurityRequireNumber);
     }
 
-    public async Task<string?> ValidatePasswordAsync(string? password)
+    public async Task<Msg?> ValidatePasswordAsync(string? password)
     {
         password ??= "";
         var s = await GetAllAsync();
         if (password.Length > Klarix.Api.Security.FieldRules.PasswordMaxLength)
-            return $"Passwort darf höchstens {Klarix.Api.Security.FieldRules.PasswordMaxLength} Zeichen lang sein.";
+            return Messages.Password.TooLong.With(Klarix.Api.Security.FieldRules.PasswordMaxLength);
         if (password.Length < s.SecurityMinPasswordLength)
-            return $"Passwort muss mindestens {s.SecurityMinPasswordLength} Zeichen lang sein.";
+            return Messages.Password.TooShort.With(s.SecurityMinPasswordLength);
         if (s.SecurityRequireUppercase && !password.Any(char.IsUpper))
-            return "Passwort muss mindestens einen Großbuchstaben enthalten.";
+            return Messages.Password.NeedsUppercase;
         if (s.SecurityRequireNumber && !password.Any(char.IsDigit))
-            return "Passwort muss mindestens eine Zahl enthalten.";
+            return Messages.Password.NeedsNumber;
         return null;
     }
 

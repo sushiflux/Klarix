@@ -1,5 +1,6 @@
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Services;
@@ -20,21 +21,21 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
     // existieren, demselben Nutzer gehören und selbst KEINE Oberkategorie haben (sonst entstünde
     // eine 3-Ebenen-Kette, z.B. Steam -> Games -> irgendwas). Gibt bei Verstoß eine Fehlermeldung
     // zurück, sonst null.
-    private static async Task<string?> ValidateParentAsync(AppDbContext db, int userId, int? parentCategoryId, int? selfId)
+    private static async Task<Msg?> ValidateParentAsync(AppDbContext db, int userId, int? parentCategoryId, int? selfId)
     {
         if (parentCategoryId is null) return null;
-        if (parentCategoryId == selfId) return "Eine Kategorie kann nicht ihre eigene Oberkategorie sein.";
+        if (parentCategoryId == selfId) return Messages.Finance.CategoryOwnParent;
 
         var parent = await db.Categories.FindAsync(parentCategoryId.Value);
         if (parent is null || parent.UserId != userId)
-            return "Die gewählte Oberkategorie wurde nicht gefunden.";
+            return Messages.Finance.CategoryParentNotFound;
         if (parent.ParentCategoryId is not null)
-            return "Eine Unterkategorie kann nicht selbst Oberkategorie sein (nur 2 Ebenen erlaubt).";
+            return Messages.Finance.CategoryOnlyTwoLevels;
 
         return null;
     }
 
-    public async Task<(Category? Result, string? Error)> CreateAsync(Category cat)
+    public async Task<(Category? Result, Msg? Error)> CreateAsync(Category cat)
     {
         await using var db = await factory.CreateDbContextAsync();
 
@@ -46,7 +47,7 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
         return (cat, null);
     }
 
-    public async Task<(Category? Result, string? Error)> UpdateAsync(Category cat)
+    public async Task<(Category? Result, Msg? Error)> UpdateAsync(Category cat)
     {
         await using var db = await factory.CreateDbContextAsync();
         var existing = await db.Categories.FindAsync(cat.Id);
@@ -64,13 +65,13 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
                 // werden (verhindert 3-Ebenen-Ketten aus der anderen Richtung).
                 var hasChildren = await db.Categories.AnyAsync(c => c.ParentCategoryId == cat.Id);
                 if (hasChildren)
-                    return (null, "Diese Kategorie hat Unterkategorien und kann daher nicht selbst zur Unterkategorie werden.");
+                    return (null, Messages.Finance.CategoryHasChildrenCannotNest);
 
                 // Budgets sind ausschließlich für Oberkategorien vorgesehen — eine Kategorie mit
                 // bestehendem Budget darf nicht zur Unterkategorie werden.
                 var hasBudget = await db.Budgets.AnyAsync(b => b.CategoryId == cat.Id);
                 if (hasBudget)
-                    return (null, "Diese Kategorie hat ein Budget und kann daher nicht zur Unterkategorie werden.");
+                    return (null, Messages.Finance.CategoryHasBudgetCannotNest);
             }
         }
 
@@ -83,7 +84,7 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
         return (existing, null);
     }
 
-    public async Task<(bool Found, bool Locked, string? Error)> DeleteAsync(int id, int userId)
+    public async Task<(bool Found, bool Locked, Msg? Error)> DeleteAsync(int id, int userId)
     {
         await using var db = await factory.CreateDbContextAsync();
         var cat = await db.Categories.FindAsync(id);
@@ -91,7 +92,7 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
 
         var hasChildren = await db.Categories.AnyAsync(c => c.ParentCategoryId == id);
         if (hasChildren)
-            return (true, true, "Diese Kategorie hat Unterkategorien. Bitte zuerst löschen oder verschieben.");
+            return (true, true, Messages.Finance.CategoryHasChildrenCannotDelete);
 
         // Explicit instead of relying on the DB cascade, so the result does not depend on how the
         // Budget -> Category FK is configured.

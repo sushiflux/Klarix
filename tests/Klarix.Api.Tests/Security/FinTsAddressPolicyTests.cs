@@ -96,9 +96,9 @@ public class FinTsAddressPolicyTests
 
         Assert.NotNull(error);
         Assert.Equal("bank.url_not_allowed", error.Code);
-        Assert.Contains("evil.example", error.Message);
-        Assert.DoesNotContain("8443", error.Message);
-        Assert.DoesNotContain("/secret", error.Message);
+        Assert.Contains("evil.example", error.Message.ToString());
+        Assert.DoesNotContain("8443", error.Message.ToString());
+        Assert.DoesNotContain("/secret", error.Message.ToString());
     }
 
     [Fact]
@@ -118,7 +118,7 @@ public class FinTsAddressPolicyTests
         Assert.NotNull(internalError);
         Assert.NotNull(unknownError);
         Assert.Equal(internalError.Code, unknownError.Code);
-        Assert.Equal(internalError.Message.Replace("internal.example", "X"), unknownError.Message.Replace("unknown.example", "X"));
+        Assert.Equal(internalError.Message.ToString().Replace("internal.example", "X"), unknownError.Message.ToString().Replace("unknown.example", "X"));
     }
 
     [Theory]

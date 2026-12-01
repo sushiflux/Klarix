@@ -45,6 +45,9 @@
     "releasePage": "Open release page",
     "stepsTitle": "How to update",
     "stepsDocker": "Run this on the Docker host. The page then loads with the new version.",
+    "stepsUnraid": "In Unraid, open the Docker tab, choose \"Check for Updates\", then click \"Update\" at the container. The page then loads with the new version.",
+    "imageUnraid": "The container's \"Repository\" must be exactly this image, because this tag decides which versions arrive:",
+    "imageDocker": "The service in the Compose file must use exactly this image, because this tag decides which versions arrive:",
     "stepsWindows": "Download the new installer from the release page and run it on the server. Your data is kept.",
     "stepsGeneric": "Use the update function of your platform (on Unraid: \"Check for Updates\", then \"Update\" in the Docker tab) or download the new version from the release page."
   }

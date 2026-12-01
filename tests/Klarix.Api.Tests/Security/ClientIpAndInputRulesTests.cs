@@ -158,7 +158,7 @@ public class ClientIpAndInputRulesTests
     [InlineData("a/b", "nur Buchstaben")]
     public void Invalid_user_names_get_a_German_message(string? name, string expectedPart)
     {
-        var message = FieldRules.ValidateUsername(name);
+        var message = FieldRules.ValidateUsername(name)?.ToString();
         Assert.NotNull(message);
         Assert.Contains(expectedPart, message);
     }
@@ -167,7 +167,7 @@ public class ClientIpAndInputRulesTests
     public void A_user_name_of_64_characters_passes_65_does_not()
     {
         Assert.Null(FieldRules.ValidateUsername(new string('a', FieldRules.UsernameMaxLength)));
-        var message = FieldRules.ValidateUsername(new string('a', FieldRules.UsernameMaxLength + 1));
+        var message = FieldRules.ValidateUsername(new string('a', FieldRules.UsernameMaxLength + 1))?.ToString();
         Assert.Contains("64", message);
     }
 

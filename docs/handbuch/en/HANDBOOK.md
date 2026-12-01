@@ -610,7 +610,7 @@ The tab **Appearance** has two sections ({{fig:account-appearance}}). They diffe
 **In this browser** takes effect at once, without saving, and applies only in this browser:
 
 - **Light or dark:** the colour scheme. You also switch it with the button at the bottom of the sidebar (section 3.1).
-- **Language:** German or English. You also change it in the user menu.
+- **Language:** German or English. You also change it in the user menu. Messages from the server, such as error messages, also appear in this language.
 - **Design:** **Classic** or **Light**. Classic is the familiar, strong look. Light is calmer and brighter, with soft surfaces and fine lines. The design is independent of whether you chose light or dark.
 
 **In your account** is stored in your account and applies on every device. Changes apply only after **Save**:
@@ -733,11 +733,17 @@ Klarix regularly checks whether a new version has been released: 30 seconds afte
 
 If a new version is available, a notice with the version number appears in the top bar ({{fig:update-dialog}}). A click opens the window **Updates**. It shows the news of the new version, a link to the release page and the steps to update. With **Check for updates** you ask at once.
 
-![The Updates window](bilder/update-dialog.png "The Updates window with installed version, new version, news and the command to update")
+![The Updates window](bilder/update-dialog.png "The Updates window with installed version, new version, news, the command to update and the image line")
 
 The **update channel** decides which versions you see: **Same as this build**, **Release**, **Beta** or **Nightly**. A release sees only releases. A beta sees releases and betas. A nightly sees all. Klarix never points you to an older version.
 
-Klarix does not install updates itself. How you update is in chapter {{chapter:install}}. In isolated networks you switch the search off. Then Klarix makes no connection at all.
+Klarix does not install updates itself. The window shows the steps for your platform. Klarix detects it by itself:
+
+- **Unraid:** open the **Docker** tab, choose **Check for Updates** and click **Update** at the container. The container's **Repository** field must be `ghcr.io/sushiflux/klarix:<tag>`. The tag sets the channel: `nightly`, `beta` or `latest` (release).
+- **Docker Compose:** run `docker compose pull && docker compose up -d`. The `image:` line in the Compose file must name the same image with the matching tag.
+- **Windows:** run the new installer.
+
+You set the channel in the app administration (see above). More about the platforms is in chapter {{chapter:install}}. In isolated networks you switch the search off. Then Klarix makes no connection at all.
 
 ## 14.6 Managing users
 

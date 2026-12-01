@@ -45,6 +45,9 @@
     "releasePage": "Release-Seite öffnen",
     "stepsTitle": "So aktualisierst du",
     "stepsDocker": "Auf dem Docker-Host ausführen. Danach lädt die Seite mit der neuen Version.",
+    "stepsUnraid": "Öffne in Unraid den Docker-Tab, wähle „Check for Updates“ und klicke dann beim Container auf „Update“. Danach lädt die Seite mit der neuen Version.",
+    "imageUnraid": "Beim Container muss unter „Repository“ genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
+    "imageDocker": "In der Compose-Datei muss beim Dienst genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
     "stepsWindows": "Lade den neuen Installer von der Release-Seite herunter und führe ihn auf dem Server aus. Die Daten bleiben erhalten.",
     "stepsGeneric": "Prüfe die Update-Funktion deiner Plattform (bei Unraid: „Nach Updates suchen“ und dann „Update“ im Docker-Tab) oder lade die neue Version von der Release-Seite."
   }

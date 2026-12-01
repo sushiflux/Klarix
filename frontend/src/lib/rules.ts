@@ -123,11 +123,13 @@ export const canonicalUsername = (v: string): string => v.trim().normalize('NFKC
 const onCanonical = (rule: SyncRule): SyncRule => ({ ...rule, check: (v) => rule.check(canonicalUsername(v)) })
 
 /**
- * Longest answer the server gives at a user name field besides the rules above (400 user.username_mixed_scripts; the server text is
- * German whatever the UI language). Reserved at the field so the answer moves nothing.
+ * Longest answer the server gives at a user name field besides the rules above (400 user.username_mixed_scripts). The server answers in
+ * the UI language (Accept-Language), so the German and the English text are both reserved: nothing moves in either.
  */
-export const USERNAME_SERVER_RESERVE =
-  'Benutzername darf nicht Buchstaben aus verschiedenen Schriften mischen (z. B. lateinische und kyrillische oder griechische Buchstaben), weil sie sich zum Verwechseln ähnlich sehen können.'
+export const USERNAME_SERVER_RESERVE = [
+  'Benutzername darf nicht Buchstaben aus verschiedenen Schriften mischen (z. B. lateinische und kyrillische oder griechische Buchstaben), weil sie sich zum Verwechseln ähnlich sehen können.',
+  'The user name must not mix letters from different scripts (e.g. Latin and Cyrillic or Greek letters), because they can look confusingly alike.',
+]
 
 export function usernameRules(r?: AuthRules): SyncRule[] {
   const rules: SyncRule[] = [required()]

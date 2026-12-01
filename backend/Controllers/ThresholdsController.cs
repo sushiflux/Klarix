@@ -5,6 +5,7 @@ using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -30,9 +31,9 @@ public class ThresholdsController(IDbContextFactory<AppDbContext> factory) : Api
     public async Task<IActionResult> Upsert(string metric, [FromBody] ThresholdInput input)
     {
         if (metric.Length > FieldRules.NameMaxLength || (input.Alias?.Length ?? 0) > FieldRules.NameMaxLength)
-            return BadRequestError(ErrorCodes.ValidationFailed, $"Metrik und Alias dürfen höchstens {FieldRules.NameMaxLength} Zeichen lang sein.");
+            return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.ThresholdTextLimits.With(FieldRules.NameMaxLength));
         if (input.Warn < 1 || input.Crit > 100 || input.Warn >= input.Crit)
-            return BadRequestError(ErrorCodes.ThresholdInvalid, "Warnschwelle muss kleiner als die kritische Schwelle sein, beide zwischen 1 und 100.");
+            return BadRequestError(ErrorCodes.ThresholdInvalid, Messages.Finance.ThresholdOrder);
 
         await using var db = await factory.CreateDbContextAsync();
         var existing = await db.Thresholds

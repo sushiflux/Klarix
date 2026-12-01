@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.RegularExpressions;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Security;
 
@@ -63,29 +64,26 @@ public static partial class FieldRules
     // The uniqueness key (Users.NormalizedUsername): canonical form, case-insensitive.
     public static string NormalizeUsername(string username) => CanonicalUsername(username).ToUpperInvariant();
 
-    public const string UsernameMixedScriptsMessage =
-        "Benutzername darf nicht Buchstaben aus verschiedenen Schriften mischen (z. B. lateinische und kyrillische oder griechische Buchstaben), weil sie sich zum Verwechseln ähnlich sehen können.";
-
     // The one username check (empty, length, characters, scripts), run on the canonical form. The
     // length is counted after normalization because NFKC can expand a character into several.
     // Null = the name is acceptable; use CanonicalUsername(...) for the value to store.
     public static AppError? CheckUsername(string? username)
     {
         if (string.IsNullOrWhiteSpace(username))
-            return new AppError(ErrorCodes.UsernameInvalid, "Benutzername darf nicht leer sein.");
+            return new AppError(ErrorCodes.UsernameInvalid, Messages.Users.UsernameEmpty);
         var u = CanonicalUsername(username);
         if (u.Length == 0)
-            return new AppError(ErrorCodes.UsernameInvalid, "Benutzername darf nicht leer sein.");
+            return new AppError(ErrorCodes.UsernameInvalid, Messages.Users.UsernameEmpty);
         if (u.Length > UsernameMaxLength)
-            return new AppError(ErrorCodes.UsernameInvalid, $"Benutzername darf höchstens {UsernameMaxLength} Zeichen lang sein.");
+            return new AppError(ErrorCodes.UsernameInvalid, Messages.Users.UsernameTooLong.With(UsernameMaxLength));
         if (!UsernameRegex().IsMatch(u))
-            return new AppError(ErrorCodes.UsernameInvalid, "Benutzername darf nur Buchstaben, Ziffern und . _ - @ enthalten.");
+            return new AppError(ErrorCodes.UsernameInvalid, Messages.Users.UsernameCharacters);
         if (MixesScripts(u))
-            return new AppError(ErrorCodes.UsernameMixedScripts, UsernameMixedScriptsMessage);
+            return new AppError(ErrorCodes.UsernameMixedScripts, Messages.Users.UsernameMixedScripts);
         return null;
     }
 
-    public static string? ValidateUsername(string? username) => CheckUsername(username)?.Message;
+    public static Msg? ValidateUsername(string? username) => CheckUsername(username)?.Message;
 
     // True when the letters of the name come from more than one script. Digits and the allowed
     // punctuation (. _ @ -) belong to no script. German umlauts and ß are Latin. Scripts that are

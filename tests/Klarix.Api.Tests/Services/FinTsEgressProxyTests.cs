@@ -295,6 +295,6 @@ public sealed class FinTsEgressThroughLibfintxTests
         var failure = BankFailureClassifier.Classify(proxy.TakeFailure("127.0.0.1", port)!, url);
         Assert.NotNull(failure);
         Assert.Equal("bank.unreachable", failure.Code);
-        Assert.Contains("abgelehnt", failure.Message);
+        Assert.Contains("abgelehnt", failure.Message.ToString());
     }
 }

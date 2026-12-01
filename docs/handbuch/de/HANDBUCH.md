@@ -610,7 +610,7 @@ Der Reiter **Darstellung** hat zwei Abschnitte ({{fig:account-appearance}}). Sie
 **In diesem Browser** wirkt sofort, ohne Speichern, und gilt nur in diesem Browser:
 
 - **Hell oder Dunkel:** das Farbschema. Du schaltest es auch mit dem Knopf unten in der Seitenleiste um (Abschnitt 3.1).
-- **Sprache:** Deutsch oder Englisch. Du wechselst sie auch im Benutzermenü.
+- **Sprache:** Deutsch oder Englisch. Du wechselst sie auch im Benutzermenü. Auch die Meldungen des Servers, zum Beispiel Fehlermeldungen, erscheinen in dieser Sprache.
 - **Design:** **Klassisch** oder **Leicht**. Klassisch ist das bekannte, kräftige Aussehen. Leicht ist ruhiger und heller, mit weichen Flächen und feinen Linien. Das Design ist unabhängig davon, ob du Hell oder Dunkel gewählt hast.
 
 **In deinem Konto** wird in deinem Konto gespeichert und gilt auf jedem Gerät. Die Änderungen gelten erst nach **Speichern**:
@@ -733,11 +733,17 @@ Klarix prüft regelmäßig, ob eine neue Version erschienen ist: 30 Sekunden nac
 
 Ist eine neue Version da, erscheint in der Kopfleiste ein Hinweis mit der Versionsnummer ({{fig:update-dialog}}). Ein Klick öffnet das Fenster **Updates**. Es zeigt die Neuigkeiten der neuen Version, einen Link zur Release-Seite und die Schritte zum Aktualisieren. Mit **Nach Updates suchen** fragst du sofort nach.
 
-![Das Fenster Updates](bilder/update-dialog.png "Das Fenster Updates mit installierter Version, neuer Version, Neuigkeiten und dem Befehl zum Aktualisieren")
+![Das Fenster Updates](bilder/update-dialog.png "Das Fenster Updates mit installierter Version, neuer Version, Neuigkeiten, dem Befehl zum Aktualisieren und der Image-Zeile")
 
 Der **Update-Kanal** bestimmt, welche Versionen du siehst: **Wie dieser Build**, **Release**, **Beta** oder **Nightly**. Ein Release sieht nur Releases. Eine Beta sieht Releases und Betas. Eine Nightly sieht alle. Auf eine ältere Version weist Klarix dich nie hin.
 
-Klarix installiert Updates nicht selbst. Wie du aktualisierst, steht in Kapitel {{chapter:install}}. In abgeschotteten Netzen schaltest du die Suche aus. Dann baut Klarix gar keine Verbindung auf.
+Klarix installiert Updates nicht selbst. Das Fenster zeigt die Schritte für deine Plattform. Klarix erkennt sie selbst:
+
+- **Unraid:** Öffne den Reiter **Docker**, wähle **Check for Updates** und klicke beim Container auf **Update**. Das Feld **Repository** des Containers muss `ghcr.io/sushiflux/klarix:<Tag>` heißen. Der Tag legt den Kanal fest: `nightly`, `beta` oder `latest` (Release).
+- **Docker Compose:** Führe `docker compose pull && docker compose up -d` aus. Die Zeile `image:` in der Compose-Datei muss dasselbe Image mit dem passenden Tag nennen.
+- **Windows:** Führe den neuen Installer aus.
+
+Den Kanal stellst du in der App-Verwaltung ein (siehe oben). Mehr zu den Plattformen steht in Kapitel {{chapter:install}}. In abgeschotteten Netzen schaltest du die Suche aus. Dann baut Klarix gar keine Verbindung auf.
 
 ## 14.6 Benutzer verwalten
 

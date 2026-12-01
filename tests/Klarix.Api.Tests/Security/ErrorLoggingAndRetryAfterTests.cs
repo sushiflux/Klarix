@@ -1,5 +1,6 @@
 using System.Net;
 using Klarix.Api.Data;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Tests.Support;
 using Microsoft.AspNetCore.Http;
@@ -20,7 +21,7 @@ public class ErrorLoggingAndRetryAfterTests
         var http = new DefaultHttpContext { RequestServices = services };
         http.Response.Body = new MemoryStream();
         if (presetRetryAfter is not null) http.Response.Headers.RetryAfter = presetRetryAfter;
-        await ApiError.WriteAsync(http, status, code, "Nachricht.", exception, retryAfterSeconds: retryAfterSeconds);
+        await ApiError.WriteAsync(http, status, code, Msg.Verbatim("Nachricht."), exception, retryAfterSeconds: retryAfterSeconds);
         return (http, log);
     }
 
@@ -61,7 +62,7 @@ public class ErrorLoggingAndRetryAfterTests
         var http = new DefaultHttpContext { RequestServices = services };
         http.Response.Body = new MemoryStream();
 
-        await ApiError.WriteAsync(http, 401, code, "Nachricht.");
+        await ApiError.WriteAsync(http, 401, code, Msg.Verbatim("Nachricht."));
 
         var entry = Assert.Single(log.Entries);
         Assert.Equal(LogLevel.Debug, entry.Level);
@@ -120,7 +121,7 @@ public class ErrorLoggingAndRetryAfterTests
         var http = new DefaultHttpContext { RequestServices = services };
         http.Response.Body = new MemoryStream();
 
-        await new ApiErrorResult(StatusCodes.Status429TooManyRequests, ErrorCodes.AccountLocked, "Gesperrt.", retryAfterSeconds: (int)Math.Ceiling(TimeSpan.FromSeconds(899.2).TotalSeconds))
+        await new ApiErrorResult(StatusCodes.Status429TooManyRequests, ErrorCodes.AccountLocked, Msg.Verbatim("Gesperrt."), retryAfterSeconds: (int)Math.Ceiling(TimeSpan.FromSeconds(899.2).TotalSeconds))
             .ExecuteResultAsync(new ActionContext { HttpContext = http });
 
         Assert.Equal((int)HttpStatusCode.TooManyRequests, http.Response.StatusCode);

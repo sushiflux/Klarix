@@ -17,7 +17,10 @@ public class BankConnectionAccount
 
     public DateTime?      LastSync         { get; set; }
     public BankSyncStatus SyncStatus       { get; set; } = BankSyncStatus.Never;
+    // The failure text in German, as always, and the same text in English (null for failures stored
+    // before the English text existed): the connection list returns the one of the request's language.
     public string?        LastError        { get; set; }
+    public string?        LastErrorEn      { get; set; }
     // Stable API error code (bank.*) belonging to LastError, so the UI can show the right headline
     // for an old failure. Null after a successful sync and for failures stored before it existed.
     [System.ComponentModel.DataAnnotations.MaxLength(64)]

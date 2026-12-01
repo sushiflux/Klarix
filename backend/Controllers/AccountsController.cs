@@ -5,6 +5,7 @@ using Klarix.Api.Services;
 using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -37,7 +38,7 @@ public class AccountsController(AccountService svc, ActivityLogService log) : Ap
         account.Id     = id;
         account.UserId = UserId;
         var result = await svc.UpdateAsync(account);
-        if (result is null) return NotFoundError("Konto nicht gefunden.");
+        if (result is null) return NotFoundError(Messages.Finance.AccountNotFound);
         await log.LogAsync(UserId, UserName, LogActions.AccountUpdated, LogCategories.Data);
         return Ok(result);
     }
@@ -46,7 +47,7 @@ public class AccountsController(AccountService svc, ActivityLogService log) : Ap
     public async Task<IActionResult> Delete(int id)
     {
         var ok = await svc.DeleteAsync(id, UserId);
-        if (!ok) return NotFoundError("Konto nicht gefunden.");
+        if (!ok) return NotFoundError(Messages.Finance.AccountNotFound);
         await log.LogAsync(UserId, UserName, LogActions.AccountDeleted, LogCategories.Data);
         return NoContent();
     }
@@ -55,7 +56,7 @@ public class AccountsController(AccountService svc, ActivityLogService log) : Ap
     public async Task<IActionResult> UpdateBalance(int id, [FromBody] UpdateBalanceRequest req)
     {
         var ok = await svc.UpdateCurrentBalanceAsync(id, req.Balance, UserId);
-        return ok ? NoContent() : NotFoundError("Konto nicht gefunden.");
+        return ok ? NoContent() : NotFoundError(Messages.Finance.AccountNotFound);
     }
 }
 

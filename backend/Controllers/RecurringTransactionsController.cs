@@ -6,6 +6,7 @@ using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -150,7 +151,7 @@ public class RecurringTransactionsController(IDbContextFactory<AppDbContext> fac
     {
         await using var db = await factory.CreateDbContextAsync();
         var rt = await db.RecurringTransactions.FirstOrDefaultAsync(r => r.Id == id && r.UserId == UserId);
-        if (rt is null) return NotFoundError("Wiederkehrende Buchung nicht gefunden.");
+        if (rt is null) return NotFoundError(Messages.Finance.RecurringNotFound);
         rt.IsActive = !rt.IsActive;
         await db.SaveChangesAsync();
         return Ok(new { rt.IsActive });
@@ -161,7 +162,7 @@ public class RecurringTransactionsController(IDbContextFactory<AppDbContext> fac
     {
         await using var db = await factory.CreateDbContextAsync();
         var rt = await db.RecurringTransactions.FirstOrDefaultAsync(r => r.Id == id && r.UserId == UserId);
-        if (rt is null) return NotFoundError("Wiederkehrende Buchung nicht gefunden.");
+        if (rt is null) return NotFoundError(Messages.Finance.RecurringNotFound);
         db.RecurringTransactions.Remove(rt);
         await db.SaveChangesAsync();
         return NoContent();
@@ -169,7 +170,7 @@ public class RecurringTransactionsController(IDbContextFactory<AppDbContext> fac
 }
 
 public record RecurringTransactionRequest(
-    [System.ComponentModel.DataAnnotations.StringLength(FieldRules.TextMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string  Description,
+    [System.ComponentModel.DataAnnotations.StringLength(FieldRules.TextMaxLength, ErrorMessage = ModelMsg.MaxLen)] string  Description,
     decimal Amount,
     string  Type,
     int?    CategoryId,

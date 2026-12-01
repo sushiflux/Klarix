@@ -4,6 +4,7 @@ using Fido2NetLib;
 using Fido2NetLib.Objects;
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Services;
@@ -11,8 +12,8 @@ namespace Klarix.Api.Services;
 public record WebAuthnCredentialDto(int Id, string Name, bool IsDiscoverable, DateTime CreatedAt, DateTime? LastUsedAt);
 // Error is a message written by the app for the user; Cause is the raw library exception, which
 // only goes to the server log (and to "details" for administrators) via the API error writer.
-public record WebAuthnAssertionResult(bool Success, string? Error, int? UserId, Exception? Cause = null);
-public record WebAuthnRegistrationResult(bool Success, string? Error, Exception? Cause = null);
+public record WebAuthnAssertionResult(bool Success, Msg? Error, int? UserId, Exception? Cause = null);
+public record WebAuthnRegistrationResult(bool Success, Msg? Error, Exception? Cause = null);
 
 public static class WebAuthnJson
 {
@@ -114,7 +115,7 @@ public class WebAuthnService(
     {
         var stored = ceremonyState.ConsumeRegistration(ceremonyKey);
         if (stored is null || stored.Value.UserId != userId)
-            return new WebAuthnRegistrationResult(false, "Registrierung abgelaufen (5 Minuten). Bitte erneut starten.");
+            return new WebAuthnRegistrationResult(false, Messages.SecondFactor.RegistrationExpired);
 
         await using var db = await factory.CreateDbContextAsync();
 
@@ -131,8 +132,7 @@ public class WebAuthnService(
         }
         catch (Exception ex)
         {
-            return new WebAuthnRegistrationResult(false,
-                "Der Sicherheitsschlüssel konnte nicht registriert werden: Seine Antwort wurde nicht akzeptiert. Bitte erneut versuchen.", ex);
+            return new WebAuthnRegistrationResult(false, Messages.SecondFactor.RegistrationRejected, ex);
         }
 
         db.WebAuthnCredentials.Add(new WebAuthnCredential
@@ -188,17 +188,17 @@ public class WebAuthnService(
     {
         var stored = ceremonyState.ConsumeAssertion(ceremonyKey);
         if (stored is null)
-            return new WebAuthnAssertionResult(false, "Anmeldevorgang abgelaufen (5 Minuten). Bitte erneut versuchen.", null);
+            return new WebAuthnAssertionResult(false, Messages.SecondFactor.AssertionExpired, null);
 
         await using var db = await factory.CreateDbContextAsync();
         var credential = await db.WebAuthnCredentials.FirstOrDefaultAsync(c => c.CredentialId == assertionResponse.RawId);
         if (credential is null)
-            return new WebAuthnAssertionResult(false, "Dieser Sicherheitsschlüssel bzw. Passkey ist in Klarix nicht registriert.", null);
+            return new WebAuthnAssertionResult(false, Messages.SecondFactor.CredentialUnknown, null);
 
         // Bei der 2FA-Variante war der User beim Begin schon bekannt — sicherstellen, dass die
         // Assertion nicht gegen einen anderen User "umgeleitet" wird.
         if (stored.Value.UserId is not null && stored.Value.UserId != credential.UserId)
-            return new WebAuthnAssertionResult(false, "Dieser Sicherheitsschlüssel gehört nicht zu dem Konto, das sich gerade anmeldet.", null);
+            return new WebAuthnAssertionResult(false, Messages.SecondFactor.CredentialOfAnotherAccount, null);
 
         VerifyAssertionResult result;
         try
@@ -221,8 +221,7 @@ public class WebAuthnService(
         }
         catch (Exception ex)
         {
-            return new WebAuthnAssertionResult(false,
-                "Die Antwort des Sicherheitsschlüssels wurde nicht akzeptiert (Signatur, Herkunft oder Zähler stimmen nicht).", null, ex);
+            return new WebAuthnAssertionResult(false, Messages.SecondFactor.AssertionRejected, null, ex);
         }
 
         credential.SignCount   = result.SignCount;

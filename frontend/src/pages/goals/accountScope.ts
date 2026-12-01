@@ -41,10 +41,13 @@ export function accountFieldValue(accounts: readonly AccountSummary[], accountId
 }
 
 /**
- * Longest answer the server gives at the account field (400 validation_failed, `fields.accountId`; the server text is German whatever the
- * UI language, with the largest possible id). Reserved at the field so the answer moves nothing.
+ * Longest answer the server gives at the account field (400 validation_failed, `fields.accountId`, with the largest possible id). The
+ * server answers in the UI language (Accept-Language), so the German and the English text are both reserved: nothing moves in either.
  */
-export const ACCOUNT_SERVER_RESERVE = 'Das gewählte Konto (Id 2147483647) wurde nicht gefunden oder gehört nicht zu dir.'
+export const ACCOUNT_SERVER_RESERVE = [
+  'Das gewählte Konto (Id 2147483647) wurde nicht gefunden oder gehört nicht zu dir.',
+  'The selected account (Id 2147483647) was not found or does not belong to you.',
+]
 
 /** Back from the field value to what the server expects: the account id, or null for "no account". */
 export function accountFromField(value: string): number | null {

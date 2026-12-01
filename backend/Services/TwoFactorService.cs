@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Microsoft.EntityFrameworkCore;
 using OtpNet;
@@ -58,12 +59,12 @@ public class TwoFactorService(
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(userId);
         if (user?.TwoFactorPendingSecret is null)
-            return new TwoFactorConfirmResult(false, new AppError(ErrorCodes.TwoFactorNoSetup, "Es läuft keine 2FA-Einrichtung. Bitte die Einrichtung neu starten."), null);
+            return new TwoFactorConfirmResult(false, new AppError(ErrorCodes.TwoFactorNoSetup, Messages.SecondFactor.NoSetupPending), null);
 
         var pending = user.TwoFactorPendingSecret;
         var totp    = new Totp(Base32Encoding.ToBytes(encryption.Decrypt(pending)));
         if (!IsTotpFormat(code) || !totp.VerifyTotp(code.Trim(), out var step, new VerificationWindow(1, 1)))
-            return new TwoFactorConfirmResult(false, new AppError(ErrorCodes.TwoFactorInvalid, "Code ungültig. Bitte den aktuellen Code aus der Authenticator-App eingeben."), null);
+            return new TwoFactorConfirmResult(false, new AppError(ErrorCodes.TwoFactorInvalid, Messages.SecondFactor.SetupCodeInvalid), null);
 
         var replaced      = user.TwoFactorEnabled;
         var recoveryCodes = GenerateRecoveryCodes();
@@ -100,11 +101,11 @@ public class TwoFactorService(
     {
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(userId);
-        if (user is null) return new AppError(ErrorCodes.NotFound, "Dein Benutzerkonto existiert nicht mehr.", StatusCodes.Status404NotFound);
-        if (!BCrypt.Net.BCrypt.Verify(password ?? "", user.PasswordHash)) return new AppError(ErrorCodes.PasswordCurrentWrong, "Das Passwort ist falsch.");
+        if (user is null) return new AppError(ErrorCodes.NotFound, Messages.Auth.AccountGone, StatusCodes.Status404NotFound);
+        if (!BCrypt.Net.BCrypt.Verify(password ?? "", user.PasswordHash)) return new AppError(ErrorCodes.PasswordCurrentWrong, Messages.SecondFactor.PasswordWrong);
 
         var settings = await appSettings.GetAllAsync();
-        if (settings.SecurityRequire2FA) return new AppError(ErrorCodes.TwoFactorRequiredByAdmin, "Zwei-Faktor-Anmeldung ist vom Administrator für alle Konten vorgeschrieben und kann nicht deaktiviert werden.", StatusCodes.Status409Conflict);
+        if (settings.SecurityRequire2FA) return new AppError(ErrorCodes.TwoFactorRequiredByAdmin, Messages.SecondFactor.RequiredByAdmin, StatusCodes.Status409Conflict);
 
         user.TwoFactorEnabled           = false;
         user.TwoFactorSecret            = null;

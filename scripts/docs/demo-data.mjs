@@ -180,7 +180,7 @@ export async function mockApi(page, lang, opts = {}) {
   }
   const update = {
     status: 'update_available', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', updateAvailable: true,
-    checkedAt: '2026-11-26T08:00:00Z', platform: 'docker', command: 'docker compose pull && docker compose up -d',
+    checkedAt: '2026-11-26T08:00:00Z', platform: 'docker', command: 'docker compose pull && docker compose up -d', image: 'ghcr.io/sushiflux/klarix', imageTag: 'latest',
     latest: { tag: 'v2026.12.3', version: 'v2026.12.3', display: 'v2026.12.3', channel: 'release', publishedAt: '2026-11-25T10:00:00Z', url: 'https://example.org/releases/v2026.12.3', notes: lang === 'de' ? '## Neu\n- Beispiel-Eintrag der Versionshinweise' : '## New\n- Example entry of the release notes' },
   }
   const upToDate = { status: 'up_to_date', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', checkedAt: '2026-11-26T08:00:00Z', updateAvailable: false }

@@ -98,7 +98,7 @@ function CreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: (u: U
     <Modal title={t('admin.users.newTitle')} onClose={onClose} width="520px">
       <form onSubmit={submit} noValidate className={FORM}>
         <div className="cl-form-row">
-          <Field {...v.field('username')} label={t('login.username')} value={form.username} onChange={x => set('username', x)} autoComplete="off" autoFocus serverError={serverFields.username} reserve={[USERNAME_SERVER_RESERVE]} />
+          <Field {...v.field('username')} label={t('login.username')} value={form.username} onChange={x => set('username', x)} autoComplete="off" autoFocus serverError={serverFields.username} reserve={USERNAME_SERVER_RESERVE} />
           <Field {...v.field('password')} label={t('login.password')} type="password" revealable value={form.password} onChange={x => set('password', x)} autoComplete="new-password" serverError={serverFields.password} />
         </div>
         <div className="cl-form-row">

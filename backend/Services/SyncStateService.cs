@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Services;
 
@@ -12,7 +13,8 @@ public class SyncState
     public string  Status    { get; set; } = "Running";
     public string? TanMedium { get; set; }
     public int     Imported  { get; set; }
-    public string? Error     { get; set; }
+    // The failure in every language; the status endpoint writes it in the language of the request.
+    public Msg?    Error     { get; set; }
     // Stable bank.* error code belonging to Error (see ErrorCodes), null while there is no error.
     public string? ErrorCode { get; set; }
 

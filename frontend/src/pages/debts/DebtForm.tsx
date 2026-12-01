@@ -211,7 +211,7 @@ export default function DebtForm({ debt, initial, lenders, accounts, onSave, onC
         <Field type="date" {...v.field('startDate')} label={t('form.startDate')} value={startDate} onChange={setStartDate} required
          serverError={serverFields.startDate} />
         <Field as="select" name="account" label={t('form.account')} value={account} onChange={setAccount}
-               options={accountOptions(accounts, t('form.accountNone'))} serverError={serverFields.accountId} reserve={[ACCOUNT_SERVER_RESERVE]} />
+               options={accountOptions(accounts, t('form.accountNone'))} serverError={serverFields.accountId} reserve={ACCOUNT_SERVER_RESERVE} />
       </div>
 
       <ColorField ns="debts" label={t('form.color')} value={color} onChange={setColor} presets={COLOR_PRESETS} />

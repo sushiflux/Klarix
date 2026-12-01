@@ -16,7 +16,7 @@ partial class PostgresAppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201115553_GoalDebtAccountAndDefaultListsMarker";
+    public override string LastMigrationId => "20261201131404_BankLastErrorEnglish";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -293,6 +293,9 @@ partial class PostgresAppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("LastErrorCode")
                     .HasMaxLength(64)
                     .HasColumnType("character varying(64)");
+
+                b.Property<string>("LastErrorEn")
+                    .HasColumnType("text");
 
                 b.Property<int>("LastImportedCount")
                     .HasColumnType("integer");

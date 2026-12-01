@@ -1,3 +1,4 @@
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Klarix.Api.Tests.Support;
@@ -43,7 +44,7 @@ public class FinanceInputValidationTests
     {
         var e = FinanceInputValidation.Goal(ValidGoal(name: name));
         AssertFieldOnly(e, "name");
-        Assert.Equal("Pflichtfeld.", e.Fields["name"]);
+        Assert.Equal("Pflichtfeld.", e.Fields["name"].ToString());
     }
 
     [Fact]
@@ -53,7 +54,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Goal(ValidGoal(name: new string('a', 101)));
         AssertFieldOnly(e, "name");
-        Assert.Equal("Höchstens 100 Zeichen erlaubt.", e.Fields["name"]);
+        Assert.Equal("Höchstens 100 Zeichen erlaubt.", e.Fields["name"].ToString());
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public class FinanceInputValidationTests
         if (!valid)
         {
             AssertFieldOnly(e, "targetAmount");
-            Assert.Equal("Der Betrag muss größer als 0 sein.", e.Fields["targetAmount"]);
+            Assert.Equal("Der Betrag muss größer als 0 sein.", e.Fields["targetAmount"].ToString());
         }
     }
 
@@ -92,7 +93,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Goal(ValidGoal(current: -0.01m));
         AssertFieldOnly(e, "currentAmount");
-        Assert.Equal("Der Betrag darf nicht negativ sein.", e.Fields["currentAmount"]);
+        Assert.Equal("Der Betrag darf nicht negativ sein.", e.Fields["currentAmount"].ToString());
     }
 
     [Fact]
@@ -101,8 +102,8 @@ public class FinanceInputValidationTests
         Assert.True(FinanceInputValidation.Goal(ValidGoal(target: MaxAmount, current: MaxAmount)).IsEmpty);
 
         var e = FinanceInputValidation.Goal(ValidGoal(target: MaxAmount + 0.01m, current: MaxAmount + 1m));
-        Assert.Equal("Höchstens 1000000000000 erlaubt.", e.Fields["targetAmount"]);
-        Assert.Equal("Höchstens 1000000000000 erlaubt.", e.Fields["currentAmount"]);
+        Assert.Equal("Höchstens 1000000000000 erlaubt.", e.Fields["targetAmount"].ToString());
+        Assert.Equal("Höchstens 1000000000000 erlaubt.", e.Fields["currentAmount"].ToString());
     }
 
     [Fact]
@@ -112,7 +113,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Goal(ValidGoal(target: 10.999m));
         AssertFieldOnly(e, "targetAmount");
-        Assert.Equal("Höchstens 2 Nachkommastellen erlaubt.", e.Fields["targetAmount"]);
+        Assert.Equal("Höchstens 2 Nachkommastellen erlaubt.", e.Fields["targetAmount"].ToString());
     }
 
     [Fact]
@@ -133,7 +134,7 @@ public class FinanceInputValidationTests
         if (!valid)
         {
             AssertFieldOnly(e, "deadline");
-            Assert.Equal("Das Jahr muss zwischen 1900 und 9999 liegen.", e.Fields["deadline"]);
+            Assert.Equal("Das Jahr muss zwischen 1900 und 9999 liegen.", e.Fields["deadline"].ToString());
         }
     }
 
@@ -164,7 +165,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Goal(Build(max + 1));
         AssertFieldOnly(e, field);
-        Assert.Equal($"Höchstens {max} Zeichen erlaubt.", e.Fields[field]);
+        Assert.Equal($"Höchstens {max} Zeichen erlaubt.", e.Fields[field].ToString());
     }
 
     [Fact]
@@ -179,10 +180,10 @@ public class FinanceInputValidationTests
     public void The_first_message_per_field_wins()
     {
         var e = new FieldErrors();
-        e.Add("name", "first");
-        e.Add("name", "second");
+        e.Add("name", new Msg("first", "first-en"));
+        e.Add("name", new Msg("second", "second-en"));
 
-        Assert.Equal("first", e.Fields["name"]);
+        Assert.Equal("first", e.Fields["name"].ToString());
     }
 
     // --- Loans ---------------------------------------------------------------------------------
@@ -196,9 +197,9 @@ public class FinanceInputValidationTests
     [Fact]
     public void A_loan_name_is_required_and_capped_at_100_characters()
     {
-        Assert.Equal("Pflichtfeld.", FinanceInputValidation.Debt(ValidDebt(name: " ")).Fields["name"]);
+        Assert.Equal("Pflichtfeld.", FinanceInputValidation.Debt(ValidDebt(name: " ")).Fields["name"].ToString());
         Assert.True(FinanceInputValidation.Debt(ValidDebt(name: new string('a', 100))).IsEmpty);
-        Assert.Equal("Höchstens 100 Zeichen erlaubt.", FinanceInputValidation.Debt(ValidDebt(name: new string('a', 101))).Fields["name"]);
+        Assert.Equal("Höchstens 100 Zeichen erlaubt.", FinanceInputValidation.Debt(ValidDebt(name: new string('a', 101))).Fields["name"].ToString());
     }
 
     [Theory]
@@ -209,7 +210,7 @@ public class FinanceInputValidationTests
         var e = FinanceInputValidation.Debt(field == "originalAmount" ? ValidDebt(original: 0m) : ValidDebt(monthly: 0m));
 
         AssertFieldOnly(e, field);
-        Assert.Equal("Der Betrag muss größer als 0 sein.", e.Fields[field]);
+        Assert.Equal("Der Betrag muss größer als 0 sein.", e.Fields[field].ToString());
     }
 
     [Fact]
@@ -231,7 +232,7 @@ public class FinanceInputValidationTests
         Assert.Equal(["monthlyPayment", "originalAmount", "remainingAmount"], tooBig.Fields.Keys.Order(StringComparer.Ordinal));
 
         var decimals = FinanceInputValidation.Debt(ValidDebt(monthly: 99.999m));
-        Assert.Equal("Höchstens 2 Nachkommastellen erlaubt.", decimals.Fields["monthlyPayment"]);
+        Assert.Equal("Höchstens 2 Nachkommastellen erlaubt.", decimals.Fields["monthlyPayment"].ToString());
     }
 
     [Theory]
@@ -253,7 +254,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Debt(ValidDebt(rate: 3.1255m));
         AssertFieldOnly(e, "interestRate");
-        Assert.Equal("Höchstens 3 Nachkommastellen erlaubt.", e.Fields["interestRate"]);
+        Assert.Equal("Höchstens 3 Nachkommastellen erlaubt.", e.Fields["interestRate"].ToString());
     }
 
     [Fact]
@@ -269,7 +270,7 @@ public class FinanceInputValidationTests
         var e = FinanceInputValidation.Debt(ValidDebt(introRate: 1.5m, introMonths: null));
 
         AssertFieldOnly(e, "introMonths");
-        Assert.Equal("Pflichtfeld.", e.Fields["introMonths"]);
+        Assert.Equal("Pflichtfeld.", e.Fields["introMonths"].ToString());
     }
 
     [Fact]
@@ -278,7 +279,7 @@ public class FinanceInputValidationTests
         var e = FinanceInputValidation.Debt(ValidDebt(introRate: null, introMonths: 12));
 
         AssertFieldOnly(e, "introInterestRate");
-        Assert.Equal("Pflichtfeld.", e.Fields["introInterestRate"]);
+        Assert.Equal("Pflichtfeld.", e.Fields["introInterestRate"].ToString());
     }
 
     [Theory]
@@ -294,7 +295,7 @@ public class FinanceInputValidationTests
         if (!valid)
         {
             AssertFieldOnly(e, "introMonths");
-            Assert.Equal("Erlaubt sind Werte von 1 bis 1200.", e.Fields["introMonths"]);
+            Assert.Equal("Erlaubt sind Werte von 1 bis 1200.", e.Fields["introMonths"].ToString());
         }
     }
 
@@ -313,7 +314,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Debt(ValidDebt(start: new DateOnly(1899, 12, 31)));
         AssertFieldOnly(e, "startDate");
-        Assert.Equal("Das Jahr muss zwischen 1900 und 9999 liegen.", e.Fields["startDate"]);
+        Assert.Equal("Das Jahr muss zwischen 1900 und 9999 liegen.", e.Fields["startDate"].ToString());
     }
 
     [Theory]
@@ -361,7 +362,7 @@ public class FinanceInputValidationTests
 
         var e = FinanceInputValidation.Budget(-0.01m);
         AssertFieldOnly(e, "plannedAmount");
-        Assert.Equal("Der Betrag darf nicht negativ sein.", e.Fields["plannedAmount"]);
+        Assert.Equal("Der Betrag darf nicht negativ sein.", e.Fields["plannedAmount"].ToString());
     }
 
     [Fact]
@@ -372,10 +373,10 @@ public class FinanceInputValidationTests
 
         var tooBig = FinanceInputValidation.Budget(10_000_000_000_000_000m);
         AssertFieldOnly(tooBig, "plannedAmount");
-        Assert.StartsWith("Höchstens ", tooBig.Fields["plannedAmount"]);
+        Assert.StartsWith("Höchstens ", tooBig.Fields["plannedAmount"].ToString());
 
         var decimals = FinanceInputValidation.Budget(10.123m);
-        Assert.Equal("Höchstens 2 Nachkommastellen erlaubt.", decimals.Fields["plannedAmount"]);
+        Assert.Equal("Höchstens 2 Nachkommastellen erlaubt.", decimals.Fields["plannedAmount"].ToString());
     }
 
     // --- FieldRules constants (the numbers the frontend copy has to match) ---------------------

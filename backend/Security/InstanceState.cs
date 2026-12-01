@@ -1,4 +1,5 @@
 using Klarix.Api.Data;
+using Klarix.Api.Localization;
 using Klarix.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -66,9 +67,8 @@ public static class MaintenanceModeMiddleware
 
             ctx.Response.Headers.RetryAfter = "300";
             await ApiError.WriteAsync(ctx, StatusCodes.Status503ServiceUnavailable, ErrorCodes.Maintenance,
-                string.IsNullOrWhiteSpace(message)
-                    ? "Klarix wird gerade gewartet. Bitte versuche es in einigen Minuten erneut."
-                    : message);
+                // The administrator's own notice is shown as written, in every language.
+                string.IsNullOrWhiteSpace(message) ? Messages.Settings.MaintenanceDefault : Msg.Verbatim(message));
         });
 }
 
@@ -76,7 +76,7 @@ public static class MaintenanceModeMiddleware
 // menu entry, this makes the API honour the switch too, so a disabled module cannot be used by
 // calling the endpoints directly.
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
-public sealed class RequireFeatureAttribute(string settingKey, string moduleName) : Attribute, IAsyncActionFilter
+public sealed class RequireFeatureAttribute(string settingKey) : Attribute, IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
@@ -91,8 +91,15 @@ public sealed class RequireFeatureAttribute(string settingKey, string moduleName
         };
         if (!enabled)
         {
+            var moduleName = settingKey switch
+            {
+                AppSettingsService.Keys.FeatureGoals   => Messages.Modules.Goals,
+                AppSettingsService.Keys.FeatureDebts   => Messages.Modules.Debts,
+                AppSettingsService.Keys.FeatureBudgets => Messages.Modules.Budgets,
+                _                                      => Messages.Modules.Goals,
+            };
             context.Result = new ApiErrorResult(StatusCodes.Status403Forbidden, ErrorCodes.FeatureDisabled,
-                $"„{moduleName}“ ist vom Administrator deaktiviert.");
+                Messages.Settings.FeatureDisabled.With(moduleName));
             return;
         }
         await next();

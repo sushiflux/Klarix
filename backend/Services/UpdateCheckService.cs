@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Klarix.Api.Data;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Versioning;
 using Microsoft.EntityFrameworkCore;
@@ -28,8 +29,10 @@ public sealed record UpdateStatusDto(
     bool UpdateAvailable,
     UpdateOfferDto? Latest,
     UpdateErrorDto? Error,
-    string Platform,            // docker | windows | other
-    string? Command);           // the update command where one exists (docker compose)
+    string Platform,            // unraid | docker | windows | other
+    string? Command,            // the update command where one exists (Docker/Compose only; null on Unraid, where the platform owns the update)
+    string Image,               // the container image without tag, e.g. ghcr.io/sushiflux/klarix
+    string ImageTag);           // the tag the offered build belongs to: nightly | beta | latest
 
 // Update check, run on the server so every window shows the same
 // state: reads the GitHub releases of the product repository, picks the best build the chosen
@@ -56,8 +59,12 @@ public sealed partial class UpdateCheckService(
     private DateTime? _okAt;
     private UpdateOfferDto? _latest;
     private bool _updateAvailable;
-    private UpdateErrorDto? _error;
+    private RememberedFailure? _error;
     private DateTime? _errorAt;
+
+    // The failure of the last check as the service keeps it: the message in every language, written
+    // in the language of the request when the status is built.
+    private sealed record RememberedFailure(string Code, Msg Message, string ErrorId, string? Details);
 
     [GeneratedRegex(@"\Av(\d{4}\.\d{1,2}\.\d+(?:\.\d+\.\d+)?)(?:-(nightly|beta))?\z")]
     private static partial Regex TagPattern();
@@ -93,26 +100,26 @@ public sealed partial class UpdateCheckService(
 
     // ── Public API ────────────────────────────────────────────
 
-    public async Task<UpdateStatusDto> GetStatusAsync()
+    public async Task<UpdateStatusDto> GetStatusAsync(UiLanguage language = UiLanguages.Default)
     {
         var (enabled, channel) = await ReadSettingsAsync();
-        return BuildStatus(enabled, channel);
+        return BuildStatus(enabled, channel, language);
     }
 
     // force = manual "Nach Updates suchen"; otherwise a fresh cached result is reused.
-    public async Task<UpdateStatusDto> CheckAsync(bool force)
+    public async Task<UpdateStatusDto> CheckAsync(bool force, UiLanguage language = UiLanguages.Default)
     {
         var (enabled, channel) = await ReadSettingsAsync();
-        if (version.IsDev || !enabled) return BuildStatus(enabled, channel);
+        if (version.IsDev || !enabled) return BuildStatus(enabled, channel, language);
 
         await _gate.WaitAsync();
         try
         {
             var now = DateTime.UtcNow;
             var cachedFresh = _okAt is { } ok && now - ok < CacheTtl && _cachedChannel == channel;
-            if (cachedFresh && !force) return BuildStatus(enabled, channel);
+            if (cachedFresh && !force) return BuildStatus(enabled, channel, language);
             // Several callers (start check, manual click, a second admin) must not hammer the API.
-            if (now - _lastAttemptAt < MinGap) return BuildStatus(enabled, channel);
+            if (now - _lastAttemptAt < MinGap) return BuildStatus(enabled, channel, language);
             _lastAttemptAt = now;
 
             try
@@ -129,14 +136,13 @@ public sealed partial class UpdateCheckService(
             }
             catch (UpdateCheckException ex)
             {
-                RememberFailure(ex.Code, ex.Message, ex.InnerException);
+                RememberFailure(ex.Code, ex.Msg, ex.InnerException);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or IOException)
             {
-                RememberFailure("update.check_failed",
-                    $"Die Update-Prüfung ist fehlgeschlagen: api.github.com ist nicht erreichbar oder antwortet unerwartet ({ex.GetType().Name}).", ex);
+                RememberFailure("update.check_failed", Messages.Update.NetworkFailed.With(ex.GetType().Name), ex);
             }
-            return BuildStatus(enabled, channel);
+            return BuildStatus(enabled, channel, language);
         }
         finally
         {
@@ -159,19 +165,19 @@ public sealed partial class UpdateCheckService(
 
     // ── Implementation ────────────────────────────────────────
 
-    private void RememberFailure(string code, string message, Exception? ex)
+    private void RememberFailure(string code, Msg message, Exception? ex)
     {
         var errorId = ApiError.NewErrorId();
-        logger.LogWarning(ex, "Fehler-ID {ErrorId}: Update-Prüfung fehlgeschlagen ({Code}): {Message}", errorId, code, message);
+        logger.LogWarning(ex, "Fehler-ID {ErrorId}: Update-Prüfung fehlgeschlagen ({Code}): {Message}", errorId, code, message.ToString());
         // Never cached as a result: the next check asks again. Kept only to show the cause.
-        _error = new UpdateErrorDto(code, message, errorId, ex is null ? null : $"{ex.GetType().FullName}: {ex.Message}");
+        _error = new RememberedFailure(code, message, errorId, ex is null ? null : $"{ex.GetType().FullName}: {ex.Message}");
         _errorAt = DateTime.UtcNow;
     }
 
-    private UpdateStatusDto BuildStatus(bool enabled, BuildChannel channel)
+    private UpdateStatusDto BuildStatus(bool enabled, BuildChannel channel, UiLanguage language)
     {
         var platform = Platform();
-        var command = platform == "docker" ? "docker compose pull && docker compose up -d" : null;
+        var command = CommandFor(platform);
         string status;
         string? disabledReason = null;
         if (version.IsDev) { status = "disabled"; disabledReason = "dev"; }
@@ -187,16 +193,47 @@ public sealed partial class UpdateCheckService(
             showResult ? _okAt : null,
             showResult && _updateAvailable,
             showResult && _updateAvailable ? _latest : null,
-            status == "error" ? _error : null,
-            platform, command);
+            status == "error" && _error is { } failure
+                ? new UpdateErrorDto(failure.Code, failure.Message.In(language), failure.ErrorId, failure.Details)
+                : null,
+            platform, command,
+            ImageOf(Repository),
+            // The image tag of the build that is offered; without an offer, of the channel that is checked.
+            ImageTagOf(showResult && _updateAvailable && _latest is { } offer
+                ? VersionService.ParseChannel(offer.Channel) ?? channel
+                : channel));
     }
 
-    private static string Platform()
+    // Compose is the only platform where the user types the update; Unraid (Docker tab) and the others own it themselves.
+    public static string? CommandFor(string platform) =>
+        platform == PlatformDocker ? "docker compose pull && docker compose up -d" : null;
+
+    public const string PlatformUnraid = "unraid", PlatformDocker = "docker", PlatformWindows = "windows", PlatformOther = "other";
+
+    // The container image of a repository ("owner/name" on GitHub): the registry address in lower case,
+    // as image names must be. Without a tag.
+    public static string ImageOf(string repository) => "ghcr.io/" + repository.ToLowerInvariant();
+
+    // The tag a channel is published under: releases are ":latest", the pre-release channels carry their own name.
+    public static string ImageTagOf(BuildChannel channel) => channel switch
     {
-        if (string.Equals(Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase) ||
-            File.Exists("/.dockerenv"))
-            return "docker";
-        return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "windows" : "other";
+        BuildChannel.Nightly => "nightly",
+        BuildChannel.Beta    => "beta",
+        _                    => "latest",
+    };
+
+    private static string Platform() => DetectPlatform(
+        Environment.GetEnvironmentVariable, File.Exists("/.dockerenv"), RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+
+    // Unraid sets HOST_OS=Unraid on every container it creates and runs the Docker tab itself, so it is
+    // asked first: an Unraid container also looks like any other container and must not be sent to Compose.
+    public static string DetectPlatform(Func<string, string?> environment, bool dockerEnvFileExists, bool isWindows)
+    {
+        if (string.Equals(environment("HOST_OS")?.Trim(), "Unraid", StringComparison.OrdinalIgnoreCase))
+            return PlatformUnraid;
+        if (string.Equals(environment("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase) || dockerEnvFileExists)
+            return PlatformDocker;
+        return isWindows ? PlatformWindows : PlatformOther;
     }
 
     private static VersionId Normalize(VersionId id, BuildChannel channel) =>
@@ -270,14 +307,13 @@ public sealed partial class UpdateCheckService(
         {
             buffer.Write(chunk, 0, read);
             if (buffer.Length > MaxResponseBytes)
-                throw new UpdateCheckException("update.response_invalid",
-                    "Die Release-Quelle hat eine unerwartet große Antwort geliefert. Die Update-Prüfung wurde abgebrochen.");
+                throw new UpdateCheckException("update.response_invalid", Messages.Update.ResponseTooLarge);
         }
         buffer.Position = 0;
 
         using var doc = await JsonDocument.ParseAsync(buffer, cancellationToken: cts.Token);
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
-            throw new UpdateCheckException("update.response_invalid", "Die Release-Quelle hat eine unerwartete Antwort geliefert (keine Liste von Releases).");
+            throw new UpdateCheckException("update.response_invalid", Messages.Update.ResponseNotAList);
 
         var offers = new List<UpdateOfferDto>();
         foreach (var rel in doc.RootElement.EnumerateArray())
@@ -315,22 +351,21 @@ public sealed partial class UpdateCheckService(
     {
         var status = (int)response.StatusCode;
         if (response.StatusCode == HttpStatusCode.NotFound)
-            return new UpdateCheckException("update.source_not_found",
-                $"Die Release-Quelle antwortet mit 404: Das Repository {repo} ist nicht öffentlich erreichbar oder existiert nicht. Nach Updates kann erst gesucht werden, wenn die Releases öffentlich einsehbar sind.");
+            return new UpdateCheckException("update.source_not_found", Messages.Update.SourceNotFound.With(repo));
         if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
         {
-            var reset = response.Headers.TryGetValues("X-RateLimit-Reset", out var v) && long.TryParse(v.FirstOrDefault(), out var unix)
-                ? $" Nächster Versuch möglich ab {DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime:yyyy-MM-dd HH:mm} UTC."
+            object reset = response.Headers.TryGetValues("X-RateLimit-Reset", out var v) && long.TryParse(v.FirstOrDefault(), out var unix)
+                ? Messages.Update.RateLimitedUntil.With(DateTimeOffset.FromUnixTimeSeconds(unix).UtcDateTime)
                 : "";
-            return new UpdateCheckException("update.rate_limited",
-                $"GitHub begrenzt die Anfragen von dieser Adresse (HTTP {status}).{reset}");
+            return new UpdateCheckException("update.rate_limited", Messages.Update.RateLimited.With(status, reset));
         }
-        return new UpdateCheckException("update.check_failed", $"Die Release-Quelle antwortet mit HTTP {status}. Die Update-Prüfung ist fehlgeschlagen.");
+        return new UpdateCheckException("update.check_failed", Messages.Update.HttpFailed.With(status));
     }
 }
 
-public sealed class UpdateCheckException(string code, string message) : Exception(message)
+public sealed class UpdateCheckException(string code, Msg message) : Exception(message.ToString())
 {
+    public Msg Msg { get; } = message;
     public string Code { get; } = code;
 }
 

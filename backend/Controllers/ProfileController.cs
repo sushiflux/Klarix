@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -39,16 +40,14 @@ public class ProfileController(
 
     private static IActionResult Locked(TimeSpan remaining) =>
         TooManyRequestsError(ErrorCodes.AccountLocked,
-            $"Zu viele falsche Passworteingaben. Bitte in {AccountThrottle.Minutes(remaining)} Minuten erneut versuchen.", remaining);
-
-    private const string AccountGone = "Dein Benutzerkonto existiert nicht mehr.";
+            Messages.Auth.PasswordLocked.With(Messages.Units.Minutes(AccountThrottle.MinutesCount(remaining))), remaining);
 
     [HttpGet]
     public async Task<IActionResult> Get()
     {
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(UserId);
-        if (user is null) return NotFoundError(AccountGone);
+        if (user is null) return NotFoundError(Messages.Auth.AccountGone);
         return Ok(new ProfileDto(user.Username, user.DisplayName, user.Email, user.PlayDashboardAnimations, user.IconPack));
     }
 
@@ -57,7 +56,7 @@ public class ProfileController(
     {
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(UserId);
-        if (user is null) return NotFoundError(AccountGone);
+        if (user is null) return NotFoundError(Messages.Auth.AccountGone);
 
         user.DisplayName             = req.DisplayName.Trim();
         user.Email                   = req.Email?.Trim() ?? "";
@@ -79,19 +78,19 @@ public class ProfileController(
 
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(UserId);
-        if (user is null) return NotFoundError(AccountGone);
+        if (user is null) return NotFoundError(Messages.Auth.AccountGone);
 
         if (!BCrypt.Net.BCrypt.Verify(req.CurrentPassword ?? "", user.PasswordHash))
         {
             if (throttle.RegisterFailure(throttleKey) is { } l) return Locked(l);
-            return BadRequestError(ErrorCodes.PasswordCurrentWrong, "Das aktuelle Passwort ist falsch.");
+            return BadRequestError(ErrorCodes.PasswordCurrentWrong, Messages.Password.CurrentWrong);
         }
         throttle.Reset(throttleKey);
 
         var pwError = await appSettings.ValidatePasswordAsync(req.NewPassword);
         if (pwError is not null) return BadRequestError(ErrorCodes.PasswordPolicy, pwError);
         if (BCrypt.Net.BCrypt.Verify(req.NewPassword, user.PasswordHash))
-            return BadRequestError(ErrorCodes.PasswordPolicy, "Das neue Passwort muss sich vom aktuellen unterscheiden.");
+            return BadRequestError(ErrorCodes.PasswordPolicy, Messages.Password.MustDiffer);
 
         user.PasswordHash       = BCrypt.Net.BCrypt.HashPassword(req.NewPassword);
         user.MustChangePassword = false;
@@ -125,7 +124,7 @@ public class ProfileController(
     {
         if (await twoFactor.IsEnabledAsync(UserId) && !stepUp.IsValid(Request.Headers[StepUpService.HeaderName], UserId))
             return Fail(StatusCodes.Status403Forbidden, ErrorCodes.StepUpRequired,
-                "Bitte bestätige die neue Einrichtung mit deinem Passwort und dem aktuellen Code aus deiner Authenticator-App.");
+                Messages.Auth.StepUpRequiredForNewSetup);
         var result = await twoFactor.SetupAsync(UserId, Username);
         return Ok(new { manualEntryKey = result.ManualEntryKey, qrCodeDataUri = result.QrCodeDataUri });
     }
@@ -178,7 +177,7 @@ public class ProfileController(
     {
         var attestationResponse = WebAuthnJson.TryFromWireJson<AuthenticatorAttestationRawResponse>(req.AttestationResponse);
         if (attestationResponse is null)
-            return BadRequestError(ErrorCodes.WebAuthnFailed, "Die Antwort des Sicherheitsschlüssels ist unvollständig oder beschädigt.");
+            return BadRequestError(ErrorCodes.WebAuthnFailed, Messages.Auth.SecurityKeyResponseBroken);
 
         var result = await webAuthn.CompleteRegistrationAsync(UserId, req.CeremonyKey, attestationResponse, req.Name, req.Discoverable);
         if (!result.Success) return Fail(StatusCodes.Status400BadRequest, ErrorCodes.WebAuthnFailed, result.Error!, result.Cause);
@@ -193,7 +192,7 @@ public class ProfileController(
     public async Task<IActionResult> DeleteWebAuthnCredential(int id)
     {
         var removed = await webAuthn.DeleteAsync(UserId, id);
-        if (removed is null) return NotFoundError("Passkey oder Sicherheitsschlüssel nicht gefunden.");
+        if (removed is null) return NotFoundError(Messages.SecondFactor.CredentialNotFound);
         securityCache.Invalidate(UserId);
         await log.LogAsync(UserId, Username, LogActions.PasskeyRemoved, LogCategories.Auth,
             detail: Truncate($"{(removed.IsDiscoverable ? "Passkey" : "Sicherheitsschlüssel")}: {removed.Name}", ActivityLog.MaxDetail));
@@ -204,16 +203,16 @@ public class ProfileController(
 }
 
 public record TwoFactorCodeRequest(
-    [StringLength(FieldRules.CodeMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string Code);
+    [StringLength(FieldRules.CodeMaxLength, ErrorMessage = ModelMsg.MaxLen)] string Code);
 
 public record TwoFactorDisableRequest(
-    [StringLength(1024, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string Password);
+    [StringLength(1024, ErrorMessage = ModelMsg.MaxLen)] string Password);
 
 public record WebAuthnRegisterBeginRequest(bool Discoverable);
 
 // AttestationResponse arrives as a raw JsonElement — see WebAuthnJson.FromWireJson.
 public record WebAuthnRegisterCompleteRequest(
-    [StringLength(FieldRules.TokenMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string CeremonyKey,
+    [StringLength(FieldRules.TokenMaxLength, ErrorMessage = ModelMsg.MaxLen)] string CeremonyKey,
     JsonElement AttestationResponse,
-    [StringLength(FieldRules.NameMaxLength, ErrorMessage = "Höchstens {1} Zeichen erlaubt.")] string Name,
+    [StringLength(FieldRules.NameMaxLength, ErrorMessage = ModelMsg.MaxLen)] string Name,
     bool Discoverable);

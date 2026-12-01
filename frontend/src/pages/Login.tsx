@@ -186,7 +186,7 @@ export default function Login() {
 
               <form onSubmit={submitSetup} noValidate className={FORM_STACK}>
                 <Field {...setupForm.field('username')} label={t('login.username')} value={username} onChange={setUsername}
-                  autoComplete="username" autoFocus serverError={setupUsernameError} reserve={[USERNAME_SERVER_RESERVE]} />
+                  autoComplete="username" autoFocus serverError={setupUsernameError} reserve={USERNAME_SERVER_RESERVE} />
                 <Field {...setupForm.field('password')} label={t('login.password')} type="password" revealable value={password}
                   onChange={setPassword} autoComplete="new-password" />
                 <Field {...setupForm.field('repeat')} label={t('login.passwordRepeat')} type="password" revealable value={setupPasswordRepeat}

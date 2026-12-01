@@ -1,4 +1,5 @@
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Klarix.Api.Tests.Support;
@@ -71,7 +72,7 @@ public sealed class OwnershipGuardTests : IDisposable
         var error = await Check(_alice.Id, account: _bobAccount.Id);
         Assert.NotNull(error);
         Assert.Equal(ErrorCodes.ForeignReference, error.Code);
-        Assert.Contains($"Konto {_bobAccount.Id}", error.Message);
+        Assert.Contains($"Konto {_bobAccount.Id}", error.Message.ToString());
         Assert.Equal(400, error.Status);
     }
 
@@ -99,8 +100,8 @@ public sealed class OwnershipGuardTests : IDisposable
     public async Task The_message_never_reveals_who_owns_the_foreign_row()
     {
         var error = await Check(_alice.Id, account: _bobAccount.Id);
-        Assert.DoesNotContain("bob", error!.Message, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("Bob Giro", error.Message);
+        Assert.DoesNotContain("bob", error!.Message.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Bob Giro", error.Message.ToString());
     }
 
     [Fact]
@@ -120,7 +121,7 @@ public sealed class OwnershipGuardTests : IDisposable
 
         var error = await Check(_alice.Id, category: _bobCategory.Id);
         Assert.Equal(ErrorCodes.ForeignReference, error!.Code);
-        Assert.Contains($"Kategorie {_bobCategory.Id}", error.Message);
+        Assert.Contains($"Kategorie {_bobCategory.Id}", error.Message.ToString());
     }
 
     [Fact]
@@ -135,10 +136,10 @@ public sealed class OwnershipGuardTests : IDisposable
     {
         // Account is checked before category, category before debt.
         var error = await Check(_alice.Id, account: _bobAccount.Id, category: _bobCategory.Id, debt: _bobDebt.Id);
-        Assert.Contains("Konto", error!.Message);
+        Assert.Contains("Konto", error!.Message.ToString());
 
         error = await Check(_alice.Id, account: _aliceAccount.Id, category: _bobCategory.Id, debt: _bobDebt.Id);
-        Assert.Contains("Kategorie", error!.Message);
+        Assert.Contains("Kategorie", error!.Message.ToString());
     }
 
     [Fact]
@@ -158,9 +159,9 @@ public sealed class OwnershipGuardTests : IDisposable
     [Fact]
     public void NotOwned_uses_the_contract_code_and_a_German_text()
     {
-        var error = OwnershipGuard.NotOwned("Konto 5");
+        var error = OwnershipGuard.NotOwned(Messages.Finance.ForeignAccount.With(5));
         Assert.Equal("reference.not_owned", error.Code);
-        Assert.Contains("Konto 5", error.Message);
-        Assert.Contains("gehört nicht zu deinem Konto", error.Message);
+        Assert.Contains("Konto 5", error.Message.ToString());
+        Assert.Contains("gehört nicht zu deinem Konto", error.Message.ToString());
     }
 }

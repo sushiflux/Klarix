@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Klarix.Api.Localization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -66,7 +67,7 @@ public sealed class RequireStepUpAttribute : Attribute, IAsyncActionFilter
         if (!int.TryParse(sub, out var userId) || !stepUp.IsValid(http.Request.Headers[StepUpService.HeaderName], userId))
         {
             context.Result = new ApiErrorResult(StatusCodes.Status403Forbidden, ErrorCodes.StepUpRequired,
-                "Bitte bestätige diese Aktion erneut mit deinem Passwort.");
+                Messages.Auth.StepUpRequired);
             return;
         }
         await next();

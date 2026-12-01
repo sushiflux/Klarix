@@ -5,6 +5,7 @@ using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -29,9 +30,9 @@ public class LendersController(IDbContextFactory<AppDbContext> factory) : ApiCon
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] Lender l)
     {
-        if (string.IsNullOrWhiteSpace(l.Name)) return BadRequestError(ErrorCodes.ValidationFailed, "Der Name des Kreditgebers darf nicht leer sein.");
+        if (string.IsNullOrWhiteSpace(l.Name)) return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.LenderNameEmpty);
         if (l.Name.Length > FieldRules.NameMaxLength || (l.Icon?.Length ?? 0) > FieldRules.IconMaxLength || (l.Color?.Length ?? 0) > FieldRules.ColorMaxLength)
-            return BadRequestError(ErrorCodes.ValidationFailed, $"Name höchstens {FieldRules.NameMaxLength}, Icon höchstens {FieldRules.IconMaxLength}, Farbe höchstens {FieldRules.ColorMaxLength} Zeichen.");
+            return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.NameIconColorLimits.With(FieldRules.NameMaxLength, FieldRules.IconMaxLength, FieldRules.ColorMaxLength));
         // Over-posting guard: ids are assigned by the database.
         l.Id     = 0;
         l.UserId = UserId;
@@ -45,10 +46,10 @@ public class LendersController(IDbContextFactory<AppDbContext> factory) : ApiCon
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] Lender l)
     {
-        if (string.IsNullOrWhiteSpace(l.Name)) return BadRequestError(ErrorCodes.ValidationFailed, "Der Name des Kreditgebers darf nicht leer sein.");
+        if (string.IsNullOrWhiteSpace(l.Name)) return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.LenderNameEmpty);
         await using var db = await factory.CreateDbContextAsync();
         var existing = await db.Lenders.FirstOrDefaultAsync(x => x.Id == id && x.UserId == UserId);
-        if (existing is null) return NotFoundError("Kreditgeber nicht gefunden.");
+        if (existing is null) return NotFoundError(Messages.Finance.LenderNotFound);
         existing.Name  = l.Name.Trim();
         existing.Icon  = string.IsNullOrWhiteSpace(l.Icon)  ? "account_balance" : l.Icon.Trim();
         existing.Color = string.IsNullOrWhiteSpace(l.Color) ? "#0ea5e9"         : l.Color.Trim();
@@ -61,7 +62,7 @@ public class LendersController(IDbContextFactory<AppDbContext> factory) : ApiCon
     {
         await using var db = await factory.CreateDbContextAsync();
         var existing = await db.Lenders.FirstOrDefaultAsync(x => x.Id == id && x.UserId == UserId);
-        if (existing is null) return NotFoundError("Kreditgeber nicht gefunden.");
+        if (existing is null) return NotFoundError(Messages.Finance.LenderNotFound);
         db.Lenders.Remove(existing);
         await db.SaveChangesAsync();
         return NoContent();

@@ -1,6 +1,7 @@
 using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -28,10 +29,10 @@ public class AboutController(ILogger<AboutController> logger) : ApiControllerBas
             if (!info.Exists)
             {
                 logger.LogWarning("{File} fehlt neben dem Programm ({Path}); die Lizenzseite bleibt leer.", LicensesFileName, path);
-                return NotFoundError("Die Lizenzliste ist in dieser Installation nicht enthalten.");
+                return NotFoundError(Messages.About.LicensesMissing);
             }
             if (info.Length > MaxBytes)
-                return Fail(StatusCodes.Status500InternalServerError, ErrorCodes.Internal, "Die Lizenzliste ist ungültig (zu groß).");
+                return Fail(StatusCodes.Status500InternalServerError, ErrorCodes.Internal, Messages.About.LicensesTooLarge);
 
             var text = await System.IO.File.ReadAllTextAsync(path);
             return Content(text, "text/markdown; charset=utf-8");
@@ -39,7 +40,7 @@ public class AboutController(ILogger<AboutController> logger) : ApiControllerBas
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return Fail(StatusCodes.Status500InternalServerError, ErrorCodes.Internal,
-                "Die Lizenzliste konnte nicht gelesen werden.", ex);
+                Messages.About.LicensesUnreadable, ex);
         }
     }
 }

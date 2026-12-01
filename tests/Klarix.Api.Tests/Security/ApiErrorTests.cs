@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Tests.Support;
 using Microsoft.AspNetCore.Http;
@@ -30,7 +31,8 @@ public class ApiErrorTests
         if (admin)
             http.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.Role, "Administrator")], "test"));
 
-        await ApiError.WriteAsync(http, status, code, message, exception, fields, errorId);
+        await ApiError.WriteAsync(http, status, code, Msg.Verbatim(message), exception,
+            fields?.ToDictionary(f => f.Key, f => Msg.Verbatim(f.Value)), errorId);
 
         http.Response.Body.Position = 0;
         var raw = Encoding.UTF8.GetString(((MemoryStream)http.Response.Body).ToArray());
@@ -163,7 +165,7 @@ public class ApiErrorTests
             RequestServices = new ServiceCollection().AddLogging(b => b.ClearProviders().AddProvider(log)).BuildServiceProvider(),
         };
         http.Response.Body = new MemoryStream();
-        var result = new ApiErrorResult(StatusCodes.Status403Forbidden, ErrorCodes.AdminRequired, "Nur für Administratoren.");
+        var result = new ApiErrorResult(StatusCodes.Status403Forbidden, ErrorCodes.AdminRequired, Msg.Verbatim("Nur für Administratoren."));
 
         await result.ExecuteResultAsync(new ActionContext { HttpContext = http });
 
@@ -176,10 +178,10 @@ public class ApiErrorTests
 
     private sealed class Probe : ApiControllerBase
     {
-        public static ApiErrorResult BadRequest(string c, string m) => (ApiErrorResult)BadRequestError(c, m);
-        public static ApiErrorResult NotFound(string m) => (ApiErrorResult)NotFoundError(m);
-        public static ApiErrorResult Forbidden(string c, string m) => (ApiErrorResult)ForbiddenError(c, m);
-        public static ApiErrorResult Unauthorized(string c, string m) => (ApiErrorResult)UnauthorizedError(c, m);
+        public static ApiErrorResult BadRequest(string c, string m) => (ApiErrorResult)BadRequestError(c, Msg.Verbatim(m));
+        public static ApiErrorResult NotFound(string m) => (ApiErrorResult)NotFoundError(Msg.Verbatim(m));
+        public static ApiErrorResult Forbidden(string c, string m) => (ApiErrorResult)ForbiddenError(c, Msg.Verbatim(m));
+        public static ApiErrorResult Unauthorized(string c, string m) => (ApiErrorResult)UnauthorizedError(c, Msg.Verbatim(m));
         public static ApiErrorResult FromAppError(AppError e) => (ApiErrorResult)Fail(e);
     }
 
@@ -191,9 +193,9 @@ public class ApiErrorTests
         Assert.Equal((403, "forbidden"), (Probe.Forbidden("forbidden", "m").Status, Probe.Forbidden("forbidden", "m").Code));
         Assert.Equal((401, "auth.unauthenticated"), (Probe.Unauthorized("auth.unauthenticated", "m").Status, Probe.Unauthorized("auth.unauthenticated", "m").Code));
 
-        var fromApp = Probe.FromAppError(new AppError(ErrorCodes.Conflict, "m", StatusCodes.Status409Conflict));
+        var fromApp = Probe.FromAppError(new AppError(ErrorCodes.Conflict, Msg.Verbatim("m"), StatusCodes.Status409Conflict));
         Assert.Equal((409, "conflict"), (fromApp.Status, fromApp.Code));
-        Assert.Equal(400, new AppError("c", "m").Status);   // default status of an AppError
+        Assert.Equal(400, new AppError("c", Msg.Verbatim("m")).Status);   // default status of an AppError
     }
 
     // ---------- the code list is a contract with the frontend ----------

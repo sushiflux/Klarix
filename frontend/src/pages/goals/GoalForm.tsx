@@ -107,7 +107,7 @@ export default function GoalForm({ goal, accounts, onSave, onClose }: Props) {
         <Field type="date" {...v.field('deadline')} label={t('form.deadline')} value={deadline} onChange={setDeadline}
          serverError={serverFields.deadline} />
         <Field as="select" name="account" label={t('form.account')} value={account} onChange={setAccount}
-               options={accountOptions(accounts, t('form.accountNone'))} serverError={serverFields.accountId} reserve={[ACCOUNT_SERVER_RESERVE]} />
+               options={accountOptions(accounts, t('form.accountNone'))} serverError={serverFields.accountId} reserve={ACCOUNT_SERVER_RESERVE} />
       </div>
 
       <IconField label={t('form.icon')} value={icon} onChange={setIcon} icons={ICON_OPTIONS} />

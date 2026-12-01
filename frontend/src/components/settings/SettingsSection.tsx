@@ -70,12 +70,15 @@ interface RowProps {
   compact?: boolean
   /** The control column holds text inputs: limited to a readable width. */
   fields?: boolean
+  /** Invisible, inert stand-in that only holds the room of a row that is still loading (a direct child of the panel, so the lines stay). */
+  ghost?: boolean
 }
 
 /** One setting: label and one-line explanation on the left (about 40 %), the control on the right, starting at the same x in every row. */
-export function SettingsRow({ label, description, labelFor, children, compact, fields }: RowProps) {
+export function SettingsRow({ label, description, labelFor, children, compact, fields, ghost }: RowProps) {
+  const base = compact ? (fields ? ROW_COMPACT_FIELDS : ROW_COMPACT) : fields ? ROW_FIELDS : ROW
   return (
-    <div className={compact ? (fields ? ROW_COMPACT_FIELDS : ROW_COMPACT) : fields ? ROW_FIELDS : ROW}>
+    <div className={ghost ? `${base} invisible` : base} {...(ghost ? { 'aria-hidden': true, inert: true } : {})}>
       <div className={fields ? ROW_L_FIELDS : ROW_L}>
         {labelFor
           ? <label className={ROW_T} htmlFor={labelFor}>{label}</label>

@@ -5,6 +5,7 @@ using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -29,9 +30,9 @@ public class PaymentMethodsController(IDbContextFactory<AppDbContext> factory) :
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] PaymentMethod p)
     {
-        if (string.IsNullOrWhiteSpace(p.Name)) return BadRequestError(ErrorCodes.ValidationFailed, "Der Name der Zahlungsart darf nicht leer sein.");
+        if (string.IsNullOrWhiteSpace(p.Name)) return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.PaymentMethodNameEmpty);
         if (p.Name.Length > FieldRules.NameMaxLength || (p.Icon?.Length ?? 0) > FieldRules.IconMaxLength || (p.Color?.Length ?? 0) > FieldRules.ColorMaxLength)
-            return BadRequestError(ErrorCodes.ValidationFailed, $"Name höchstens {FieldRules.NameMaxLength}, Icon höchstens {FieldRules.IconMaxLength}, Farbe höchstens {FieldRules.ColorMaxLength} Zeichen.");
+            return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.NameIconColorLimits.With(FieldRules.NameMaxLength, FieldRules.IconMaxLength, FieldRules.ColorMaxLength));
         // Over-posting guard: ids are assigned by the database.
         p.Id     = 0;
         p.UserId = UserId;
@@ -45,10 +46,10 @@ public class PaymentMethodsController(IDbContextFactory<AppDbContext> factory) :
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] PaymentMethod p)
     {
-        if (string.IsNullOrWhiteSpace(p.Name)) return BadRequestError(ErrorCodes.ValidationFailed, "Der Name der Zahlungsart darf nicht leer sein.");
+        if (string.IsNullOrWhiteSpace(p.Name)) return BadRequestError(ErrorCodes.ValidationFailed, Messages.Finance.PaymentMethodNameEmpty);
         await using var db = await factory.CreateDbContextAsync();
         var existing = await db.PaymentMethods.FirstOrDefaultAsync(x => x.Id == id && x.UserId == UserId);
-        if (existing is null) return NotFoundError("Zahlungsart nicht gefunden.");
+        if (existing is null) return NotFoundError(Messages.Finance.PaymentMethodNotFound);
         existing.Name  = p.Name.Trim();
         existing.Icon  = string.IsNullOrWhiteSpace(p.Icon)  ? "credit_card" : p.Icon.Trim();
         existing.Color = string.IsNullOrWhiteSpace(p.Color) ? "#6366f1"     : p.Color.Trim();
@@ -61,7 +62,7 @@ public class PaymentMethodsController(IDbContextFactory<AppDbContext> factory) :
     {
         await using var db = await factory.CreateDbContextAsync();
         var existing = await db.PaymentMethods.FirstOrDefaultAsync(x => x.Id == id && x.UserId == UserId);
-        if (existing is null) return NotFoundError("Zahlungsart nicht gefunden.");
+        if (existing is null) return NotFoundError(Messages.Finance.PaymentMethodNotFound);
         db.PaymentMethods.Remove(existing);
         await db.SaveChangesAsync();
         return NoContent();

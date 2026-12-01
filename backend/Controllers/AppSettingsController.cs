@@ -4,6 +4,7 @@ using Klarix.Api.Services;
 using Klarix.Api.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -51,7 +52,7 @@ public class AppSettingsController(
         var errors = AppSettingsService.Validate(dto);
         if (errors.Count > 0)
             return new ApiErrorResult(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed,
-                "Einige Einstellungen sind ungültig. Die Hinweise stehen bei den jeweiligen Feldern.", fields: errors);
+                Messages.Settings.Summary, fields: errors);
 
         await settingsService.SaveAllAsync(dto);
         var after = await settingsService.GetAllAsync();

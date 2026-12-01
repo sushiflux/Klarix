@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Klarix.Api.Data;
+using Klarix.Api.Localization;
 using Klarix.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -99,10 +100,10 @@ public static class SessionEnforcement
             {
                 if (info.MustChangePassword)
                     await ApiError.WriteAsync(ctx, StatusCodes.Status403Forbidden, ErrorCodes.PasswordChangeRequired,
-                        "Bitte ändere zuerst dein Passwort. Vorher sind keine anderen Funktionen verfügbar.");
+                        Messages.Auth.PasswordChangeRequired);
                 else
                     await ApiError.WriteAsync(ctx, StatusCodes.Status403Forbidden, ErrorCodes.TwoFactorSetupRequired,
-                        "Bitte richte zuerst die Zwei-Faktor-Anmeldung ein. Der Administrator hat sie für alle Konten verpflichtend gemacht.");
+                        Messages.Auth.TwoFactorSetupRequired);
                 return;
             }
             await next();

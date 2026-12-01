@@ -1,13 +1,14 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Klarix.Api.Localization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Klarix.Api.Security;
 
 // Stable, machine-readable error codes. The frontend keys behaviour (redirects, re-auth dialogs,
-// retry) on these, never on the German message text, so a code must never change meaning once
-// shipped. The full list is mirrored in the API contract for the frontend.
+// retry) on these, never on the message text (which follows the Accept-Language of the request),
+// so a code must never change meaning once shipped. The full list is mirrored in the API contract for the frontend.
 public static class ErrorCodes
 {
     // Generic
@@ -84,7 +85,8 @@ public static class ErrorCodes
     public const string Maintenance           = "maintenance";
 }
 
-public sealed record AppError(string Code, string Message, int Status = StatusCodes.Status400BadRequest);
+// An error a service reports: stable code, text in every language (see Msg) and the HTTP status.
+public sealed record AppError(string Code, Msg Message, int Status = StatusCodes.Status400BadRequest);
 
 public sealed record ApiErrorBody(
     string Code,
@@ -116,9 +118,11 @@ public static class ApiError
     // Single writer for every error response of the API (controllers, middleware, auth events,
     // rate limiter). The raw exception only goes to the server log, referenced by the error id;
     // "details" with the raw text is added for administrators only (multi-user server rule).
+    // The message and the field messages are written in the language of the request
+    // (Accept-Language, German as the fallback); the operator log lines stay German.
     public static async Task WriteAsync(
-        HttpContext ctx, int status, string code, string message,
-        Exception? exception = null, IReadOnlyDictionary<string, string>? fields = null,
+        HttpContext ctx, int status, string code, Msg message,
+        Exception? exception = null, IReadOnlyDictionary<string, Msg>? fields = null,
         string? errorId = null, int? retryAfterSeconds = null)
     {
         errorId ??= NewErrorId();
@@ -149,8 +153,11 @@ public static class ApiError
             ? $"{exception.GetType().FullName}: {exception.Message}"
             : null;
 
+        var language = UiLanguages.Resolve(ctx);
         ctx.Response.StatusCode = status;
         ctx.Response.Headers.CacheControl = "no-store";
+        ctx.Response.Headers.ContentLanguage = UiLanguages.Code(language);
+        ctx.Response.Headers.Append("Vary", UiLanguages.HeaderName);
         // Every 429 tells the client how long to wait. An explicit value wins, then a header a
         // caller already set (rate limiter), and only as a last resort a conservative default, so
         // no 429 can leave without the header the contract promises.
@@ -163,14 +170,15 @@ public static class ApiError
         }
         ctx.Response.ContentType = "application/json; charset=utf-8";
         await ctx.Response.WriteAsJsonAsync(
-            new ApiErrorBody(code, message, errorId, details, fields), JsonOptions,
+            new ApiErrorBody(code, message.In(language), errorId, details,
+                fields?.ToDictionary(f => f.Key, f => f.Value.In(language), StringComparer.Ordinal)), JsonOptions,
             "application/json; charset=utf-8");
     }
 }
 
 public sealed class ApiErrorResult(
-    int status, string code, string message,
-    Exception? exception = null, IReadOnlyDictionary<string, string>? fields = null,
+    int status, string code, Msg message,
+    Exception? exception = null, IReadOnlyDictionary<string, Msg>? fields = null,
     int? retryAfterSeconds = null) : IActionResult
 {
     public int Status { get; } = status;
@@ -184,31 +192,35 @@ public sealed class ApiErrorResult(
 // can drift back into ad-hoc { message } / { error } / plain-string bodies.
 public abstract class ApiControllerBase : ControllerBase
 {
-    protected static IActionResult Fail(int status, string code, string message, Exception? exception = null) =>
+    // The language of this request's Accept-Language header; only for responses that carry texts in
+    // their data (errors choose their language themselves, see ApiError.WriteAsync).
+    protected UiLanguage Language => UiLanguages.Resolve(HttpContext);
+
+    protected static IActionResult Fail(int status, string code, Msg message, Exception? exception = null) =>
         new ApiErrorResult(status, code, message, exception);
 
     protected static IActionResult Fail(AppError error, Exception? exception = null) =>
         new ApiErrorResult(error.Status, error.Code, error.Message, exception);
 
     // 429 with the Retry-After header (whole seconds, rounded up) the contract requires.
-    protected static IActionResult TooManyRequestsError(string code, string message, TimeSpan retryAfter) =>
+    protected static IActionResult TooManyRequestsError(string code, Msg message, TimeSpan retryAfter) =>
         new ApiErrorResult(StatusCodes.Status429TooManyRequests, code, message,
             retryAfterSeconds: (int)Math.Ceiling(retryAfter.TotalSeconds));
 
-    protected static IActionResult BadRequestError(string code, string message) =>
+    protected static IActionResult BadRequestError(string code, Msg message) =>
         new ApiErrorResult(StatusCodes.Status400BadRequest, code, message);
 
     // 400 validation_failed with one message per field (same body as automatic model validation).
     protected static IActionResult ValidationFailed(FieldErrors errors) =>
         new ApiErrorResult(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed,
-            "Einige Eingaben sind ungültig. Die Hinweise stehen bei den jeweiligen Feldern.", fields: errors.Fields);
+            Messages.Validation.Summary, fields: errors.Fields);
 
-    protected static IActionResult NotFoundError(string message) =>
+    protected static IActionResult NotFoundError(Msg message) =>
         new ApiErrorResult(StatusCodes.Status404NotFound, ErrorCodes.NotFound, message);
 
-    protected static IActionResult ForbiddenError(string code, string message) =>
+    protected static IActionResult ForbiddenError(string code, Msg message) =>
         new ApiErrorResult(StatusCodes.Status403Forbidden, code, message);
 
-    protected static IActionResult UnauthorizedError(string code, string message) =>
+    protected static IActionResult UnauthorizedError(string code, Msg message) =>
         new ApiErrorResult(StatusCodes.Status401Unauthorized, code, message);
 }

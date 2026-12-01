@@ -207,7 +207,7 @@ public class TransactionService(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
         var unbekanntId = await GetUnbekanntCategoryIdAsync(db, userId);
         if (categoryId is { } c && c != unbekanntId && !await OwnershipGuard.CanUseCategoryAsync(db, userId, c))
-            return (0, OwnershipGuard.NotOwned($"Kategorie {c}"));
+            return (0, OwnershipGuard.CategoryNotOwned(c));
         var resolvedCategoryId = categoryId ?? unbekanntId;
         var txns = await db.Transactions
             .Where(t => t.UserId == userId && ids.Contains(t.Id))

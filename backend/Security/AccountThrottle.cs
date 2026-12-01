@@ -88,5 +88,8 @@ public sealed class AccountThrottle(ILogger<AccountThrottle> logger, TimeProvide
                 _entries.TryRemove(k, out _);
     }
 
-    public static string Minutes(TimeSpan t) => Math.Max(1, (int)Math.Ceiling(t.TotalMinutes)).ToString();
+    // Whole minutes (at least 1) a lock-out still lasts; the text for the user is built from it (Messages.Units).
+    public static int MinutesCount(TimeSpan t) => Math.Max(1, (int)Math.Ceiling(t.TotalMinutes));
+
+    public static string Minutes(TimeSpan t) => MinutesCount(t).ToString();
 }

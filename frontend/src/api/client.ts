@@ -2,6 +2,7 @@ import axios, { isCancel, type AxiosError, type InternalAxiosRequestConfig } fro
 import { extractApiError, storeSessionNotice, takeSessionNotice, type ApiError } from './errors'
 import { clearStepUp, getStepUpToken } from './stepUp'
 import { STORAGE_KEYS } from '../storage/keys'
+import { currentLanguage } from '../i18n'
 
 export { takeSessionNotice }
 
@@ -29,7 +30,7 @@ let refreshPromise: Promise<RefreshResult> | null = null
 
 async function refreshOnce(): Promise<RefreshResult> {
   try {
-    const r = await axios.post<{ token: string }>('/api/auth/refresh', {}, { headers: { 'X-Klarix-Request': '1' } })
+    const r = await axios.post<{ token: string }>('/api/auth/refresh', {}, { headers: { 'X-Klarix-Request': '1', 'Accept-Language': currentLanguage() } })
     localStorage.setItem(STORAGE_KEYS.token, r.data.token)
     return { token: r.data.token }
   } catch (e) {
@@ -71,6 +72,8 @@ function signalAuthRequired(code: string, target: AuthSignalDetail['target']) {
 // ── Interceptors ─────────────────────────────────────────────────────────────
 
 api.interceptors.request.use((config) => {
+  // The server answers in the UI language; read per request so the next call after a language switch already uses the new one.
+  config.headers['Accept-Language'] = currentLanguage()
   const token = localStorage.getItem(STORAGE_KEYS.token)
   if (token) config.headers.Authorization = `Bearer ${token}`
   if (!SAFE_METHODS.has((config.method ?? 'get').toLowerCase())) {

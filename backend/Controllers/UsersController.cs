@@ -5,6 +5,7 @@ using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -19,7 +20,7 @@ public class UsersController(UserService svc, ActivityLogService log, TwoFactorS
     private int    UserId   => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private string UserName => User.FindFirst("name")?.Value ?? "";
 
-    private static IActionResult UserNotFound(int id) => NotFoundError($"Benutzer mit der Id {id} nicht gefunden.");
+    private static IActionResult UserNotFound(int id) => NotFoundError(Messages.Users.NotFound.With(id));
 
     [HttpGet]
     public async Task<IActionResult> GetAll() => Ok(await svc.GetAllAsync());

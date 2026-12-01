@@ -1,4 +1,5 @@
 using System.Text;
+using Klarix.Api.Localization;
 using Klarix.Api.Services;
 
 namespace Klarix.Api.Security;
@@ -8,36 +9,37 @@ namespace Klarix.Api.Security;
 // uses (frontend/src/pages/goals/numberRules.ts) and the server enforces are written down once.
 public sealed class FieldErrors
 {
-    private readonly Dictionary<string, string> _fields = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Msg> _fields = new(StringComparer.Ordinal);
 
     public bool IsEmpty => _fields.Count == 0;
-    public IReadOnlyDictionary<string, string> Fields => _fields;
+    public IReadOnlyDictionary<string, Msg> Fields => _fields;
 
     // The first message per field wins, so a more basic rule (required) is not overwritten by a later one.
-    public void Add(string field, string message) => _fields.TryAdd(field, message);
+    // Messages are written in the language of the request when the response goes out (ApiError).
+    public void Add(string field, Msg message) => _fields.TryAdd(field, message);
 
     // Required, trimmed text of at most `max` characters (Unicode code points, like the browser counts them).
     public void RequiredText(string field, string? value, int max)
     {
-        if (string.IsNullOrWhiteSpace(value)) { Add(field, "Pflichtfeld."); return; }
+        if (string.IsNullOrWhiteSpace(value)) { Add(field, Messages.Validation.Required); return; }
         OptionalText(field, value, max);
     }
 
     public void OptionalText(string field, string? value, int max)
     {
         if (value is not null && value.Trim().EnumerateRunes().Count() > max)
-            Add(field, $"Höchstens {max} Zeichen erlaubt.");
+            Add(field, Messages.Validation.MaxLength.With(max));
     }
 
     // greaterThanZero: true = value must be > 0, false = value must be >= 0.
     public void Amount(string field, decimal value, bool greaterThanZero, decimal max = FieldRules.MaxAmount, int decimals = 2)
     {
         if (greaterThanZero ? value <= 0 : value < 0)
-            Add(field, greaterThanZero ? "Der Betrag muss größer als 0 sein." : "Der Betrag darf nicht negativ sein.");
+            Add(field, greaterThanZero ? Messages.Validation.AmountPositive : Messages.Validation.AmountNotNegative);
         else if (value > max)
-            Add(field, $"Höchstens {max.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} erlaubt.");
+            Add(field, Messages.Validation.AtMost.With(max));
         else if (value != decimal.Round(value, decimals))
-            Add(field, decimals == 0 ? "Nur ganze Zahlen erlaubt." : $"Höchstens {decimals} Nachkommastellen erlaubt.");
+            Add(field, decimals == 0 ? Messages.Validation.WholeNumbersOnly : Messages.Validation.MaxDecimals.With(decimals));
     }
 
     public void Rate(string field, decimal value) =>
@@ -45,13 +47,13 @@ public sealed class FieldErrors
 
     public void IntRange(string field, int value, int min, int max)
     {
-        if (value < min || value > max) Add(field, $"Erlaubt sind Werte von {min} bis {max}.");
+        if (value < min || value > max) Add(field, Messages.Validation.ValueRange.With(min, max));
     }
 
     public void Year(string field, int year)
     {
         if (year < FieldRules.MinYear || year > FieldRules.MaxYear)
-            Add(field, $"Das Jahr muss zwischen {FieldRules.MinYear} und {FieldRules.MaxYear} liegen.");
+            Add(field, Messages.Validation.YearRange.With(FieldRules.MinYear, FieldRules.MaxYear));
     }
 }
 
@@ -87,15 +89,15 @@ public static class FinanceInputValidation
         // The intro offer is optional, but rate and months only make sense together.
         if (i.IntroInterestRate is { } introRate) e.Rate("introInterestRate", introRate);
         if (i.IntroMonths is { } months) e.IntRange("introMonths", months, 1, FieldRules.MaxIntroMonths);
-        if (i.IntroInterestRate is not null && i.IntroMonths is null) e.Add("introMonths", "Pflichtfeld.");
-        if (i.IntroMonths is not null && i.IntroInterestRate is null) e.Add("introInterestRate", "Pflichtfeld.");
+        if (i.IntroInterestRate is not null && i.IntroMonths is null) e.Add("introMonths", Messages.Validation.Required);
+        if (i.IntroMonths is not null && i.IntroInterestRate is null) e.Add("introInterestRate", Messages.Validation.Required);
         return e;
     }
 
     // The optional accountId of a goal or loan must name an account of the caller. One message for
     // "does not exist" and "belongs to someone else", so ids cannot be probed.
     public static void AccountNotOwned(FieldErrors errors, int accountId) =>
-        errors.Add("accountId", $"Das gewählte Konto (Id {accountId}) wurde nicht gefunden oder gehört nicht zu dir.");
+        errors.Add("accountId", Messages.Validation.AccountNotOwned.With(accountId));
 
     // Deposit into a goal / payment on a debt: the amount must be positive.
     public static FieldErrors PositiveAmount(decimal amount)

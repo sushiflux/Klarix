@@ -10,7 +10,7 @@ namespace Klarix.Api.Controllers;
 [ApiController]
 [Route("api/budgets")]
 [Authorize]
-[RequireFeature(AppSettingsService.Keys.FeatureBudgets, "Budget-Planer")]
+[RequireFeature(AppSettingsService.Keys.FeatureBudgets)]
 public class BudgetsController(BudgetService svc, ActivityLogService log) : ApiControllerBase
 {
     private int    UserId   => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

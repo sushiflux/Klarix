@@ -9,6 +9,7 @@ import LoadingButton from '../controls/LoadingButton'
 import { renderMarkdownLite } from '../whatsnew/richText'
 import { checkForUpdates, getUpdateStatus, type UpdateStatus } from '../../api/updates'
 import { formatDateTime } from '../../i18n/format'
+import { selectUpdateSteps } from './updateSteps'
 
 /**
  * Update notice for administrators (mount in the top bar). A quiet icon button; a chip with the version when an update is available.
@@ -50,6 +51,7 @@ export default function UpdateNotice() {
 
   const available = status.status === 'update_available' && status.latest
   const label = available ? t('update.available', { version: status.latest!.display }) : t('update.open')
+  const steps = selectUpdateSteps(status)
   const safeUrl = status.latest?.url?.startsWith('https://') ? status.latest.url : undefined
 
   return (
@@ -106,16 +108,31 @@ export default function UpdateNotice() {
             )}
             <div className="cl-update-steps">
               <h4>{t('update.stepsTitle')}</h4>
-              {status.platform === 'docker' && status.command ? (
+              {steps.kind === 'unraid' && (
+                <>
+                  <p>{t('update.stepsUnraid')}</p>
+                  {steps.imageRef && (
+                    <>
+                      <p>{t('update.imageUnraid')}</p>
+                      <div className="cl-update-command"><code>{steps.imageRef}</code><CopyButton text={steps.imageRef} /></div>
+                    </>
+                  )}
+                </>
+              )}
+              {steps.kind === 'docker' && (
                 <>
                   <p>{t('update.stepsDocker')}</p>
-                  <div className="cl-update-command"><code>{status.command}</code><CopyButton text={status.command} /></div>
+                  <div className="cl-update-command"><code>{steps.command}</code><CopyButton text={steps.command} /></div>
+                  {steps.imageRef && (
+                    <>
+                      <p className="mt-2">{t('update.imageDocker')}</p>
+                      <div className="cl-update-command"><code>image: {steps.imageRef}</code><CopyButton text={`image: ${steps.imageRef}`} /></div>
+                    </>
+                  )}
                 </>
-              ) : status.platform === 'windows' ? (
-                <p>{t('update.stepsWindows')}</p>
-              ) : (
-                <p>{t('update.stepsGeneric')}</p>
               )}
+              {steps.kind === 'windows' && <p>{t('update.stepsWindows')}</p>}
+              {steps.kind === 'generic' && <p>{t('update.stepsGeneric')}</p>}
             </div>
           </section>
         )}

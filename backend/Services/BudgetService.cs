@@ -1,5 +1,6 @@
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Services;
@@ -20,14 +21,14 @@ public class BudgetService(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
 
         if (!await OwnershipGuard.CanUseCategoryAsync(db, budget.UserId, budget.CategoryId))
-            return OwnershipGuard.NotOwned($"Kategorie {budget.CategoryId}");
+            return OwnershipGuard.CategoryNotOwned(budget.CategoryId);
 
         // Budgets gelten ausschließlich für Oberkategorien — eine Unterkategorie-Ausgabe fließt
         // stattdessen über GetActualSpendingAsync in den Ist-Wert der Oberkategorie mit ein.
         var category = await db.Categories.FindAsync(budget.CategoryId);
         if (category is not null && category.ParentCategoryId is not null)
             return new Klarix.Api.Security.AppError(Klarix.Api.Security.ErrorCodes.BudgetSubcategory,
-                "Budgets können nur für Oberkategorien angelegt werden, nicht für Unterkategorien.");
+                Messages.Finance.BudgetOnlyTopLevel);
 
         var existing = await db.Budgets.FirstOrDefaultAsync(b =>
             b.UserId == budget.UserId &&

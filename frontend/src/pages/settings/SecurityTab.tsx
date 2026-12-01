@@ -17,7 +17,12 @@ import LoadingButton from '../../components/controls/LoadingButton'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
 import { useConfirm } from '../../components/dialogs/useConfirm'
 import { isStepUpCancelled, useStepUp } from '../../components/dialogs/useStepUp'
+import { useAuth } from '../../context/AuthContext'
+import { readSecurityShape, writeSecurityShape } from './securityShape'
 import SettingsSection, { SettingsFooter, SettingsNotice, SettingsRow } from '../../components/settings/SettingsSection'
+
+// Invisible stand-in for the remove button of a passkey row (gives the hint row a passkey row's height).
+const rowSlot = <span aria-hidden="true" className="cl-icon-btn cl-icon-btn--danger cl-icon-btn--target cl-set-push ml-auto invisible" />
 
 // Tab "Sicherheit": password, two-factor authentication, security keys and passkeys. Open dialogs live in the URL
 // (?tab=security&dialog=2fa | 2fa-replace | passkey), so F5 keeps the view. Nothing here leaves the tab.
@@ -29,6 +34,10 @@ export default function SecurityTab() {
   const [dialog, setDialog] = useUrlState('dialog', '')
 
   const pwd = usePasswordChange()
+  const { user } = useAuth()
+  // Last known shape of this tab (see securityShape.ts): decides which invisible stand-ins are laid out while the answers load
+  const [shape] = useState(() => readSecurityShape(user?.userId))
+  const [statusFailed, setStatusFailed] = useState(false)
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState<boolean | null>(null)
   const [disablePwd, setDisablePwd] = useState('')
@@ -41,15 +50,28 @@ export default function SecurityTab() {
   const [credentials, setCredentials] = useState<WebAuthnCredentialItem[] | null>(null)
   const [credentialError, setCredentialError] = useState<unknown>(null)
 
-  const loadTwoFactorStatus = () => getTwoFactorStatus().then(s => setTwoFactorEnabled(s.enabled)).catch(() => {})
+  const loadTwoFactorStatus = () => getTwoFactorStatus().then(s => setTwoFactorEnabled(s.enabled)).catch(() => setStatusFailed(true))
   const loadCredentials = () => getWebAuthnCredentials().then(setCredentials).catch(setCredentialError)
 
   useEffect(() => {
     let alive = true
-    getTwoFactorStatus().then(s => { if (alive) setTwoFactorEnabled(s.enabled) }).catch(() => {})
+    getTwoFactorStatus().then(s => { if (alive) setTwoFactorEnabled(s.enabled) }).catch(() => { if (alive) setStatusFailed(true) })
     getWebAuthnCredentials().then(c => { if (alive) setCredentials(c) }).catch(e => { if (alive) setCredentialError(e) })
     return () => { alive = false }
   }, [])
+
+  // Remember the answers for the next visit
+  useEffect(() => { if (twoFactorEnabled !== null) writeSecurityShape(user?.userId, { twofa: twoFactorEnabled }) }, [twoFactorEnabled, user?.userId])
+  useEffect(() => { if (credentials !== null) writeSecurityShape(user?.userId, { passkeys: credentials.length > 0 }) }, [credentials, user?.userId])
+
+  // Layout while loading: the remembered shape, or "off". Without a remembered shape the passkey section (the last block, nothing below it)
+  // waits until both answers are in, and the two-factor card until its own answer is in, so a first visit never shows a stand-in that turns
+  // out wrong and moves something (a block that is not there yet moves nothing).
+  const twoFactorLoading = twoFactorEnabled === null
+  const shownTwoFactor = twoFactorEnabled ?? shape.twofa ?? false
+  const showTwoFactor = !twoFactorLoading || statusFailed || shape.twofa !== undefined
+  const answersIn = (!twoFactorLoading || statusFailed) && (credentials !== null || credentialError != null)
+  const showPasskeys = answersIn || (shape.twofa !== undefined && shape.passkeys !== undefined)
 
   const closeDialog = () => setDialog('')
   const twoFactorSetupDone = () => { closeDialog(); loadTwoFactorStatus() }
@@ -121,12 +143,23 @@ export default function SecurityTab() {
       </SettingsSection>
 
       {/* Two-factor authentication: status, replace the app, deactivate with the password, or set up when off */}
-      <SettingsSection
+      {showTwoFactor && <SettingsSection
         icon={<ShieldCheck size={17} aria-hidden="true" />}
         title={t('account.twofa')}
         hint="account-twofa"
-        onSubmit={twoFactorEnabled ? disableTwoFactorSubmit : e => e.preventDefault()}
-        footer={twoFactorEnabled === null ? undefined : twoFactorEnabled ? (
+        onSubmit={shownTwoFactor && !twoFactorLoading ? disableTwoFactorSubmit : e => e.preventDefault()}
+        // While the status loads, the footer of the remembered state is laid out invisibly, so nothing moves when it arrives
+        footer={twoFactorLoading ? (
+          shownTwoFactor ? (
+            <SettingsFooter>
+              <button type="button" tabIndex={-1} aria-hidden="true" className="cl-btn cl-btn-danger invisible">{t('account.disable')}</button>
+            </SettingsFooter>
+          ) : (
+            <SettingsFooter saved={{ show: false, text: t('account.twofaDisabled') }}>
+              <button type="button" tabIndex={-1} aria-hidden="true" className="cl-btn cl-add-accent invisible"><ShieldCheck size={15} aria-hidden="true" /> {t('account.enable')}</button>
+            </SettingsFooter>
+          )
+        ) : twoFactorEnabled ? (
           <SettingsFooter>
             <LoadingButton type="submit" className="cl-btn cl-btn-danger" loading={disabling}>{t('account.disable')}</LoadingButton>
           </SettingsFooter>
@@ -138,17 +171,18 @@ export default function SecurityTab() {
           </SettingsFooter>
         )}
       >
-        <SettingsRow label={ta('settings.twofa.status')} description={twoFactorEnabled ? ta('settings.twofa.statusOn') : ta('settings.twofa.statusOff')}>
-          {twoFactorEnabled === null ? null : twoFactorEnabled
-            ? <span className="cl-set-chip cl-set-chip--on inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-income [background:var(--c-income-bg)] [border:1px_solid_var(--c-income-bd)] [font-weight:600]"><CheckCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOn')}</span>
-            : <span className="cl-set-chip inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]"><XCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOff')}</span>}
+        <SettingsRow label={ta('settings.twofa.status')} description={shownTwoFactor ? ta('settings.twofa.statusOn') : ta('settings.twofa.statusOff')}>
+          {/* While the status loads, an invisible chip of the remembered state holds its room */}
+          {shownTwoFactor
+            ? <span aria-hidden={twoFactorLoading || undefined} className={`cl-set-chip cl-set-chip--on inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-income [background:var(--c-income-bg)] [border:1px_solid_var(--c-income-bd)] [font-weight:600]${twoFactorLoading ? ' invisible' : ''}`}><CheckCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOn')}</span>
+            : <span aria-hidden={twoFactorLoading || undefined} className={`cl-set-chip inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]${twoFactorLoading ? ' invisible' : ''}`}><XCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOff')}</span>}
         </SettingsRow>
-        {twoFactorEnabled && (
+        {shownTwoFactor && (
           <>
-            <SettingsRow label={ta('settings.twofa.app')} description={ta('settings.twofa.appDesc')}>
+            <SettingsRow ghost={twoFactorLoading} label={ta('settings.twofa.app')} description={ta('settings.twofa.appDesc')}>
               <button type="button" className="cl-btn cl-btn-ghost" aria-label={t('account.twofaReplace')} onClick={() => setDialog('2fa-replace')}>{ta('settings.twofa.replace')}</button>
             </SettingsRow>
-            <SettingsRow fields label={t('account.password1')} description={ta('settings.twofa.passwordDesc')}>
+            <SettingsRow ghost={twoFactorLoading} fields label={t('account.password1')} description={ta('settings.twofa.passwordDesc')}>
               <Field {...disableForm.field('password')} label={t('account.password1')} type="password" revealable value={disablePwd}
                 onChange={v => { setDisablePwd(v); setDisableDone(false); setDisableFieldError(null) }}
                 autoComplete="current-password" serverError={disableFieldError} className="cl-set-field relative w-full max-w-[420px]" />
@@ -156,10 +190,10 @@ export default function SecurityTab() {
           </>
         )}
         {disableError != null && <SettingsNotice><ErrorNotice error={disableError} title={t('account.twofaDisableFailed')} /></SettingsNotice>}
-      </SettingsSection>
+      </SettingsSection>}
 
       {/* Security keys and passkeys */}
-      <SettingsSection
+      {showPasskeys && <SettingsSection
         icon={<Fingerprint size={17} aria-hidden="true" />}
         title={t('account.passkeys')}
         note={t('account.passkeysText')}
@@ -172,8 +206,19 @@ export default function SecurityTab() {
           </SettingsFooter>
         }
       >
+        {/* While the list loads, an invisible row of the remembered kind holds the room of the first row (rigid layout): built like a real
+            passkey row (name, one-line description, tag, remove button) when the user had passkeys, else like the hint row. The hint row
+            carries the same invisible remove-button slot, so a row has the same height whether it is a hint or a passkey. */}
+        {credentials === null && credentialError == null && (shape.passkeys
+          ? (
+            <SettingsRow ghost compact label={ta('settings.passkeys.emptyTitle')} description={t('account.created', { date: formatDate('2026-01-01T00:00:00Z') })}>
+              <span className="cl-set-tag inline-flex items-center rounded-badge p-[0.15rem_0.5rem] text-[0.75rem] whitespace-nowrap [border:1px_solid_transparent] [font-weight:600]">{t('account.passkeyBadge')}</span>
+              {rowSlot}
+            </SettingsRow>
+          )
+          : <SettingsRow ghost compact label={ta('settings.passkeys.emptyTitle')} description={ta('settings.passkeys.emptyDesc')}>{rowSlot}</SettingsRow>)}
         {credentials !== null && credentials.length === 0 && (
-          <SettingsRow label={ta('settings.passkeys.emptyTitle')} description={ta('settings.passkeys.emptyDesc')}>{null}</SettingsRow>
+          <SettingsRow compact label={ta('settings.passkeys.emptyTitle')} description={ta('settings.passkeys.emptyDesc')}>{rowSlot}</SettingsRow>
         )}
         {credentials?.map(c => (
           <SettingsRow
@@ -190,7 +235,7 @@ export default function SecurityTab() {
           </SettingsRow>
         ))}
         {credentialError != null && <SettingsNotice><ErrorNotice error={credentialError} title={t('account.passkeysFailed')} /></SettingsNotice>}
-      </SettingsSection>
+      </SettingsSection>}
 
       {dialog === '2fa' && (
         <Modal title={t('account.twofaSetupTitle')} onClose={closeDialog}>

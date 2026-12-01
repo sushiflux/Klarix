@@ -25,6 +25,8 @@ export const STORAGE_KEYS = {
   bankSetupDraft: `${KEY_PREFIX}bank_setup_draft`,
   helperSeen: `${KEY_PREFIX}helper_seen`,
   sidebarCollapsed: `${KEY_PREFIX}sidebar_collapsed`,
+  /** JSON map user id -> last known shape of the security tab (two-factor on/off, any passkey), see pages/settings/securityShape.ts */
+  securityShape: `${KEY_PREFIX}security_shape`,
   /** sessionStorage: one-off notice shown on the login page after a forced sign-out */
   sessionNotice: `${KEY_PREFIX}session_notice`,
   /** sessionStorage: page to return to after signing in again */

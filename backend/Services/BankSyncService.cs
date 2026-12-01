@@ -1,5 +1,6 @@
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using libfintx.FinTS;
 using libfintx.FinTS.Data;
@@ -9,12 +10,13 @@ using KlarixTransaction = Klarix.Api.Data.Models.Transaction;
 namespace Klarix.Api.Services;
 
 // ErrorCode is the stable API error code (bank.*) belonging to Error; null on success.
-public record BankSyncResult(bool Success, string? Error, int Imported, string? ErrorCode = null);
+public record BankSyncResult(bool Success, Msg? Error, int Imported, string? ErrorCode = null);
 
 // Raised for failures the app describes itself (bank answer codes, missing data). Its message is
 // safe to show and store; every other exception is replaced by a generic text with an error id.
-public sealed class BankSyncException(string message, string code = ErrorCodes.BankSyncFailed) : Exception(message)
+public sealed class BankSyncException(Msg message, string code = ErrorCodes.BankSyncFailed) : Exception(message.ToString())
 {
+    public Msg Msg { get; } = message;
     public string Code { get; } = code;
 }
 
@@ -38,11 +40,20 @@ public class BankSyncService(
     private static string Mask(string? value) =>
         string.IsNullOrEmpty(value) ? "" : value.Length <= 4 ? "****" : "****" + value[^4..];
 
+    // The failure is kept in both languages, so the connection list can show it in the language of
+    // whoever opens it later (the request that failed may have had another one).
+    private static void StoreFailure(BankConnectionAccount bca, BankFailure failure)
+    {
+        bca.LastError     = failure.Message.In(UiLanguage.De);
+        bca.LastErrorEn   = failure.Message.In(UiLanguage.En);
+        bca.LastErrorCode = failure.Code;
+    }
+
     // Message stored in BankConnectionAccount.LastError and returned to the user. Raw exception
     // text stays in the server log, referenced by the error id.
     private BankFailure Describe(Exception ex, int connectionId, string? finTsUrl)
     {
-        if (ex is BankSyncException known) return new BankFailure(known.Code, known.Message);
+        if (ex is BankSyncException known) return new BankFailure(known.Code, known.Msg);
         // A tunnel the egress proxy refused or could not open: libfintx only sees "proxy tunnel
         // failed", the proxy recorded the real cause for this target.
         if (BankFailureClassifier.IsProxyTunnelFailure(ex) &&
@@ -53,8 +64,7 @@ public class BankSyncService(
 
         var errorId = ApiError.NewErrorId();
         logger.LogError(ex, "Fehler-ID {ErrorId}: unerwarteter Fehler beim Bank-Sync (Verbindung {ConnectionId}).", errorId, connectionId);
-        return new BankFailure(ErrorCodes.BankSyncFailed,
-            $"Unerwarteter Fehler beim Bank-Abruf (Fehler-ID {errorId}). Details stehen im Server-Log.");
+        return new BankFailure(ErrorCodes.BankSyncFailed, Messages.Bank.Unexpected.With(errorId));
     }
 
     public async Task<BankSyncResult> SyncAsync(int connectionId, int userId, string userName, SyncState? syncState = null)
@@ -66,11 +76,11 @@ public class BankSyncService(
             .FirstOrDefaultAsync(bc => bc.Id == connectionId && bc.UserId == userId);
 
         if (conn is null)
-            return new BankSyncResult(false, "Verbindung nicht gefunden", 0);
+            return new BankSyncResult(false, Messages.Bank.ConnectionMissing, 0);
 
         var targets = conn.Accounts.Where(a => a.IsActive).ToList();
         if (targets.Count == 0)
-            return new BankSyncResult(false, "Kein Klarix-Konto verknüpft", 0);
+            return new BankSyncResult(false, Messages.Bank.NoAccountLinked, 0);
 
         foreach (var bca in targets) bca.SyncStatus = BankSyncStatus.Running;
         await db.SaveChangesAsync();
@@ -93,9 +103,7 @@ public class BankSyncService(
             {
                 // Only the two Decrypt calls are inside this try. Decided here, at the one place that decrypts, so a FormatException of the FinTS
                 // library later on is never mistaken for an unreadable credential.
-                throw new BankSyncException(
-                    "Die gespeicherten Bank-Zugangsdaten lassen sich nicht entschlüsseln (wurde Encryption:Key geändert?). Bitte die Zugangsdaten neu eingeben.",
-                    ErrorCodes.BankCredentialsUnreadable);
+                throw new BankSyncException(Messages.Bank.CredentialsUnreadable, ErrorCodes.BankCredentialsUnreadable);
             }
 
             // Account/Iban/Bic/SubAccount werden PRO KONTO-ITERATION weiter unten gesetzt (nicht
@@ -118,7 +126,7 @@ public class BankSyncService(
 
             var syncResult = await client.Synchronization();
             if (!syncResult.IsSuccess)
-                throw Rejected(syncResult.Messages, "Synchronisation mit der Bank fehlgeschlagen");
+                throw Rejected(syncResult.Messages, Messages.Bank.SyncRejectedFallback);
 
             var rules = await db.CategoryRules
                 .Where(r => r.UserId == userId && r.CategoryId != null)
@@ -187,6 +195,7 @@ public class BankSyncService(
                     totalImported += imported;
                     bca.SyncStatus    = BankSyncStatus.Success;
                     bca.LastError     = null;
+                    bca.LastErrorEn   = null;
                     bca.LastErrorCode = null;
                 }
                 catch (Exception ex)
@@ -194,8 +203,7 @@ public class BankSyncService(
                     logger.LogWarning(ex, "Sync (Verbindung {ConnectionId}, Konto {BcaId}) fehlgeschlagen.", connectionId, bca.Id);
                     bca.SyncStatus = BankSyncStatus.Error;
                     var failure = Describe(ex, connectionId, conn.FinTsUrl);
-                    bca.LastError     = failure.Message;
-                    bca.LastErrorCode = failure.Code;
+                    StoreFailure(bca, failure);
                     firstFailure ??= failure;
                 }
             }
@@ -215,19 +223,17 @@ public class BankSyncService(
         {
             logger.LogWarning(ex, "Sync für Verbindung {ConnectionId} fehlgeschlagen.", connectionId);
             var failure = Describe(ex, connectionId, conn.FinTsUrl);
-            var message = failure.Message;
             await using var dbErr = await factory.CreateDbContextAsync();
             var errAccounts = await dbErr.BankConnectionAccounts
                 .Where(bca => bca.BankConnectionId == connectionId)
                 .ToListAsync();
             foreach (var bca in errAccounts)
             {
-                bca.SyncStatus    = BankSyncStatus.Error;
-                bca.LastError     = message;
-                bca.LastErrorCode = failure.Code;
+                bca.SyncStatus = BankSyncStatus.Error;
+                StoreFailure(bca, failure);
             }
             await dbErr.SaveChangesAsync();
-            return new BankSyncResult(false, message, 0, failure.Code);
+            return new BankSyncResult(false, failure.Message, 0, failure.Code);
         }
     }
 
@@ -268,7 +274,7 @@ public class BankSyncService(
             // HITANS#7) and the still pending answer comes back without its success messages.
             if (transResult.IsAuthenticationPending)
                 throw ApprovalStillPending(transResult.Messages);
-            throw Rejected(transResult.Messages, "Transaktionen konnten nicht abgerufen werden");
+            throw Rejected(transResult.Messages, Messages.Bank.TransactionsRejectedFallback);
         }
 
         // HKKAZ (der Job hinter Transactions()) liefert bei Banken, die MT942 unterstützen, sowohl
@@ -713,16 +719,22 @@ public class BankSyncService(
 
     // The approval in the banking app did not arrive in time: the bank still waits (3955/3956) after the status requests it allows.
     private static BankSyncException ApprovalStillPending(IEnumerable<HBCIBankMessage>? messages) =>
-        new($"Die Bank wartet noch auf die Freigabe: Die Anfrage wurde in der Banking-App nicht rechtzeitig bestätigt. " +
-            $"Bitte den Abruf erneut starten und die Anfrage in der App bestätigen. Rückmeldung der Bank: {FormatMessages(messages, "(keine Rückmeldung)")}",
-            ErrorCodes.BankRejected);
+        new(Messages.Bank.ApprovalPending.With(BankWording(messages, Messages.Bank.NoBankResponse)), ErrorCodes.BankRejected);
 
-    // The bank answered, but with an error: its own message text (code and wording) is shown as is.
-    private static BankSyncException Rejected(IEnumerable<HBCIBankMessage>? messages, string fallback) =>
+    // The bank answered, but with an error: its own message text (code and wording) is shown as is,
+    // in the language the bank wrote it in.
+    private static BankSyncException Rejected(IEnumerable<HBCIBankMessage>? messages, Msg fallback) =>
         messages is not null && messages.Any()
-            ? new BankSyncException($"Die Bank hat den Abruf abgelehnt: {FormatMessages(messages, fallback)}", ErrorCodes.BankRejected)
+            ? new BankSyncException(Messages.Bank.Rejected.With(BankWording(messages, fallback)), ErrorCodes.BankRejected)
             : new BankSyncException(fallback);
 
+    // The answer of the bank as one text, or the fallback text of the app when it sent nothing.
+    private static object BankWording(IEnumerable<HBCIBankMessage>? messages, Msg fallback) =>
+        messages is not null && messages.Any()
+            ? string.Join(" | ", messages.Select(m => $"{m.Code}: {m.Message}"))
+            : fallback;
+
+    // The same for the (German) operator log.
     private static string FormatMessages(IEnumerable<HBCIBankMessage>? messages, string fallback) =>
         messages is not null && messages.Any()
             ? string.Join(" | ", messages.Select(m => $"{m.Code}: {m.Message}"))

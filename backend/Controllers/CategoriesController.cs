@@ -4,6 +4,7 @@ using Klarix.Api.Services;
 using Klarix.Api.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Klarix.Api.Localization;
 
 namespace Klarix.Api.Controllers;
 
@@ -28,7 +29,7 @@ public class CategoriesController(CategoryService svc, ActivityLogService log) :
         cat.UserId    = UserId;
         cat.IsDefault = false;
         var (result, error) = await svc.CreateAsync(cat);
-        if (error is not null) return BadRequestError(ErrorCodes.CategoryRule, error!);
+        if (error is not null) return BadRequestError(ErrorCodes.CategoryRule, error);
         await log.LogAsync(UserId, UserName, LogActions.CategoryCreated, LogCategories.Data);
         return Ok(result);
     }
@@ -39,8 +40,8 @@ public class CategoriesController(CategoryService svc, ActivityLogService log) :
         cat.Id     = id;
         cat.UserId = UserId;
         var (result, error) = await svc.UpdateAsync(cat);
-        if (error is not null) return BadRequestError(ErrorCodes.CategoryRule, error!);
-        if (result is null) return NotFoundError("Kategorie nicht gefunden oder nicht änderbar (Standardkategorien sind fest).");
+        if (error is not null) return BadRequestError(ErrorCodes.CategoryRule, error);
+        if (result is null) return NotFoundError(Messages.Finance.CategoryNotFoundOrFixed);
         await log.LogAsync(UserId, UserName, LogActions.CategoryUpdated, LogCategories.Data);
         return Ok(result);
     }
@@ -49,7 +50,7 @@ public class CategoriesController(CategoryService svc, ActivityLogService log) :
     public async Task<IActionResult> Delete(int id)
     {
         var (found, locked, error) = await svc.DeleteAsync(id, UserId);
-        if (!found) return NotFoundError("Kategorie nicht gefunden oder nicht änderbar (Standardkategorien sind fest).");
+        if (!found) return NotFoundError(Messages.Finance.CategoryNotFoundOrFixed);
         if (locked) return BadRequestError(ErrorCodes.CategoryRule, error!);
         await log.LogAsync(UserId, UserName, LogActions.CategoryDeleted, LogCategories.Data);
         return NoContent();
