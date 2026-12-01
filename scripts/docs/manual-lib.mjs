@@ -117,7 +117,7 @@ export function createRenderer({ Marked, versionLine }) {
 // ── HTML manual (part of the app: served from /handbuch/<lang>/index.html, strict CSP: no inline script, own fonts, own stylesheet)
 const webCss = `
 ${INTER_WEIGHTS.filter((w) => w <= 700).flatMap((w) => interFiles(w).map((f, i) => `@font-face { font-family: Inter; src: url(fonts/${f}) format('woff2'); font-weight: ${w}; font-style: normal; font-display: swap;${i ? ' unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;' : ''} }`)).join('\n')}
-/* Neutral surfaces: the values of the app's tokens (frontend/src/styles/variables.css, light and dark), copied because the manual is standalone.
+/* Neutral surfaces: the values of the app's tokens (frontend/src/styles/tokens.css, light and dark), copied because the manual is standalone.
    The brand colours only accent (links, numbers, captions, the line of the current contents entry). data-theme is set by manual-web.js before first paint. */
 :root { color-scheme: light; --top-h: 3.4rem; --bg: #ffffff; --panel: #f3f4f6; --ink: #111827; --ink-2: #4b5563; --muted: #5b6370; --line: #e5e7eb; --line-strong: #7d8590; --accent: #b3135a; --accent-2: #7a22cf;
   --note: #2c46b0; --note-bg: #eff6ff; --tip: #15803d; --tip-bg: #f0fdf4; --warn: #b01c1c; --warn-bg: #fef2f2; --open: #92400e; --open-bg: #fffbeb; --decision: #7a22cf; --decision-bg: #f3f4f6; --code-bg: #1a1a1a; --code-ink: #e8e8e8; --code-line: #ff7aad; }

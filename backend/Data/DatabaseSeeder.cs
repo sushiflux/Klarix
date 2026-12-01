@@ -18,6 +18,9 @@ public static class DatabaseSeeder
         "Commerzbank", "DKB", "ING", "Volksbank", "Sparkasse", "Sonstige",
     ];
 
+    // Startup only: every user without payment methods gets the defaults. Runtime code that creates
+    // a user must use the per-user overload below; this one would also give the defaults back to
+    // users who deleted them on purpose, and it fails for a user deleted between read and insert.
     public static async Task EnsurePaymentMethodsAsync(AppDbContext db)
     {
         var userIds = await db.Users.Select(u => u.Id).ToListAsync();
@@ -29,6 +32,15 @@ public static class DatabaseSeeder
         await db.SaveChangesAsync();
     }
 
+    // Seeds the defaults for this one user, if they have no payment methods yet.
+    public static async Task EnsurePaymentMethodsAsync(AppDbContext db, int userId)
+    {
+        if (await db.PaymentMethods.AnyAsync(p => p.UserId == userId)) return;
+        db.PaymentMethods.AddRange(DefaultPaymentMethods.Select(n => new PaymentMethod { UserId = userId, Name = n }));
+        await db.SaveChangesAsync();
+    }
+
+    // Startup only, see EnsurePaymentMethodsAsync(db).
     public static async Task EnsureLendersAsync(AppDbContext db)
     {
         var userIds = await db.Users.Select(u => u.Id).ToListAsync();
@@ -37,6 +49,14 @@ public static class DatabaseSeeder
             if (await db.Lenders.AnyAsync(l => l.UserId == uid)) continue;
             db.Lenders.AddRange(DefaultLenders.Select(n => new Lender { UserId = uid, Name = n }));
         }
+        await db.SaveChangesAsync();
+    }
+
+    // Seeds the defaults for this one user, if they have no lenders yet.
+    public static async Task EnsureLendersAsync(AppDbContext db, int userId)
+    {
+        if (await db.Lenders.AnyAsync(l => l.UserId == userId)) return;
+        db.Lenders.AddRange(DefaultLenders.Select(n => new Lender { UserId = userId, Name = n }));
         await db.SaveChangesAsync();
     }
 

@@ -46,7 +46,7 @@ Measured from the pixels of the files.
 | `wordmarkTextLight` | `#FFFFFF` | letters of `wordmark-white.png`; the whole of `wordmark-mono-white.png` |
 | `brandPanel` | `#1e0838` | fixed dark panel on the sign-in page |
 
-The colours of the app interface itself are theme tokens (light and dark) in `frontend/src/styles/variables.css`.
+The colours of the app interface itself are theme tokens (light and dark) in `frontend/src/styles/tokens.css`.
 
 ## Usage rules
 

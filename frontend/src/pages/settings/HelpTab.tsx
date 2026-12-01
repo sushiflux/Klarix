@@ -71,10 +71,10 @@ export default function HelpTab() {
 
       <SettingsSection icon={<Info size={17} aria-hidden="true" />} title={t('about.title', { app: APP_NAME })}>
         <SettingsRow label={ta('settings.about.product')} description={t('about.description')}>
-          <Wordmark width={150} className="cl-set-wordmark" />
+          <Wordmark width={150} className="cl-set-wordmark h-auto" />
         </SettingsRow>
         <SettingsRow label={t('about.version')} description={ta('settings.about.versionDesc')}>
-          <VersionLabel badge className="cl-set-version" />
+          <VersionLabel badge className="cl-set-version flex-wrap text-[1rem] text-text" />
           <button type="button" className="cl-btn cl-btn-ghost" onClick={() => openWhatsNew()} disabled={!version}>
             <Sparkles size={15} aria-hidden="true" /> {t('about.whatsNew')}
           </button>

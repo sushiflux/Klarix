@@ -1,0 +1,10 @@
+/* Filter bar of the transactions page. Imported only by styles/index.css, right after transactions-table.css (see
+   components/shared/material-symbols.css). */
+
+/* ═══════════════ FILTER BAR ═══════════════ */
+
+/* The bar, its fields, triggers, popovers and check rows: utilities in pages/transactions/FilterBar.tsx. What stays here are the
+   children the markup does not own and the trigger height, which the "Leicht" height of .cl-input wins over (higher specificity). */
+.cl-filter-field input { min-height: var(--target); }
+.cl-filter-trigger { min-height: var(--target); }
+.cl-filter-check-row input { cursor: pointer; width: 18px; height: 18px; accent-color: var(--c-primary); flex: none; }

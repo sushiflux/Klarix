@@ -1,9 +1,9 @@
-// Overlay scrollbars: the native scrollbar is hidden by CSS (components.css, same selector list) and a slim draggable thumb is drawn over
+// Overlay scrollbars: the native scrollbar is hidden by CSS (scroll.css, same selector list) and a slim draggable thumb is drawn over
 // the content in a fixed layer, so a scrollbar never takes layout space and nothing shifts sideways when something becomes scrollable.
 // The thumb shows only while scrolling, while the pointer is near the edge, or while it is dragged, then fades out.
 // No DOM of the tracked elements is touched (React keeps owning it): the thumbs live in their own layer on <body>.
 
-/** Keep in sync with the "native scrollbar hidden" rule in styles/components.css. */
+/** Keep in sync with the "native scrollbar hidden" rule in components/scroll/scroll.css. */
 export const OVERLAY_SELECTOR = '.cl-main, .cl-sidebar, .cl-modal-body, .cl-dialog-body, .cl-scroll, [data-overlay-scroll]'
 
 const SHOW_AFTER_SCROLL_MS = 900

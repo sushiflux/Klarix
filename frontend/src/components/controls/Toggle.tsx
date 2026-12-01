@@ -18,7 +18,7 @@ interface Props {
  * The one on/off switch of the app (role="switch"), shape "S3" (decision 2 of 2026-11-26): fully rounded track 42 x 24 px with a fine
  * inner edge, round 18 px knob with a soft shadow, a fine check in the knob when on and a dash when off, both in the state colour
  * (--c-toggle-on green / --c-toggle-off red). The state is therefore never shown by colour alone. The hit area is 48 x 48 px
- * (invisible), the slide takes 0.2 s and is switched off under prefers-reduced-motion. Styles: components.css (`.cl-sw*`).
+ * (invisible), the slide takes 0.2 s and is switched off under prefers-reduced-motion. Styles: toggle.css (`.cl-sw*`).
  */
 export default function Toggle({ checked, onChange, label, 'aria-label': ariaLabel, disabled, id, className = '', 'data-hint': hint }: Props) {
   const autoId = useId()

@@ -19,6 +19,10 @@ import VersionLabel from '../components/brand/VersionLabel'
 import { APP_NAME } from '../constants'
 import { STORAGE_KEYS } from '../storage/keys'
 
+// The three step forms of the card share one stack; the description paragraph is the same in every step
+const FORM_STACK = 'flex flex-col gap-1'
+const DESC = 'cl-login-desc mb-6 text-[0.875rem] text-brand-text-2 [line-height:1.6]'
+
 interface RedirectableUser {
   isAdmin: boolean
   mustChangePassword: boolean
@@ -148,14 +152,14 @@ export default function Login() {
   }
 
   const errorBlock = error != null && (
-    <ErrorNotice className="cl-login-error" error={error} title={mode === 'setup' ? t('login.setupFailed') : mode === 'twofactor' ? t('login.codeFailed') : t('login.failed')} />
+    <ErrorNotice className="cl-login-error mt-4" error={error} title={mode === 'setup' ? t('login.setupFailed') : mode === 'twofactor' ? t('login.codeFailed') : t('login.failed')} />
   )
 
   // The language switch sits in the heading row of the card (right of the step heading), where it never moves when a message appears below
   const titleRow = (title: string) => (
-    <div className="cl-login-titlerow">
-      <h2>{title}</h2>
-      <div className="cl-login-lang">
+    <div className="cl-login-titlerow mb-[0.375rem] flex flex-wrap items-center justify-between gap-[0.375rem_0.75rem]">
+      <h2 className="m-0 min-w-0 flex-[1_1_auto] text-[1.25rem] text-heading wrap-anywhere [font-weight:600] [letter-spacing:-0.01em]">{title}</h2>
+      <div className="cl-login-lang ml-auto flex-[0_0_auto]">
         <Segmented ariaLabel={t('user.language')} size="sm" value={language} onChange={(v: string) => setLanguage(v === 'de' ? 'de' : 'en')}
           options={[{ value: 'de', label: 'DE' }, { value: 'en', label: 'EN' }]} />
       </div>
@@ -164,20 +168,20 @@ export default function Login() {
 
   return (
     // data-theme="dark": the page is a fixed dark brand surface in both themes, so it carries the dark tokens itself
-    <div className="cl-login" data-theme="dark">
-      <div className="cl-login-col">
-        <div className="cl-login-head">
-          <Wordmark tone="white" width={300} className="cl-login-logo-text" />
-          <h1 className="cl-login-claim">{t('login.claim')}</h1>
+    <div className="cl-login relative isolate flex flex-col items-center overflow-hidden p-[0_1rem_1.25rem] text-text [background:linear-gradient(160deg,var(--c-brand-bg)_0%,var(--c-brand-bg-2)_100%)]" data-theme="dark">
+      <div className="cl-login-col w-full max-w-[420px]">
+        <div className="cl-login-head flex flex-col items-center gap-4 text-center">
+          <Wordmark tone="white" width={300} className="cl-login-logo-text h-auto w-[min(300px,100%)]" />
+          <h1 className="cl-login-claim text-[1.25rem] text-brand-text [font-weight:600] [letter-spacing:-0.01em] [line-height:1.3]">{t('login.claim')}</h1>
         </div>
 
-        <div className="cl-login-box">
+        <div className="cl-login-box mt-8 p-7">
           {setupState === null ? null : mode === 'setup' ? (
             <>
               {titleRow(t('login.setupTitle', { app: APP_NAME }))}
-              <p className="cl-login-desc">{t('login.setupDesc')}</p>
+              <p className={DESC}>{t('login.setupDesc')}</p>
 
-              <form onSubmit={submitSetup} noValidate>
+              <form onSubmit={submitSetup} noValidate className={FORM_STACK}>
                 <Field {...setupForm.field('username')} label={t('login.username')} value={username} onChange={setUsername}
                   autoComplete="username" autoFocus />
                 <Field {...setupForm.field('password')} label={t('login.password')} type="password" revealable value={password}
@@ -195,9 +199,9 @@ export default function Login() {
           ) : mode === 'twofactor' ? (
             <>
               {titleRow(t('login.codeTitle'))}
-              <p className="cl-login-desc">{t('login.codeDesc')}</p>
+              <p className={DESC}>{t('login.codeDesc')}</p>
 
-              <form onSubmit={submitTwoFactor} noValidate>
+              <form onSubmit={submitTwoFactor} noValidate className={FORM_STACK}>
                 <Field {...codeForm.field('code')} label={t('login.code')} value={code} onChange={setCode}
                   inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123456" />
                 <LoadingButton type="submit" className="cl-btn cl-btn-primary cl-submit" loading={loading} disabled={webAuthnBusy}>{t('login.confirm')}</LoadingButton>
@@ -216,16 +220,16 @@ export default function Login() {
           ) : (
             <>
               {titleRow(t('login.title'))}
-              <p className="cl-login-desc">{t('login.desc')}</p>
+              <p className={DESC}>{t('login.desc')}</p>
 
               {notice && (
-                <div className="cl-login-notice" role="status">
-                  <Info size={16} aria-hidden="true" />
+                <div className="cl-login-notice mb-5 flex items-start gap-2 rounded-md p-[0.625rem_0.75rem] text-[0.85rem] text-info wrap-anywhere [background:var(--c-info-bg)] [border:1px_solid_var(--c-info)] [font-weight:500]" role="status">
+                  <Info size={16} className="mt-[2px] shrink-0" aria-hidden="true" />
                   <span>{notice.message}</span>
                 </div>
               )}
 
-              <form onSubmit={submit}>
+              <form onSubmit={submit} className={FORM_STACK}>
                 <Field name="username" label={t('login.username')} value={username} onChange={setUsername}
                   autoComplete="username webauthn" autoFocus />
                 <Field name="password" label={t('login.password')} type="password" revealable value={password} onChange={setPassword}
@@ -245,7 +249,7 @@ export default function Login() {
       </div>
 
       {/* Only the running version with its channel symbol below the form: no credit line, no copyright */}
-      <div className="cl-login-footer"><VersionLabel /></div>
+      <div className="cl-login-footer mt-auto flex justify-center pt-8"><VersionLabel /></div>
     </div>
   )
 }

@@ -13,6 +13,7 @@ import PreviewTile from './PreviewTile'
 import { hexColorRule } from './colorRule'
 import { LENDER_ICONS, getInitials, randomPresetColor } from './iconData'
 import { splitServerError } from './serverErrors'
+import { CM_FORM, CM_FORM_ACTIONS, CM_GROUP_LABEL, CM_GROUP_LABEL_NEXT, CM_ICON_GROUPS, CM_SERVER_MSG } from './classes'
 
 interface Props {
   lender?: Lender
@@ -55,19 +56,19 @@ export default function LenderForm({ lender, onSave, onClose }: Props) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="cl-cm-form">
+    <form onSubmit={submit} noValidate className={CM_FORM}>
       <Field {...v.field('name')} label={t('form.name')} value={name} onChange={setName} autoFocus autoComplete="off" serverError={serverFields.name} />
       <ColorField binding={v.field('color')} value={color} onChange={setColor} serverError={serverFields.color} placeholder="#0ea5e9" />
       <div className="cl-field">
         <label>{t('form.icon')}</label>
-        <div className="cl-cm-icon-groups">
-          <div className="cl-section-label">{t('form.initials')}</div>
+        <div className={CM_ICON_GROUPS}>
+          <div className={CM_GROUP_LABEL}>{t('form.initials')}</div>
           <div className="cl-icon-picker">
             <IconChoice name={t('form.initialsPick')} active={icon === '__initials__'} color={color} onSelect={() => setIcon('__initials__')}>
-              <span className="cl-cm-initials">{name.trim() ? getInitials(name) : 'ABC'}</span>
+              <span className="cl-cm-initials text-[0.7rem] [font-weight:600] [letter-spacing:-0.03em]">{name.trim() ? getInitials(name) : 'ABC'}</span>
             </IconChoice>
           </div>
-          <div className="cl-section-label">{t('form.general')}</div>
+          <div className={CM_GROUP_LABEL_NEXT}>{t('form.general')}</div>
           <div className="cl-icon-picker">
             {LENDER_ICONS.map((ic) => (
               <IconChoice key={ic} name={ic} active={icon === ic} color={color} onSelect={() => setIcon(ic)}>
@@ -76,11 +77,11 @@ export default function LenderForm({ lender, onSave, onClose }: Props) {
             ))}
           </div>
         </div>
-        {serverFields.icon && <div className="cl-cm-server-msg">{serverFields.icon}</div>}
+        {serverFields.icon && <div className={CM_SERVER_MSG}>{serverFields.icon}</div>}
       </div>
       <PreviewTile icon={<CategoryIcon icon={icon} name={name} size={22} color={color} />} name={name} color={color} />
       {error != null && <ErrorNotice error={error} title={t('errors.saveLender')} />}
-      <div className="cl-cm-form-actions">
+      <div className={CM_FORM_ACTIONS}>
         <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('form.cancel')}</button>
         <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={saving}>{t('form.save')}</LoadingButton>
       </div>

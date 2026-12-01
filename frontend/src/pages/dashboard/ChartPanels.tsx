@@ -7,14 +7,19 @@ import type { CategorySpendingRow } from '../../api/dashboard'
 import { CategoryBars, LegendTable, type LegendRow } from './LegendTable'
 import { pieOption, trendOption, type PieItem, type TrendPoint } from './chartOptions'
 import { makeFormatters, money, percent } from './format'
+import { EMPTY_CHART } from './txClasses'
 
 // The chart library is a separate chunk: it is only fetched when a chart is actually shown.
 const EChart = lazy(() => import('../../components/charts/EChart'))
 
+// Chart row (legend next to the chart, stacked below 760 px) and the legend column
+const CHART_ROW = 'cl-dash-chart-row flex min-h-[220px] min-w-0 flex-auto items-stretch gap-5 to-760:flex-col'
+const LEGEND = 'cl-dash-legend flex min-w-0 flex-[0_1_300px] flex-col justify-center gap-[0.625rem] to-760:flex-none'
+
 function ChartFallback() {
   const { t } = useTranslation('dashboard')
   return (
-    <div className="cl-chart cl-chart--loading" role="status">
+    <div className="cl-chart cl-chart--loading relative flex min-h-[220px] min-w-0 flex-auto items-center justify-center" role="status">
       <span className="cl-spinner" aria-hidden />
       <span className="cl-sr-only">{t('chart.loading')}</span>
     </div>
@@ -71,8 +76,8 @@ export function TrendChart({ variant, points, animate, onOpenList }: TrendProps)
       { key: 'expenses', name: expenseLabel, color: 'var(--c-expense)', amount: totalExpenses },
     ]
     return (
-      <div className="cl-dash-chart-row">
-        <div className="cl-dash-legend">
+      <div className={CHART_ROW}>
+        <div className={LEGEND}>
           <LegendTable
             rows={rows}
             onRowClick={onOpenList ? (row) => onOpenList(row.key === 'income' ? 'Income' : 'Expense') : undefined}
@@ -87,7 +92,7 @@ export function TrendChart({ variant, points, animate, onOpenList }: TrendProps)
   }
 
   return (
-    <div className="cl-dash-chart-row">
+    <div className={CHART_ROW}>
       <Suspense fallback={<ChartFallback />}>
         <EChart buildOption={buildOption} ariaLabel={ariaLabel} table={table} animate={animate} />
       </Suspense>
@@ -97,8 +102,8 @@ export function TrendChart({ variant, points, animate, onOpenList }: TrendProps)
 
 function EmptyChart({ text }: { text: string }) {
   return (
-    <div className="cl-dash-empty-chart">
-      <span className="material-icons" aria-hidden>donut_large</span>
+    <div className={EMPTY_CHART}>
+      <span className="material-icons text-[2rem] text-text-4" aria-hidden>donut_large</span>
       {text}
     </div>
   )
@@ -161,7 +166,7 @@ export function CategoryChart({ variant, categories, animate, onOpenCategory, on
 
   if (variant === 'bar') {
     return (
-      <div className="cl-dash-chart-row cl-dash-chart-row--list">
+      <div className="cl-dash-chart-row cl-dash-chart-row--list block min-h-[220px] min-w-0 flex-auto items-stretch gap-5 to-760:flex-col">
         <CategoryBars rows={fullRows} isClickable={hasChildren} onRowClick={open} rowLabel={rowLabel} />
       </div>
     )
@@ -169,11 +174,11 @@ export function CategoryChart({ variant, categories, animate, onOpenCategory, on
 
   const ariaLabel = t('cat.aria', { categories: fullRows.length, total: money(total) })
   return (
-    <div className="cl-dash-chart-row">
-      <div className="cl-dash-legend">
+    <div className={CHART_ROW}>
+      <div className={LEGEND}>
         <LegendTable rows={tableRows} isClickable={hasChildren} onRowClick={open} rowLabel={rowLabel} />
         {fullRows.length > TOP_N && (
-          <button type="button" className="cl-btn cl-btn-ghost cl-dash-showall" onClick={onShowAll}>
+          <button type="button" className="cl-btn cl-btn-ghost cl-dash-showall self-start" onClick={onShowAll}>
             {t('cat.showAll', { n: fullRows.length })}
           </button>
         )}

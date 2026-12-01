@@ -1,0 +1,89 @@
+/* Building block "Crash pages" (ErrorBoundary: dev console and the calm page): .cl-devconsole*, .cl-crash-calm*.
+   Imported only by styles/index.css, in the components layer. Fixed palettes on purpose, verbatim, with the prefers-color-scheme branch for a page without data-theme. */
+
+/* ═══════════════ CRASH PAGES (deliberately NOT theme-aware: fixed colours of their own) ═══════════════ */
+
+.cl-devconsole {
+  --k-bg: #0b0d12; --k-panel: #12151c; --k-line: #262c39; --k-text: #e6e9ef; --k-dim: #9aa4b5; --k-accent: #ff7a8e; --k-blue: #8fb0ff; --k-sel: #1b2740;
+  position: fixed; inset: 0; z-index: 2147483000; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--k-bg); color: var(--k-text);
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.cl-devconsole * { box-sizing: border-box; }
+.cl-devconsole-head { display: flex; gap: 1rem; align-items: flex-start; padding: 1rem 1.25rem; border-bottom: 1px solid var(--k-line); background: var(--k-panel); flex-wrap: wrap; }
+.cl-devconsole-badge { flex: none; padding: 0.15rem 0.5rem; border: 1px solid var(--k-accent); color: var(--k-accent); border-radius: 4px; font-weight: 700; letter-spacing: 0.08em; }
+.cl-devconsole-headtext { flex: 1 1 24rem; min-width: 0; }
+.cl-devconsole-name { color: var(--k-accent); font-weight: 600; }
+.cl-devconsole-message { margin: 0.15rem 0 0.35rem; font-size: 1.15rem; font-weight: 600; line-height: 1.4; color: var(--k-text); overflow-wrap: anywhere; white-space: pre-wrap; }
+.cl-devconsole-thrower { color: var(--k-dim); overflow-wrap: anywhere; }
+.cl-devconsole-thrower code { color: var(--k-blue); }
+.cl-devconsole-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.cl-devconsole-btn, .cl-devconsole .cl-copy-btn-plain {
+  display: inline-grid; align-items: center; justify-items: center; min-height: 34px; padding: 0 0.875rem;
+  background: transparent; color: var(--k-text); border: 1px solid #3a4254; border-radius: 4px;
+  font: inherit; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.cl-devconsole-btn:hover, .cl-devconsole .cl-copy-btn-plain:hover { background: #1c2230; }
+.cl-devconsole-btn--primary { background: var(--k-accent); border-color: var(--k-accent); color: #1a0b0e; font-weight: 700; }
+.cl-devconsole-btn--primary:hover { background: #ff93a3; }
+.cl-devconsole-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--k-line); background: var(--k-panel); overflow-x: auto; }
+.cl-devconsole-tab { position: relative; padding: 0.6rem 1rem; background: none; border: none; color: var(--k-dim); font: inherit; cursor: pointer; white-space: nowrap; }
+.cl-devconsole-tab[data-active] { color: var(--k-text); }
+.cl-devconsole-tab[data-active]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--k-accent); }
+.cl-devconsole-count { margin-left: 0.4rem; padding: 0 0.35rem; border-radius: 3px; background: #232a38; color: var(--k-dim); font-size: 11px; }
+.cl-devconsole-body { flex: 1; min-height: 0; overflow: auto; padding: 0; }
+.cl-devconsole-split { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); min-height: 100%; }
+.cl-devconsole-frames { margin: 0; padding: 0; list-style: none; border-right: 1px solid var(--k-line); }
+.cl-devconsole-frames--plain { border-right: none; padding: 0.5rem 0; }
+.cl-devconsole-frame { display: flex; flex-direction: column; gap: 0.1rem; width: 100%; padding: 0.5rem 1.25rem; text-align: left; background: none; border: none; border-bottom: 1px solid #1a1f2a; color: var(--k-text); font: inherit; cursor: pointer; }
+.cl-devconsole-frame:hover { background: #141a26; }
+.cl-devconsole-frame[data-selected] { background: var(--k-sel); box-shadow: inset 3px 0 0 var(--k-accent); }
+.cl-devconsole-frame[data-library] .cl-devconsole-fn { color: var(--k-dim); }
+.cl-devconsole-fn { color: var(--k-blue); font-weight: 600; overflow-wrap: anywhere; }
+.cl-devconsole-loc { color: var(--k-dim); font-size: 12px; overflow-wrap: anywhere; word-break: break-all; }
+.cl-devconsole-component { display: flex; flex-direction: column; padding: 0.35rem 1.25rem; }
+.cl-devconsole-empty { padding: 1rem 1.25rem; color: var(--k-dim); }
+.cl-devconsole-detail { padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; align-self: start; position: sticky; top: 0; min-width: 0; }
+.cl-devconsole-detail code { display: block; padding: 0.4rem 0.6rem; background: var(--k-panel); border: 1px solid var(--k-line); border-radius: 4px; overflow-wrap: anywhere; word-break: break-all; user-select: text; }
+.cl-devconsole-detail-label { margin-top: 0.5rem; color: var(--k-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.cl-devconsole-detail-actions { display: flex; gap: 0.5rem; margin-top: 0.75rem; flex-wrap: wrap; }
+.cl-devconsole-note { margin-top: 0.5rem; color: var(--k-dim); }
+.cl-devconsole-env { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.4rem 1.25rem; margin: 0; padding: 1.25rem; }
+.cl-devconsole-envrow { display: contents; }
+.cl-devconsole-env dt { color: var(--k-dim); }
+.cl-devconsole-env dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.cl-devconsole-raw { margin: 0; padding: 1.25rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+@media (max-width: 760px) { .cl-devconsole-split { grid-template-columns: 1fr; } .cl-devconsole-frames { border-right: none; } .cl-devconsole-detail { position: static; } }
+
+.cl-crash-calm {
+  --k-bg: #f6f7f9; --k-card: #ffffff; --k-text: #1b2230; --k-dim: #4d586b; --k-line: #cdd3de; --k-accent: #b42318; --k-btn: #1b2230; --k-btn-text: #ffffff; --k-code: #eef0f4;
+  position: fixed; inset: 0; z-index: 2147483000; overflow-y: auto; display: flex; justify-content: center; align-items: flex-start;
+  padding: clamp(1.5rem, 10vh, 6rem) 1rem 2rem; background: var(--k-bg); color: var(--k-text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) .cl-crash-calm { --k-bg: #101318; --k-card: #181c24; --k-text: #e8ebf0; --k-dim: #aab3c2; --k-line: #343b49; --k-accent: #ff8a80; --k-btn: #e8ebf0; --k-btn-text: #101318; --k-code: #0d1015; }
+}
+html[data-theme="dark"] .cl-crash-calm { --k-bg: #101318; --k-card: #181c24; --k-text: #e8ebf0; --k-dim: #aab3c2; --k-line: #343b49; --k-accent: #ff8a80; --k-btn: #e8ebf0; --k-btn-text: #101318; --k-code: #0d1015; }
+.cl-crash-calm * { box-sizing: border-box; }
+.cl-crash-calm-card { width: 100%; max-width: 720px; padding: 2rem; background: var(--k-card); border: 1px solid var(--k-line); border-radius: 8px; }
+.cl-crash-calm-mark { width: 44px; height: 44px; display: grid; place-items: center; margin-bottom: 1rem; border: 2px solid var(--k-accent); border-radius: 8px; color: var(--k-accent); font-size: 1.5rem; font-weight: 700; }
+.cl-crash-calm h1 { margin: 0 0 0.5rem; font-size: 1.5rem; font-weight: 600; }
+.cl-crash-calm h2 { margin: 1rem 0 0.35rem; font-size: 0.9rem; font-weight: 600; }
+.cl-crash-calm-lead { margin: 0 0 1rem; color: var(--k-dim); }
+.cl-crash-calm-message { margin: 0 0 1.25rem; padding: 0.75rem 1rem; background: var(--k-code); border-left: 3px solid var(--k-accent); border-radius: 0 6px 6px 0; overflow-wrap: anywhere; user-select: text; }
+.cl-crash-calm-actions { display: flex; flex-wrap: wrap; gap: 0.625rem; }
+.cl-crash-calm-btn, .cl-crash-calm .cl-copy-btn-plain {
+  display: inline-grid; align-items: center; justify-items: center; min-height: 44px; padding: 0 1.125rem;
+  background: transparent; color: var(--k-text); border: 1px solid var(--k-dim); border-radius: 6px;
+  font: inherit; font-size: 0.95rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.cl-crash-calm-btn--primary { background: var(--k-btn); color: var(--k-btn-text); border-color: var(--k-btn); }
+.cl-crash-calm-details { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--k-line); }
+.cl-crash-calm-details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1rem; margin: 0; font-size: 0.85rem; }
+.cl-crash-calm-row { display: contents; }
+.cl-crash-calm-details dt { color: var(--k-dim); }
+.cl-crash-calm-details dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.cl-crash-calm-details pre { margin: 0; padding: 0.75rem; max-height: 260px; overflow: auto; background: var(--k-code); border-radius: 6px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.cl-crash-calm-foot { margin: 1.25rem 0 0; font-size: 0.85rem; color: var(--k-dim); }
+.cl-crash-calm :focus-visible, .cl-devconsole :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

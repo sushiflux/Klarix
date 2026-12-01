@@ -1,0 +1,33 @@
+/* Transactions table: day divider and detail row. Imported only by styles/index.css, right after components/shared/dot.css
+   (see components/shared/material-symbols.css); comes after components/shared/table.css, whose cells it overrides at equal
+   specificity. */
+
+.cl-tx-day-divider td {
+  padding: 0.5rem 1.125rem;
+  background: var(--c-surface-2);
+  font-size: 0.7rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  border-bottom: 1px solid var(--c-border);
+}
+.cl-tx-day-divider:hover { background: var(--c-surface-2); }
+/* Day total (.cl-tx-day-total): utilities in pages/transactions/TransactionsTable.tsx */
+
+/* Detail row under a transaction: account and SEPA reference fields (pages/transactions/TransactionDetailRow.tsx). The row and its
+   cells stay here (table structure, with the stacked rows below 1320 px in transactions-page.css): the outer cell carries the same
+   gap (--tx-detail-gap) above and below; header and reference rows share the horizontal (--tx-detail-pad-x) and vertical
+   (--tx-detail-pad-y) unit. The panel and its content are utilities in the markup; the leading spacer cell lets the panel start
+   at the description column. */
+.cl-tx-detail-row {
+  --tx-detail-gap: 0.625rem;
+  --tx-detail-pad-x: 0.85rem;
+  --tx-detail-pad-y: 0.6rem;
+}
+.cl-tx-detail-row td {
+  padding: 0;
+  border-bottom: none;
+}
+.cl-tx-detail-spacer { background: transparent; }
+.cl-tx-detail-row td:not(.cl-tx-detail-spacer) {
+  padding: var(--tx-detail-gap) 1.125rem;
+}
+.cl-tx-detail-account svg { color: var(--c-text-4); flex-shrink: 0; }

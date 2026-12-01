@@ -14,7 +14,7 @@ interface Props {
 
 /**
  * A figure tile. It only shows a number, so it does not look clickable: no hover lift, no pointer. The accent is a thin straight
- * line on the left edge (styles/dashboard.css), colours come from the theme tokens.
+ * line on the left edge (components/shared/stat-card.css), colours come from the theme tokens.
  */
 export default function StatCard({ label, value, icon, tone, subText }: Props) {
   return (

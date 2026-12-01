@@ -54,6 +54,12 @@ html, body, #root {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Look "Leicht": Inter 15 px, so all rem values scale with the root. Written with the full selector, not with the leicht: variant:
+   the variant means "inside html[data-design=leicht]" and would never match <html> itself. */
+html[data-design="leicht"],
+html[data-design="leicht"] body,
+html[data-design="leicht"] #root { font-size: 15px; }
+
 /* Calm type: nothing heavier than 600 (the 700 and 800 font files are not shipped) */
 b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 600; }
 
@@ -84,13 +90,3 @@ b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 600; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .cl-spin { animation: spin 0.9s linear infinite; }
-
-/* Reduced motion: no entrance, spring or spin animation */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}

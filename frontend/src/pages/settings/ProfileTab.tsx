@@ -45,15 +45,15 @@ export default function ProfileTab({ settings }: { settings: ProfileSettings }) 
       }
     >
       <SettingsRow fields label={t('account.username')} description={ta('settings.profile.usernameDesc')}>
-        <Field name="username" label={t('account.username')} value={user?.username ?? ''} onChange={() => {}} disabled autoComplete="username" className="cl-set-field" />
+        <Field name="username" label={t('account.username')} value={user?.username ?? ''} onChange={() => {}} disabled autoComplete="username" className="cl-set-field relative w-full max-w-[420px]" />
       </SettingsRow>
       <SettingsRow fields label={t('account.displayName')} description={ta('settings.profile.displayNameDesc')}>
         <Field {...form.field('displayName')} label={t('account.displayName')} value={draft.displayName} onChange={v => edit('profile', 'displayName', v)}
-          serverError={st.fields.displayName} autoComplete="name" className="cl-set-field" />
+          serverError={st.fields.displayName} autoComplete="name" className="cl-set-field relative w-full max-w-[420px]" />
       </SettingsRow>
       <SettingsRow fields label={t('account.email')} description={ta('settings.profile.emailDesc')}>
         <Field {...form.field('email')} label={t('account.email')} type="email" value={draft.email} onChange={v => edit('profile', 'email', v)}
-          serverError={st.fields.email} autoComplete="email" className="cl-set-field" />
+          serverError={st.fields.email} autoComplete="email" className="cl-set-field relative w-full max-w-[420px]" />
       </SettingsRow>
       {st.error != null && <SettingsNotice><ErrorNotice error={st.error} title={t('account.saveFailed')} /></SettingsNotice>}
     </SettingsSection>

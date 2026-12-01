@@ -4,6 +4,7 @@ import type { AccountSummary } from '../../api/accounts'
 import type { BankConnectionAccountDto } from '../../api/bankConnections'
 import CornerAction from '../../components/controls/CornerAction'
 import { formatDateTime, formatNumber } from '../../i18n/format'
+import { ACCOUNT_STATUS, STATUS_ICON, STATUS_ICON_ERROR, STATUS_ICON_OK } from './accountClasses'
 
 /** A bank-linked account together with the id of the connection that serves it (needed to start a sync). */
 export type FlatBankAccount = BankConnectionAccountDto & { connectionId: number }
@@ -39,46 +40,46 @@ export default function AccountCard({ summary, bankAccount, syncing, syncBusy, h
 
   return (
     <div
-      className="cl-account-card cl-notched"
+      className="cl-account-card cl-notched flex min-h-[200px] flex-col"
       style={{ ['--account-color' as string]: a.color }}
       data-hint={hinted ? 'account-card' : undefined}
     >
-      <span className="cl-account-line" aria-hidden />
+      <span className="cl-account-line pointer-events-none absolute top-[calc(var(--cl-notch-bw)*-1)] bottom-[calc(var(--cl-notch-bw)*-1)] left-[calc(var(--cl-notch-bw)*-1)] w-[4px] [border-radius:var(--cl-notch-r)_0_0_var(--cl-notch-r)] [background:var(--account-color,var(--c-border-strong))]" aria-hidden />
       <CornerAction kind="delete" label={t('card.delete', { name: a.name })} onClick={onDelete} />
-      <div className="cl-account-body">
-        <div className="cl-account-header cl-notch-clear">
-          <div className="cl-account-name">
-            <span className="cl-account-name-text">{a.name}</span>
+      <div className="cl-account-body flex min-w-0 flex-1 flex-col p-[0_1.25rem_0.5rem_1.5rem]">
+        <div className="cl-account-header cl-notch-clear mb-2 min-w-0 pt-5">
+          <div className="cl-account-name flex items-center gap-[0.4rem] text-[0.95rem] text-text [font-weight:600]">
+            <span className="cl-account-name-text min-w-0 wrap-anywhere">{a.name}</span>
             {a.isDefault && (
-              <span className="cl-account-default">
+              <span className="cl-account-default inline-flex flex-none text-warning">
                 <Star size={13} weight="fill" aria-hidden />
                 <span className="cl-sr-only">{t('card.defaultAccount')}</span>
               </span>
             )}
           </div>
-          <div className="cl-account-type">{t(`types.${a.type}`)}</div>
+          <div className="cl-account-type mt-[0.2rem] text-[0.78rem] text-text-2">{t(`types.${a.type}`)}</div>
         </div>
 
         <div
-          className="cl-account-balance"
+          className="cl-account-balance mt-auto pt-3 text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15]"
           style={{ color: shown >= 0 ? 'var(--c-income)' : 'var(--c-expense)' }}
           data-hint={hinted ? 'account-balance' : undefined}
         >
           {money(shown)}
         </div>
 
-        <div className="cl-account-footer">
-          <div className="cl-account-status">
+        <div className="cl-account-footer mt-1 flex min-h-(--target) items-center justify-between gap-2">
+          <div className={ACCOUNT_STATUS}>
             {bankAccount && (
               <>
                 {status === 'Error' ? (
-                  <WarningCircle size={14} weight="fill" className="cl-account-status-icon cl-account-status-icon--error" aria-hidden />
+                  <WarningCircle size={14} weight="fill" className={STATUS_ICON_ERROR} aria-hidden />
                 ) : status === 'Success' ? (
-                  <CheckCircle size={14} weight="fill" className="cl-account-status-icon cl-account-status-icon--ok" aria-hidden />
+                  <CheckCircle size={14} weight="fill" className={STATUS_ICON_OK} aria-hidden />
                 ) : status === 'Running' ? (
-                  <Clock size={14} className="cl-account-status-icon" aria-hidden />
+                  <Clock size={14} className={STATUS_ICON} aria-hidden />
                 ) : (
-                  <WifiHigh size={14} className="cl-account-status-icon" aria-hidden />
+                  <WifiHigh size={14} className={STATUS_ICON} aria-hidden />
                 )}
                 <span>
                   {status === 'Error'
@@ -90,12 +91,12 @@ export default function AccountCard({ summary, bankAccount, syncing, syncBusy, h
                         : t('card.neverSynced')}
                 </span>
                 {status === 'Error' && bankAccount.lastError && (
-                  <button type="button" className="cl-text-btn" onClick={onShowError}>{t('card.showError')}</button>
+                  <button type="button" className="cl-text-btn my-[-0.75rem] min-h-(--target) cursor-pointer rounded-sm p-[0_0.25rem] text-primary-text [background:transparent] [border:none] [text-decoration:underline] [text-underline-offset:2px] hover:[background:var(--c-surface-2)]" onClick={onShowError}>{t('card.showError')}</button>
                 )}
               </>
             )}
           </div>
-          <div className="cl-account-actions">
+          <div className="cl-account-actions mr-[-0.5rem] flex flex-none">
             {bankAccount && (
               <button
                 type="button"

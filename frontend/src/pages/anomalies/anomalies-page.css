@@ -1,0 +1,5 @@
+/* ═══════════════ ANOMALIES (cl-an-*) ═══════════════
+   Written as utilities in pages/Anomalies.tsx; what stays here is the status accent line (pseudo-element). */
+/* Status accent on the left edge over the full height */
+.cl-an-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-expense); }
+.cl-an-item[data-kind="SubscriptionPriceIncrease"]::before { background: var(--c-warning); }

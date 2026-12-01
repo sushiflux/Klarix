@@ -1,0 +1,25 @@
+/* Building block "Overlay scrollbars": the native scrollbar hidden, the slim thumb of <OverlayScroll />.
+   Imported only by styles/index.css, in the components layer. Same in both looks. */
+
+/* ═══════════════ OVERLAY SCROLLBARS ═══════════════ */
+
+/* The native scrollbar is hidden on the page and on these areas (keep in sync with OVERLAY_SELECTOR in scroll/scrollController.ts):
+   a scrollbar never takes layout space. The slim thumb is drawn by <OverlayScroll /> in .cl-oscroll-layer. */
+html, .cl-main, .cl-sidebar, .cl-modal-body, .cl-dialog-body, .cl-scroll, [data-overlay-scroll] { scrollbar-width: none; }
+html::-webkit-scrollbar, .cl-main::-webkit-scrollbar, .cl-sidebar::-webkit-scrollbar, .cl-modal-body::-webkit-scrollbar,
+.cl-dialog-body::-webkit-scrollbar, .cl-scroll::-webkit-scrollbar, [data-overlay-scroll]::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+.cl-oscroll-layer { position: fixed; inset: 0; z-index: 2100; pointer-events: none; }
+.cl-oscroll-track { position: fixed; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+.cl-oscroll-track[data-visible="true"] { opacity: 1; }
+.cl-oscroll-thumb {
+  position: absolute; pointer-events: auto; touch-action: none; cursor: default;
+  background: var(--c-scroll-thumb); border-radius: var(--r-badge);
+  transition: background 0.15s ease;
+}
+.cl-oscroll-track--y .cl-oscroll-thumb { right: 2px; width: 6px; }
+.cl-oscroll-track--x .cl-oscroll-thumb { bottom: 2px; height: 6px; }
+.cl-oscroll-track[data-active="true"] .cl-oscroll-thumb { background: var(--c-scroll-thumb-active); }
+@media (prefers-reduced-motion: reduce) {
+  .cl-oscroll-track, .cl-oscroll-thumb { transition: none !important; }
+}

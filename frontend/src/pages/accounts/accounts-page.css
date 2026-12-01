@@ -1,0 +1,44 @@
+/* ═══════════════ ACCOUNTS ═══════════════ */
+
+/* The layout of the accounts page, the edit dialog, the colour choice and the bank dialogs is written as utilities in their markup
+   (pages/Accounts.tsx, pages/accounts/*, pages/BankConnectionSetup.tsx, components/shared/BankSearchInput.tsx). What stays here:
+   pseudo-elements, rules for children the markup does not own (Field internals, the reserved message, plain <p> and <svg>),
+   the bank panels' display (switched by [hidden]) and two shorthand/longhand pairs whose order utilities cannot guarantee.
+   .cl-field-label lives in components/form/dialog-form.css (this file had an identical copy). */
+
+/* Frameless text button in a card row: "font: inherit" resets the weight, so both stay together in one rule (as utilities Tailwind
+   would sort the longhand before the shorthand) */
+.cl-account-status .cl-text-btn { font: inherit; font-weight: 500; }
+
+.cl-account-bankinfo-title svg { color: var(--c-text-2); }
+
+/* Colour choice: the swatch is drawn by ::before, the selection frame by ::after */
+.cl-color-swatch::before { content: ""; position: absolute; inset: 12px; background: var(--swatch); border-radius: var(--r-sm); }
+.cl-color-swatch[data-selected]::after { content: ""; position: absolute; inset: 7px; border: 2px solid var(--c-primary); border-radius: var(--r-md); }
+.cl-field .cl-color-custom input[type="color"] {
+  width: 28px; height: 28px; padding: 0; background: transparent; cursor: pointer;
+  border: 1px solid var(--c-border-strong); border-radius: var(--r-sm);
+}
+
+/* ═══════════════ BANK SETUP AND SYNC ═══════════════ */
+
+/* Both step panels stay mounted; [hidden] must beat the display, which a utility would not allow (no Preflight) */
+.cl-bank-panel { display: flex; }
+.cl-bank-panel[hidden] { display: none; }
+.cl-bank-form .cl-form-row, .cl-account-form .cl-form-row { align-items: start; }
+@media (max-width: 560px) {
+  .cl-bank-form .cl-form-row, .cl-account-form .cl-form-row { grid-template-columns: 1fr; }
+}
+
+/* Steps: the active cell carries the thin accent line on its bottom edge */
+.cl-bank-steps li[data-active]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: var(--accent-w); background: var(--c-primary); }
+
+/* Bank pick list: opens right under the input (the Field's suffix slot spans the input and holds the popup) */
+.cl-bank-search .cl-field-suffix { left: 0; right: 0; justify-content: flex-end; padding-right: 0.875rem; pointer-events: none; }
+
+/* Progress and confirmation request */
+.cl-bank-progress-line > .cl-reserved { flex: 1; font-size: 0.9rem; line-height: 1.4; }
+/* Shorthand and longhand together (as utilities Tailwind would sort border-top-color before border) */
+.cl-bank-progress-spinner { border: 2px solid var(--c-border-strong); border-top-color: var(--c-primary); }
+.cl-bank-confirm::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-primary); }
+.cl-bank-confirm p { margin: 0; font-size: 0.85rem; line-height: 1.5; color: var(--c-text-2); }

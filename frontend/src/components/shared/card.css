@@ -1,0 +1,66 @@
+/* Building block "Card": .cl-card*, .cl-stat*. Imported only by styles/index.css, in the components layer, right before the transaction rows.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ CARDS ═══════════════ */
+
+.cl-card {
+  background: var(--c-surface); border-radius: var(--r-md); border: 1px solid var(--c-border); box-shadow: var(--s-sm);
+  /* "Leicht": borderless, the card radius, no shadow (the same values as the other borderless cards) */
+  @variant leicht { border-color: transparent; border-radius: var(--r-card); box-shadow: none; }
+}
+.cl-card-pad {
+  padding: 1.5rem;
+  @variant leicht { padding: 1.25rem; }
+}
+.cl-card-title {
+  font-size: 0.72rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.07em;
+  margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;
+  @variant leicht { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-text-3); }
+}
+.cl-card-title .material-icons {
+  font-size: 1rem; color: var(--c-primary-text);
+  @variant leicht { color: var(--c-text-3); }
+}
+.cl-card-title svg { @variant leicht { color: var(--c-text-3); } }
+.cl-card-subtitle {
+  font-size: 0.68rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.4rem;
+  @variant leicht { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-text-3); }
+}
+.cl-card-subtitle .material-icons { color: var(--c-text-4); }
+
+/* ═══════════════ STAT CARDS ═══════════════ */
+
+.cl-stat {
+  background: var(--c-surface); border-radius: var(--r-md); border: 1px solid var(--c-border);
+  padding: 1.5rem; box-shadow: var(--s-sm);
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; min-height: 130px;
+  @variant leicht { border-color: transparent; border-radius: var(--r-card); box-shadow: none; }
+}
+.cl-stat-top   { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+.cl-stat-label { font-size: 0.7rem; font-weight: 600; color: var(--c-text-3); text-transform: uppercase; letter-spacing: 0.07em; }
+.cl-stat .cl-stat-label { @variant leicht { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-text-3); } }
+.cl-stat-icon  { width: 42px; height: 42px; border-radius: var(--r-md); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cl-stat-icon .material-icons { font-size: 1.25rem; }
+.cl-stat-icon.green { background: var(--c-income-bg);  color: var(--c-income);  border: 1px solid var(--c-income-bd); }
+.cl-stat-icon.red   { background: var(--c-expense-bg); color: var(--c-expense); border: 1px solid var(--c-expense-bd); }
+.cl-stat-icon.blue  { background: var(--c-info-bg);    color: var(--c-info);    border: 1px solid color-mix(in srgb, var(--c-info) 35%, transparent); }
+.cl-stat-icon.amber { background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning-bd); }
+.cl-stat .cl-stat-icon { @variant leicht { background: transparent; border-color: transparent; } }
+.cl-stat-body  { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+
+/* Kompakte Variante — weniger Padding, kleineres Icon, geringere Mindesthöhe */
+.cl-stat--sm { padding: 1rem; min-height: 0; }
+.cl-stat--sm .cl-stat-top { margin-bottom: 0.5rem; }
+.cl-stat--sm .cl-stat-icon { width: 34px; height: 34px; border-radius: var(--r-sm); }
+.cl-stat--sm .cl-stat-icon .material-icons { font-size: 1rem; }
+.cl-stat--sm .cl-stat-value { font-size: 1.35rem !important; margin-bottom: 0.2rem; }
+.cl-stat--sm .cl-stat-sub { font-size: 0.68rem; }
+.cl-stat-value { font-size: 1.875rem; font-weight: 600; color: var(--c-text); letter-spacing: -0.04em; line-height: 1; margin-bottom: 0.4rem; }
+.cl-stat .cl-stat-value { @variant leicht { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.01em; } }
+.cl-stat-sub   { font-size: 0.72rem; color: var(--c-text-3); }
+.cl-stat .cl-stat-sub { @variant leicht { font-size: 0.87rem; color: var(--c-text-3); } }

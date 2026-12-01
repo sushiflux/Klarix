@@ -1,0 +1,67 @@
+/* Building block "Badges": .cl-badge*, .cl-cat-badge*. Imported only by styles/index.css, in the components layer, before the
+   transaction rows (the base badge and the pending, upcoming and category badges of the transaction list). The dark-theme line of the category badge is kept as written.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ BADGES ═══════════════ */
+/* Alle Badges (Kategorie, Wiederkehrend, vorgemerkt/anstehend, Einnahme/Ausgabe) teilen sich einen
+   eigenen, deutlich kleineren Radius als Cards/Buttons/Inputs (--r-sm, 8px) — bewusst fast eckig
+   statt der sonst im Projekt üblichen runden Optik, auf Wunsch des Nutzers ("zu rund"). Als eigene
+   Variable statt hartkodierter Werte pro Klasse, damit künftige Badges automatisch konsistent
+   bleiben. */
+.cl-badge {
+  display: inline-flex; align-items: center; padding: 0.2rem 0.625rem; border-radius: var(--r-badge); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.02em;
+  @variant leicht { border-radius: var(--r-badge); }
+}
+.cl-badge.income  { background: var(--c-income-bg);  color: var(--c-income);  border: 1px solid var(--c-income-bd);  }
+.cl-badge.expense { background: var(--c-expense-bg); color: var(--c-expense); border: 1px solid var(--c-expense-bd); }
+
+.cl-badge-pending {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 0.1rem 0.5rem; border-radius: var(--r-badge);
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning-bd);
+  @variant leicht { border-radius: var(--r-badge); }
+}
+
+/* Unterscheidet sich von .cl-badge-pending nur in der Farbe (info-Blau statt warning-Gelb) — beide
+   zeigen eine noch nicht final gebuchte Position, "anstehend" (SEPA-Lastschrift, von der Bank
+   vorab angekündigt, noch nicht fällig, siehe BankSyncService.SyncOneAccountAsync) klar
+   unterscheidbar von "vorgemerkt" (bereits erfolgte Kartenzahlung, schon vom Guthaben abgezogen).
+   --c-info ist wie --c-warning eine feste Semantikfarbe (nicht themeabhängig wie --c-primary, das
+   im dark-Theme selbst grau ist) — kein eigenes --c-info-bd-Token vorhanden, daher --c-info direkt
+   mit reduzierter Deckkraft als Rahmenfarbe statt eines Border-Tokens.  */
+.cl-badge-upcoming {
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 0.1rem 0.5rem; border-radius: var(--r-badge);
+  font-size: 0.62rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase;
+  background: var(--c-info-bg); color: var(--c-info); border: 1px solid color-mix(in srgb, var(--c-info) 40%, transparent);
+  @variant leicht { border-radius: var(--r-badge); }
+}
+
+/* Kategorie-Zelle in der Transaktionsliste: bei einer Unterkategorie werden Ober- und
+   Unterkategorie als zwei Info-Badges nebeneinander mit Trennstrich gezeigt statt nur des
+   Unterkategorie-Namens, damit die Zuordnung zur Oberkategorie auf einen Blick sichtbar bleibt.
+   Kein Farbpunkt — die Kategoriefarbe steckt stattdessen im Rahmen (borderColor per Inline-Style). */
+/* --cat-color wird per Inline-Style von der jeweiligen Kategoriefarbe gesetzt (siehe
+   Transactions.tsx); der Rahmen leitet sich daraus ab statt die Farbe direkt inline zu setzen,
+   damit der Dark Mode sie unten gedämpft überschreiben kann — Kategoriefarben sind für helle
+   Hintergründe kalibriert und wirken auf dem dunklen Badge-Hintergrund sonst zu grell. Die
+   Textfarbe bleibt bewusst immer var(--c-text), unabhängig von der Kategoriefarbe. */
+.cl-cat-badge {
+  --cat-color: var(--c-text-2);
+  display: inline-flex; align-items: center; flex-shrink: 0;
+  padding: 0.2rem 0.6rem; border-radius: var(--r-badge);
+  font-size: 0.78rem; font-weight: 500; white-space: nowrap;
+  background: var(--c-surface-2); border: 1.5px solid var(--cat-color); color: var(--c-text);
+  @variant leicht { border-radius: var(--r-badge); }
+}
+
+[data-theme="dark"] .cl-cat-badge {
+  border-color: color-mix(in srgb, var(--cat-color) 55%, var(--c-surface-2));
+}
+
+.cl-cat-badge-sep {
+  color: var(--c-text-4);
+  font-size: 0.78rem;
+}

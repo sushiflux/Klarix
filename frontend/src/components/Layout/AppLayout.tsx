@@ -87,13 +87,13 @@ export default function AppLayout() {
         accountsChecked={accountsChecked}
         onNavigate={() => setDrawerOpen(false)}
       />
-      <div className="cl-shell-main">
+      <div className="cl-shell-main relative flex min-w-0 flex-1 flex-col">
         <TopBar showMenuButton={sidebar.narrow} drawerOpen={drawerOpen} onMenu={() => setDrawerOpen(!drawerOpen)} />
         {/* A rare banner lies over the content (it does not push the page down) */}
         {ann && AnnIcon && (
           <div className={`cl-announcement cl-announcement--${ann.cls}`} role="status">
             <AnnIcon size={16} aria-hidden="true" />
-            <span className="cl-announcement-text">{text}</span>
+            <span className="cl-announcement-text flex-1 wrap-anywhere p-[0.5rem_0]">{text}</span>
             <button type="button" className="cl-icon-btn cl-announcement-close" aria-label={t('announcement.dismiss')}
               onClick={() => {
                 setDismissed(text)
@@ -103,7 +103,7 @@ export default function AppLayout() {
             </button>
           </div>
         )}
-        <main className="cl-main cl-scroll" id="cl-main">
+        <main className="cl-main cl-scroll min-h-0 min-w-0 flex-1 overflow-y-auto" id="cl-main">
           <Outlet />
         </main>
       </div>

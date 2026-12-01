@@ -1,0 +1,45 @@
+/* Building block "Segmented bar": .cl-seg*. Imported only by styles/index.css, in the components layer, right after the buttons.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ SEGMENTED BAR (Segmented component) ═══════════════
+   One connected thin bar. The active segment carries a 3 px accent line in the primary colour on its bottom edge over its full
+   width; the bar clips it with its own radius, so the line runs right into the corners at the first and last segment. When the
+   options do not fit in one row the bar becomes a connected vertical list with the line on the left edge (data-stacked). */
+
+/* min-width: 0 lets the wrapper shrink inside a flex row, so the bar can measure the real room and fall back to the vertical list */
+.cl-seg-wrap { display: block; max-width: 100%; min-width: 0; }
+.cl-seg-wrap--full .cl-seg { display: flex; width: 100%; }
+.cl-seg-wrap--full .cl-seg-item { flex: 1 1 0; }
+.cl-seg {
+  display: inline-flex; max-width: 100%; overflow: hidden;
+  background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--r-btn);
+  @variant leicht { background: var(--c-input-bg); border-radius: var(--r-btn); }
+}
+.cl-seg-item {
+  position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+  min-height: var(--target); padding: 0 1rem;
+  background: transparent; border: none; border-radius: 0; color: var(--c-text-2);
+  font: inherit; font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  @variant leicht { min-height: var(--ctl-h); font-weight: 500; color: var(--c-text-3); padding: 0 0.875rem; }
+}
+.cl-seg[data-size="sm"] .cl-seg-item {
+  min-height: 40px; padding: 0 0.75rem; font-size: 0.8rem;
+  @variant leicht { min-height: 40px; }
+}
+.cl-seg-item + .cl-seg-item { border-left: 1px solid var(--c-border); }
+.cl-seg-item:hover:not(:disabled) { color: var(--c-text); background: var(--c-surface-2); }
+.cl-seg-item:hover:not(:disabled):not([data-active]) { @variant leicht { color: var(--c-text); background: var(--c-surface-2); } }
+.cl-seg-item:disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-seg-item[data-active] {
+  color: var(--c-text);
+  @variant leicht { background: var(--c-primary-l); color: var(--c-accent-text); font-weight: 600; }
+}
+/* The bar clips (overflow hidden), so the focus ring sits inside the segment */
+.cl-seg-item:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -4px; }
+.cl-seg-item[data-active]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--accent-w); background: var(--c-primary); }
+.cl-seg[data-stacked] { display: flex; flex-direction: column; width: 100%; }
+.cl-seg[data-stacked] .cl-seg-item { width: 100%; justify-content: flex-start; }
+.cl-seg[data-stacked] .cl-seg-item + .cl-seg-item { border-left: none; border-top: 1px solid var(--c-border); }
+.cl-seg[data-stacked] .cl-seg-item[data-active]::after { right: auto; top: 0; bottom: 0; width: var(--accent-w); height: auto; }

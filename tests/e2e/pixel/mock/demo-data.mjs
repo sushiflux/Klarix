@@ -1,0 +1,242 @@
+// Made-up demo data and an API mock for the manual's screenshots (capture-screenshots.mjs). Nothing here is real: names, banks,
+// IBANs and amounts are invented. The text values follow the manual's language (German UI for the German manual, English UI for the
+// English one). Every call under /api is answered by page.route, so the built app runs without a server or a database.
+
+export const NOW = '2026-11-26T10:00:00'
+
+const T = {
+  de: {
+    person: 'Mia Berger',
+    cats: { food: 'Lebensmittel', home: 'Wohnen', mobility: 'Mobilität', leisure: 'Freizeit', income: 'Einkommen', streaming: 'Streaming', cinema: 'Kino', health: 'Gesundheit', other: 'Sonstiges' },
+    acc: { main: 'Girokonto', savings: 'Tagesgeld' },
+    pm: ['Girocard', 'Kreditkarte', 'PayPal'],
+    lender: ['Beispielbank', 'Autohaus Muster'],
+    tx: [
+      ['Gehalt November', 3250, 'Income', 'income', 1, '2026-11-25', false],
+      ['Supermarkt Frisch', 68.42, 'Expense', 'food', 1, '2026-11-26', true],
+      ['Miete Wohnung', 980, 'Expense', 'home', 1, '2026-11-01', false],
+      ['Streaming-Abo', 17.99, 'Expense', 'streaming', 1, '2026-11-24', false],
+      ['Tankstelle Nord', 72.15, 'Expense', 'mobility', 1, '2026-11-22', false],
+      ['Rechnung Webdesign', 350, 'Income', 'income', 1, '2026-11-10', false],
+      ['Bio-Markt Grün', 41.8, 'Expense', 'food', 1, '2026-11-18', false],
+      ['Kino Lichtspiele', 24, 'Expense', 'cinema', 1, '2026-11-15', false],
+      ['Zinsen Tagesgeld', 8.3, 'Income', 'income', 2, '2026-11-02', false],
+      ['Apotheke am Markt', 23.6, 'Expense', 'health', 1, '2026-11-12', false],
+      ['Stadtwerke Strom', 54, 'Expense', 'home', 1, '2026-11-05', false],
+      ['Bäckerei Korn', 9.4, 'Expense', 'food', 1, '2026-11-26', true],
+    ],
+    recurring: [['Miete Wohnung', 980, 'Expense', 'home', 1, 1], ['Gehalt', 3250, 'Income', 'income', 1, 25], ['Streaming-Abo', 17.99, 'Expense', 'streaming', 1, 24], ['Stadtwerke Strom', 54, 'Expense', 'home', 1, 5], ['Fitnessstudio', 29.9, 'Expense', 'leisure', 1, 15]],
+    goals: [['Urlaub Portugal 2027', 3000, 1860, '2027-06-30', 'flight', '#2563eb', ''], ['Notgroschen', 6000, 3850, '2027-12-31', 'savings', '#15803d', 'Drei Monatsgehälter'], ['Neuer Laptop', 1200, 1200, '2026-10-01', 'laptop', '#7c3aed', '']],
+    debts: [['Autokredit', 12000, 7430, 3.9, 280, '2024-07-01', '#be123c', 1], ['Ratenkauf Sofa', 1500, 620, 0, 125, '2025-10-01', '#d97706', null]],
+    anomalies: [
+      { type: 'CategorySpike', kind: 'category_spike_up', title: 'x', description: 'x', oldAmount: 245.8, newAmount: 412.5, categoryId: 1, detectedAt: '2026-11-20T00:00:00', categoryName: 'Lebensmittel', percent: 67.8, historyMonths: 6, period: '2026-11' },
+      { type: 'SubscriptionPriceIncrease', kind: 'subscription_price_increase', title: 'x', description: 'x', oldAmount: 12.99, newAmount: 17.99, categoryId: 41, detectedAt: '2026-11-18T00:00:00', subscriptionName: 'Streaming-Abo', percent: 38.5 },
+      { type: 'CategorySpike', kind: 'category_spike_down', title: 'x', description: 'x', oldAmount: 120, newAmount: 48, categoryId: 4, detectedAt: '2026-11-12T00:00:00', categoryName: 'Freizeit', percent: -60, historyMonths: 6, period: '2026-11' },
+    ],
+    months: ['Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov'],
+    countdown: [{ date: '2026-12-24', time: '18:00', title: 'Weihnachten', note: 'Bis dahin sind es noch ein paar Tage.' }, { date: '2027-01-01', time: '00:00', title: 'Neujahr', note: '' }],
+    users: [['mia', 'Mia Berger', 'mia@example.org', 'Administrator'], ['jonas', 'Jonas Weber', '', 'Benutzer'], ['lena', 'Lena Roth', 'lena@example.org', 'Benutzer']],
+    log: [
+      ['mia', 'LoginSuccess', 'Auth', '2026-11-26T08:02:00Z', '', '', '192.0.2.10'],
+      ['mia', 'UserCreated', 'Admin', '2026-11-25T17:40:00Z', 'Lena Roth', '', '192.0.2.10'],
+      ['jonas', 'LoginFailed', 'Auth', '2026-11-25T12:11:00Z', '', '', '192.0.2.44'],
+      ['jonas', 'LoginSuccess', 'Auth', '2026-11-25T12:12:00Z', '', '', '192.0.2.44'],
+      ['mia', 'SettingsSaved', 'Admin', '2026-11-24T19:05:00Z', '', 'Wartungsmodus, Ankündigung', '192.0.2.10'],
+      ['jonas', 'GoalCreated', 'Data', '2026-11-24T18:30:00Z', '', '', '192.0.2.44'],
+      ['mia', 'PasskeyAdded', 'Auth', '2026-11-23T09:15:00Z', '', '', '192.0.2.10'],
+    ],
+    whatsNew: {
+      areas: [{ name: 'Dashboard', isGeneral: false, lines: [{ category: 'new', emoji: '✨', text: 'Das Design „Leicht“ steht zur Wahl.', maintenance: false }, { category: 'change', emoji: '🔄', text: 'Die Diagramme laufen jetzt mit Apache ECharts.', maintenance: false }] }],
+      adminAreas: [{ name: 'Einrichtung', isGeneral: false, lines: [{ category: 'security', emoji: '🔒', text: 'Hinter einem Reverse Proxy müssen erlaubte Hostnamen gesetzt sein.', maintenance: false }] }],
+    },
+    notes: 'Notiz',
+  },
+  en: {
+    person: 'Mia Berger',
+    cats: { food: 'Groceries', home: 'Housing', mobility: 'Transport', leisure: 'Leisure', income: 'Income', streaming: 'Streaming', cinema: 'Cinema', health: 'Health', other: 'Other' },
+    acc: { main: 'Checking account', savings: 'Savings' },
+    pm: ['Debit card', 'Credit card', 'PayPal'],
+    lender: ['Example Bank', 'Muster Motors'],
+    tx: [
+      ['Salary November', 3250, 'Income', 'income', 1, '2026-11-25', false],
+      ['Fresh Market', 68.42, 'Expense', 'food', 1, '2026-11-26', true],
+      ['Rent apartment', 980, 'Expense', 'home', 1, '2026-11-01', false],
+      ['Streaming subscription', 17.99, 'Expense', 'streaming', 1, '2026-11-24', false],
+      ['North Gas Station', 72.15, 'Expense', 'mobility', 1, '2026-11-22', false],
+      ['Invoice web design', 350, 'Income', 'income', 1, '2026-11-10', false],
+      ['Organic Market', 41.8, 'Expense', 'food', 1, '2026-11-18', false],
+      ['Cinema Lights', 24, 'Expense', 'cinema', 1, '2026-11-15', false],
+      ['Savings interest', 8.3, 'Income', 'income', 2, '2026-11-02', false],
+      ['Pharmacy at the market', 23.6, 'Expense', 'health', 1, '2026-11-12', false],
+      ['City utilities electricity', 54, 'Expense', 'home', 1, '2026-11-05', false],
+      ['Corn Bakery', 9.4, 'Expense', 'food', 1, '2026-11-26', true],
+    ],
+    recurring: [['Rent apartment', 980, 'Expense', 'home', 1, 1], ['Salary', 3250, 'Income', 'income', 1, 25], ['Streaming subscription', 17.99, 'Expense', 'streaming', 1, 24], ['City utilities electricity', 54, 'Expense', 'home', 1, 5], ['Gym membership', 29.9, 'Expense', 'leisure', 1, 15]],
+    goals: [['Portugal holiday 2027', 3000, 1860, '2027-06-30', 'flight', '#2563eb', ''], ['Emergency fund', 6000, 3850, '2027-12-31', 'savings', '#15803d', 'Three months of salary'], ['New laptop', 1200, 1200, '2026-10-01', 'laptop', '#7c3aed', '']],
+    debts: [['Car loan', 12000, 7430, 3.9, 280, '2024-07-01', '#be123c', 1], ['Sofa instalments', 1500, 620, 0, 125, '2025-10-01', '#d97706', null]],
+    anomalies: [
+      { type: 'CategorySpike', kind: 'category_spike_up', title: 'x', description: 'x', oldAmount: 245.8, newAmount: 412.5, categoryId: 1, detectedAt: '2026-11-20T00:00:00', categoryName: 'Groceries', percent: 67.8, historyMonths: 6, period: '2026-11' },
+      { type: 'SubscriptionPriceIncrease', kind: 'subscription_price_increase', title: 'x', description: 'x', oldAmount: 12.99, newAmount: 17.99, categoryId: 41, detectedAt: '2026-11-18T00:00:00', subscriptionName: 'Streaming subscription', percent: 38.5 },
+      { type: 'CategorySpike', kind: 'category_spike_down', title: 'x', description: 'x', oldAmount: 120, newAmount: 48, categoryId: 4, detectedAt: '2026-11-12T00:00:00', categoryName: 'Leisure', percent: -60, historyMonths: 6, period: '2026-11' },
+    ],
+    months: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+    countdown: [{ date: '2026-12-24', time: '18:00', title: 'Christmas', note: 'A few more days to go.' }, { date: '2027-01-01', time: '00:00', title: 'New Year', note: '' }],
+    users: [['mia', 'Mia Berger', 'mia@example.org', 'Administrator'], ['jonas', 'Jonas Weber', '', 'Benutzer'], ['lena', 'Lena Roth', 'lena@example.org', 'Benutzer']],
+    log: [
+      ['mia', 'LoginSuccess', 'Auth', '2026-11-26T08:02:00Z', '', '', '192.0.2.10'],
+      ['mia', 'UserCreated', 'Admin', '2026-11-25T17:40:00Z', 'Lena Roth', '', '192.0.2.10'],
+      ['jonas', 'LoginFailed', 'Auth', '2026-11-25T12:11:00Z', '', '', '192.0.2.44'],
+      ['jonas', 'LoginSuccess', 'Auth', '2026-11-25T12:12:00Z', '', '', '192.0.2.44'],
+      ['mia', 'SettingsSaved', 'Admin', '2026-11-24T19:05:00Z', '', 'Maintenance mode, announcement', '192.0.2.10'],
+      ['jonas', 'GoalCreated', 'Data', '2026-11-24T18:30:00Z', '', '', '192.0.2.44'],
+      ['mia', 'PasskeyAdded', 'Auth', '2026-11-23T09:15:00Z', '', '', '192.0.2.10'],
+    ],
+    whatsNew: {
+      areas: [{ name: 'Dashboard', isGeneral: false, lines: [{ category: 'new', emoji: '✨', text: 'The design "Light" can be selected.', maintenance: false }, { category: 'change', emoji: '🔄', text: 'The charts now run on Apache ECharts.', maintenance: false }] }],
+      adminAreas: [{ name: 'Setup', isGeneral: false, lines: [{ category: 'security', emoji: '🔒', text: 'Behind a reverse proxy, allowed host names must be set.', maintenance: false }] }],
+    },
+    notes: 'Note',
+  },
+}
+
+export const VERSION = { version: 'v2026.11.12', releaseVersion: 'v2026.11.12', channel: 'release', display: 'v2026.11.12' }
+
+const RULES = {
+  password: { minLength: 8, maxLength: 128, requireUppercase: false, requireNumber: false },
+  username: { minLength: 3, maxLength: 64, pattern: '^[\\p{L}\\p{N}._@-]{1,64}$', patternFlags: 'u', patternMessage: 'x' },
+  displayName: { maxLength: 100 }, email: { maxLength: 254 }, name: { maxLength: 200 }, text: { maxLength: 2000 }, maxIdsPerRequest: 1000,
+}
+
+export function build(lang) {
+  const L = T[lang]
+  const catList = [
+    { id: 1, userId: 1, name: L.cats.food, color: '#16a34a', icon: 'shopping_cart', isDefault: true, parentCategoryId: null },
+    { id: 2, userId: 1, name: L.cats.home, color: '#6366f1', icon: 'home', isDefault: true, parentCategoryId: null },
+    { id: 3, userId: 1, name: L.cats.mobility, color: '#d97706', icon: 'directions_car', isDefault: true, parentCategoryId: null },
+    { id: 4, userId: 1, name: L.cats.leisure, color: '#ec4899', icon: 'sports_esports', isDefault: true, parentCategoryId: null },
+    { id: 5, userId: 1, name: L.cats.income, color: '#0891b2', icon: 'work', isDefault: true, parentCategoryId: null },
+    { id: 6, userId: 1, name: L.cats.health, color: '#dc2626', icon: 'local_hospital', isDefault: false, parentCategoryId: null },
+    { id: 41, userId: 1, name: L.cats.streaming, color: '#ec4899', icon: 'tv', isDefault: false, parentCategoryId: 4 },
+    { id: 42, userId: 1, name: L.cats.cinema, color: '#be185d', icon: 'movie', isDefault: false, parentCategoryId: 4 },
+  ]
+  const catKey = { food: 1, home: 2, mobility: 3, leisure: 4, income: 5, health: 6, streaming: 41, cinema: 42 }
+  const catOf = (id) => { const c = catList.find((x) => x.id === id); return c && { id: c.id, name: c.name, color: c.color, icon: c.icon, isDefault: c.isDefault } }
+  const accounts = [
+    { account: { id: 1, userId: 1, name: L.acc.main, type: 'Girokonto', color: '#2563eb', isDefault: true, currentBalance: 0 }, balance: 3412.67, bankBalance: 3412.67, bankBalanceAt: '2026-11-26T07:42:00', pendingAmount: -77.82, upcomingAmount: -29.9, isBankLinked: true },
+    { account: { id: 2, userId: 1, name: L.acc.savings, type: 'Tagesgeld', color: '#15803d', isDefault: false, currentBalance: 0 }, balance: 5008.3, bankBalance: 5008.3, bankBalanceAt: '2026-11-26T07:43:00', isBankLinked: true },
+  ]
+  const bankConnections = [
+    { id: 1, bankName: lang === 'de' ? 'Musterbank' : 'Example Bank', blzCode: 12345678, finTsUrl: 'https://banking.example.org/fints', createdAt: '2026-01-05T09:00:00',
+      accounts: [{ id: 1, accountId: 1, bankAccountNumber: '0532013000', iban: 'DE89370400440532013000', lastSync: '2026-11-26T07:42:00', syncStatus: 'Success', lastBankBalance: 3412.67, lastImportedCount: 6, isActive: true }] },
+    { id: 2, bankName: lang === 'de' ? 'Musterbank' : 'Example Bank', blzCode: 12345678, finTsUrl: 'https://banking.example.org/fints', createdAt: '2026-01-05T09:05:00',
+      accounts: [{ id: 2, accountId: 2, bankAccountNumber: '0532013001', iban: 'DE02120300000000202051', lastSync: '2026-11-26T07:43:00', syncStatus: 'Success', lastBankBalance: 5008.3, lastImportedCount: 1, isActive: true }] },
+  ]
+  const tx = L.tx.map(([description, amount, type, cat, accountId, date, pending], i) => {
+    const categoryId = catKey[cat]
+    return { id: 100 + i, userId: 1, amount, description, date, categoryId, accountId, debtId: null, type, notes: '', isBankSynced: true, isPending: !!pending, category: catOf(categoryId), account: accounts[accountId - 1].account,
+      ...(i === 7 ? { recipientIban: 'DE89370400440532013000', recipientBic: 'COBADEFFXXX', mandateReference: 'M-2026-0815', creditorId: 'DE98ZZZ09999999999' } : {}),
+      ...(i === 11 ? { categoryId: null, category: undefined, suggestedCategoryId: 1, suggestedCategoryName: L.cats.food, suggestedCategoryColor: '#16a34a' } : {}) }
+  })
+  const recurring = L.recurring.map(([description, amount, type, cat, accountId, dayOfMonth], i) => ({
+    id: i + 1, description, amount, type, categoryId: catKey[cat], accountId, categoryName: catOf(catKey[cat]).name, categoryColor: catOf(catKey[cat]).color,
+    accountName: accounts[accountId - 1].account.name, dayOfMonth, endDate: null, isActive: true, createdAt: '2026-01-01T00:00:00', monthlyOverrides: {} }))
+  const suggestions = [{ pattern: 'bio', description: L.tx[6][0], amount: 41.8, type: 'Expense', categoryId: 1, categoryName: L.cats.food, categoryColor: '#16a34a', accountId: 1, occurrences: 4, suggestedDayOfMonth: 18, lastDate: '2026-11-18' }]
+  const totalDash = {
+    balance: 8420.97, income: 3608.3, expenses: 1299.36, incomeYtd: 37800, expensesYtd: 26914.3, recurringForecast: -245.5,
+    categorySpending: [
+      { id: 2, name: L.cats.home, color: '#6366f1', amount: 1034, children: [] }, { id: 1, name: L.cats.food, color: '#16a34a', amount: 119.62, children: [] },
+      { id: 3, name: L.cats.mobility, color: '#d97706', amount: 72.15, children: [] },
+      { id: 4, name: L.cats.leisure, color: '#ec4899', amount: 41.99, children: [{ id: 41, name: L.cats.streaming, color: '#ec4899', amount: 17.99 }, { id: 42, name: L.cats.cinema, color: '#be185d', amount: 24 }] },
+      { id: 6, name: L.cats.health, color: '#dc2626', amount: 23.6, children: [] },
+    ],
+    trend: L.months.map((label, i) => ({ label, income: [3100, 3100, 3400, 3050, 3300, 3608][i], expenses: [2500, 2200, 3000, 2350, 2150, 1299][i] })),
+    recentTransactions: tx.slice(0, 6).map((t) => ({ id: t.id, description: t.description, amount: t.amount, date: t.date, type: t.type, category: t.category && { name: t.category.name, color: t.category.color, icon: t.category.icon } })),
+    budgetProgress: [],
+  }
+  const goals = L.goals.map(([name, targetAmount, currentAmount, deadline, icon, color, notes], i) => ({ id: 201 + i, name, targetAmount, currentAmount, deadline, color, icon, notes, createdAt: '2026-01-01T00:00:00' }))
+  const lenders = L.lender.map((name, i) => ({ id: i + 1, name, icon: 'account_balance', color: ['#be123c', '#0369a1'][i] }))
+  const debts = L.debts.map(([name, originalAmount, remainingAmount, interestRate, monthlyPayment, startDate, color, lenderId], i) => ({
+    id: 301 + i, name, originalAmount, remainingAmount, interestRate, introInterestRate: null, introMonths: null, monthlyPayment, startDate, notes: null, color, lenderId,
+    lender: lenderId ? lenders[lenderId - 1] : null, createdAt: startDate + 'T00:00:00' }))
+  const budgets = [
+    { id: 1, categoryId: 1, plannedAmount: 400, month: 11, year: 2026, actual: 119.62, category: catOf(1) },
+    { id: 2, categoryId: 4, plannedAmount: 60, month: 11, year: 2026, actual: 41.99, category: catOf(4) },
+    { id: 3, categoryId: 3, plannedAmount: 80, month: 11, year: 2026, actual: 72.15, category: catOf(3) },
+    { id: 4, categoryId: 6, plannedAmount: 20, month: 11, year: 2026, actual: 23.6, category: catOf(6) },
+  ]
+  const users = L.users.map(([username, displayName, email, role], i) => ({ id: i + 1, username, displayName, email, role, createdAt: '2026-01-02T10:00:00Z', lastLoginAt: i === 2 ? null : '2026-11-26T08:00:00Z', mustChangePassword: i === 2, countdownEnabled: i === 1, countdownItemsJson: i === 1 ? JSON.stringify(L.countdown) : null }))
+  const log = L.log.map(([username, action, category, occurredAt, targetName, detail, ipAddress], i) => ({ id: i + 1, userId: 1, username, action, category, occurredAt, ...(targetName ? { targetName } : {}), ...(detail ? { detail } : {}), ipAddress }))
+  return { L, catList, accounts, bankConnections, tx, recurring, suggestions, totalDash, goals, lenders, debts, budgets, users, log }
+}
+
+/** Mocks the whole API for one page. opts: setupRequired, update (answer "update available"), tan (sync asks for a confirmation). */
+export async function mockApi(page, lang, opts = {}) {
+  const d = build(lang)
+  const SETTINGS = {
+    featureGoals: true, featureDebts: true, featureBudgets: true, announcementEnabled: !!opts.announcement,
+    announcementText: lang === 'de' ? 'Wartung am Freitag von 22:00 bis 23:00 Uhr.' : 'Maintenance on Friday from 10 pm to 11 pm.', announcementType: 'info',
+    maintenanceEnabled: false, maintenanceMessage: lang === 'de' ? 'Klarix ist gleich wieder da.' : 'Klarix will be back in a moment.', securityMinPasswordLength: 8, securityRequireUppercase: false, securityRequireNumber: false,
+    securityRequire2FA: false, updateCheckEnabled: true, updateChannel: 'auto',
+  }
+  const update = {
+    status: 'update_available', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', updateAvailable: true,
+    checkedAt: '2026-11-26T08:00:00Z', platform: 'docker', command: 'docker compose pull && docker compose up -d',
+    latest: { tag: 'v2026.12.3', version: 'v2026.12.3', display: 'v2026.12.3', channel: 'release', publishedAt: '2026-11-25T10:00:00Z', url: 'https://example.org/releases/v2026.12.3', notes: lang === 'de' ? '## Neu\n- Beispiel-Eintrag der Versionshinweise' : '## New\n- Example entry of the release notes' },
+  }
+  const upToDate = { status: 'up_to_date', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', checkedAt: '2026-11-26T08:00:00Z', updateAvailable: false }
+  const serverStats = { cpu: 34, memUsedBytes: 6.2e9, memTotalBytes: 16e9, hostname: 'klarix-server', os: 'Ubuntu 24.04', dotnetVersion: '11.0.0', cpuCores: 8,
+    drives: [{ name: '/data', totalBytes: 5e11, usedBytes: 2.3e11, isAppDrive: true }, { name: '/backup', totalBytes: 1e12, usedBytes: 2.1e11, isAppDrive: false }] }
+  const dbStats = { dbSize: '48 MB', dbSizeBytes: 5e7, activeConnections: 4, maxConnections: 100, commits: 12034, rollbacks: 12, cacheHitRatio: 99.2, deadlocks: 0, tempFiles: 0, startedAt: '2026-11-20T08:00:00Z' }
+  let syncPolls = 0
+
+  await page.route(/\/api\//, (route) => {
+    const req = route.request()
+    const u = new URL(req.url())
+    const p = u.pathname.replace(/^\/api/, '')
+    const method = req.method()
+    const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
+    if (p === '/version') return json(VERSION)
+    if (p === '/health') return json({ status: 'ok' })
+    if (p === '/auth/rules') return json(RULES)
+    if (p === '/auth/setup-required') return json(opts.setupRequired ? { required: true, codeFile: 'setup-code.txt' } : { required: false })
+    if (p === '/app-settings' || p === '/app-settings/public') return json(SETTINGS)
+    if (p === '/accounts') return json(d.accounts)
+    if (p === '/bank-connections') return json(d.bankConnections)
+    if (/^\/bank-connections\/\d+\/sync\/start$/.test(p)) return json({ syncKey: 'demo' })
+    if (/^\/bank-connections\/\d+\/sync\/demo$/.test(p)) {
+      syncPolls += 1
+      return json(opts.tan ? { status: 'TanRequired', tanMedium: lang === 'de' ? 'Beispielbank SecureApp' : 'Example Bank SecureApp' } : { status: 'Success', imported: 3 })
+    }
+    if (p === '/transactions') return json(d.tx)
+    if (p === '/transactions/by-type') return json(d.tx.filter((t) => t.type === u.searchParams.get('type')))
+    if (p === '/categories') return json(d.catList)
+    if (p === '/budgets') return json(d.budgets)
+    if (p === '/dashboard') return json(d.totalDash)
+    if (p === '/dashboard/settings') return json({ months: 6, trendVariant: 'bar', catVariant: 'donut' })
+    if (p === '/goals') return json(d.goals)
+    if (p === '/debts') return json(d.debts)
+    if (p === '/lenders') return json(d.lenders)
+    if (p === '/payment-methods') return json(d.L.pm.map((name, i) => ({ id: i + 1, name, icon: ['credit_card', 'credit_card', 'payments'][i], color: ['#2563eb', '#7c3aed', '#0369a1'][i] })))
+    if (p === '/anomalies') return json(d.L.anomalies)
+    if (p === '/recurring-transactions') return json(d.recurring)
+    if (p === '/recurring-transactions/suggestions') return json(d.suggestions)
+    if (p === '/countdown') return json({ enabled: true, itemsJson: JSON.stringify(d.L.countdown) })
+    if (p === '/whats-new' || p === '/whats-new/history') {
+      const entries = [{ version: 'v2026.11.12', display: 'v2026.11.12', channel: 'release', platforms: '', content: { en: d.L.whatsNew, de: d.L.whatsNew } }]
+      return json({ currentVersion: VERSION.version, display: VERSION.display, channel: 'release', autoOpen: false, entries })
+    }
+    if (p === '/updates' || p === '/updates/check') return json(opts.update ? update : upToDate)
+    if (p === '/profile') return json({ username: 'mia', displayName: d.L.person, email: 'mia@example.org', playDashboardAnimations: true, iconPack: 'material' })
+    if (p === '/profile/2fa/status') return json({ enabled: !!opts.twofa })
+    if (p === '/profile/webauthn') return json(opts.passkeys ? [{ id: 1, name: 'Laptop', isDiscoverable: true, createdAt: '2026-11-23T09:15:00Z', lastUsedAt: '2026-11-25T08:00:00Z' }, { id: 2, name: lang === 'de' ? 'Sicherheitsschlüssel' : 'Security key', isDiscoverable: false, createdAt: '2026-11-10T09:15:00Z', lastUsedAt: null }] : [])
+    if (p === '/system/server-stats') return json(serverStats)
+    if (p === '/system/db-stats') return json(dbStats)
+    if (p === '/system/connection') return json({ provider: 'PostgreSQL', host: 'db', port: '5432', database: 'klarix', username: 'klarix', readOnly: true })
+    if (p === '/thresholds' && method === 'GET') return json([{ metric: 'cpu', warn: 70, crit: 90 }, { metric: 'memory', warn: 80, crit: 95 }])
+    if (p === '/users') return json(d.users)
+    if (p === '/activity-log') return json({ items: d.log, total: d.log.length, page: 1, pageSize: 50 })
+    if (p === '/activity-log/actions') return json([...new Set(d.log.map((l) => l.action))])
+    if (p === '/about/licenses') return route.fulfill({ status: 200, contentType: 'text/markdown; charset=utf-8', body: '# Third-party licences\n\n## Frontend\n\n### Inter\n- Licence: SIL Open Font License 1.1\n\n### React\n- Licence: MIT\n\n### Example library\n- Licence: Apache-2.0\n' })
+    return json({})
+  })
+}

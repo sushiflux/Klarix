@@ -84,7 +84,7 @@ export default function RecurringConfirmForm({ tx, onSave, onClose }: Props) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="cl-tx-form">
+    <form onSubmit={submit} noValidate className="cl-tx-form flex flex-col gap-4">
       <Field
         {...form.field('name')}
         label={t('form.name')}
@@ -95,7 +95,7 @@ export default function RecurringConfirmForm({ tx, onSave, onClose }: Props) {
       />
 
       <div className="cl-field">
-        <span className="cl-tx-form-label">{t('form.duration')}</span>
+        <span className="cl-tx-form-label ml-[0.1rem] text-[0.82rem] text-text-2 [font-weight:600]">{t('form.duration')}</span>
         <Segmented
           value={mode}
           onChange={setMode}
@@ -110,7 +110,7 @@ export default function RecurringConfirmForm({ tx, onSave, onClose }: Props) {
       </div>
 
       {/* The duration input keeps its room whichever option is active, so switching the option moves nothing. */}
-      <div className="cl-tx-form-slot">
+      <div className="cl-tx-form-slot min-h-32">
         {mode === 'none' && <p className="cl-field-hint">{t('form.noneHint')}</p>}
         {mode === 'months' && (
           <Field
@@ -138,7 +138,7 @@ export default function RecurringConfirmForm({ tx, onSave, onClose }: Props) {
 
       {saveError != null && <ErrorNotice error={saveError} title={t('form.saveFailed')} />}
 
-      <div className="cl-tx-form-actions">
+      <div className="cl-tx-form-actions flex justify-end gap-3 pt-2">
         <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('form.cancel')}</button>
         <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={saving}>{t('form.save')}</LoadingButton>
       </div>

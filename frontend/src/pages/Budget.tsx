@@ -15,6 +15,7 @@ import Modal from '../components/shared/Modal'
 import CategoryIcon from '../components/shared/CategoryIcon'
 import BudgetForm from './budget/BudgetForm'
 import { money } from './budget/amount'
+import { BD_TILE } from './budget/classes'
 import { useUrlParams } from '../hooks/useUrlParams'
 
 type BudgetItem = budgetApi.BudgetItem
@@ -39,6 +40,29 @@ const SCREEN_HINTS: ScreenHints = {
 type Status = 'over' | 'warn' | 'ok'
 const statusOf = (actual: number, planned: number): Status =>
   actual > planned ? 'over' : planned > 0 && (actual / planned) * 100 > WARN_PERCENT ? 'warn' : 'ok'
+
+// Key figures and budget cards. The status colours (ok, warn, over) are chosen per card; the accent lines (::before) of the
+// key figure and the card's notch stay CSS (pages/budget/budget-page.css, components/controls/corner-action.css).
+const KPI = 'cl-bd-kpi relative overflow-hidden rounded-md p-[1rem_1.25rem] [background:var(--c-surface)] [border:1px_solid_var(--c-border)] [box-shadow:var(--s-sm)] leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
+const KPI_LABEL = 'cl-bd-kpi-label text-[0.72rem] text-text-2 uppercase [font-weight:600] [letter-spacing:0.07em]'
+const KPI_VALUE = 'cl-bd-kpi-value mt-[0.4rem] text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15] text-text'
+const KPI_VALUE_OVER = 'cl-bd-kpi-value mt-[0.4rem] text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15] text-expense'
+const KPI_SUB = 'cl-bd-kpi-sub mt-1 text-[0.8rem] text-text-2'
+// The card's frame, fill and shadow come from .cl-notched; "Leicht" makes it borderless with the card radius
+const CARD = 'cl-bd-card cl-notched flex min-w-0 flex-col p-5 leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
+const SPENT_VALUE = 'cl-bd-spent-value text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.1] text-text'
+const SPENT_VALUE_OVER = 'cl-bd-spent-value text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.1] text-expense'
+const FILL_OK = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-income)]'
+const FILL_WARN = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-warning)]'
+const FILL_OVER = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-expense)]'
+const DIFF_OK = 'cl-bd-line-diff text-income [font-weight:600]'
+const DIFF_WARN = 'cl-bd-line-diff text-warning [font-weight:600]'
+const DIFF_OVER = 'cl-bd-line-diff text-expense [font-weight:600]'
+const META = 'cl-bd-meta flex flex-col gap-[0.1rem]'
+const META_LABEL = 'cl-bd-meta-label text-[0.68rem] text-text-2 uppercase [font-weight:600] [letter-spacing:0.06em]'
+const STATUS_OK = 'cl-bd-meta-value cl-bd-status text-[0.85rem] [font-weight:600] text-income'
+const STATUS_WARN = 'cl-bd-meta-value cl-bd-status text-[0.85rem] [font-weight:600] text-warning'
+const STATUS_OVER = 'cl-bd-meta-value cl-bd-status text-[0.85rem] [font-weight:600] text-expense'
 
 export default function Budget() {
   const { t } = useTranslation('budget')
@@ -124,7 +148,7 @@ export default function Budget() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('title')}</h1>
+          <h1 className="cl-page-title m-0">{t('title')}</h1>
           <div className="cl-page-sub">{t('subtitle', { month: monthLabel })}</div>
         </div>
       </div>
@@ -132,43 +156,43 @@ export default function Budget() {
       <AccountSelector selection={accountSelection} hint="budget-account" />
 
       {loadError != null && (
-        <div className="cl-bd-notice"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
+        <div className="cl-bd-notice mb-5"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
       )}
 
       {loading ? (
-        <div className="cl-bd-loading"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
+        <div className="cl-bd-loading flex min-h-[200px] justify-center p-[4rem_0]"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
       ) : loadError != null ? null : budgets.length === 0 ? (
-        <div className="cl-card cl-bd-empty">
+        <div className="cl-card cl-bd-empty flex flex-col items-center gap-2 p-[3.5rem_1.5rem] text-center text-text-2">
           <Wallet size={40} aria-hidden />
-          <div className="cl-bd-empty-title">{t('empty.title', { month: monthLabel })}</div>
-          <div className="cl-bd-empty-text">{t('empty.text')}</div>
+          <div className="cl-bd-empty-title text-[1rem] text-text [font-weight:600]">{t('empty.title', { month: monthLabel })}</div>
+          <div className="cl-bd-empty-text mb-4 max-w-[52ch] text-[0.875rem]">{t('empty.text')}</div>
           <button type="button" className="cl-btn cl-add-accent" data-hint="budget-add" onClick={() => setUrl({ dialog: 'new', id: '' })}>
             <Plus size={16} aria-hidden /> {t('add')}
           </button>
         </div>
       ) : (
         <>
-          <div className="cl-bd-kpis" data-hint="budget-kpis">
-            <div className="cl-bd-kpi">
-              <div className="cl-bd-kpi-label">{t('kpi.planned')}</div>
-              <div className="cl-bd-kpi-value">{money(totalPlanned)}</div>
-              <div className="cl-bd-kpi-sub">{t('kpi.plannedSub')}</div>
+          <div className="cl-bd-kpis mb-5 grid grid-cols-[repeat(auto-fit,minmax(min(220px,100%),1fr))] gap-4" data-hint="budget-kpis">
+            <div className={KPI}>
+              <div className={KPI_LABEL}>{t('kpi.planned')}</div>
+              <div className={KPI_VALUE}>{money(totalPlanned)}</div>
+              <div className={KPI_SUB}>{t('kpi.plannedSub')}</div>
             </div>
-            <div className="cl-bd-kpi">
-              <div className="cl-bd-kpi-label">{t('kpi.actual')}</div>
-              <div className="cl-bd-kpi-value">{money(totalActual)}</div>
-              <div className="cl-bd-kpi-sub">{canChoose && selected ? t('kpi.actualSubFor', { name: selected.account.name }) : t('kpi.actualSub')}</div>
+            <div className={KPI}>
+              <div className={KPI_LABEL}>{t('kpi.actual')}</div>
+              <div className={KPI_VALUE}>{money(totalActual)}</div>
+              <div className={KPI_SUB}>{canChoose && selected ? t('kpi.actualSubFor', { name: selected.account.name }) : t('kpi.actualSub')}</div>
             </div>
-            <div className="cl-bd-kpi" data-tone={isOver ? 'over' : 'ok'}>
-              <div className="cl-bd-kpi-label">{t('kpi.remaining')}</div>
-              <div className="cl-bd-kpi-value">{money(remaining)}</div>
-              <div className="cl-bd-kpi-sub">{isOver ? t('kpi.over') : t('kpi.available')}</div>
+            <div className={KPI} data-tone={isOver ? 'over' : 'ok'}>
+              <div className={KPI_LABEL}>{t('kpi.remaining')}</div>
+              <div className={isOver ? KPI_VALUE_OVER : KPI_VALUE}>{money(remaining)}</div>
+              <div className={KPI_SUB}>{isOver ? t('kpi.over') : t('kpi.available')}</div>
             </div>
           </div>
 
-          <ul className="cl-bd-grid" data-hint="budget-cards">
+          <ul className="cl-bd-grid m-0 grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-stretch gap-5 p-0 [list-style:none]" data-hint="budget-cards">
             <li>
-              <button type="button" className="cl-bd-add cl-add-accent" data-hint="budget-add" onClick={() => setUrl({ dialog: 'new', id: '' })}>
+              <button type="button" className="cl-bd-add cl-add-accent flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-md text-[0.875rem] [font-family:inherit]" data-hint="budget-add" onClick={() => setUrl({ dialog: 'new', id: '' })}>
                 <Plus size={28} aria-hidden />
                 <span>{t('add')}</span>
               </button>
@@ -178,22 +202,22 @@ export default function Budget() {
               const percent = b.plannedAmount > 0 ? (b.actual / b.plannedAmount) * 100 : 0
               const status = statusOf(b.actual, b.plannedAmount)
               return (
-                <li key={b.id} className="cl-bd-card cl-notched" data-status={status}>
+                <li key={b.id} className={CARD} data-status={status}>
                   <CornerAction kind="delete" label={t('card.delete', { name })} onClick={() => handleDelete(b)} />
-                  <div className="cl-bd-card-head">
-                    <span className="cl-bd-tile" style={{ background: (b.category?.color ?? 'var(--c-primary)') + '22', color: b.category?.color ?? 'var(--c-primary-text)' }}>
+                  <div className="cl-bd-card-head mb-[0.875rem] flex min-w-0 items-center gap-3 pr-[3.25rem]">
+                    <span className={BD_TILE} style={{ background: (b.category?.color ?? 'var(--c-primary)') + '22', color: b.category?.color ?? 'var(--c-primary-text)' }}>
                       <CategoryIcon icon={b.category?.icon ?? 'category'} size={18} />
                     </span>
-                    <span className="cl-bd-card-name">{name}</span>
+                    <span className="cl-bd-card-name min-w-0 text-[0.95rem] text-text wrap-anywhere [font-weight:600]">{name}</span>
                   </div>
 
-                  <div className="cl-bd-spent">
-                    <span className="cl-bd-spent-value">{money(b.actual)}</span>
-                    <span className="cl-bd-spent-label">{t('card.spent')}</span>
+                  <div className="cl-bd-spent flex flex-1 flex-col gap-[0.1rem]">
+                    <span className={status === 'over' ? SPENT_VALUE_OVER : SPENT_VALUE}>{money(b.actual)}</span>
+                    <span className="cl-bd-spent-label text-[0.8rem] text-text-2">{t('card.spent')}</span>
                   </div>
 
                   <div
-                    className="cl-bd-bar"
+                    className="cl-bd-bar m-[0.75rem_0_0.4rem] h-[8px] overflow-hidden rounded-badge [background:var(--c-surface-2)]"
                     role="progressbar"
                     aria-label={t('card.progress', { name })}
                     aria-valuemin={0}
@@ -202,25 +226,25 @@ export default function Budget() {
                     aria-valuetext={t('card.of', { percent: Math.round(percent), planned: money(b.plannedAmount) })}
                     data-hint={i === 0 ? 'budget-progress' : undefined}
                   >
-                    <div className="cl-bd-bar-fill" style={{ width: `${Math.min(percent, 100).toFixed(1)}%` }} />
+                    <div className={status === 'over' ? FILL_OVER : status === 'warn' ? FILL_WARN : FILL_OK} style={{ width: `${Math.min(percent, 100).toFixed(1)}%` }} />
                   </div>
-                  <div className="cl-bd-line">
-                    <span className="cl-bd-line-of">{t('card.of', { percent: Math.round(percent), planned: money(b.plannedAmount) })}</span>
-                    <span className="cl-bd-line-diff">
+                  <div className="cl-bd-line mb-3 flex flex-wrap justify-between gap-[0.25rem_0.75rem] text-[0.78rem]">
+                    <span className="cl-bd-line-of text-text-2">{t('card.of', { percent: Math.round(percent), planned: money(b.plannedAmount) })}</span>
+                    <span className={status === 'over' ? DIFF_OVER : status === 'warn' ? DIFF_WARN : DIFF_OK}>
                       {status === 'over' ? t('card.overBy', { amount: money(b.actual - b.plannedAmount) }) : t('card.free', { amount: money(b.plannedAmount - b.actual) })}
                     </span>
                   </div>
 
-                  <div className="cl-bd-foot">
-                    <div className="cl-bd-meta">
-                      <span className="cl-bd-meta-label">{t('card.planned')}</span>
-                      <span className="cl-bd-meta-value">{money(b.plannedAmount)}</span>
+                  <div className="cl-bd-foot flex flex-wrap items-center gap-[0.5rem_1.5rem] pt-3 [border-top:1px_solid_var(--c-border-l)]">
+                    <div className={META}>
+                      <span className={META_LABEL}>{t('card.planned')}</span>
+                      <span className="cl-bd-meta-value text-[0.85rem] text-text [font-weight:600]">{money(b.plannedAmount)}</span>
                     </div>
-                    <div className="cl-bd-meta">
-                      <span className="cl-bd-meta-label">{t('card.status')}</span>
-                      <span className="cl-bd-meta-value cl-bd-status">{t(`status.${status}`)}</span>
+                    <div className={META}>
+                      <span className={META_LABEL}>{t('card.status')}</span>
+                      <span className={status === 'over' ? STATUS_OVER : status === 'warn' ? STATUS_WARN : STATUS_OK}>{t(`status.${status}`)}</span>
                     </div>
-                    <button type="button" className="cl-bd-edit" aria-label={t('card.edit', { name })} onClick={() => setUrl({ dialog: 'edit', id: String(b.id) })}>
+                    <button type="button" className="cl-bd-edit ml-auto inline-flex min-h-(--target) cursor-pointer items-center gap-[0.4rem] rounded-sm p-[0_0.75rem] text-text-2 [background:transparent] [border:none] hover:text-text hover:[background:var(--c-surface-2)]" aria-label={t('card.edit', { name })} onClick={() => setUrl({ dialog: 'edit', id: String(b.id) })}>
                       <PencilSimple size={16} aria-hidden />
                       {t('card.editShort')}
                     </button>

@@ -1,0 +1,20 @@
+/* Building block "Tooltip" (own, no browser title): .cl-tip-wrap, .cl-tip*. Imported only by styles/index.css, in the components
+   layer, right before the frame (components/Layout/frame.css). Same in both looks. */
+
+/* ═══════════════ TOOLTIP (own, no browser title) ═══════════════ */
+
+.cl-tip-wrap { display: inline-flex; }
+.cl-tip-wrap--block { display: block; width: 100%; }
+
+.cl-tip {
+  position: fixed; z-index: 2000;
+  max-width: 280px; padding: 0.375rem 0.625rem;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 0.8rem; font-weight: 500; line-height: 1.4;
+  border-radius: var(--r-sm);
+  pointer-events: none;
+  animation: fadeIn 0.1s ease;
+}
+.cl-tip--right  { transform: translateY(-50%); }
+.cl-tip--bottom { transform: translateX(-50%); }
+.cl-tip--top    { transform: translate(-50%, -100%); }

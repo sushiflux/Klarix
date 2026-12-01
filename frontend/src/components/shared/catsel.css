@@ -1,0 +1,50 @@
+/* Building block "Category dropdown" (CategorySelect): .cl-catsel*, .cl-dot--sm. Imported only by styles/index.css, in the
+   components layer, after the controls. */
+
+/* ═══════════════ CATEGORY DROPDOWN (CategorySelect) ═══════════════ */
+
+.cl-catsel { position: relative; }
+.cl-catsel-trigger {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  min-height: 44px; padding: 0.5rem 0.875rem; text-align: left; cursor: pointer;
+}
+.cl-catsel-value { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.cl-catsel-name { font-weight: 500; overflow-wrap: anywhere; }
+.cl-catsel-placeholder { color: var(--c-text-2); }
+.cl-catsel-trigger svg:last-child { flex: none; color: var(--c-text-2); }
+.cl-catsel-pop {
+  /* At least as wide as the field, wider when the names need it (a narrow table cell must not wrap names letter by letter) */
+  position: absolute; top: 100%; left: 0; width: max-content; min-width: 100%; max-width: min(24rem, calc(100vw - 2rem)); margin-top: 4px; z-index: 100;
+  display: flex; flex-direction: column; max-height: 300px;
+  background: var(--c-surface); border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); box-shadow: var(--s-md);
+  @variant leicht { border-color: var(--c-border); }
+}
+.cl-catsel-search { display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.25rem 0.75rem; border-bottom: 1px solid var(--c-border-l); color: var(--c-text-2); }
+.cl-catsel-search input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 0.875rem; color: var(--c-text); padding: 0.5rem 0; }
+.cl-catsel-clear { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: none; border: none; border-radius: var(--r-sm); color: var(--c-text-2); cursor: pointer; }
+.cl-catsel-clear:hover { background: var(--c-surface-2); color: var(--c-text); }
+.cl-catsel-list { overflow-y: auto; padding: 0.25rem; }
+.cl-catsel-opt {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 44px;
+  padding: 0.5rem 0.75rem; background: transparent; border: none; border-radius: var(--r-sm);
+  font: inherit; font-size: 0.875rem; color: var(--c-text); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.cl-catsel-opt:hover { background: var(--c-surface-2); }
+.cl-catsel-opt--none { color: var(--c-text-2); }
+.cl-catsel-opt--child { padding-left: 2rem; font-size: 0.8rem; color: var(--c-text-2); }
+/* Selected option: thin line on the left edge, no filled frame */
+.cl-catsel-opt[data-selected] { background: var(--c-primary-l); color: var(--c-text); font-weight: 600; }
+.cl-catsel-opt[data-selected]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-primary); }
+.cl-dot--sm { width: 6px; height: 6px; }
+.cl-catsel-empty { padding: 1.5rem; text-align: center; color: var(--c-text-2); font-size: 0.8rem; }
+.cl-catsel-add {
+  display: flex; align-items: center; gap: 0.5rem; min-height: 44px; margin: 0.25rem; padding: 0.5rem 0.75rem;
+  background: none; border: none; border-top: 1px solid var(--c-border-l); border-radius: var(--r-sm);
+  font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--c-primary-text); cursor: pointer;
+}
+.cl-catsel-add:hover { background: var(--c-surface-2); }
+.cl-catsel-create { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.75rem; border-top: 1px solid var(--c-border-l); overflow-y: auto; }
+.cl-catsel-color { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--c-text-2); }
+.cl-catsel-color input { width: 40px; height: 32px; padding: 0; border: 1px solid var(--c-border-strong); border-radius: var(--r-sm); background: none; cursor: pointer; }
+.cl-catsel-create-actions { display: flex; gap: 0.5rem; }
+.cl-catsel-create-actions > * { flex: 1; }

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Segmented from '../controls/Segmented'
 import type { AccountSelection } from '../../hooks/useAccountSelection'
-import '../../styles/account-selector.css'
 
 interface Props {
   /** The shared selection of the page (`useAccountSelection()`), so the page and the bar read the same value. */

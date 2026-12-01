@@ -20,7 +20,7 @@ export default function PasswordChangeForm({ onDone, autoFocus = false, submitLa
   const { form, serverFields, busy, done, error, submit, values, setters } = usePasswordChange(onDone)
 
   return (
-    <form onSubmit={submit} noValidate className="cl-pwd-form">
+    <form onSubmit={submit} noValidate className="cl-pwd-form flex flex-col gap-1">
       <Field {...form.field('current')} label={t('password.current')} type="password" value={values.current} onChange={setters.current}
         autoComplete="current-password" revealable autoFocus={autoFocus} serverError={serverFields.current} />
       <Field {...form.field('next')} label={t('password.new')} type="password" value={values.next} onChange={setters.next}
@@ -30,7 +30,7 @@ export default function PasswordChangeForm({ onDone, autoFocus = false, submitLa
 
       {error != null && <ErrorNotice error={error} title={t('password.failed')} />}
 
-      <div className="cl-form-actions cl-form-actions--status">
+      <div className="cl-form-actions cl-form-actions--status mt-2">
         <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={busy}>
           {submitLabel ?? t('password.submit')}
         </LoadingButton>

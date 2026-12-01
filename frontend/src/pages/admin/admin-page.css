@@ -1,0 +1,58 @@
+/* ═══════════════ APP-ADMINISTRATION ═══════════════
+   The tabs and dialogs are written as utilities (pages/admin/*, shared strings in pages/admin/classes.ts). What stays here:
+   - shared classes also used outside the admin tabs (.cl-table-scroll, .cl-account-error, .cl-page-loading);
+   - rules that reach into content the tab does not render itself (the ReservedMessage in the save bar) or into elements without a
+     class of their own (dt/dd of the database list, the ring's svg);
+   - the log badges: the modifiers are built from the action and the category at runtime and override their base by coming later;
+   - .cl-form-actions--plain and .cl-switch-row--bordered: they lose to .cl-form-actions and .cl-switch-row in
+     components/form/form-actions.css by coming earlier, and both pairs stay as they are (see there);
+   - the colours and strokes of the server tab that follow data-level and data-highlight. */
+
+.cl-table-scroll { overflow-x: auto; }
+
+/* Settings tab: database list, confirmation slot of the save bar, cache actions without the top line */
+.cl-admin-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; font-size: 0.85rem; }
+.cl-admin-dl dt { color: var(--c-text-3); }
+.cl-admin-dl dd { color: var(--c-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.cl-admin-savebar .cl-reserved { text-align: right; }
+.cl-form-actions--plain { border-top: none; padding-top: 0; }
+
+/* Switch rows with a line between them */
+.cl-switch-row--bordered { padding: 0.75rem 0; border-bottom: 1px solid var(--c-border-l); }
+.cl-switch-row--bordered:last-child { border-bottom: none; }
+
+/* Activity log badges */
+.cl-log-badge { border: 1px solid; font-weight: 600; }
+.cl-log-badge--income  { background: var(--c-income-bg);  color: var(--c-income);  border-color: var(--c-income-bd); }
+.cl-log-badge--warning { background: var(--c-warning-bg); color: var(--c-warning); border-color: var(--c-warning-bd); }
+.cl-log-badge--expense { background: var(--c-expense-bg); color: var(--c-expense); border-color: var(--c-expense-bd); }
+.cl-log-badge--info    { background: var(--c-info-bg);    color: var(--c-info);    border-color: var(--c-info); }
+.cl-log-badge--neutral { background: var(--c-surface-2);  color: var(--c-text-2);  border-color: var(--c-border); }
+.cl-log-cat { border: 1px solid var(--c-border); background: var(--c-surface-2); color: var(--c-text-2); font-weight: 600; }
+.cl-log-cat--Error { background: var(--c-expense-bg); color: var(--c-expense); border-color: var(--c-expense-bd); }
+.cl-log-cat--Data  { background: var(--c-income-bg);  color: var(--c-income);  border-color: var(--c-income-bd); }
+
+.cl-account-error { margin-bottom: 1rem; }
+.cl-page-loading { display: flex; justify-content: center; align-items: center; height: 100vh; height: 100dvh; }
+
+/* ── Server tab: value colours and ring gauges (tokens only, colours follow the level) ── */
+.cl-srv-value { color: var(--c-text); }
+.cl-srv-value[data-level="ok"]   { color: var(--c-income); }
+.cl-srv-value[data-level="warn"] { color: var(--c-warning); }
+.cl-srv-value[data-level="crit"] { color: var(--c-expense); }
+
+.cl-ring { --ring: var(--c-income); }
+.cl-ring[data-level="warn"] { --ring: var(--c-warning); }
+.cl-ring[data-level="crit"] { --ring: var(--c-expense); }
+.cl-ring-gauge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.cl-ring-track { fill: none; stroke: var(--c-border); stroke-width: 9; }
+.cl-ring[data-level="warn"] .cl-ring-track, .cl-ring[data-level="crit"] .cl-ring-track { stroke: color-mix(in srgb, var(--ring) 21%, transparent); }
+.cl-ring-inner { fill: transparent; transition: fill 0.4s ease; }
+.cl-ring[data-level="crit"] .cl-ring-inner { fill: color-mix(in srgb, var(--ring) 12%, transparent); }
+.cl-ring-fill { fill: none; stroke: var(--ring); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset 0.6s ease; }
+.cl-ring[data-highlight] .cl-ring-track, .cl-ring[data-highlight] .cl-ring-fill { stroke-width: 10; }
+.cl-ring-value { color: var(--c-text); }
+.cl-ring[data-level="crit"] .cl-ring-value { color: var(--c-expense); }
+@media (prefers-reduced-motion: reduce) {
+  .cl-ring-fill, .cl-ring-inner { transition: none; }
+}

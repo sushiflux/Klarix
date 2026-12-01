@@ -32,7 +32,7 @@ export default function ColorPicker({ value, onChange, label, optionLabel, custo
   }
 
   return (
-    <div ref={groupRef} className="cl-color-picker" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
+    <div ref={groupRef} className="cl-color-picker flex min-h-(--target) flex-wrap items-center" role="radiogroup" aria-label={label} onKeyDown={onKeyDown}>
       {PRESET_COLORS.map((c, i) => (
         <button
           key={c}
@@ -42,14 +42,14 @@ export default function ColorPicker({ value, onChange, label, optionLabel, custo
           aria-label={optionLabel(c)}
           tabIndex={i === tabbable ? 0 : -1}
           disabled={disabled}
-          className="cl-color-swatch"
+          className="cl-color-swatch relative h-(--target) w-(--target) flex-none cursor-pointer rounded-sm p-0 [background:transparent] [border:none] disabled:cursor-not-allowed disabled:[opacity:0.5]"
           data-selected={value === c || undefined}
           style={{ ['--swatch' as string]: c }}
           onClick={() => onChange(c)}
         />
       ))}
       {customLabel && (
-        <span className="cl-color-custom">
+        <span className="cl-color-custom inline-flex h-(--target) w-(--target) items-center justify-center">
           <input type="color" aria-label={customLabel} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
         </span>
       )}

@@ -23,7 +23,7 @@ interface Props<T extends string> {
 /**
  * One connected thin bar; the active segment carries a straight accent line in the primary colour on its bottom edge (full width, into the bar's corners).
  * When the options do not fit in one row it becomes a connected vertical list (accent on the left), never cut or scrolled sideways.
- * Styles: components.css (`.cl-seg*`).
+ * Styles: segmented.css (`.cl-seg*`).
  */
 export default function Segmented<T extends string>({ value, onChange, options, ariaLabel, size = 'md', fullWidth, className = '', 'data-hint': hint }: Props<T>) {
   const wrapRef = useRef<HTMLDivElement>(null)

@@ -1,0 +1,34 @@
+/* Building block "Table": .cl-table*. Imported only by styles/index.css, in the components layer, before the
+   transaction rows (pages/transactions/transactions-table.css), which override the table by coming later. The Leicht lines for
+   ".cl-table td" and ".cl-tx-day-divider td" stay at the end of pages/transactions/transactions-page.css: they win over the
+   narrow-screen rules there only by coming later.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ TABLE ═══════════════ */
+
+.cl-table { width: 100%; border-collapse: collapse; }
+.cl-table thead tr {
+  background: var(--c-surface-2);
+  @variant leicht { background: transparent; }
+}
+.cl-table th {
+  padding: 0.875rem 1.125rem; text-align: left;
+  font-size: 0.68rem; font-weight: 600; color: var(--c-text-3);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  border-bottom: 1px solid var(--c-border);
+  white-space: nowrap;
+  @variant leicht { font-size: 0.8rem; letter-spacing: 0.07em; color: var(--c-text-3); border-bottom: 1px solid var(--c-border); }
+}
+.cl-table td {
+  padding: 0.875rem 1.125rem; font-size: 0.875rem;
+  border-bottom: 1px solid var(--c-border-l);
+  vertical-align: middle;
+}
+.cl-table tbody tr { transition: background 0.1s; }
+.cl-table tbody tr:hover { background: var(--c-surface-2); }
+.cl-table tbody tr:last-child td { border-bottom: none; }
+.cl-table tbody tr.cl-row-selected { background: var(--c-primary-l); }
+.cl-table tbody tr.cl-row-selected:hover { background: var(--c-primary-l); }
+.cl-table tbody tr.cl-row-selected > td:first-child { @variant leicht { box-shadow: inset var(--accent-w) 0 0 var(--c-primary); } }
+.cl-table tbody tr.cl-row-clickable { cursor: pointer; }

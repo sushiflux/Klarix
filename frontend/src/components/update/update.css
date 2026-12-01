@@ -1,0 +1,40 @@
+/* Building block "Update notice": the top-bar trigger and the update window, .cl-update*.
+   Imported only by styles/index.css, in the components layer. ".cl-topbar .cl-update-trigger--available" wins over ".cl-topbar .cl-icon-btn" of the frame only by coming later,
+   so this file stays after components/Layout/frame.css.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ UPDATE NOTICE ═══════════════ */
+
+/* Text stays in the text colour (the action blue is below 4.5:1 on dark surfaces); the icon and the frame carry the accent */
+.cl-topbar .cl-update-trigger--available { width: auto; padding: 0 0.75rem; gap: 0.4rem; color: var(--c-text); font-size: 0.85rem; font-weight: 600; border: 1px solid var(--c-action); }
+.cl-update-trigger--available svg {
+  color: var(--c-primary-text);
+  @variant leicht { color: var(--c-primary-text); }
+}
+.cl-update-trigger-text { white-space: nowrap; }
+@media (max-width: 720px) {
+  .cl-update-trigger-text { display: none; }
+  .cl-topbar .cl-update-trigger--available { width: var(--target); padding: 0; }
+}
+.cl-update-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1rem; margin: 0; font-size: 0.875rem; }
+.cl-update-facts dt { color: var(--c-text-2); }
+.cl-update-facts dd { margin: 0; overflow-wrap: anywhere; user-select: text; }
+.cl-update-state { margin: 0; font-size: 0.9rem; color: var(--c-text-2); }
+.cl-update-latest { position: relative; padding: 0.875rem 1rem 0.875rem 1.125rem; background: var(--c-surface-2); border-radius: var(--r-sm); display: flex; flex-direction: column; gap: 0.5rem; }
+.cl-update-latest::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-action); }
+.cl-update-latest-title { margin: 0; font-size: 1rem; font-weight: 600; color: var(--c-heading); }
+.cl-update-published { font-size: 0.8rem; color: var(--c-text-2); }
+.cl-update-notes { max-height: 260px; overflow-y: auto; padding: 0.5rem 0.75rem; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-sm); font-size: 0.85rem; line-height: 1.55; overflow-wrap: anywhere; user-select: text; }
+.cl-update-notes h4 { margin: 0.5rem 0 0.25rem; font-size: 0.85rem; font-weight: 600; }
+.cl-update-notes p { margin: 0 0 0.5rem; }
+.cl-update-notes ul { margin: 0 0 0.5rem 1.1rem; }
+.cl-update-notes code, .cl-update-command code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+.cl-update-link {
+  display: inline-flex; align-items: center; gap: 0.3rem; align-self: flex-start; font-size: 0.875rem; font-weight: 600; color: var(--c-primary-text); text-underline-offset: 3px;
+  @variant leicht { color: var(--c-primary-text); }
+}
+.cl-update-steps h4 { margin: 0.25rem 0; font-size: 0.85rem; font-weight: 600; }
+.cl-update-steps p { margin: 0 0 0.4rem; font-size: 0.85rem; color: var(--c-text-2); }
+.cl-update-command { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cl-update-command code { flex: 1 1 14rem; min-width: 0; padding: 0.4rem 0.6rem; background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow-wrap: anywhere; user-select: text; }

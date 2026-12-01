@@ -25,8 +25,12 @@ import { useDashboardBase, useDashboardData, type DashboardQuery } from './dashb
 import { PERIOD_MONTHS, useDashboardUrl } from './dashboard/useDashboardUrl'
 import { useQuickSync } from './dashboard/useQuickSync'
 import { useAccountSelection } from '../hooks/useAccountSelection'
-import '../styles/dashboard.css'
 import { STORAGE_KEYS } from '../storage/keys'
+
+// The page shell is the same in the loading, empty and normal state; the two chart sections share their layout
+const PAGE = 'cl-page cl-dashboard flex min-h-[calc(100dvh-var(--topbar-h))] flex-col'
+const SECTION = 'cl-dash-section flex min-h-[280px] min-w-0 flex-auto flex-col'
+const SECTION_HEAD = 'cl-dash-section-head mb-3 flex flex-wrap items-center justify-between gap-[0.5rem_1rem]'
 
 const SCREEN_HINTS: ScreenHints = {
   screen: 'dashboard',
@@ -115,7 +119,7 @@ export default function Dashboard() {
   const header = (
     <div className="cl-page-header">
       <div>
-        <h1 className="cl-page-title">{t('title')}</h1>
+        <h1 className="cl-page-title m-0">{t('title')}</h1>
         <div className="cl-page-sub">
           {fullDate(now)} · {user?.displayName?.split(' ')[0]
             ? t(`greeting.${dayPart(now.getHours())}`, { name: user.displayName.split(' ')[0] })
@@ -127,9 +131,9 @@ export default function Dashboard() {
 
   if (baseLoading || (query !== null && dataLoading && !data)) {
     return (
-      <div className="cl-page cl-dashboard">
+      <div className={PAGE}>
         {header}
-        <div className="cl-dash-loading" role="status">
+        <div className="cl-dash-loading flex justify-center p-[4rem_0]" role="status">
           <span className="cl-spinner" aria-hidden />
           <span className="cl-sr-only">{t('loading')}</span>
         </div>
@@ -139,7 +143,7 @@ export default function Dashboard() {
 
   const errorNotice = (baseError !== null || dataError !== null) && (
     <ErrorNotice
-      className="cl-dash-error"
+      className="cl-dash-error mb-4"
       error={baseError ?? dataError}
       title={t('loadFailed')}
       onRetry={() => { if (baseError !== null) reloadBase(); if (dataError !== null) reloadData() }}
@@ -148,7 +152,7 @@ export default function Dashboard() {
 
   if (!hasAccounts) {
     return (
-      <div className="cl-page cl-dashboard">
+      <div className={PAGE}>
         {header}
         {errorNotice}
         {baseError === null && <EmptyState />}
@@ -195,7 +199,7 @@ export default function Dashboard() {
   )
 
   return (
-    <div className={`cl-page cl-dashboard${animate ? ' cl-dashboard--animated' : ''}`} aria-busy={refreshing || undefined}>
+    <div className={PAGE + (animate ? ' cl-dashboard--animated' : '')} aria-busy={refreshing || undefined}>
       {header}
       {errorNotice}
 
@@ -209,8 +213,8 @@ export default function Dashboard() {
         />
       )}
 
-      <div className={`cl-dashboard-grid${refreshing ? ' cl-dash-refreshing' : ''}`}>
-        <div className="cl-dashboard-kpis" data-hint="dash-kpis">
+      <div className={'cl-dashboard-grid flex min-w-0 flex-auto flex-col gap-4' + (refreshing ? ' cl-dash-refreshing' : '')}>
+        <div className="cl-dashboard-kpis grid shrink-0 grid-cols-[repeat(6,minmax(0,1fr))] gap-4 to-1600:grid-cols-[repeat(3,minmax(0,1fr))] to-900:grid-cols-[repeat(2,minmax(0,1fr))] to-520:grid-cols-[minmax(0,1fr)]" data-hint="dash-kpis">
           {kpi(t('kpi.balance'), money(bal.current), 'account_balance_wallet', bal.current >= 0 ? 'action' : 'expense', balanceSub)}
           {kpi(namedAccount ? t('kpi.netFor', { name: namedAccount.account.name }) : t('kpi.net'), money(net), 'balance', net >= 0 ? 'income' : 'expense', month)}
           {kpi(t('kpi.income'), money(figures.income), 'arrow_downward', 'income', t('kpi.ytd', { month, amount: money(figures.incomeYtd) }))}
@@ -219,9 +223,9 @@ export default function Dashboard() {
           {kpi(t('kpi.debts'), money(debtTotal), 'credit_card', 'expense', t('kpi.repaid', { pct: percent(repaid) }))}
         </div>
 
-        <div className="cl-dashboard-main">
-          <section className="cl-card cl-card-pad cl-dash-analytics" aria-labelledby="dash-analytics-title">
-            <div className="cl-dash-analytics-head">
+        <div className="cl-dashboard-main grid min-h-[480px] flex-auto grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 to-1000:min-h-0 to-1000:grid-cols-[minmax(0,1fr)]">
+          <section className="cl-card cl-card-pad cl-dash-analytics flex min-w-0 flex-col" aria-labelledby="dash-analytics-title">
+            <div className="cl-dash-analytics-head mb-4 flex flex-wrap items-center justify-between gap-[0.75rem_1rem]">
               <h2 id="dash-analytics-title" className="cl-card-title">
                 <span className="material-icons" aria-hidden>insights</span>
                 {t('analytics.title')} {'–'} {analyticsTitle}
@@ -234,14 +238,14 @@ export default function Dashboard() {
                   onChange={(v) => (v === 'custom' ? url.patch({ dialog: 'range' }) : changePeriod(Number(v)))}
                   options={[
                     ...PERIOD_MONTHS.map((m) => ({ value: String(m), label: t('period.months', { n: m }) })),
-                    { value: 'custom', label: <span className="cl-dash-custom-label">{t('period.custom')}</span>, icon: <CalendarBlank size={14} aria-hidden /> },
+                    { value: 'custom', label: <span className="cl-dash-custom-label to-560:absolute to-560:m-[-1px] to-560:h-[1px] to-560:w-[1px] to-560:overflow-hidden to-560:whitespace-nowrap to-560:[clip:rect(0,0,0,0)]">{t('period.custom')}</span>, icon: <CalendarBlank size={14} aria-hidden /> },
                   ]}
                 />
               </div>
             </div>
 
-            <div className="cl-dash-section" data-hint="dash-trend">
-              <div className="cl-dash-section-head">
+            <div className={SECTION} data-hint="dash-trend">
+              <div className={SECTION_HEAD}>
                 <h3 className="cl-card-subtitle">
                   <span className="material-icons" aria-hidden>bar_chart</span>
                   {t('trend.title')}
@@ -261,10 +265,10 @@ export default function Dashboard() {
               <TrendChart variant={trendVariant} points={figures.trend} animate={animate} onOpenList={mock ? undefined : openList} />
             </div>
 
-            <div className="cl-analytics-divider" />
+            <div className="cl-analytics-divider m-[1.25rem_0] h-[1px] shrink-0 [background:linear-gradient(90deg,transparent_0%,var(--c-border-strong)_12%,var(--c-border-strong)_88%,transparent_100%)] [opacity:0.5]" />
 
-            <div className="cl-dash-section" data-hint="dash-categories">
-              <div className="cl-dash-section-head">
+            <div className={SECTION} data-hint="dash-categories">
+              <div className={SECTION_HEAD}>
                 <h3 className="cl-card-subtitle">
                   <span className="material-icons" aria-hidden>donut_large</span>
                   {t('cat.title')}

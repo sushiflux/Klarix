@@ -1,0 +1,91 @@
+/* Sign-in page and forced screens (change password, set up 2FA): the page-scoped rest that stays CSS. The page layout itself is
+   written as utilities in pages/Login.tsx, ChangePassword.tsx and Setup2FA.tsx. What stays here, and why:
+   - the glows (::before/::after) and the element-scoped reference height --cl-login-ref;
+   - the 100vh/100dvh double declarations (a fallback pair; two utilities would be ordered by Tailwind, not by the source);
+   - the frosted glass of the card with its @supports and prefers-reduced-transparency fallbacks;
+   - the glass overrides of building blocks on this page (fields incl. autofill, buttons, the language switch, the version line):
+     they override blocks at higher specificity and must keep losing to nothing else;
+   - .cl-submit, .cl-login-secondary and .cl-auth-secondary: they sit on .cl-btn, and in design "Leicht" the block's
+     html[data-design=leicht] .cl-btn (0,2,1) wins over their min-height and padding. As utilities they would beat it and change
+     the Leicht buttons. .cl-submit also wins over .cl-btn's padding by order (it comes after buttons.css), so this file keeps its
+     place in styles/index.css.
+   The classes on the elements whose layout moved to utilities stay as hooks (tests, keep-classes); a new rule here that targets
+   one of them for a property its utilities set has no effect. */
+
+/* ═══════════════ LOGIN (one centred column on the brand gradient, frosted glass card) ═══════════════ */
+
+.cl-login { min-height: 100vh; min-height: 100dvh; }
+/* Calm colour for the glass to pick up: two large, soft glows in the logo colours around the card, one violet glow bottom right */
+.cl-login::before, .cl-login::after { content: ''; position: absolute; z-index: -1; pointer-events: none; }
+.cl-login::before {
+  inset: 0;
+  background:
+    radial-gradient(48vmin 44vmin at calc(50% - 20vmin) 62%, var(--c-brand-glow-pink) 0%, transparent 70%),
+    radial-gradient(48vmin 44vmin at calc(50% + 20vmin) 70%, var(--c-brand-glow-violet) 0%, transparent 70%);
+}
+.cl-login::after {
+  bottom: -160px; right: -120px; width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, var(--c-brand-glow) 0%, transparent 65%);
+}
+
+/* Centred by a fixed anchor, not by flex: the top offset is computed from a reference height of the normal column (wordmark, claim and the card of the
+   sign-in step without a message). When the form grows (message, setup, code step) it only extends downwards and nothing above it moves.
+   On short screens the minimum spacing applies and the page scrolls; the version line below never overlaps the card. */
+.cl-login { --cl-login-ref: 590px; }
+.cl-login-col {
+  padding-top: max(2.5rem, calc((100vh - var(--cl-login-ref)) / 2));
+  padding-top: max(2.5rem, calc((100dvh - var(--cl-login-ref)) / 2));
+}
+
+/* Frosted glass over the gradient; solid where the browser cannot blur the backdrop or the user asks for less transparency */
+.cl-login-box {
+  background: var(--c-brand-card-bg); border: 1px solid var(--c-brand-card-bd); border-radius: var(--r-card);
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cl-login-box { background: var(--c-surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .cl-login-box { background: var(--c-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Controls on the glass (scoped to this page): translucent fields, readable secondary text, no fading of whole buttons */
+.cl-login .cl-login-box label,
+.cl-login .cl-login-box .cl-field-hint { color: var(--c-brand-text-2); }
+.cl-login .cl-login-box .cl-field input {
+  background: var(--c-brand-field-bg); border-color: var(--c-brand-field-bd); color: var(--c-text);
+}
+.cl-login .cl-login-box .cl-field input:focus {
+  background: var(--c-brand-field-bg); border-color: var(--c-focus); box-shadow: 0 0 0 1px var(--c-focus);
+}
+/* Browser autofill must not turn the field white: paint the autofill colour over with the dark surface */
+.cl-login .cl-login-box .cl-field input:-webkit-autofill,
+.cl-login .cl-login-box .cl-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--c-text); caret-color: var(--c-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--c-surface) inset; box-shadow: 0 0 0 1000px var(--c-surface) inset;
+}
+.cl-login .cl-login-box .cl-btn-ghost {
+  background: var(--c-brand-field-bg); border-color: var(--c-brand-field-bd); color: var(--c-text);
+}
+.cl-login .cl-login-box .cl-btn-ghost:hover:not(:disabled) { background: var(--c-brand-btn-off-bg); color: var(--c-text); }
+/* Disabled never means faded: the text keeps full strength, only the fill gets calmer */
+.cl-login .cl-login-box .cl-btn:disabled { opacity: 1; }
+/* The primary fill alone is only about 2.5:1 against the violet glass: the same light frame as its neighbours marks the edge */
+.cl-login .cl-login-box .cl-btn-primary { border-color: var(--c-brand-field-bd); }
+.cl-login .cl-login-box .cl-btn-primary:disabled {
+  background: var(--c-brand-btn-off-bg); border-color: var(--c-brand-field-bd); color: var(--c-text);
+}
+/* The switch as glass, like the passkey button: translucent dark tint, light frame, the active segment keeps its accent line */
+.cl-login .cl-login-lang .cl-seg { background: var(--c-brand-field-bg); border-color: var(--c-brand-field-bd); }
+.cl-login .cl-login-lang .cl-seg-item { background: transparent; color: var(--c-brand-text-2); }
+.cl-login .cl-login-lang .cl-seg-item + .cl-seg-item { border-left-color: var(--c-brand-field-bd); }
+.cl-login .cl-login-lang .cl-seg-item:hover:not(:disabled) { background: var(--c-brand-btn-off-bg); color: var(--c-text); }
+.cl-login .cl-login-lang .cl-seg-item[data-active] { background: var(--c-brand-btn-off-bg); color: var(--c-text); }
+
+.cl-submit { width: 100%; justify-content: center; margin-top: 0.5rem; padding: 0.75rem; min-height: var(--target); }
+.cl-login-secondary { width: 100%; justify-content: center; margin-top: 0.5rem; min-height: var(--target); }
+.cl-login-footer .cl-version { color: var(--c-brand-text-2); }
+
+/* ═══════════════ FORCED SCREENS (change password, set up 2FA) ═══════════════ */
+
+.cl-auth-page { min-height: 100vh; min-height: 100dvh; }
+.cl-auth-secondary { width: 100%; justify-content: center; margin-top: 1rem; min-height: var(--target); }

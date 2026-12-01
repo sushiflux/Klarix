@@ -1,0 +1,256 @@
+/* Tailwind CSS 4 entry and the only stylesheet the app imports (from main.tsx). No other file imports CSS, so the cascade order
+   is exactly the order of this list and no longer depends on the module graph or on which lazy page was loaded first.
+
+   Layers: theme, base, components, utilities (later wins at normal importance). No Preflight and no default theme: only the
+   utilities engine is loaded. The tokens (tokens.css) are unlayered, base.css (fonts, element defaults, spinner) is in "base";
+   every other stylesheet sits in "components": the building blocks next to their components and the page-scoped rest next to
+   its pages, imported here in a deliberate order, so that rules of equal specificity keep winning by the same order; the files of the
+   account bar and stat card follow at the end. */
+@layer theme, base, components, utilities;
+
+/* source(none): no automatic scanning. Only the files named by @source are read for class names: the files whose markup has
+   been converted to utilities. Add a file here in the same change that converts it. The exclusion line keeps plain words of the
+   code from becoming stray utilities; it only drops the bare word, variants such as to-600:hidden are still generated. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../components/Layout/*.tsx";
+@source "../pages/Login.tsx";
+@source "../pages/ChangePassword.tsx";
+@source "../pages/Setup2FA.tsx";
+@source "../pages/Countdown.tsx";
+@source "../pages/Dashboard.tsx";
+@source "../pages/dashboard/{BalanceSub,ChartPanels,Dialogs,EmptyState,LegendTable,RecentCard}.tsx";
+@source "../pages/dashboard/txClasses.ts";
+@source "../components/charts/EChart.tsx";
+@source "../pages/Accounts.tsx";
+@source "../pages/accounts/{AccountCard,AccountEditModal,AccountSyncInfo,ColorPicker,SyncDialog,SyncProgress}.tsx";
+@source "../pages/accounts/accountClasses.ts";
+@source "../pages/BankConnectionSetup.tsx";
+@source "../components/shared/BankSearchInput.tsx";
+@source "../pages/Transactions.tsx";
+@source "../pages/transactions/{TransactionsTable,FilterBar,BulkBar,RecurringPanel,RecurringCalendar,RecurringConfirmForm,TransactionDetailRow}.tsx";
+@source "../pages/transactions/classes.ts";
+@source "../pages/Budget.tsx";
+@source "../pages/budget/BudgetForm.tsx";
+@source "../pages/budget/classes.ts";
+@source "../pages/Anomalies.tsx";
+@source "../components/shared/progressBar.ts";
+@source "../pages/goals/GoalCard.tsx";
+@source "../pages/debts/DebtCard.tsx";
+@source "../pages/Goals.tsx";
+@source "../pages/Debts.tsx";
+@source "../pages/goals/classes.ts";
+@source "../pages/Categories.tsx";
+@source "../pages/categories/{CategoryForm,CategoryLists,EntryGrid,LenderForm,PaymentMethodForm,PreviewTile}.tsx";
+@source "../pages/categories/classes.ts";
+@source "../pages/Profile.tsx";
+@source "../pages/settings/{AppearanceTab,HelpTab,LicenseList,ProfileTab,SecurityTab}.tsx";
+@source "../components/settings/SettingsSection.tsx";
+@source "../components/account/PasswordChangeForm.tsx";
+@source "../pages/admin/{AdminActivityLog,AdminAppSettings,AdminHub,AdminServer,AdminUsers}.tsx";
+@source "../pages/admin/classes.ts";
+/* "grid", "block" and "absolute" are no longer excluded: converted markup uses them on purpose. */
+@source not inline("{hidden,table,fixed,container,border,ring,transition,transform,filter,collapse,visible,invisible,inline,static,resize}");
+
+/* Tokens: unlayered on purpose (see the head of tokens.css) */
+@import "./tokens.css";
+
+@import "../components/helper/manualLink.css" layer(components);
+@import "./base.css" layer(base);
+/* Reduced motion stays in components (see the head of base-motion.css) */
+@import "./base-motion.css" layer(components);
+@import "../components/Layout/tip.css" layer(components);
+@import "../components/Layout/frame.css" layer(components);
+@import "../components/shared/modal.css" layer(components);
+/* Building blocks: card, badges, table and field come before the remaining rules of the transaction pages, which override the table and the inputs at equal specificity by coming later. */
+@import "../components/shared/card.css" layer(components);
+@import "../components/shared/badges.css" layer(components);
+@import "../components/shared/table.css" layer(components);
+@import "../components/form/field.css" layer(components);
+/* Shared and page-owned rules, in the order they had in the cascade */
+@import "../components/shared/material-symbols.css" layer(components);
+@import "../components/shared/grid.css" layer(components);
+@import "../components/shared/dot.css" layer(components);
+@import "../pages/transactions/transactions-table.css" layer(components);
+@import "../pages/transactions/filter-bar.css" layer(components);
+/* Building blocks that must come after the rules above, in cascade order */
+@import "../components/controls/buttons.css" layer(components);
+@import "../components/controls/toggle.css" layer(components);
+@import "../components/controls/segmented.css" layer(components);
+@import "../components/shared/session-timeout.css" layer(components);
+@import "../components/shared/two-factor.css" layer(components);
+@import "../components/shared/catsel.css" layer(components);
+@import "../pages/login/login-page.css" layer(components);
+@import "../components/shared/icon-picker.css" layer(components);
+@import "../pages/accounts/accounts-page.css" layer(components);
+@import "../components/shared/item-card.css" layer(components);
+@import "../components/form/dialog-form.css" layer(components);
+@import "../pages/budget/budget-page.css" layer(components);
+@import "../pages/anomalies/anomalies-page.css" layer(components);
+@import "../pages/admin/admin-page.css" layer(components);
+@import "../components/form/form-actions.css" layer(components);
+@import "../pages/settings/settings-page.css" layer(components);
+@import "../pages/transactions/transactions-page.css" layer(components);
+/* Feedback and corner-action building blocks, in cascade order */
+@import "../components/feedback/reserved.css" layer(components);
+@import "../components/feedback/notice.css" layer(components);
+@import "../components/controls/corner-action.css" layer(components);
+/* Overlays and global building blocks, in cascade order */
+@import "../components/scroll/scroll.css" layer(components);
+@import "../components/dialogs/dialog.css" layer(components);
+@import "../components/status/status.css" layer(components);
+@import "../components/crash/crash.css" layer(components);
+@import "../components/whatsnew/whatsnew.css" layer(components);
+@import "../components/update/update.css" layer(components);
+@import "../components/helper/helper.css" layer(components);
+/* Account bar (Dashboard, Transactions, Budget) and stat card (Dashboard) */
+@import "../components/shared/account-selector.css" layer(components);
+@import "../components/shared/stat-card.css" layer(components);
+@import "../pages/dashboard/dashboard-page.css" layer(components);
+@import "../pages/categories/categories-page.css" layer(components);
+@import "../pages/countdown/countdown-page.css" layer(components);
+
+/* Theme: no default palette, no default text scale; the project tokens stay the source and are mapped "inline", so a utility
+   writes var(--c-…) itself and resolves it on the element (data-theme / data-design switch at runtime, also in nested subtrees).
+   Not mapped (no colour): --c-primary-rgb (an r, g, b triple) and --c-knob-shadow (a shadow); use them as var(--…) directly. */
+@theme inline {
+  --*: initial;
+  --spacing: 0.25rem;
+  --color-bg: var(--c-bg);
+  --color-surface: var(--c-surface);
+  --color-surface-2: var(--c-surface-2);
+  --color-border: var(--c-border);
+  --color-border-l: var(--c-border-l);
+  --color-border-strong: var(--c-border-strong);
+  --color-text: var(--c-text);
+  --color-text-2: var(--c-text-2);
+  --color-text-3: var(--c-text-3);
+  --color-text-4: var(--c-text-4);
+  --color-heading: var(--c-heading);
+  --color-primary: var(--c-primary);
+  --color-primary-d: var(--c-primary-d);
+  --color-primary-xd: var(--c-primary-xd);
+  --color-primary-text: var(--c-primary-text);
+  --color-primary-l: var(--c-primary-l);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-on-primary: var(--c-on-primary);
+  --color-secondary: var(--c-secondary);
+  --color-create: var(--c-create);
+  --color-create-d: var(--c-create-d);
+  --color-on-accent: var(--c-on-accent);
+  --color-action: var(--c-action);
+  --color-action-d: var(--c-action-d);
+  --color-action-xd: var(--c-action-xd);
+  --color-filter-active: var(--c-filter-active);
+  --color-danger: var(--c-danger);
+  --color-danger-d: var(--c-danger-d);
+  --color-income: var(--c-income);
+  --color-income-bg: var(--c-income-bg);
+  --color-income-bd: var(--c-income-bd);
+  --color-expense: var(--c-expense);
+  --color-expense-bg: var(--c-expense-bg);
+  --color-expense-bd: var(--c-expense-bd);
+  --color-warning: var(--c-warning);
+  --color-warning-bg: var(--c-warning-bg);
+  --color-warning-bd: var(--c-warning-bd);
+  --color-info: var(--c-info);
+  --color-info-bg: var(--c-info-bg);
+  --color-toggle-on: var(--c-toggle-on);
+  --color-toggle-off: var(--c-toggle-off);
+  --color-knob: var(--c-knob);
+  --color-toggle-edge: var(--c-toggle-edge);
+  --color-ch-dev-bg: var(--c-ch-dev-bg);
+  --color-ch-dev-fg: var(--c-ch-dev-fg);
+  --color-ch-dev-bd: var(--c-ch-dev-bd);
+  --color-ch-nightly-bg: var(--c-ch-nightly-bg);
+  --color-ch-nightly-fg: var(--c-ch-nightly-fg);
+  --color-ch-nightly-bd: var(--c-ch-nightly-bd);
+  --color-ch-beta-bg: var(--c-ch-beta-bg);
+  --color-ch-beta-fg: var(--c-ch-beta-fg);
+  --color-ch-beta-bd: var(--c-ch-beta-bd);
+  --color-sidebar-bg: var(--c-sidebar-bg);
+  --color-sidebar-gradient-top: var(--c-sidebar-gradient-top);
+  --color-sidebar-hover: var(--c-sidebar-hover);
+  --color-sidebar-active: var(--c-sidebar-active);
+  --color-sidebar-text: var(--c-sidebar-text);
+  --color-sidebar-text-h: var(--c-sidebar-text-h);
+  --color-sidebar-border: var(--c-sidebar-border);
+  --color-sidebar-accent: var(--c-sidebar-accent);
+  --color-sidebar-name: var(--c-sidebar-name);
+  --color-sidebar-section: var(--c-sidebar-section);
+  --color-sidebar-icon: var(--c-sidebar-icon);
+  --color-topbar-bg: var(--c-topbar-bg);
+  --color-focus: var(--c-focus);
+  --color-heart: var(--c-heart);
+  --color-brand-bg: var(--c-brand-bg);
+  --color-brand-bg-2: var(--c-brand-bg-2);
+  --color-brand-glow: var(--c-brand-glow);
+  --color-brand-glow-pink: var(--c-brand-glow-pink);
+  --color-brand-glow-violet: var(--c-brand-glow-violet);
+  --color-brand-text: var(--c-brand-text);
+  --color-brand-card-bg: var(--c-brand-card-bg);
+  --color-brand-card-bd: var(--c-brand-card-bd);
+  --color-brand-text-2: var(--c-brand-text-2);
+  --color-brand-field-bg: var(--c-brand-field-bg);
+  --color-brand-field-bd: var(--c-brand-field-bd);
+  --color-brand-btn-off-bg: var(--c-brand-btn-off-bg);
+  --color-scrim: var(--c-scrim);
+  --color-scroll-thumb: var(--c-scroll-thumb);
+  --color-scroll-thumb-active: var(--c-scroll-thumb-active);
+  --color-input-bg: var(--c-input-bg);
+  --color-accent-text: var(--c-accent-text);
+  --color-create-fg: var(--c-create-fg);
+  --color-create-bd: var(--c-create-bd);
+  --color-avatar-bg: var(--c-avatar-bg);
+  --color-avatar-fg: var(--c-avatar-fg);
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
+  --radius-xl: var(--r-xl);
+  --radius-badge: var(--r-badge);
+  --radius-btn: var(--r-btn);
+  --radius-card: var(--r-card);
+  --shadow-xs: var(--s-xs);
+  --shadow-sm: var(--s-sm);
+  --shadow-md: var(--s-md);
+  --shadow-lg: var(--s-lg);
+  --shadow-xl: var(--s-xl);
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+}
+
+/* Variants that rebuild today's selectors with the same specificity:
+   dark:   [data-theme="dark"] .x            -> .x:is([data-theme="dark"] *)            (0,2,0), also the sign-in page's dark subtree
+   leicht: html[data-design="leicht"] .x     -> .x:is(html[data-design="leicht"] *)     (0,2,1); leicht:dark: composes
+   Never the :where() form (it drops the specificity) and no light: variant (base styles are light). */
+@custom-variant dark (&:is([data-theme="dark"] *));
+@custom-variant leicht (&:is(html[data-design="leicht"] *));
+/* Plain :hover like today; Tailwind's default wraps hover in @media (hover: hover), which would change touch devices */
+@custom-variant hover (&:hover);
+/* Parent states of the frame, same specificity as the descendant selectors they replace:
+   rail:       .cl-sidebar--rail .x               -> .x:is(.cl-sidebar--rail *)               (0,2,0)
+   nav-hover:  .cl-nav-item:hover .x              -> .x:is(.cl-nav-item:hover *)              (0,3,0)
+   nav-active: .cl-nav-item.active .x             -> .x:is(.cl-nav-item.active *)             (0,3,0)
+   Tied to their block classes on purpose; Tailwind's group-* and in-* variants use :where() and drop the specificity. */
+@custom-variant rail (&:is(.cl-sidebar--rail *));
+@custom-variant nav-hover (&:is(.cl-nav-item:hover *));
+@custom-variant nav-active (&:is(.cl-nav-item.active *));
+
+/* Breakpoints: exact copies of the queries in use. Tailwind's max-* is strict "<", these are "<=" like the existing CSS, so never
+   use max-* or max-[…]. Registered from wide to narrow so that the narrower query comes later and wins at equal specificity. */
+@custom-variant to-1600 (@media (max-width: 1600px));
+@custom-variant to-1599 (@media (max-width: 1599px));
+@custom-variant to-1319 (@media (max-width: 1319px));
+@custom-variant to-1000 (@media (max-width: 1000px));
+@custom-variant to-900 (@media (max-width: 900px));
+@custom-variant to-760 (@media (max-width: 760px));
+@custom-variant to-720 (@media (max-width: 720px));
+@custom-variant to-700 (@media (max-width: 700px));
+@custom-variant to-640 (@media (max-width: 640px));
+@custom-variant to-600 (@media (max-width: 600px));
+@custom-variant to-560 (@media (max-width: 560px));
+@custom-variant to-520 (@media (max-width: 520px));
+@custom-variant to-420 (@media (max-width: 420px));
+@custom-variant from-900 (@media (min-width: 900px));
+@custom-variant from-1920 (@media (min-width: 1920px));
+@custom-variant from-2560 (@media (min-width: 2560px));

@@ -13,6 +13,7 @@ import PreviewTile from './PreviewTile'
 import { hexColorRule } from './colorRule'
 import { randomPresetColor } from './iconData'
 import { splitServerError } from './serverErrors'
+import { CM_FORM, CM_FORM_ACTIONS, CM_SERVER_MSG } from './classes'
 
 type Cat = catApi.Category
 
@@ -70,7 +71,7 @@ export default function CategoryForm({ cat, categories, defaultParentId, onSave,
   }
 
   return (
-    <form onSubmit={submit} noValidate className="cl-cm-form">
+    <form onSubmit={submit} noValidate className={CM_FORM}>
       <Field {...v.field('name')} label={t('form.name')} value={form.name} onChange={(x) => set('name', x)} autoFocus autoComplete="off" serverError={serverFields.name} />
       <div className="cl-field">
         <label htmlFor="cl-cm-parent">{t('form.parent')}</label>
@@ -88,17 +89,17 @@ export default function CategoryForm({ cat, categories, defaultParentId, onSave,
           ))}
         </select>
         {hasChildren && <div id="cl-cm-parent-note" className="cl-field-hint">{t('form.parentLockedChildren')}</div>}
-        {serverFields.parentCategoryId && <div className="cl-cm-server-msg">{serverFields.parentCategoryId}</div>}
+        {serverFields.parentCategoryId && <div className={CM_SERVER_MSG}>{serverFields.parentCategoryId}</div>}
       </div>
       <ColorField binding={v.field('color')} value={form.color} onChange={(x) => set('color', x)} serverError={serverFields.color} placeholder="#51c273" />
       <div className="cl-field">
         <label>{t('form.icon')}</label>
         <MaterialIconPicker value={form.icon} onChange={(ic) => set('icon', ic)} activeColor={form.color} nameHint={form.name} />
-        {serverFields.icon && <div className="cl-cm-server-msg">{serverFields.icon}</div>}
+        {serverFields.icon && <div className={CM_SERVER_MSG}>{serverFields.icon}</div>}
       </div>
       <PreviewTile icon={<CategoryIcon icon={form.icon} color={form.color} size={22} />} name={form.name} color={form.color} />
       {error != null && <ErrorNotice error={error} title={t('errors.saveCategory')} />}
-      <div className="cl-cm-form-actions">
+      <div className={CM_FORM_ACTIONS}>
         <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('form.cancel')}</button>
         <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={saving}>{t('form.save')}</LoadingButton>
       </div>

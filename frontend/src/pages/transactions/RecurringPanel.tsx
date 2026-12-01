@@ -5,6 +5,13 @@ import Segmented from '../../components/controls/Segmented'
 import Toggle from '../../components/controls/Toggle'
 import Tip from '../../components/Layout/Tip'
 import RecurringCalendar from './RecurringCalendar'
+import { TX_ACT, TX_ACT_DANGER, TX_ACT_ON, TX_AMOUNT_EXPENSE, TX_AMOUNT_INCOME, TX_LOADING } from './classes'
+
+// Header groups and the summary of the recurring card
+const CAL_NAV = 'cl-cal-nav flex items-center gap-2'
+const SUMMARY_SEP = 'cl-cal-summary-sep text-text-4'
+const SUM_INCOME = 'cl-sum income text-income'
+const SUM_EXPENSE = 'cl-sum expense text-expense'
 import { dotColor, getDayItems, money, monthName, signed, type RT } from './shared'
 import { STORAGE_KEYS } from '../../storage/keys'
 
@@ -56,24 +63,24 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
   const foldLabel = open ? t('recurring.collapse') : t('recurring.expand')
 
   return (
-    <section className="cl-card cl-rec-card" aria-label={t('recurring.sectionLabel')} data-hint="calendar">
-      <div className="cl-cal-header">
-        <div className="cl-cal-nav">
+    <section className="cl-card cl-rec-card mb-6 overflow-hidden" aria-label={t('recurring.sectionLabel')} data-hint="calendar">
+      <div className="cl-cal-header flex items-center justify-between gap-2 p-[0.5rem_1.25rem] [border-bottom:1px_solid_var(--c-border-l)] to-760:p-2">
+        <div className={CAL_NAV}>
           <Tip label={t('recurring.prevMonth')}>
-            <button type="button" className="cl-tx-act" aria-label={t('recurring.prevMonth')} onClick={() => onMonthStep(-1)}><ChevronLeft size={16} aria-hidden /></button>
+            <button type="button" className={TX_ACT} aria-label={t('recurring.prevMonth')} onClick={() => onMonthStep(-1)}><ChevronLeft size={16} aria-hidden /></button>
           </Tip>
-          <span className="cl-cal-month-label" aria-live="polite">{monthName(month)} {year}</span>
+          <span className="cl-cal-month-label min-w-34 text-center text-[1rem] text-text [font-weight:600] to-760:min-w-0" aria-live="polite">{monthName(month)} {year}</span>
           <Tip label={t('recurring.nextMonth')}>
-            <button type="button" className="cl-tx-act" aria-label={t('recurring.nextMonth')} onClick={() => onMonthStep(1)}><ChevronRight size={16} aria-hidden /></button>
+            <button type="button" className={TX_ACT} aria-label={t('recurring.nextMonth')} onClick={() => onMonthStep(1)}><ChevronRight size={16} aria-hidden /></button>
           </Tip>
         </div>
-        <div className="cl-cal-nav">
+        <div className={CAL_NAV}>
           <Tip label={pinLabel}>
-            <button type="button" className={`cl-tx-act${pinned ? ' cl-tx-act--on' : ''}`} aria-label={pinLabel} aria-pressed={pinned} onClick={togglePin}><Pin size={15} aria-hidden /></button>
+            <button type="button" className={pinned ? TX_ACT_ON : TX_ACT} aria-label={pinLabel} aria-pressed={pinned} onClick={togglePin}><Pin size={15} aria-hidden /></button>
           </Tip>
           {!pinned && (
             <Tip label={foldLabel}>
-              <button type="button" className="cl-tx-act" aria-label={foldLabel} aria-expanded={open} onClick={() => setExpanded((e) => !e)}>
+              <button type="button" className={TX_ACT} aria-label={foldLabel} aria-expanded={open} onClick={() => setExpanded((e) => !e)}>
                 {open ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
               </button>
             </Tip>
@@ -81,19 +88,19 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
         </div>
       </div>
 
-      <div className="cl-cal-summary-bar">
-        <div className="cl-cal-summary-text">
-          <span className="cl-sum income">{t('recurring.income')} <strong>+{money(income)}</strong></span>
-          <span className="cl-cal-summary-sep" aria-hidden>·</span>
-          <span className="cl-sum expense">{t('recurring.expense')} <strong>−{money(expense)}</strong></span>
-          <span className="cl-cal-summary-sep" aria-hidden>·</span>
-          <span className={`cl-sum ${diff >= 0 ? 'income' : 'expense'}`}>{t('recurring.difference')} <strong>{diff >= 0 ? '+' : '−'}{money(Math.abs(diff))}</strong></span>
+      <div className="cl-cal-summary-bar flex items-center justify-between gap-4 p-[0.75rem_1.25rem] [background:var(--c-surface-2)] [border-bottom:1px_solid_var(--c-border-l)] to-760:pr-3 to-760:pl-3">
+        <div className="cl-cal-summary-text flex flex-wrap items-center gap-[0.875rem] text-[0.875rem]">
+          <span className={SUM_INCOME}>{t('recurring.income')} <strong>+{money(income)}</strong></span>
+          <span className={SUMMARY_SEP} aria-hidden>·</span>
+          <span className={SUM_EXPENSE}>{t('recurring.expense')} <strong>−{money(expense)}</strong></span>
+          <span className={SUMMARY_SEP} aria-hidden>·</span>
+          <span className={diff >= 0 ? SUM_INCOME : SUM_EXPENSE}>{t('recurring.difference')} <strong>{diff >= 0 ? '+' : '−'}{money(Math.abs(diff))}</strong></span>
         </div>
       </div>
 
       {open && (
         <>
-          <div className="cl-cal-view-bar">
+          <div className="cl-cal-view-bar flex items-center p-[0.75rem_1.25rem_0.5rem] [border-bottom:1px_solid_var(--c-border-l)] to-760:pr-3 to-760:pl-3">
             <Segmented
               size="sm"
               value={view}
@@ -106,7 +113,7 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
             />
           </div>
           {loading ? (
-            <div className="cl-tx-loading"><div className="cl-spinner" /></div>
+            <div className={TX_LOADING}><div className="cl-spinner" /></div>
           ) : view === 'calendar' ? (
             <RecurringCalendar key={`${year}-${month}`} items={recurring} viewYear={year} viewMonth={month} onDelete={onDelete} />
           ) : (
@@ -131,7 +138,7 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
                     <td data-label={t('recurring.cols.description')} className="cl-rec-name">{rt.description}</td>
                     <td data-label={t('recurring.cols.category')}>
                       {rt.categoryName ? (
-                        <span className="cl-rec-cat"><span className="cl-dot" style={{ background: dotColor(rt) }} />{rt.categoryName}</span>
+                        <span className="cl-rec-cat inline-flex items-center gap-2"><span className="cl-dot" style={{ background: dotColor(rt) }} />{rt.categoryName}</span>
                       ) : '—'}
                     </td>
                     <td data-label={t('recurring.cols.account')} className={rt.accountName ? undefined : 'cl-rec-muted'}>{rt.accountName ?? '—'}</td>
@@ -139,7 +146,7 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
                       <span className={`cl-badge ${rt.type === 'Income' ? 'income' : 'expense'}`}>{rt.type === 'Income' ? t('type.income') : t('type.expense')}</span>
                     </td>
                     <td data-label={t('recurring.cols.amount')} className="cl-num">
-                      <span className={`cl-tx-amount ${rt.type === 'Income' ? 'income' : 'expense'}`}>{signed(rt.type, rt.amount)}</span>
+                      <span className={rt.type === 'Income' ? TX_AMOUNT_INCOME : TX_AMOUNT_EXPENSE}>{signed(rt.type, rt.amount)}</span>
                     </td>
                     <td data-label={t('recurring.cols.day')} className="cl-center">{rt.dayOfMonth != null ? `${rt.dayOfMonth}.` : '—'}</td>
                     <td data-label={t('recurring.cols.active')}>
@@ -152,7 +159,7 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
                     </td>
                     <td data-label={t('recurring.cols.actions')} className="cl-num">
                       <Tip label={t('recurring.remove', { name: rt.description })} side="top">
-                        <button type="button" className="cl-tx-act cl-tx-act--danger" aria-label={t('recurring.remove', { name: rt.description })} disabled={busyId === rt.id} onClick={() => onDelete(rt)}>
+                        <button type="button" className={TX_ACT_DANGER} aria-label={t('recurring.remove', { name: rt.description })} disabled={busyId === rt.id} onClick={() => onDelete(rt)}>
                           <Trash2 size={15} aria-hidden />
                         </button>
                       </Tip>

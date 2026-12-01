@@ -1,0 +1,83 @@
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   LIVE HELPER: intro tour (fixed-size dialog) and per-screen hints (spotlight with a small card). Tokens only.
+   Components: components/helper/. The helper sits above dialogs (z 1500) and below tooltips and the overlay scrollbar.
+   Imported only by styles/index.css, in the components layer. The "open manual" link keeps its own
+   file (manualLink.css), imported first as before. Its "Leicht" overrides are folded in with @variant leicht (the element is inside
+   html[data-design="leicht"]): same specificity as the former html[data-design="leicht"] selectors.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ═══════════════ INTRO TOUR ═══════════════ */
+
+.cl-helper-overlay {
+  position: fixed; inset: 0; z-index: 1500; overflow: hidden;
+  display: flex; justify-content: center; align-items: flex-start;
+  padding: clamp(1rem, 10vh, 6rem) 1rem 1rem;
+  background: var(--c-scrim); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  @variant leicht { backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+
+/* Fixed size: nothing changes size between steps (the height only gives way on very low windows) */
+.cl-helper-intro {
+  width: 100%; max-width: 480px; height: 420px; max-height: calc(100dvh - 2rem);
+  display: flex; flex-direction: column; outline: none;
+  padding: 1.25rem 1.5rem 1rem; color: var(--c-text);
+}
+.cl-helper-intro-top { display: flex; flex-direction: column; gap: 0.625rem; padding-right: calc(var(--cl-notch) - 1rem); }
+.cl-helper-count { font-size: 0.78rem; font-weight: 500; color: var(--c-text-2); line-height: 1.4; }
+
+/* Progress: thin straight segments with square ends, the reached ones in the primary colour */
+.cl-helper-progress { display: flex; gap: 4px; }
+.cl-helper-progress-seg { flex: 1; height: var(--accent-w); background: var(--c-border); }
+.cl-helper-progress-seg[data-done] { background: var(--c-primary); }
+
+.cl-helper-intro-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 0.75rem; padding: 1.25rem 0 0.75rem; }
+.cl-helper-intro-icon {
+  flex: none; width: 56px; height: 56px; display: grid; place-items: center;
+  background: var(--c-surface-2); color: var(--c-primary-text); border-radius: var(--r-md);
+  @variant leicht { border-radius: var(--r-btn); }
+}
+.cl-helper-title { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--c-heading); overflow-wrap: anywhere; }
+.cl-helper-title--intro { font-size: 1.25rem; }
+.cl-helper-text { margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--c-text-2); overflow-wrap: anywhere; }
+.cl-helper-intro .cl-helper-text { font-size: 0.95rem; }
+
+.cl-helper-footer { flex: none; display: flex; align-items: center; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--c-border); }
+.cl-helper-spacer { flex: 1; }
+/* "Überspringen": a frameless text button in the neutral colour (only the main action of the group is filled) */
+.cl-btn.cl-helper-skip { background: transparent; border-color: transparent; box-shadow: none; color: var(--c-text-2); padding-inline: 0.5rem; text-decoration: underline; text-underline-offset: 3px; }
+.cl-btn.cl-helper-skip:hover:not(:disabled) { background: transparent; color: var(--c-text); }
+
+/* ═══════════════ HINTS (spotlight and card) ═══════════════ */
+
+.cl-helper-hints { position: fixed; inset: 0; z-index: 1500; }
+/* Keeps the page behind the tour from being operated by mouse or touch */
+.cl-helper-catch { position: absolute; inset: 0; background: transparent; }
+
+/* The spotlight lies on the real control; its enormous shadow is the dimming of the rest of the page. The inner ring is the action
+   colour, the outer one the surface colour, so the edge reads on a dimmed light page as well as on a dimmed dark one. */
+.cl-helper-spot {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none;
+  border-radius: var(--r-md);
+  box-shadow: 0 0 0 2px var(--c-primary), 0 0 0 4px var(--c-surface), 0 0 0 100vmax var(--c-scrim);
+  opacity: 0;
+  @variant leicht { border-radius: var(--r-btn); }
+}
+.cl-helper-spot[data-ready] { opacity: 1; transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease; }
+
+.cl-helper-card {
+  position: absolute; left: 0; top: 0; z-index: 1;
+  width: min(320px, calc(100vw - 24px)); padding: 1rem 1rem 0.75rem;
+  display: flex; flex-direction: column; gap: 0.625rem; outline: none;
+  background: var(--c-surface); color: var(--c-text);
+  border: 1px solid var(--c-border-strong); border-radius: var(--r-lg);
+  filter: drop-shadow(var(--s-lg));
+  opacity: 0; pointer-events: none;
+  @variant leicht { border-color: var(--c-border); border-radius: var(--r-card); }
+}
+.cl-helper-card[data-ready] { opacity: 1; pointer-events: auto; transition: transform 0.2s ease, opacity 0.15s ease; }
+.cl-helper-card .cl-helper-count { margin-bottom: 0.125rem; }
+.cl-helper-footer--card { padding-top: 0.625rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-helper-spot[data-ready], .cl-helper-card[data-ready] { transition: none; }
+}

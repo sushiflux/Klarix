@@ -1,0 +1,71 @@
+/* Building block "Corner action in a notch": .cl-notched, .cl-corner-action, .cl-notch-clear. Imported only by styles/index.css, in the
+   components layer, right before the overlay scrollbars.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ CORNER ACTION IN A NOTCH ═══════════════
+   The one action that removes a card (trash) or closes a window (X) sits in a notch cut out of the top-right corner: the outline
+   follows the notch without a break (rounded convex corners, inverted radius at the inner corner), the button lies flush on the top
+   and right outline, the gap is only on its left and below and equal on both. Filled destructive red with a light icon, 48 px target.
+
+   Usage: the parent gets class "cl-notched", <CornerAction /> is its direct child. Header content makes room with "cl-notch-clear".
+   Fill and outline are two pseudo-elements with the same notch mask (the parent's own background and border stay transparent), so
+   content is never clipped. Colours: --cl-notch-fill (default surface) and --cl-notch-line (default hairline). A borderless look sets
+   --cl-notch-bw: 0px. Sizes: --cl-notch-btn (button) and --cl-notch-gap (gap); --cl-notch-r is the corner radius of the card. */
+
+.cl-notched.cl-notched {
+  position: relative; isolation: isolate;
+  border: var(--cl-notch-bw) solid transparent; border-radius: var(--cl-notch-r);
+  background: transparent; box-shadow: none;
+}
+.cl-notched.cl-notched::before,
+.cl-notched.cl-notched::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  /* Union of seven shapes = the card without its notch. Rects overlap their neighbours by 1 px so fractional widths leave no seam. */
+  mask:
+    /* left block */
+    linear-gradient(#000, #000) left top / calc(100% - var(--cl-notch) - var(--_rc) + 1px) 100% no-repeat,
+    /* strip beside the notch, below the rounded corner */
+    linear-gradient(#000, #000) right var(--cl-notch) top calc(var(--_rc) - 1px) / var(--_rc) calc(100% - var(--_rc) + 1px) no-repeat,
+    /* rounded convex corner at the top of the notch */
+    radial-gradient(circle at 0 100%, #000 calc(var(--_rc) - 0.5px), transparent var(--_rc)) right var(--cl-notch) top 0 / var(--_rc) var(--_rc) no-repeat,
+    /* block below the notch */
+    linear-gradient(#000, #000) right var(--_rc) bottom 0 / calc(var(--cl-notch) - var(--_rc) + 1px) calc(100% - var(--cl-notch)) no-repeat,
+    /* strip on the right edge below the rounded corner */
+    linear-gradient(#000, #000) right 0 bottom 0 / var(--_rc) calc(100% - var(--cl-notch) - var(--_rc) + 1px) no-repeat,
+    /* rounded convex corner at the right end of the notch */
+    radial-gradient(circle at 0 100%, #000 calc(var(--_rc) - 0.5px), transparent var(--_rc)) right 0 top var(--cl-notch) / var(--_rc) var(--_rc) no-repeat,
+    /* inverted radius in the inner corner of the notch */
+    radial-gradient(circle at 100% 0, transparent calc(var(--_rv) - 0.5px), #000 var(--_rv)) right calc(var(--cl-notch) - var(--_rv)) top calc(var(--cl-notch) - var(--_rv)) / calc(var(--_rv) + 1px) calc(var(--_rv) + 1px) no-repeat;
+}
+.cl-notched.cl-notched::before {
+  inset: calc(var(--cl-notch-bw) * -1);
+  background: var(--cl-notch-line, var(--c-border));
+  border-radius: var(--cl-notch-r);
+  --_rc: var(--cl-notch-r); --_rv: var(--cl-notch-r);
+}
+.cl-notched.cl-notched::after {
+  inset: 0;
+  background: var(--cl-notch-fill, var(--c-surface));
+  border-radius: max(calc(var(--cl-notch-r) - var(--cl-notch-bw)), 0px);
+  --_rc: max(calc(var(--cl-notch-r) - var(--cl-notch-bw)), 1px); --_rv: calc(var(--cl-notch-r) + var(--cl-notch-bw));
+}
+/* The shadow follows the notch (a box-shadow would not) */
+.cl-dialog.cl-notched, .cl-modal.cl-notched, .cl-helper-intro.cl-notched { filter: drop-shadow(var(--s-xl)); }
+.cl-notch-clear { padding-right: calc(var(--cl-notch) + 0.5rem); min-height: var(--cl-notch); }
+
+.cl-corner-action {
+  position: absolute; z-index: 2;
+  top: calc(var(--cl-notch-bw) * -1); right: calc(var(--cl-notch-bw) * -1);
+  width: var(--cl-notch-btn); height: var(--cl-notch-btn); padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--c-danger); color: var(--c-on-accent);
+  border: none; border-radius: var(--cl-notch-r); cursor: pointer;
+  transition: background-color 0.15s ease;
+  @variant leicht { border-radius: var(--r-btn); }
+}
+.cl-corner-action:hover:not(:disabled) { background: var(--c-danger-d); }
+/* The focus ring lies inside the button (never clipped by an ancestor) and is light on red */
+.cl-corner-action:focus-visible { outline: 2px solid var(--c-on-accent); outline-offset: -5px; }
+.cl-corner-action:disabled { opacity: 0.5; cursor: not-allowed; }
+.cl-modal.cl-notched .cl-modal-header { min-height: var(--cl-notch); padding-right: calc(var(--cl-notch) + 0.5rem); }

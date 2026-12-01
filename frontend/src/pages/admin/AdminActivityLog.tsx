@@ -6,12 +6,16 @@ import { formatDateTime } from '../../i18n/format'
 import { useUrlParams } from '../../hooks/useUrlParams'
 import Segmented from '../../components/controls/Segmented'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
+import { COUNT, EMPTY, MUTED_CELL, TOOLBAR_WRAP } from './classes'
 
 const CATEGORIES = ['', 'Auth', 'Data', 'Admin', 'Error'] as const
 type Category = typeof CATEGORIES[number]
 const PAGE_SIZE = 50
 
 // Colour kinds of the action badges, all from tokens (text >= 4.5:1 on its own background in light and dark)
+// Time and IP cells: monospace; the font size of .cl-table td (components/shared/table.css) outranks a single class
+const TIME_CELL = 'cl-log-time whitespace-nowrap text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]'
+
 function actionKind(action: string): 'income' | 'warning' | 'expense' | 'info' | 'neutral' {
   if (action.endsWith('Created') || action === 'AdminSetup' || action === 'TwoFactorEnabled' || action === 'PasskeyAdded' || action === 'BankConnectionAdded') return 'income'
   if (action === 'LoginFailed' || action === 'LoginLockout' || action === 'RefreshTokenReuse' || action === 'StepUpFailed' || action.endsWith('Deleted')
@@ -60,16 +64,16 @@ export default function AdminActivityLog() {
 
   return (
     <div>
-      <div className="cl-admin-toolbar cl-admin-toolbar--wrap">
-        <div className="cl-admin-count">{t('admin.log.count', { count: total })}</div>
-        <div className="cl-log-filters">
+      <div className={TOOLBAR_WRAP}>
+        <div className={COUNT}>{t('admin.log.count', { count: total })}</div>
+        <div className="cl-log-filters flex min-w-0 max-w-full flex-wrap items-center gap-3">
           <Segmented<Category>
             ariaLabel={t('admin.log.category')}
             value={category}
             onChange={c => setUrl({ category: c, page: '1' })}
             options={CATEGORIES.map(c => ({ value: c, label: t(`admin.log.cat.${c || 'all'}`) }))}
           />
-          <div className="cl-field cl-log-action">
+          <div className="cl-field cl-log-action min-w-[220px]">
             <select aria-label={t('admin.log.actionFilter')} value={action} onChange={e => setUrl({ action: e.target.value, page: '1' })}>
               <option value="">{t('admin.log.allActions')}</option>
               {availableActions.map(a => <option key={a} value={a}>{t(`admin.log.action.${a}`, { defaultValue: a })}</option>)}
@@ -82,9 +86,9 @@ export default function AdminActivityLog() {
 
       <div className="cl-card">
         {loading ? (
-          <div className="cl-admin-empty">{t('common.loading')}</div>
+          <div className={EMPTY}>{t('common.loading')}</div>
         ) : entries.length === 0 ? (
-          <div className="cl-admin-empty">{t('admin.log.none')}</div>
+          <div className={EMPTY}>{t('admin.log.none')}</div>
         ) : (
           <div className="cl-table-scroll">
             <table className="cl-table">
@@ -97,12 +101,12 @@ export default function AdminActivityLog() {
               <tbody>
                 {entries.map(e => (
                   <tr key={e.id}>
-                    <td className="cl-log-time">{formatDateTime(e.occurredAt)}</td>
-                    <td className="cl-admin-muted">{e.username || '—'}</td>
+                    <td className={TIME_CELL}>{formatDateTime(e.occurredAt)}</td>
+                    <td className={MUTED_CELL}>{e.username || '—'}</td>
                     <td><ActionBadge action={e.action} /></td>
-                    <td className="cl-admin-muted">{e.targetName || '—'}</td>
-                    <td className="cl-admin-muted cl-log-detail">{e.detail || '—'}</td>
-                    <td className="cl-log-time">{e.ipAddress || '—'}</td>
+                    <td className={MUTED_CELL}>{e.targetName || '—'}</td>
+                    <td className="cl-admin-muted cl-log-detail max-w-[360px] text-text-2 wrap-anywhere">{e.detail || '—'}</td>
+                    <td className={TIME_CELL}>{e.ipAddress || '—'}</td>
                     <td><span className={`cl-badge cl-log-cat cl-log-cat--${e.category}`}>{t(`admin.log.cat.${e.category}`, { defaultValue: e.category })}</span></td>
                   </tr>
                 ))}
@@ -113,11 +117,11 @@ export default function AdminActivityLog() {
       </div>
 
       {totalPages > 1 && (
-        <div className="cl-log-pager">
+        <div className="cl-log-pager mt-5 flex items-center justify-center gap-3">
           <button className="cl-btn cl-btn-ghost cl-icon-btn--target" aria-label={t('admin.log.prev')} onClick={() => setUrl({ page: String(Math.max(1, page - 1)) })} disabled={page === 1}>
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
-          <span className="cl-admin-count">{t('admin.log.page', { page, pages: totalPages })}</span>
+          <span className={COUNT}>{t('admin.log.page', { page, pages: totalPages })}</span>
           <button className="cl-btn cl-btn-ghost cl-icon-btn--target" aria-label={t('admin.log.next')} onClick={() => setUrl({ page: String(Math.min(totalPages, page + 1)) })} disabled={page === totalPages}>
             <ChevronRight size={16} aria-hidden="true" />
           </button>

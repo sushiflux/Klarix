@@ -74,8 +74,8 @@ public class UserService(
             await DatabaseSeeder.SeedDefaultCategoriesAsync(db, user.Id);
             // Program.cs runs Ensure*Async at startup; repeated here because this user only comes
             // into existence at runtime, not at the next restart.
-            await DatabaseSeeder.EnsurePaymentMethodsAsync(db);
-            await DatabaseSeeder.EnsureLendersAsync(db);
+            await DatabaseSeeder.EnsurePaymentMethodsAsync(db, user.Id);
+            await DatabaseSeeder.EnsureLendersAsync(db, user.Id);
             return (user, null);
         });
     }
@@ -106,6 +106,9 @@ public class UserService(
             WhatsNewSeenVersion = version.IsDev ? null : version.EntryVersion,
             MustChangePassword  = req.MustChangePassword,
         };
+        // The user and their defaults are one transaction: a failure while seeding leaves no
+        // account without defaults behind (the disposed transaction rolls back).
+        await using var tx = await db.Database.BeginTransactionAsync();
         db.Users.Add(user);
         try
         {
@@ -118,10 +121,12 @@ public class UserService(
         }
 
         // The account's own fallback category and the default payment methods and lenders exist
-        // from the first sign-in, not only after the next server restart.
+        // from the first sign-in, not only after the next server restart. Only this user is
+        // seeded: other users may have emptied their lists on purpose.
         await DatabaseSeeder.EnsureUnbekanntCategoryAsync(db, user.Id);
-        await DatabaseSeeder.EnsurePaymentMethodsAsync(db);
-        await DatabaseSeeder.EnsureLendersAsync(db);
+        await DatabaseSeeder.EnsurePaymentMethodsAsync(db, user.Id);
+        await DatabaseSeeder.EnsureLendersAsync(db, user.Id);
+        await tx.CommitAsync();
         return (ToDto(user), null);
     }
 

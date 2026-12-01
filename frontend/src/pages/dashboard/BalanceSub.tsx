@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import type { BalanceLine, BalanceLineKey } from './balance'
 import { money } from './format'
 
+// The visible text lies over the slot's invisible ghost copy (.cl-bal-slot::before in pages/dashboard/dashboard-page.css)
+const SLOT_TEXT = 'cl-bal-slot-text absolute inset-0 wrap-anywhere [font-variant-numeric:tabular-nums]'
+
 const ORDER: readonly BalanceLineKey[] = ['booked', 'pending', 'upcoming', 'recurring']
 
 /** Widest amount a line can reasonably hold; only used to size the invisible room of a line that is not shown yet. */
@@ -32,11 +35,11 @@ export default function BalanceSub({ lines, reserve, rest }: Props) {
         const line = lines.find((l) => l.key === key)
         const text = (amount: number) => t(`kpi.run.${key}`, { amount: money(amount) })
         return (
-          <div key={key} className="cl-statcard-subline cl-bal-slot" data-ghost={text(GHOST_AMOUNT)}>
+          <div key={key} className="cl-statcard-subline cl-bal-slot relative" data-ghost={text(GHOST_AMOUNT)}>
             {line ? (
-              <span className="cl-bal-slot-text" data-line={key}>{text(line.amount)}</span>
+              <span className={SLOT_TEXT} data-line={key}>{text(line.amount)}</span>
             ) : i === 0 && lines.length === 0 ? (
-              <span className="cl-bal-slot-text">{rest}</span>
+              <span className={SLOT_TEXT}>{rest}</span>
             ) : null}
           </div>
         )

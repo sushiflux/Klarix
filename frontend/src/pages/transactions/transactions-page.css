@@ -1,0 +1,131 @@
+/* ═══════════════ TRANSACTIONS PAGE (recurring card, list, filters, bulk bar) ═══════════════
+   Tokens only, weights 500/600, small radius tokens. Loaded after the table block and transactions-table.css, so equal specificity wins here. */
+
+/* Frameless icon button (.cl-tx-act): utilities in pages/transactions/classes.ts; its 48 px hit area is the invisible ::after */
+.cl-tx-act::after {
+  content: ""; position: absolute; top: 50%; left: 50%;
+  width: var(--target); height: var(--target); transform: translate(-50%, -50%);
+}
+
+/* Table cells keep their CSS: the table block, the stacked rows below 1320 px and "Leicht" all style the cells */
+.cl-num { text-align: right; }
+.cl-center { text-align: center; }
+.cl-table tr.cl-tx-empty-row td { text-align: center; padding: 2rem; color: var(--c-text-3); }
+
+/* Error notices laid over the page (.cl-tx-notices, .cl-tx-notice): utilities in pages/Transactions.tsx */
+.cl-tx-notice .cl-notice { flex: 1 1 auto; min-width: 0; }
+.cl-tx-notice .cl-tx-act { margin: 0.5rem 0.5rem 0 0; }
+
+/* ═══════════════ RECURRING CARD ═══════════════ */
+
+/* Card, header, summary, view bar, grid, cells, day numbers, amounts, dots and the popover's box: utilities in
+   pages/transactions/RecurringPanel.tsx and RecurringCalendar.tsx. What depends on the strong child, on hover and :has of
+   the cell, or on the cell's data-row/data-col stays here. */
+.cl-cal-summary-text strong { font-weight: 600; }
+/* Only a day with entries looks clickable; a hovered day lies above its neighbours */
+.cl-cal-cell--has:hover { z-index: 10; }
+/* The cell with an open popover stays above its neighbours even after the pointer left it */
+.cl-cal-cell:has(.cl-cal-tooltip) { z-index: 30; }
+
+/* Click popover: stays until Esc or a click outside, so the remove button inside is reachable. Its position follows the
+   cell's row and column (first row opens downwards, the outer columns align to their edge). */
+.cl-cal-tooltip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
+.cl-cal-cell[data-row="0"] .cl-cal-tooltip { top: calc(100% + 8px); bottom: auto; }
+.cl-cal-cell[data-col="0"] .cl-cal-tooltip,
+.cl-cal-cell[data-col="1"] .cl-cal-tooltip { left: 0; transform: none; }
+.cl-cal-cell[data-col="5"] .cl-cal-tooltip,
+.cl-cal-cell[data-col="6"] .cl-cal-tooltip { left: auto; right: 0; transform: none; }
+
+/* List view of the recurring items: the cells and rows keep their CSS (stacked rows below 1320 px); the category cell's
+   content (.cl-rec-cat) is utilities */
+.cl-rec-name { font-weight: 500; overflow-wrap: anywhere; }
+.cl-rec-muted { color: var(--c-text-3); }
+.cl-rec-inactive td { color: var(--c-text-3); }
+
+/* ═══════════════ FILTER BAR ═══════════════ */
+
+/* The filter bar is written as utilities in pages/transactions/FilterBar.tsx; only the reset button of the narrow layout is below. */
+
+/* Bulk bar (always present, same height): utilities in pages/transactions/BulkBar.tsx */
+
+/* ═══════════════ LIST ═══════════════ */
+
+/* Selection box (.cl-tx-check): utilities in pages/transactions/classes.ts */
+.cl-tx-check input { width: 18px; height: 18px; accent-color: var(--c-primary); cursor: pointer; }
+/* Fixed column widths: the description takes what is left and wraps, so the table never grows wider than its card */
+.cl-tx-table { table-layout: fixed; }
+.cl-tx-table .cl-tx-c-sel { padding: 0 0.25rem; }
+.cl-tx-table .cl-tx-c-act { padding-left: 0.5rem; }
+/* Column widths (.cl-tx-col-*), the day divider's content, title, notes, category button and row actions: utilities in
+   pages/transactions/TransactionsTable.tsx. The type column shrinks to nothing on medium widths (colspans stay valid). */
+@media (max-width: 1599px) {
+  .cl-tx-table .cl-tx-c-type { padding: 0; border: none; overflow: hidden; visibility: hidden; }
+}
+.cl-tx-table td.cl-tx-c-date { white-space: nowrap; }
+.cl-tx-cat-btn:hover .cl-cat-badge { background: var(--c-surface); }
+/* A long category name wraps inside its cell (it never runs into the amount next to it) */
+.cl-tx-cat .cl-cat-badge, .cl-tx-cat-btn .cl-cat-badge { flex-shrink: 1; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* Detail panel under a row (utilities in pages/transactions/TransactionDetailRow.tsx): the copy button sits at the right end */
+.cl-tx-ref-row .cl-tip-wrap { margin-left: auto; }
+
+/* Suggestion badge ("recurring?", utilities in pages/transactions/TransactionsTable.tsx): the 48 px hit area comes from ::after */
+.cl-recurring-suggest-badge::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--target); transform: translateY(-50%); }
+
+/* ═══════════════ "MARK AS RECURRING" FORM ═══════════════ */
+
+/* Form, duration label, reserved slot and actions: utilities in pages/transactions/RecurringConfirmForm.tsx */
+
+/* ═══════════════ NARROW SCREENS: tables become stacked rows ═══════════════ */
+
+@media (max-width: 760px) {
+  /* The recurring card's header, bars, grid, cells, amounts and month label: to-760 utilities in their markup */
+  /* The filter parts and the notices: to-760 utilities in their markup */
+  .cl-filter-reset .cl-btn { width: 100%; justify-content: center; }
+}
+
+/* Below 1320 px the sidebar leaves too little room for the columns: rows become stacked cards */
+@media (max-width: 1319px) {
+  .cl-tx-table, .cl-tx-table tbody, .cl-rec-table, .cl-rec-table tbody { display: block; }
+  .cl-tx-table thead, .cl-rec-table thead { display: none; }
+  .cl-tx-table td, .cl-rec-table td { padding: 0; border: none; }
+
+  .cl-tx-table tr.cl-row-clickable {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 0.5rem; align-items: center;
+    grid-template-areas: "sel desc amt" "sel meta meta" "sel cat cat" "sel act act";
+    padding: 0.25rem 0.75rem 0.25rem 0; border-bottom: 1px solid var(--c-border-l);
+  }
+  .cl-tx-table colgroup { display: none; }
+  .cl-tx-table td.cl-tx-c-sel { grid-area: sel; width: auto; }
+  .cl-tx-table td.cl-tx-c-desc { grid-area: desc; min-width: 0; padding-top: 0.5rem; }
+  .cl-tx-table td.cl-tx-c-amt { grid-area: amt; padding-top: 0.5rem; }
+  .cl-tx-table td.cl-tx-c-cat { grid-area: cat; min-width: 0; }
+  .cl-tx-table td.cl-tx-c-act { grid-area: act; justify-self: end; padding-bottom: 0.25rem; }
+  .cl-tx-table td.cl-tx-c-date { grid-area: meta; font-size: 0.8rem; color: var(--c-text-3); padding-bottom: 0.25rem; }
+  .cl-tx-table td.cl-tx-c-type { display: none; }
+  .cl-tx-table tr.cl-tx-day-divider { display: block; background: var(--c-surface-2); border-bottom: 1px solid var(--c-border); }
+  .cl-tx-table tr.cl-tx-day-divider td { display: block; background: transparent; padding: 0.5rem 0.75rem; border: none; }
+  .cl-tx-table tr.cl-tx-detail-row { display: block; }
+  .cl-tx-table tr.cl-tx-detail-row td { display: block; padding: 0.5rem 0.75rem; }
+  .cl-tx-table tr.cl-tx-detail-row td.cl-tx-detail-spacer { display: none; }
+  .cl-tx-table tr.cl-tx-empty-row, .cl-rec-table tr.cl-tx-empty-row,
+  .cl-tx-table tr.cl-tx-empty-row td, .cl-rec-table tr.cl-tx-empty-row td { display: block; }
+
+  .cl-rec-table tr:not(.cl-tx-empty-row) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1rem;
+    padding: 0.75rem; border-bottom: 1px solid var(--c-border-l);
+  }
+  .cl-rec-table td:not([colspan]) { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left; min-width: 0; }
+  .cl-rec-table td:not([colspan])::before {
+    content: attr(data-label); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
+  }
+  .cl-rec-table td.cl-rec-name { grid-column: 1 / -1; padding-right: 3rem; }
+  .cl-rec-table tr:not(.cl-tx-empty-row) { position: relative; }
+  .cl-rec-table td:last-child:not([colspan]) { position: absolute; top: 0.4rem; right: 0.5rem; }
+  .cl-rec-table td:last-child:not([colspan])::before { content: none; }
+}
+
+/* "Leicht": cell line and day divider of every table. They win over the narrow-screen rule above (same specificity) only by coming
+   later, so they stay at the end of this file and are not folded into components/shared/table.css. */
+html[data-design="leicht"] .cl-table td { border-bottom: 1px solid var(--c-border); }
+html[data-design="leicht"] .cl-tx-day-divider td { background: var(--c-surface-2); font-size: 0.8rem; }

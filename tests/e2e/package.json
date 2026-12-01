@@ -8,16 +8,25 @@
   "type": "module",
   "scripts": {
     "test": "node scripts/run.ts",
+    "test:ui": "node scripts/ui.ts",
+    "test:ui:instance": "node scripts/ui.ts --instance",
     "stack:up": "node scripts/stack.ts up",
     "stack:down": "node scripts/stack.ts down",
     "stack:build": "node scripts/stack.ts build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pixel:build": "node pixel/run.mjs build",
+    "pixel:capture": "node pixel/run.mjs capture",
+    "pixel:compare": "node pixel/run.mjs compare",
+    "pixel:protect": "node pixel/run.mjs protect",
+    "pixel:coverage": "node pixel/run.mjs coverage",
+    "pixel:list": "node pixel/run.mjs list"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@types/node": "^26.6.11",
     "@types/pg": "^8.15.5",
     "pg": "^8.23.1",
+    "pngjs": "7.0.0",
     "typescript": "^7.0.2"
   }
 }

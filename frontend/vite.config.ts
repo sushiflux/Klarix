@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import mkcert from 'vite-plugin-mkcert'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -45,6 +46,10 @@ export default defineConfig(({ command }) => ({
     __APP_CHANNEL__: JSON.stringify(command === 'serve' ? 'dev' : env('CHANNEL') || 'release'),
   },
   plugins: [
+    // Tailwind CSS 4: compiles styles/index.css (the only CSS entry; no Preflight, no default theme). Its own Lightning CSS pass stays
+    // off: it targets older browsers than the app and rewrites the output (every color-mix() with a var() becomes a fallback plus an
+    // @supports copy, rules are split around them). Vite's minifier, the same Lightning CSS, minifies the result as before.
+    tailwindcss({ optimize: false }),
     react(),
     // Local HTTPS for the dev server: mkcert creates a local CA, installs it into the OS trust store and issues a certificate
     // for these names, so the browser shows no warning. The certificates stay on the developer machine.

@@ -1,0 +1,15 @@
+/* Reduced motion for every element. Imported by styles/index.css right after base.css, but into the "components" layer, not
+   into "base": for !important declarations the layer order is inverted, so in "base" these longhands would beat the
+   "transition: none !important" / "animation: none !important" of components that switch their own motion off (overlay
+   scrollbar, status pages), and those elements would compute .01ms instead of 0s. In "components", at base.css's former position, the cascade stays
+   exactly as it was before the layers. */
+
+/* Reduced motion: no entrance, spring or spin animation */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

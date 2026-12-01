@@ -5,6 +5,7 @@ import Segmented from '../../components/controls/Segmented'
 import { useScreenHints } from '../../components/helper/useScreenHints'
 import type { ScreenHints } from '../../components/helper/types'
 import AdminAppSettings from './AdminAppSettings'
+import { EMPTY } from './classes'
 
 const AdminServer = lazy(() => import('./AdminServer'))
 const AdminUsers = lazy(() => import('./AdminUsers'))
@@ -43,12 +44,12 @@ export default function AdminHub() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('nav.administration')}</h1>
+          <h1 className="cl-page-title m-0">{t('nav.administration')}</h1>
           <div className="cl-page-sub">{t('admin.sub')}</div>
         </div>
       </div>
 
-      <div className="cl-admin-tabs" data-hint="admin-tabs">
+      <div className="cl-admin-tabs mb-5" data-hint="admin-tabs">
         <Segmented<AdminTab>
           ariaLabel={t('admin.tabs')}
           value={tab}
@@ -58,7 +59,7 @@ export default function AdminHub() {
       </div>
 
       {settingsSection && <AdminAppSettings section={settingsSection} />}
-      <Suspense fallback={<div className="cl-admin-empty"><span className="cl-spinner" /></div>}>
+      <Suspense fallback={<div className={EMPTY}><span className="cl-spinner" /></div>}>
         {tab === 'server' && <AdminServer />}
         {tab === 'users' && <AdminUsers />}
         {tab === 'log' && <AdminActivityLog />}

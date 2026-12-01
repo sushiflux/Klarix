@@ -1,0 +1,465 @@
+{
+ "$comment": "Class names that must stay on their elements through the Tailwind move (plan 1.5 and 1.6): JS selectors in frontend/src, e2e specs and support, the manual's screenshot script and the pixel harness use them. 'node pixel/run.mjs keep-classes' fails when one no longer appears in frontend/src (*.ts, *.tsx, tests excluded). Regenerate the list only by adding names; never drop one to make the check pass.",
+ "dynamicPrefixes": [
+  {
+   "prefix": "cl-channel--",
+   "literal": "cl-channel--${",
+   "where": "components/brand/VersionLabel.tsx"
+  },
+  {
+   "prefix": "cl-corner-action--",
+   "literal": "cl-corner-action--${",
+   "where": "components/controls/CornerAction.tsx"
+  },
+  {
+   "prefix": "cl-dialog--",
+   "literal": "cl-dialog--${",
+   "where": "components/dialogs/DialogShell.tsx"
+  },
+  {
+   "prefix": "cl-dialog-icon--",
+   "literal": "cl-dialog-icon--${",
+   "where": "components/dialogs/DialogProvider.tsx"
+  },
+  {
+   "prefix": "cl-announcement--",
+   "literal": "cl-announcement--${",
+   "where": "components/Layout/AppLayout.tsx"
+  },
+  {
+   "prefix": "cl-tip--",
+   "literal": "cl-tip--${",
+   "where": "components/Layout/Tip.tsx"
+  },
+  {
+   "prefix": "cl-log-badge--",
+   "literal": "cl-log-badge--${",
+   "where": "pages/admin/AdminActivityLog.tsx"
+  },
+  {
+   "prefix": "cl-log-cat--",
+   "literal": "cl-log-cat--${",
+   "where": "pages/admin/AdminActivityLog.tsx"
+  },
+  {
+   "prefix": "cl-oscroll-track--",
+   "literal": "cl-oscroll-track--${",
+   "where": "components/scroll/scrollController.ts (not listed in plan 1.6)"
+  }
+ ],
+ "notHooks": {
+  "cl-login-brand": "specs/brand.spec.ts:29 asserts it is ABSENT (old split sign-in page)",
+  "cl-login-card": "specs/brand.spec.ts:29 asserts it is ABSENT",
+  "cl-login-cards": "specs/brand.spec.ts:29 asserts it is ABSENT",
+  "cl-login-logo-mark": "specs/brand.spec.ts:137 asserts it is ABSENT",
+  "cl-icon-pick-trigger": "pixel/catalog.mjs:199 one alternative of a fallback selector list; no such class in frontend/src"
+ },
+ "classes": {
+  "cl-account-card": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-add-accent": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-bal-slot-text": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-bank-option": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-bank-panel": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-btn-danger": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-btn-ghost": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-btn-primary": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-cal-hit": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-card": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-catsel-opt": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-catsel-pop": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-catsel-trigger": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-cm-act--danger": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-cm-item": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-cm-row": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-collapse-btn": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-context-menu": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-copy-btn": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-copy-btn-cell": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-corner-action": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-corner-action--delete": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-credit": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-dash-analytics": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-dash-recent": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-devconsole": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-dialog": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-dialog-body": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-dialog-footer": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-dialog-overlay": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs"
+  ],
+  "cl-dialog-title": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-field": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-field--invalid": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-field-control": [
+   "e2e: tests/e2e/specs + support",
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-field-message-text": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-filter-trigger": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-helper-card": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-helper-intro": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-helper-spot": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs"
+  ],
+  "cl-icon-btn": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-icon-pack-tile-label": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-lic": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-lic-pre": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-lic-sum": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-loading-btn": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-login": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-box": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-login-claim": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-desc": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-error": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-footer": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-lang": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-logo-text": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-secondary": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-login-titlerow": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-logo-img": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-main": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-modal": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-modal-body": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-modal-overlay": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs"
+  ],
+  "cl-modal-title": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-msg-success": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-nav": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-nav-icon": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-nav-item": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-nav-item--action": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-nav-label": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-notice": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-notice--error": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-notice-details": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-notice-toggle": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-oscroll-track": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-page": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-page-sub": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-page-title": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-reserved": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-reserved-ghost": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-reserved-live": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-row-clickable": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-scroll": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-seg": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-seg-item": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-session": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-set-chip": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-credit": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-foot": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-foot-note": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-h": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-note": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-panel": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-row": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-row-c": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-row-d": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-row-l": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-row-t": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-set-wordmark": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-sidebar": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-sidebar--drawer": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-sidebar--rail": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-sidebar-head": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-spinner": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-sr-only": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-statcard": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-statcard-label": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-status-overlay": [
+   "js: frontend/src selectors (querySelector, closest, OVERLAY_SELECTOR, overlayWatch)"
+  ],
+  "cl-status-text": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-submit": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-sw": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-tip": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-topbar": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-topbar-actions": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs"
+  ],
+  "cl-topbtn": [
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-tx-detail-row": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs"
+  ],
+  "cl-update-trigger": [
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-usergroup": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs"
+  ],
+  "cl-usergroup-display": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-usergroup-logout": [
+   "e2e: tests/e2e/specs + support",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-usergroup-name": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-usermenu": [
+   "e2e: tests/e2e/specs + support",
+   "manual screenshots: scripts/docs/capture-screenshots.mjs",
+   "pixel harness: tests/e2e/pixel"
+  ],
+  "cl-version": [
+   "e2e: tests/e2e/specs + support"
+  ],
+  "cl-version-text": [
+   "e2e: tests/e2e/specs + support"
+  ]
+ }
+}

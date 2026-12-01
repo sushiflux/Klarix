@@ -23,13 +23,13 @@ export default function Setup2FA() {
   }
 
   return (
-    <div className="cl-auth-page">
-      <div className="cl-card cl-auth-card">
-        <div className="cl-auth-head">
-          <div className="cl-auth-icon"><ShieldCheck size={18} aria-hidden="true" /></div>
+    <div className="cl-auth-page flex items-start justify-center p-[8vh_1rem_2rem] [background:var(--c-bg)]">
+      <div className="cl-card cl-auth-card w-full max-w-[460px] p-8">
+        <div className="cl-auth-head mb-6 flex items-center gap-3">
+          <div className="cl-auth-icon flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-md text-on-primary [background:var(--c-primary)]"><ShieldCheck size={18} aria-hidden="true" /></div>
           <div>
-            <h1 className="cl-auth-title">{t('twofa.forcedTitle')}</h1>
-            <p className="cl-auth-sub">{t('twofa.forcedSub')}</p>
+            <h1 className="cl-auth-title text-[1.1rem] text-heading [font-weight:600] [line-height:1.3]">{t('twofa.forcedTitle')}</h1>
+            <p className="cl-auth-sub m-[0.1rem_0_0] text-[0.8rem] text-text-2">{t('twofa.forcedSub')}</p>
           </div>
         </div>
 
@@ -43,7 +43,7 @@ export default function Setup2FA() {
             { value: 'webauthn', label: t('twofa.key'), icon: <Fingerprint size={14} /> },
           ]}
         />
-        <div className="cl-auth-method">
+        <div className="cl-auth-method mt-5">
           {method === 'totp' ? <TwoFactorSetup forced onDone={done} /> : <WebAuthnRegister onDone={done} />}
         </div>
         <button type="button" className="cl-btn cl-btn-ghost cl-auth-secondary" onClick={() => { void logout() }}>

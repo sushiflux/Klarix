@@ -15,6 +15,7 @@ import { MOCK_DEBTS } from '../dev/mockData'
 import { useToday } from './goals/clock'
 import { fmt, fmtFull, fmtPercent } from './goals/money'
 import { useDialogParams } from './goals/useDialogParams'
+import { EMPTY_ICON, EMPTY_STATE, EMPTY_TEXT, EMPTY_TITLE, ITEM_GRID_DEBTS, LOADING_BLOCK, PAGE_NOTICE } from './goals/classes'
 import DebtCard from './debts/DebtCard'
 import DebtForm from './debts/DebtForm'
 import PayForm from './debts/PayForm'
@@ -106,7 +107,7 @@ export default function Debts() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('title')}</h1>
+          <h1 className="cl-page-title m-0">{t('title')}</h1>
           <div className="cl-page-sub">
             {debts.length > 0 ? t('subtitle', { count: active.length, amount: fmtFull(totalRemaining) }) : t('subtitleEmpty')}
           </div>
@@ -114,7 +115,7 @@ export default function Debts() {
       </div>
 
       {loadError != null && (
-        <div className="cl-page-notice">
+        <div className={PAGE_NOTICE}>
           <ErrorNotice error={loadError} title={t('loadFailed')} onRetry={reload} />
         </div>
       )}
@@ -168,20 +169,20 @@ export default function Debts() {
       )}
 
       {loading ? (
-        <div className="cl-loading-block"><div className="cl-spinner" /></div>
+        <div className={LOADING_BLOCK}><div className="cl-spinner" /></div>
       ) : debts.length === 0 ? (
         loadError === null && (
-          <div className="cl-card cl-empty-state">
-            <CreditCard size={48} strokeWidth={1.25} className="cl-empty-icon" aria-hidden />
-            <div className="cl-empty-title">{t('empty.title')}</div>
-            <div className="cl-empty-text">{t('empty.text')}</div>
+          <div className={EMPTY_STATE}>
+            <CreditCard size={48} strokeWidth={1.25} className={EMPTY_ICON} aria-hidden />
+            <div className={EMPTY_TITLE}>{t('empty.title')}</div>
+            <div className={EMPTY_TEXT}>{t('empty.text')}</div>
             <button type="button" className="cl-btn cl-add-accent" onClick={() => open('new')} data-hint="debts-add">
               <Plus size={15} aria-hidden /> {t('empty.add')}
             </button>
           </div>
         )
       ) : (
-        <div className="cl-debt-grid">
+        <div className={ITEM_GRID_DEBTS}>
           {debts.map((d, i) => (
             <DebtCard key={d.id} debt={d} today={today}
               hintCard={i === 0} hintPay={d.id === firstActiveId}
@@ -189,7 +190,7 @@ export default function Debts() {
               onDelete={() => handleDelete(d)}
               onPay={() => open('pay', d.id)} />
           ))}
-          <button type="button" className="cl-debt-add-card cl-add-accent" onClick={() => open('new')} data-hint="debts-add">
+          <button type="button" className="cl-debt-add-card cl-add-accent min-h-[280px] flex flex-col items-center justify-center gap-2 rounded-md text-[0.85rem]" onClick={() => open('new')} data-hint="debts-add">
             <Plus size={28} strokeWidth={1.5} aria-hidden />
             <span>{t('addTile')}</span>
           </button>

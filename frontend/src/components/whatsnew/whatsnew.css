@@ -1,0 +1,46 @@
+/* Building block "What's new": .cl-whatsnew*, the category badge .cl-badge-cat.
+   Imported only by styles/index.css, in the components layer.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ WHAT'S NEW ═══════════════ */
+
+/* Category badge: tokens of the semantic palette, text on its own tint (contrast checked in light and dark) */
+.cl-badge-cat {
+  display: inline-block; flex: none; min-width: 5.2em; padding: 0.05rem 0.5rem; text-align: center;
+  font-size: 0.72rem; font-weight: 600; line-height: 1.6; letter-spacing: 0.02em;
+  border: 1px solid; border-radius: var(--r-badge);
+}
+.cl-badge-cat[data-category="new"]        { color: var(--c-income);  background: var(--c-income-bg);  border-color: var(--c-income-bd); }
+.cl-badge-cat[data-category="change"]     { color: var(--c-info);    background: var(--c-info-bg);    border-color: var(--c-info); }
+.cl-badge-cat[data-category="fix"]        { color: var(--c-warning); background: var(--c-warning-bg); border-color: var(--c-warning-bd); }
+.cl-badge-cat[data-category="security"]   { color: var(--c-expense); background: var(--c-expense-bg); border-color: var(--c-expense-bd); }
+.cl-badge-cat[data-category="removed"]    { color: var(--c-text-2);  background: var(--c-surface-2);  border-color: var(--c-border-strong); }
+.cl-badge-cat[data-category="deprecated"] { color: var(--c-text-2);  background: var(--c-surface-2);  border-color: var(--c-border-strong); border-style: dashed; }
+
+.cl-whatsnew-version { font-weight: 500; color: var(--c-text-2); }
+.cl-whatsnew-loading { display: flex; justify-content: center; padding: 1.5rem; }
+.cl-whatsnew-entry {
+  border: 1px solid var(--c-border); border-radius: var(--r-card); overflow: hidden; background: var(--c-surface);
+  @variant leicht { border-radius: var(--r-card); }
+}
+.cl-whatsnew-entry[data-open="true"] { border-color: var(--c-border-strong); }
+.cl-whatsnew-entry-head {
+  display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 48px; padding: 0 1rem;
+  background: transparent; border: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer;
+}
+.cl-whatsnew-entry-head:hover { background: var(--c-surface-2); }
+.cl-whatsnew-entry-version { font-weight: 600; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.cl-whatsnew-entry-platforms { font-size: 0.78rem; color: var(--c-text-2); }
+.cl-whatsnew-entry-caret { flex: none; color: var(--c-text-2); transition: transform 0.2s ease; }
+.cl-whatsnew-entry-caret[data-open="true"] { transform: rotate(180deg); }
+.cl-whatsnew-entry-body { display: flex; flex-direction: column; gap: 1rem; padding: 0.25rem 1rem 1rem; }
+.cl-whatsnew-area-title { margin: 0 0 0.4rem; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-2); }
+.cl-whatsnew-lines { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+.cl-whatsnew-line { display: flex; align-items: flex-start; gap: 0.625rem; }
+.cl-whatsnew-line .cl-badge-cat { margin-top: 0.15rem; }
+.cl-whatsnew-emoji { flex: none; min-width: 5.2em; text-align: center; }
+.cl-whatsnew-text { flex: 1; min-width: 0; font-size: 0.9rem; line-height: 1.55; color: var(--c-text); overflow-wrap: anywhere; }
+.cl-whatsnew-admin { position: relative; padding: 0.75rem 1rem 0.75rem 1.125rem; background: var(--c-surface-2); border-radius: var(--r-sm); }
+.cl-whatsnew-admin::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-primary); }
+.cl-whatsnew-admin-title { margin: 0 0 0.5rem; font-size: 0.85rem; font-weight: 600; color: var(--c-heading); }

@@ -1,0 +1,10 @@
+/* Building block "Grid" (.cl-grid-4, the tile grid of the savings goals and loans). Imported only by styles/index.css, right
+   after components/shared/material-symbols.css (see there). */
+
+/* ═══════════════ GRIDS ═══════════════ */
+
+/* Grid items may shrink below their content width: a wide child (a segmented bar, a table) must not push the page sideways */
+.cl-grid-4 > * { min-width: 0; }
+
+/* .cl-grid-4: four tiles when there is room, two or one on narrow screens (no media queries needed) */
+.cl-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; align-items: stretch; }

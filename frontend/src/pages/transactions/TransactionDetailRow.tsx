@@ -4,6 +4,7 @@ import { Landmark, FileText, Hash, Wallet, Copy, Check, AlertTriangle } from 'lu
 import { copyText } from '../../components/feedback/copyText'
 import Tip from '../../components/Layout/Tip'
 import type { Tx } from './shared'
+import { TX_ACT } from './classes'
 
 // Compact line for one technical reference field: monospace value that can be selected with the mouse, plus a copy button.
 function ReferenceRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
@@ -21,14 +22,14 @@ function ReferenceRow({ icon, label, value }: { icon: ReactNode; label: string; 
 
   const copyLabel = t('detail.copy', { label })
   return (
-    <div className="cl-tx-ref-row">
-      <span className="cl-tx-ref-icon" aria-hidden>{icon}</span>
-      <span className="cl-tx-ref-text">
-        <span className="cl-tx-ref-label">{label}</span>
-        <span className="cl-tx-ref-value">{value}</span>
+    <div className="cl-tx-ref-row flex w-full cursor-default items-start gap-[0.6rem] p-[0.5rem_var(--tx-detail-pad-x)] text-left [background:none] [border:none] [font:inherit] [transition:background_0.12s] hover:[background:var(--c-surface)]">
+      <span className="cl-tx-ref-icon flex shrink-0 text-text-4" aria-hidden>{icon}</span>
+      <span className="cl-tx-ref-text flex min-w-0 flex-auto flex-col gap-[0.1rem]">
+        <span className="cl-tx-ref-label flex-none text-[0.76rem] whitespace-normal text-text-3">{label}</span>
+        <span className="cl-tx-ref-value min-w-0 overflow-visible text-[0.8rem] text-clip whitespace-normal text-text wrap-anywhere select-text [font-family:SF_Mono,Cascadia_Code,Consolas,monospace]">{value}</span>
       </span>
       <Tip label={copyLabel} side="top">
-        <button type="button" className="cl-tx-act" aria-label={copyLabel} onClick={copy}>
+        <button type="button" className={TX_ACT} aria-label={copyLabel} onClick={copy}>
           {state === 'copied' ? <Check size={14} aria-hidden /> : state === 'failed' ? <AlertTriangle size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
         </button>
       </Tip>
@@ -57,17 +58,17 @@ export default function TransactionDetailRow({ tx, leadingCols, trailingCols }: 
     <tr className="cl-tx-detail-row">
       {leadingCols > 0 && <td colSpan={leadingCols} className="cl-tx-detail-spacer" />}
       <td colSpan={trailingCols}>
-        <div className="cl-tx-detail-panel">
+        <div className="cl-tx-detail-panel w-fit max-w-[min(420px,100%)] min-w-[min(320px,100%)] overflow-hidden rounded-md [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [box-shadow:var(--s-xs)] leicht:rounded-card leicht:[border-color:var(--c-border)]">
           {tx.account?.name && (
-            <div className="cl-tx-detail-account">
+            <div className="cl-tx-detail-account flex items-center gap-2 p-[var(--tx-detail-pad-y)_var(--tx-detail-pad-x)] text-[0.72rem] text-text-3 uppercase [background:var(--c-surface)] [border-bottom:1px_solid_var(--c-border-l)] [font-weight:600] [letter-spacing:0.02em]">
               <Wallet size={13} aria-hidden />
               {tx.account.name}
             </div>
           )}
-          <div className="cl-tx-ref-list">
+          <div className="cl-tx-ref-list flex flex-col p-[calc(var(--tx-detail-pad-y)*0.5)_0]">
             {refs.map((r) => <ReferenceRow key={r.key} icon={r.icon} label={r.label} value={r.value} />)}
           </div>
-          {refs.length === 0 && <div className="cl-tx-detail-empty-hint">{t('detail.none')}</div>}
+          {refs.length === 0 && <div className="cl-tx-detail-empty-hint p-[0.4rem_var(--tx-detail-pad-x)_var(--tx-detail-pad-y)] text-[0.75rem] text-text-3">{t('detail.none')}</div>}
         </div>
       </td>
     </tr>

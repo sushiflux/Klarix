@@ -20,7 +20,6 @@ import LenderForm from './categories/LenderForm'
 import PaymentMethodForm from './categories/PaymentMethodForm'
 import PmIcon from './categories/PmIcon'
 import { useUrlParams } from '../hooks/useUrlParams'
-import './categories/categories-page.css'
 
 type Cat = catApi.Category
 
@@ -222,12 +221,12 @@ export default function Categories() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('title')}</h1>
+          <h1 className="cl-page-title m-0">{t('title')}</h1>
           <div className="cl-page-sub">{t('subtitle')}</div>
         </div>
       </div>
 
-      <div className="cl-cm-tabs" data-hint="categories-tabs">
+      <div className="cl-cm-tabs mb-5" data-hint="categories-tabs">
         <Segmented
           ariaLabel={t('tabs.label')}
           value={tab}
@@ -241,15 +240,15 @@ export default function Categories() {
       </div>
 
       {loadError != null && (
-        <div className="cl-cm-notice"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
+        <div className="cl-cm-notice mb-5"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
       )}
 
       {loading ? (
-        <div className="cl-cm-loading"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
+        <div className="cl-cm-loading flex min-h-[200px] justify-center p-[3rem_0]"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
       ) : (
         <>
           {tab === 'categories' && (
-            <div className="cl-cm-manager">
+            <div className="cl-cm-manager grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-5 [align-items:start] to-900:grid-cols-[minmax(0,1fr)]">
               <ParentList
                 groups={grouped}
                 selectedId={selected?.id ?? null}

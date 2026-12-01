@@ -12,6 +12,13 @@ import ErrorNotice from '../components/feedback/ErrorNotice'
 import { money } from './budget/amount'
 import { composeAnomaly } from './anomalies/compose'
 
+// Anomaly cards: a price increase of a subscription is shown in the warning colour, every other kind in the expense colour.
+// The accent line (::before) stays CSS (pages/anomalies/anomalies-page.css).
+const ICON_SPIKE = 'cl-an-icon inline-flex h-[40px] w-[40px] flex-none items-center justify-center rounded-sm text-expense [background:var(--c-expense-bg)]'
+const ICON_INCREASE = 'cl-an-icon inline-flex h-[40px] w-[40px] flex-none items-center justify-center rounded-sm text-warning [background:var(--c-warning-bg)]'
+const KIND_SPIKE = 'cl-an-kind mb-[0.2rem] text-[0.72rem] text-expense uppercase [font-weight:600] [letter-spacing:0.06em]'
+const KIND_INCREASE = 'cl-an-kind mb-[0.2rem] text-[0.72rem] text-warning uppercase [font-weight:600] [letter-spacing:0.06em]'
+
 // Title and description are composed in the UI language from the server's structured fields (fallback: the server's German text)
 const percent = (n: number) => formatNumber(n, { maximumFractionDigits: 1 })
 const month = (period: string) => formatDate(`${period}-01T12:00:00`, { month: 'long', year: 'numeric' })
@@ -53,48 +60,48 @@ export default function Anomalies() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div data-hint="anomalies-intro">
-          <h1 className="cl-page-title">{t('title')}</h1>
+          <h1 className="cl-page-title m-0">{t('title')}</h1>
           <div className="cl-page-sub">{t('subtitle')}</div>
         </div>
       </div>
 
       {loadError != null && !isMockActive && (
-        <div className="cl-an-notice"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
+        <div className="cl-an-notice mb-5"><ErrorNotice error={loadError} title={t('errors.load')} onRetry={retry} /></div>
       )}
 
       {loading ? (
-        <div className="cl-an-loading"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
+        <div className="cl-an-loading flex min-h-[300px] items-center justify-center"><div className="cl-spinner" role="status" aria-label={t('loading')} /></div>
       ) : anomalies.length === 0 ? (
         loadError != null && !isMockActive ? null : (
-          <div className="cl-card cl-an-empty" data-hint="anomalies-list">
+          <div className="cl-card cl-an-empty flex flex-col items-center gap-1 p-[3rem_1.5rem] text-center text-text-2" data-hint="anomalies-list">
             <Sparkle size={28} aria-hidden />
-            <div className="cl-an-empty-title">{t('empty.title')}</div>
-            <div className="cl-an-empty-text">{t('empty.text')}</div>
+            <div className="cl-an-empty-title text-text [font-weight:600]">{t('empty.title')}</div>
+            <div className="cl-an-empty-text max-w-[60ch] text-[0.85rem]">{t('empty.text')}</div>
           </div>
         )
       ) : (
-        <ul className="cl-an-list" data-hint="anomalies-list">
+        <ul className="cl-an-list m-0 flex flex-col gap-[0.875rem] p-0 [list-style:none]" data-hint="anomalies-list">
           {anomalies.map((a, i) => {
             const increase = a.type === 'SubscriptionPriceIncrease'
             const text = composeAnomaly(a, { t: (key, options) => t(key, { ...options }), money, percent, month })
             return (
-              <li key={`${a.type}-${a.categoryId ?? 'x'}-${a.detectedAt}-${i}`} className="cl-card cl-an-item" data-kind={a.type}>
-                <span className="cl-an-icon" aria-hidden>
+              <li key={`${a.type}-${a.categoryId ?? 'x'}-${a.detectedAt}-${i}`} className="cl-card cl-an-item relative flex items-start gap-4 overflow-hidden p-[1.25rem_1.25rem_1.25rem_1.5rem]" data-kind={a.type}>
+                <span className={increase ? ICON_INCREASE : ICON_SPIKE} aria-hidden>
                   {increase ? <TrendUp size={20} /> : <TrendDown size={20} />}
                 </span>
-                <div className="cl-an-body">
-                  <div className="cl-an-kind" data-hint={i === 0 ? 'anomalies-kind' : undefined}>{t(increase ? 'kind.increase' : 'kind.spike')}</div>
-                  <div className="cl-an-title">{text.title}</div>
-                  <div className="cl-an-text">{text.description}</div>
+                <div className="cl-an-body min-w-0 flex-1">
+                  <div className={increase ? KIND_INCREASE : KIND_SPIKE} data-hint={i === 0 ? 'anomalies-kind' : undefined}>{t(increase ? 'kind.increase' : 'kind.spike')}</div>
+                  <div className="cl-an-title mb-1 text-[0.95rem] text-text wrap-anywhere [font-weight:600]">{text.title}</div>
+                  <div className="cl-an-text mb-2 text-[0.85rem] text-text-2 wrap-anywhere">{text.description}</div>
                   {a.oldAmount !== null && a.newAmount !== null && (
-                    <div className="cl-an-change" data-hint={i === 0 ? 'anomalies-change' : undefined}>
-                      <span className="cl-an-change-old">{money(a.oldAmount)}</span>
+                    <div className="cl-an-change mb-2 inline-flex flex-wrap items-center gap-[0.35rem] text-[0.82rem] text-text [font-weight:600]" data-hint={i === 0 ? 'anomalies-change' : undefined}>
+                      <span className="cl-an-change-old text-text-2 [font-weight:500]">{money(a.oldAmount)}</span>
                       <ArrowRight size={14} aria-hidden />
                       <span>{money(a.newAmount)}</span>
                       <span className="cl-sr-only">{t('change.sr', { old: money(a.oldAmount), now: money(a.newAmount) })}</span>
                     </div>
                   )}
-                  <div className="cl-an-date">{t('detected', { date: formatDate(a.detectedAt, { day: '2-digit', month: 'long', year: 'numeric' }) })}</div>
+                  <div className="cl-an-date text-[0.75rem] text-text-2">{t('detected', { date: formatDate(a.detectedAt, { day: '2-digit', month: 'long', year: 'numeric' }) })}</div>
                 </div>
               </li>
             )

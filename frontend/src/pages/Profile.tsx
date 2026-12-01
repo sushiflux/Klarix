@@ -57,14 +57,14 @@ export default function Profile() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('account.title')}</h1>
+          <h1 className="cl-page-title m-0">{t('account.title')}</h1>
           <div className="cl-page-sub">{t('account.sub')}</div>
         </div>
       </div>
 
       {settings.loadError != null && <div className="cl-account-error"><ErrorNotice error={settings.loadError} title={t('account.loadFailed')} /></div>}
 
-      <div className="cl-set-tabs">
+      <div className="cl-set-tabs mb-5">
         <Segmented<SettingsTab>
           ariaLabel={ta('settings.tabs.label')}
           value={tab}
@@ -74,7 +74,7 @@ export default function Profile() {
         />
       </div>
 
-      <div className="cl-set-stack">
+      <div className="cl-set-stack flex flex-col gap-7 to-640:gap-[1.375rem]">
         {tab === 'profile' && <ProfileTab settings={settings} />}
         {tab === 'appearance' && <AppearanceTab settings={settings} />}
         {tab === 'security' && <SecurityTab />}

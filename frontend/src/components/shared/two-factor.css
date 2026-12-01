@@ -1,0 +1,28 @@
+/* Building block "Two-factor and passkey setup" (TwoFactorSetup, WebAuthnRegister): .cl-tfa*. Imported only by styles/index.css,
+   in the components layer, after the session warning. They must stay after the
+   field block: ".cl-tfa-key" wins over ".cl-input" only by coming later. Same in both looks. */
+
+/* ═══════════════ TWO-FACTOR AND PASSKEY SETUP ═══════════════ */
+
+.cl-tfa { display: flex; flex-direction: column; gap: 1rem; }
+.cl-tfa .cl-form-actions { flex-wrap: wrap; justify-content: flex-start; }
+/* Long labels wrap instead of pushing the dialog sideways on a narrow screen */
+.cl-tfa .cl-btn { white-space: normal; text-align: center; min-height: var(--target); }
+.cl-tfa-heading { font-size: 1rem; font-weight: 600; color: var(--c-heading); }
+.cl-tfa-text { font-size: 0.85rem; color: var(--c-text-2); line-height: 1.6; }
+/* The QR box keeps its size while the code loads: nothing moves when it appears */
+.cl-tfa-qr {
+  width: 180px; height: 180px; align-self: center; background: var(--c-surface-2);
+  border: 1px solid var(--c-border); border-radius: var(--r-sm); overflow: hidden;
+}
+.cl-tfa-qr img { display: block; width: 100%; height: 100%; }
+.cl-tfa-key { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+.cl-tfa-form { display: flex; flex-direction: column; gap: 0.875rem; }
+.cl-tfa-form input[name="code"] { letter-spacing: 0.2em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.cl-tfa-codes {
+  list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; line-height: 1.8;
+  background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm); padding: 0.875rem 1rem;
+  user-select: text; overflow-wrap: anywhere;
+}
+@media (max-width: 420px) { .cl-tfa-codes { grid-template-columns: 1fr; } }

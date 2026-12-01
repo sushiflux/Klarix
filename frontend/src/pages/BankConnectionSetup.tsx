@@ -19,6 +19,7 @@ import { PRESET_COLORS } from './accounts/constants'
 import { clearDraft, readDraft, writeDraft } from './accounts/draft'
 import { bicRule, blzRule, finTsUrlRule, ibanRule } from './accounts/rules'
 import { useBankSync } from './accounts/useBankSync'
+import { BANK_ACTIONS } from './accounts/accountClasses'
 
 const SCREEN_HINTS: ScreenHints = {
   screen: 'bank-setup',
@@ -39,6 +40,13 @@ const URL_RULES = [required(), maxLength(500), finTsUrlRule()]
 const SECRET_RULES = [required(), maxLength(256)]
 const IBAN_RULES = [required(), ibanRule()]
 const ACCOUNT_NAME_RULES = [maxLength(200)]
+
+// Step cells: the active one carries the accent line on its bottom edge (::after in pages/accounts/accounts-page.css)
+const STEP = 'relative flex flex-1 items-center justify-center gap-2 p-[0.625rem_0.5rem] text-[0.875rem] text-text-2 [font-weight:500] data-active:text-text data-active:[font-weight:600]'
+const STEP_NO = 'cl-bank-step-no inline-flex h-6 w-6 items-center justify-center rounded-sm text-[0.78rem] [border:1px_solid_var(--c-border-strong)] [li[data-active]_&]:text-primary-text [li[data-active]_&]:[border-color:var(--c-primary)]'
+const BANK_INTRO = 'cl-bank-intro m-0 text-[0.85rem] text-text-2 [line-height:1.5]'
+// The panels stay mounted and are switched with [hidden]: their display stays in pages/accounts/accounts-page.css, where [hidden] wins over it
+const BANK_PANEL = 'cl-bank-panel flex-col gap-[0.875rem]'
 
 // Which form field a server answer about a request property belongs to, and on which step that field sits
 const SERVER_FIELD: Record<string, { field: string; step: 'bank' | 'access' }> = {
@@ -199,21 +207,21 @@ export default function BankConnectionSetup({ onClose, onDone, onCreated }: Prop
 
   return (
     <Modal title={t('setup.title')} onClose={handleClose} width="520px">
-      <div className="cl-bank-form" ref={formRef}>
+      <div className="cl-bank-form flex flex-col gap-[0.875rem]" ref={formRef}>
         <span className="cl-sr-only" role="status">{creating ? t('setup.creating') : ''}</span>
         {view !== 'progress' && (
-          <ol className="cl-bank-steps" aria-label={t('setup.steps')}>
-            <li data-active={view === 'bank' || undefined} aria-current={view === 'bank' ? 'step' : undefined}>
-              <span className="cl-bank-step-no">1</span> {t('setup.stepBank')}
+          <ol className="cl-bank-steps m-0 flex p-0 [border-bottom:1px_solid_var(--c-border)] [list-style:none]" aria-label={t('setup.steps')}>
+            <li className={STEP} data-active={view === 'bank' || undefined} aria-current={view === 'bank' ? 'step' : undefined}>
+              <span className={STEP_NO}>1</span> {t('setup.stepBank')}
             </li>
-            <li data-active={view === 'access' || undefined} aria-current={view === 'access' ? 'step' : undefined}>
-              <span className="cl-bank-step-no">2</span> {t('setup.stepAccess')}
+            <li className={STEP} data-active={view === 'access' || undefined} aria-current={view === 'access' ? 'step' : undefined}>
+              <span className={STEP_NO}>2</span> {t('setup.stepAccess')}
             </li>
           </ol>
         )}
-        {intro && <p className="cl-bank-intro">{intro}</p>}
+        {intro && <p className={BANK_INTRO}>{intro}</p>}
 
-        <div className="cl-bank-panel" hidden={view !== 'bank'}>
+        <div className={BANK_PANEL} hidden={view !== 'bank'}>
           <div data-hint="bank-name">
             <BankSearchInput
               {...bankForm.field('bankName')}
@@ -260,13 +268,13 @@ export default function BankConnectionSetup({ onClose, onDone, onCreated }: Prop
             serverError={serverFields.url}
           />
         </div>
-        <div className="cl-bank-actions">
+        <div className={BANK_ACTIONS}>
           <button type="button" className="cl-btn cl-btn-ghost" onClick={handleClose}>{t('setup.cancel')}</button>
           <button type="button" className="cl-btn cl-btn-primary" onClick={next}>{t('setup.next')}</button>
         </div>
         </div>
 
-        <div className="cl-bank-panel" hidden={view !== 'access'}>
+        <div className={BANK_PANEL} hidden={view !== 'access'}>
           <div className="cl-form-row" data-hint="bank-credentials">
             <Field
               {...accessForm.field('bankUser')}
@@ -319,7 +327,7 @@ export default function BankConnectionSetup({ onClose, onDone, onCreated }: Prop
             <ColorPicker disabled={creating} value={color} onChange={setColor} label={t('setup.color')} optionLabel={(c) => t('setup.colorOption', { color: c })} />
           </div>
         </div>
-        <div className="cl-bank-actions">
+        <div className={BANK_ACTIONS}>
           <button type="button" className="cl-btn cl-btn-ghost" disabled={creating} onClick={() => setStep('bank')}>{t('setup.back')}</button>
           <LoadingButton type="button" className="cl-btn cl-add-accent" loading={creating} onClick={submit}>{t('setup.create')}</LoadingButton>
         </div>
@@ -327,15 +335,15 @@ export default function BankConnectionSetup({ onClose, onDone, onCreated }: Prop
         </div>
 
         {view === 'progress' && (
-          <div className="cl-bank-panel">
-            {sync.state.phase === 'error' && <p className="cl-bank-intro">{t('setup.createdButSyncFailed')}</p>}
+          <div className={BANK_PANEL}>
+            {sync.state.phase === 'error' && <p className={BANK_INTRO}>{t('setup.createdButSyncFailed')}</p>}
             <SyncProgress
               state={sync.state}
               onSubmitTan={(tan) => void sync.submitTan(tan)}
               onRetry={createdId !== null ? () => void runSync(createdId) : undefined}
             />
-            {sync.state.phase !== 'error' && <p className="cl-bank-intro">{t('setup.cancelHint')}</p>}
-            <div className="cl-bank-actions">
+            {sync.state.phase !== 'error' && <p className={BANK_INTRO}>{t('setup.cancelHint')}</p>}
+            <div className={BANK_ACTIONS}>
               <button
                 type="button"
                 className="cl-btn cl-btn-ghost"

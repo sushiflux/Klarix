@@ -1,0 +1,76 @@
+/* Building block "Item card" shared by savings goals and loans: .cl-goal-card, .cl-debt-card, .cl-card-inner, .cl-card-accent,
+   .cl-card-head and the rest of the card parts, the meta strip and the action row. Imported only by styles/index.css, in the
+   components layer, right after pages/accounts/accounts-page.css, where these rules were. The card's "Leicht" look (borderless, card
+   radius) is carried by leicht: utilities on the card (pages/goals/classes.ts). */
+
+/* ── Card (shared by goals and loans) ────────────────────────────────────── */
+.cl-goal-card,
+.cl-debt-card {
+  position: relative;
+  min-height: 280px;
+  background: var(--c-surface);
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--s-sm);
+  display: flex;
+  flex-direction: column;
+}
+/* The card itself must not clip (its notch outline is drawn in the border area); this inner wrapper clips the accent line to the radius. */
+.cl-card-inner {
+  position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0;
+  border-radius: inherit; overflow: hidden;
+}
+
+/* Identity colour of the card: a thin straight line flush on the left edge over the full height (the card's radius clips it) */
+.cl-card-accent {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 3px;
+  background: var(--card-accent, var(--c-primary));
+}
+
+.cl-goal-body,
+.cl-debt-body { padding: 1.25rem 1.25rem 0.875rem 1.5rem; flex: 1; }
+
+.cl-card-head { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.cl-card-icon {
+  width: 40px; height: 40px; border-radius: var(--r-md); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--card-accent) 14%, transparent);
+  color: var(--card-accent);
+}
+.cl-card-titles { min-width: 0; }
+.cl-card-name { font-weight: 600; font-size: 0.95rem; color: var(--c-text); overflow-wrap: anywhere; }
+.cl-card-note { font-size: 0.75rem; color: var(--c-text-3); margin-top: 2px; overflow-wrap: anywhere; }
+
+.cl-card-figures { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.82rem; }
+.cl-card-figure-main { color: var(--c-text-2); font-weight: 600; }
+.cl-card-figure-sub { color: var(--c-text-3); }
+.cl-card-status { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.75rem; }
+.cl-card-status-open { color: var(--c-expense); }
+.cl-card-status-ok { color: var(--c-income); font-weight: 600; }
+/* The item colour is user-chosen and can fail contrast as text; it stays on the bar, the figure uses the text token (4.5:1 in every theme) */
+.cl-card-pct { font-weight: 600; color: var(--c-text); }
+
+/* Meta strip */
+.cl-card-meta {
+  display: grid;
+  gap: 0.5rem 0.75rem;
+  padding: 0.875rem 1.25rem 0.875rem 1.5rem;
+  background: var(--c-surface-2);
+  border-top: 1px solid var(--c-border-l);
+}
+.cl-card-meta--2 { grid-template-columns: 1fr 1fr; }
+.cl-card-meta-item { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.cl-meta-label {
+  font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-3);
+}
+.cl-meta-value { font-size: 0.82rem; font-weight: 600; color: var(--c-text-2); overflow-wrap: anywhere; }
+.cl-meta-value--ok { color: var(--c-income); }
+.cl-meta-value--late { color: var(--c-expense); }
+
+/* Action row: framed buttons next to each other, only the main action is filled */
+.cl-card-actions { display: flex; gap: 0.5rem; padding: 0.875rem 1.25rem 1rem 1.5rem; }
+.cl-card-actions .cl-btn { flex: 1; justify-content: center; min-height: var(--target, 48px); }

@@ -64,8 +64,8 @@ export default function EChart({ buildOption, ariaLabel, table, animate = true, 
   }, [buildOption, tokens, animate, reduced])
 
   return (
-    <div className={`cl-chart ${className}`.trim()}>
-      <div ref={hostRef} className="cl-chart-host" role="img" aria-label={ariaLabel} />
+    <div className={`cl-chart relative min-h-[220px] min-w-0 flex-auto ${className}`.trim()}>
+      <div ref={hostRef} className="cl-chart-host absolute inset-0" role="img" aria-label={ariaLabel} />
       {table && (
         <div className="cl-sr-only">
           <table>

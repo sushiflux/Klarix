@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { Banknote, CreditCard, Pencil } from 'lucide-react'
 import type { Debt } from '../../api/debts'
 import CornerAction from '../../components/controls/CornerAction'
+import { BAR_FILL, BAR_TRACK } from '../../components/shared/progressBar'
+import { DEBT_CARD } from '../goals/classes'
 import { formatDate } from '../../i18n/format'
 import { fmt, fmtFull, fmtPercent } from '../goals/money'
 import { payoffMonth, simulateLoan } from './loan'
@@ -29,7 +31,7 @@ export default function DebtCard({ debt, today, onEdit, onDelete, onPay, hintCar
   const hasIntro = debt.introInterestRate != null && debt.introMonths != null
 
   return (
-    <div className="cl-debt-card cl-notched" style={{ ['--card-accent' as string]: accent }} data-hint={hintCard ? 'debts-card' : undefined}>
+    <div className={DEBT_CARD} style={{ ['--card-accent' as string]: accent }} data-hint={hintCard ? 'debts-card' : undefined}>
       <CornerAction kind="delete" label={t('card.deleteAria', { name: debt.name })} onClick={onDelete} />
       <div className="cl-card-inner">
         <span className="cl-card-accent" aria-hidden />
@@ -50,14 +52,14 @@ export default function DebtCard({ debt, today, onEdit, onDelete, onPay, hintCar
             <span className="cl-card-figure-sub">{t('card.of', { amount: fmt(debt.originalAmount) })}</span>
           </div>
           <div
-            className="cl-budget-bar-track"
+            className={BAR_TRACK}
             role="progressbar"
             aria-label={t('card.progressAria', { name: debt.name })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(pct)}
           >
-            <div className="cl-budget-bar-fill" style={{ width: `${pct.toFixed(1)}%`, background: accent }} />
+            <div className={BAR_FILL} style={{ width: `${pct.toFixed(1)}%`, background: accent }} />
           </div>
           <div className="cl-card-status">
             <span className={done ? 'cl-card-status-ok' : 'cl-card-status-open'}>
@@ -67,7 +69,7 @@ export default function DebtCard({ debt, today, onEdit, onDelete, onPay, hintCar
           </div>
         </div>
 
-        <div className="cl-card-meta cl-card-meta--2">
+        <div className="cl-card-meta cl-card-meta--2 grid-cols-[1fr_1fr]">
           <div className="cl-card-meta-item">
             <span className="cl-meta-label">{t('card.rate')}</span>
             <span className="cl-meta-value">
@@ -92,11 +94,11 @@ export default function DebtCard({ debt, today, onEdit, onDelete, onPay, hintCar
           </div>
         </div>
 
-        <div className="cl-debt-totals">
+        <div className="cl-debt-totals flex flex-wrap items-center justify-between gap-2 p-[0.625rem_1.25rem_0.625rem_1.5rem] text-[0.75rem] text-text-3 [border-top:1px_solid_var(--c-border-l)]">
           {totalCost ? (
             <>
               <span>{t('card.totalCost', { amount: fmtFull(totalCost.totalRepayment) })}</span>
-              <span className="cl-debt-totals-interest">{t('card.totalInterest', { amount: fmtFull(totalCost.totalInterest) })}</span>
+              <span className="cl-debt-totals-interest text-expense [font-weight:600]">{t('card.totalInterest', { amount: fmtFull(totalCost.totalInterest) })}</span>
             </>
           ) : (
             <span>{t('card.unknown')}</span>

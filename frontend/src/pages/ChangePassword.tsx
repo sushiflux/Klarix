@@ -12,13 +12,13 @@ export default function ChangePassword() {
   const nav = useNavigate()
 
   return (
-    <div className="cl-auth-page">
-      <div className="cl-card cl-auth-card">
-        <div className="cl-auth-head">
-          <div className="cl-auth-icon"><KeyRound size={18} aria-hidden="true" /></div>
+    <div className="cl-auth-page flex items-start justify-center p-[8vh_1rem_2rem] [background:var(--c-bg)]">
+      <div className="cl-card cl-auth-card w-full max-w-[460px] p-8">
+        <div className="cl-auth-head mb-6 flex items-center gap-3">
+          <div className="cl-auth-icon flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-md text-on-primary [background:var(--c-primary)]"><KeyRound size={18} aria-hidden="true" /></div>
           <div>
-            <h1 className="cl-auth-title">{t('password.forcedTitle')}</h1>
-            <p className="cl-auth-sub">{t('password.forcedSub')}</p>
+            <h1 className="cl-auth-title text-[1.1rem] text-heading [font-weight:600] [line-height:1.3]">{t('password.forcedTitle')}</h1>
+            <p className="cl-auth-sub m-[0.1rem_0_0] text-[0.8rem] text-text-2">{t('password.forcedSub')}</p>
           </div>
         </div>
         <PasswordChangeForm

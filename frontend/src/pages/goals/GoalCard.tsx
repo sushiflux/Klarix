@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next'
 import { Pencil, TrendingUp } from 'lucide-react'
 import type { Goal } from '../../api/goals'
 import CornerAction from '../../components/controls/CornerAction'
+import { BAR_FILL, BAR_TRACK } from '../../components/shared/progressBar'
+import { GOAL_CARD } from './classes'
 import CategoryIcon from '../../components/shared/CategoryIcon'
 import { formatDate } from '../../i18n/format'
 import { dayDiff } from './clock'
@@ -43,7 +45,7 @@ export default function GoalCard({ goal, today, onEdit, onDelete, onDeposit, hin
   const lateClass = !done && daysLeft !== null && daysLeft < 0 ? ' cl-meta-value--late' : ''
 
   return (
-    <div className="cl-goal-card cl-notched" style={{ ['--card-accent' as string]: accent }} data-hint={hintCard ? 'goals-card' : undefined}>
+    <div className={GOAL_CARD} style={{ ['--card-accent' as string]: accent }} data-hint={hintCard ? 'goals-card' : undefined}>
       <CornerAction kind="delete" label={t('card.deleteAria', { name: goal.name })} onClick={onDelete} />
       <div className="cl-card-inner">
         <span className="cl-card-accent" aria-hidden />
@@ -63,14 +65,14 @@ export default function GoalCard({ goal, today, onEdit, onDelete, onDeposit, hin
             <span className="cl-card-figure-sub">{t('card.of', { amount: fmt(goal.targetAmount) })}</span>
           </div>
           <div
-            className="cl-budget-bar-track"
+            className={BAR_TRACK}
             role="progressbar"
             aria-label={t('card.progressAria', { name: goal.name })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(pct)}
           >
-            <div className="cl-budget-bar-fill" style={{ width: `${pct.toFixed(1)}%`, background: accent }} />
+            <div className={BAR_FILL} style={{ width: `${pct.toFixed(1)}%`, background: accent }} />
           </div>
           <div className="cl-card-status">
             <span className={done ? 'cl-card-status-ok' : 'cl-card-status-open'}>

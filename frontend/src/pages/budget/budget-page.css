@@ -1,0 +1,15 @@
+/* ═══════════════ BUDGET-PLANER (cl-bd-*) ═══════════════
+   Theme tokens only, weights 500/600, small radius tokens. Status colours always come with a text label, never colour alone.
+   The tiles and cards are not clickable as a whole, so they have no hover lift.
+   Everything is written as utilities in pages/Budget.tsx, pages/budget/BudgetForm.tsx and pages/budget/classes.ts; what stays
+   here are the accent lines (pseudo-elements) and the font of the edit button. */
+
+/* Status accent of a key figure: thin straight line on the left edge over the full height (only where it carries a meaning) */
+.cl-bd-kpi[data-tone]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-income); }
+.cl-bd-kpi[data-tone="over"]::before { background: var(--c-expense); }
+
+/* "Bearbeiten": frameless text button, 48 px target (utilities); the font shorthand and its size and weight stay together here */
+.cl-bd-edit { font: inherit; font-size: 0.85rem; font-weight: 500; }
+
+/* Selection line of the category picker: thin, straight, on the left edge over the full height */
+.cl-bd-pick[data-active]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-primary); }

@@ -107,15 +107,15 @@ export default function SecurityTab() {
       >
         <SettingsRow fields label={t('password.current')} description={ta('settings.password.currentDesc')}>
           <Field {...pwd.form.field('current')} label={t('password.current')} type="password" value={pwd.values.current} onChange={pwd.setters.current}
-            autoComplete="current-password" revealable serverError={pwd.serverFields.current} className="cl-set-field" />
+            autoComplete="current-password" revealable serverError={pwd.serverFields.current} className="cl-set-field relative w-full max-w-[420px]" />
         </SettingsRow>
         <SettingsRow fields label={t('password.new')} description={ta('settings.password.newDesc')}>
           <Field {...pwd.form.field('next')} label={t('password.new')} type="password" value={pwd.values.next} onChange={pwd.setters.next}
-            autoComplete="new-password" revealable serverError={pwd.serverFields.next} className="cl-set-field" />
+            autoComplete="new-password" revealable serverError={pwd.serverFields.next} className="cl-set-field relative w-full max-w-[420px]" />
         </SettingsRow>
         <SettingsRow fields label={t('password.repeat')} description={ta('settings.password.repeatDesc')}>
           <Field {...pwd.form.field('repeat')} label={t('password.repeat')} type="password" value={pwd.values.repeat} onChange={pwd.setters.repeat}
-            autoComplete="new-password" revealable className="cl-set-field" />
+            autoComplete="new-password" revealable className="cl-set-field relative w-full max-w-[420px]" />
         </SettingsRow>
         {pwd.error != null && <SettingsNotice><ErrorNotice error={pwd.error} title={t('password.failed')} /></SettingsNotice>}
       </SettingsSection>
@@ -140,8 +140,8 @@ export default function SecurityTab() {
       >
         <SettingsRow label={ta('settings.twofa.status')} description={twoFactorEnabled ? ta('settings.twofa.statusOn') : ta('settings.twofa.statusOff')}>
           {twoFactorEnabled === null ? null : twoFactorEnabled
-            ? <span className="cl-set-chip cl-set-chip--on"><CheckCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOn')}</span>
-            : <span className="cl-set-chip"><XCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOff')}</span>}
+            ? <span className="cl-set-chip cl-set-chip--on inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-income [background:var(--c-income-bg)] [border:1px_solid_var(--c-income-bd)] [font-weight:600]"><CheckCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOn')}</span>
+            : <span className="cl-set-chip inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]"><XCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOff')}</span>}
         </SettingsRow>
         {twoFactorEnabled && (
           <>
@@ -151,7 +151,7 @@ export default function SecurityTab() {
             <SettingsRow fields label={t('account.password1')} description={ta('settings.twofa.passwordDesc')}>
               <Field {...disableForm.field('password')} label={t('account.password1')} type="password" revealable value={disablePwd}
                 onChange={v => { setDisablePwd(v); setDisableDone(false); setDisableFieldError(null) }}
-                autoComplete="current-password" serverError={disableFieldError} className="cl-set-field" />
+                autoComplete="current-password" serverError={disableFieldError} className="cl-set-field relative w-full max-w-[420px]" />
             </SettingsRow>
           </>
         )}
@@ -182,8 +182,8 @@ export default function SecurityTab() {
             label={c.name}
             description={t('account.created', { date: formatDate(c.createdAt) }) + (c.lastUsedAt ? ' · ' + t('account.lastUsed', { date: formatDate(c.lastUsedAt) }) : '')}
           >
-            <span className="cl-set-tag">{c.isDiscoverable ? t('account.passkeyBadge') : ta('settings.passkeys.securityKeyBadge')}</span>
-            <button type="button" className="cl-icon-btn cl-icon-btn--danger cl-icon-btn--target cl-set-push"
+            <span className="cl-set-tag inline-flex items-center rounded-badge p-[0.15rem_0.5rem] text-[0.75rem] whitespace-nowrap text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]">{c.isDiscoverable ? t('account.passkeyBadge') : ta('settings.passkeys.securityKeyBadge')}</span>
+            <button type="button" className="cl-icon-btn cl-icon-btn--danger cl-icon-btn--target cl-set-push ml-auto"
               aria-label={t('account.passkeyRemoveLabel', { name: c.name })} onClick={() => removeCredential(c)}>
               <Trash2 size={16} aria-hidden="true" />
             </button>

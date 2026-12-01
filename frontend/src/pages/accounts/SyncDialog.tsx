@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import Modal from '../../components/shared/Modal'
 import SyncProgress from './SyncProgress'
+import { BANK_ACTIONS } from './accountClasses'
 import type { SyncState } from './useBankSync'
 
 interface Props {
@@ -17,9 +18,9 @@ export default function SyncDialog({ state, onSubmitTan, onCancel, onRetry }: Pr
   const failed = state.phase === 'error'
   return (
     <Modal title={t('sync.title')} onClose={onCancel} width="480px">
-      <div className="cl-bank-dialog">
+      <div className="cl-bank-dialog flex flex-col gap-[0.875rem]">
         <SyncProgress state={state} onSubmitTan={onSubmitTan} onRetry={failed ? onRetry : undefined} />
-        <div className="cl-bank-actions">
+        <div className={BANK_ACTIONS}>
           <button type="button" className="cl-btn cl-btn-ghost" onClick={onCancel}>{failed ? t('sync.close') : t('sync.cancel')}</button>
         </div>
       </div>

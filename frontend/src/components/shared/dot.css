@@ -1,0 +1,6 @@
+/* Building block "Dot" (.cl-dot, the colour dot of categories). Imported only by styles/index.css, right after
+   components/shared/grid.css (see components/shared/material-symbols.css). */
+
+/* ═══════════════ DOT ═══════════════ */
+
+.cl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }

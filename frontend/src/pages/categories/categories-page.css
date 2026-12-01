@@ -1,110 +1,14 @@
 /* ═══════════════ KATEGORIEN-SEITE (cl-cm-*) ═══════════════
    Categories, payment methods and lenders. Theme tokens only (the entry colours are user data and are applied inline).
-   Weights 500/600, small radius tokens, list actions frameless with a 48 px target, selection line 3 px on the left edge. */
+   Weights 500/600, small radius tokens, list actions frameless with a 48 px target, selection line 3 px on the left edge.
+   Everything is written as utilities in pages/Categories.tsx and pages/categories/* (shared strings in pages/categories/classes.ts);
+   what stays here is the selection line (pseudo-element), the font of the text button and the colour picker inside the hex field. */
 
-.cl-cm-tabs { margin-bottom: 1.25rem; }
-.cl-cm-notice { margin-bottom: 1.25rem; }
-.cl-cm-loading { display: flex; justify-content: center; padding: 3rem 0; min-height: 200px; }
-
-/* ── Two columns: main categories | their subcategories ── */
-.cl-cm-manager { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.25rem; align-items: start; }
-@media (max-width: 900px) { .cl-cm-manager { grid-template-columns: minmax(0, 1fr); } }
-
-.cl-cm-panel { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
-.cl-cm-panel-title {
-  display: flex; align-items: center; gap: 0.5rem; margin: 0;
-  font-size: 0.72rem; font-weight: 600; color: var(--c-text-2); text-transform: uppercase; letter-spacing: 0.07em;
-}
-.cl-cm-panel--empty { flex-direction: row; align-items: center; gap: 0.75rem; color: var(--c-text-2); min-height: 96px; }
-.cl-cm-panel--empty p { margin: 0; font-size: 0.875rem; }
-.cl-cm-panel-head { display: flex; align-items: center; gap: 0.75rem; }
-.cl-cm-panel-head-text { min-width: 0; }
-.cl-cm-panel-name { margin: 0; font-size: 1rem; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
-.cl-cm-panel-sub { font-size: 0.78rem; color: var(--c-text-2); }
-.cl-cm-note { margin: 0; font-size: 0.8rem; color: var(--c-text-2); }
-
-/* ── Add button: the same create class as everywhere ── */
-.cl-cm-add {
-  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-  width: 100%; min-height: var(--target); padding: 0.5rem 0.75rem; border-radius: var(--r-sm);
-  font-family: inherit; font-size: 0.875rem;
-}
-.cl-cm-add:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
-
-/* ── Rows ── */
-.cl-cm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.125rem; }
-.cl-cm-row { position: relative; display: flex; align-items: center; min-height: var(--target); border-radius: var(--r-sm); overflow: hidden; }
-.cl-cm-row:not(.cl-cm-row--static):hover { background: var(--c-surface-2); }
-.cl-cm-row[data-selected] { background: var(--c-surface-2); }
 /* The accent line sits flush on the left edge over the full height, the row clips it into its corners */
 .cl-cm-row[data-selected]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c-primary); }
-.cl-cm-row-main {
-  flex: 1 1 auto; min-width: 0; min-height: var(--target); display: flex; align-items: center; gap: 0.75rem;
-  padding: 0.25rem 0.5rem 0.25rem 0.875rem; background: none; border: none; border-radius: var(--r-sm);
-  font: inherit; color: var(--c-text); text-align: left; cursor: pointer;
-}
-.cl-cm-row-main--static { cursor: default; }
-.cl-cm-name { flex: 1 1 auto; min-width: 0; font-size: 0.9rem; font-weight: 500; overflow-wrap: anywhere; }
-.cl-cm-row[data-selected] .cl-cm-name { font-weight: 600; }
-.cl-cm-count {
-  flex: none; min-width: 1.5rem; text-align: center; padding: 0.1rem 0.45rem; border-radius: var(--r-badge);
-  font-size: 0.72rem; font-weight: 600; color: var(--c-text-2); background: var(--c-surface-2);
-}
-.cl-cm-row[data-selected] .cl-cm-count { background: var(--c-surface); }
 
-.cl-cm-tile {
-  flex: none; width: 34px; height: 34px; border-radius: var(--r-sm);
-  display: inline-flex; align-items: center; justify-content: center;
-}
-.cl-cm-tile--sm { width: 30px; height: 30px; }
-.cl-cm-tile--lg { width: 44px; height: 44px; }
-
-/* Frameless 48 px icon buttons: focus ring comes from the global :focus-visible rule */
-.cl-cm-actions { display: flex; flex: none; }
-.cl-cm-act {
-  display: inline-flex; align-items: center; justify-content: center; width: var(--target); height: var(--target);
-  background: transparent; border: none; border-radius: var(--r-sm); color: var(--c-text-2); cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-}
-.cl-cm-act:hover { background: var(--c-surface-2); color: var(--c-text); }
-.cl-cm-row[data-selected] .cl-cm-act:hover { background: var(--c-surface); }
-.cl-cm-act--danger:hover { background: var(--c-expense-bg); color: var(--c-expense); }
-
-.cl-cm-locked {
-  flex: none; display: inline-flex; align-items: center; gap: 0.3rem; margin: 0 0.75rem;
-  font-size: 0.75rem; font-weight: 500; color: var(--c-text-2);
-}
-
-/* ── Payment methods and lenders: card grid ── */
-.cl-cm-grid {
-  list-style: none; margin: 0; padding: 0; display: grid; gap: 0.875rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
-}
-.cl-cm-add-card {
-  display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; height: 100%;
-  min-height: 120px; border-radius: var(--r-md); font-family: inherit; font-size: 0.875rem;
-}
-.cl-cm-item { position: relative; display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.125rem; min-width: 0; }
-/* The corner action takes the top-right corner: room on the right of the name */
-.cl-cm-item-head { display: flex; align-items: center; gap: 0.75rem; padding-right: 3.25rem; min-width: 0; }
-.cl-cm-item-name { min-width: 0; font-size: 0.95rem; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
-.cl-cm-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: auto; }
-.cl-cm-item-color { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; color: var(--c-text-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.cl-cm-text-btn {
-  display: inline-flex; align-items: center; gap: 0.4rem; min-height: var(--target); padding: 0 0.75rem;
-  background: transparent; border: none; border-radius: var(--r-sm);
-  font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--c-text-2); cursor: pointer;
-}
-.cl-cm-text-btn:hover { background: var(--c-surface-2); color: var(--c-text); }
-
-/* ── Dialog forms ── */
-.cl-cm-form { display: flex; flex-direction: column; gap: 1rem; }
-.cl-cm-form-actions { display: flex; justify-content: flex-end; gap: 0.75rem; flex-wrap: wrap; }
-.cl-cm-icon-groups { display: flex; flex-direction: column; gap: 0.5rem; }
-.cl-cm-icon-groups .cl-section-label { margin: 0; }
-.cl-cm-icon-groups .cl-section-label + .cl-icon-picker + .cl-section-label { margin-top: 0.25rem; }
-.cl-cm-initials { font-size: 0.7rem; font-weight: 600; letter-spacing: -0.03em; }
-.cl-cm-server-msg { font-size: 0.78rem; color: var(--c-expense); }
+/* "Bearbeiten" on a payment method or lender card (utilities in EntryGrid.tsx); the font shorthand and its size and weight stay together */
+.cl-cm-text-btn { font: inherit; font-size: 0.85rem; font-weight: 500; }
 
 /* The native colour picker sits inside the hex field; it must not inherit the text-input look of ".cl-field input" */
 .cl-field .cl-field-suffix input.cl-cm-colorpick {
@@ -112,11 +16,4 @@
   background: var(--c-surface); cursor: pointer; box-shadow: none;
 }
 
-.cl-cm-preview { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; background: var(--c-surface-2); border-radius: var(--r-sm); }
-.cl-cm-preview-text { min-width: 0; }
-.cl-cm-preview-name { font-size: 0.9rem; font-weight: 600; color: var(--c-text); overflow-wrap: anywhere; }
-.cl-cm-preview-color { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.2rem; font-size: 0.75rem; color: var(--c-text-2); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cl-cm-act, .cl-cm-add { transition: none; }
-}
+/* Reduced motion: the row actions and the add buttons drop their transition (motion-reduce: utilities in CategoryLists.tsx) */

@@ -14,6 +14,7 @@ import ErrorNotice from '../../components/feedback/ErrorNotice'
 import DialogShell from '../../components/dialogs/DialogShell'
 import Field from '../../components/form/Field'
 import LoadingButton from '../../components/controls/LoadingButton'
+import { COUNT, TOOLBAR } from './classes'
 
 type DriveInfo = { name: string; totalBytes: number; usedBytes: number; isAppDrive: boolean }
 type ServerStats = {
@@ -41,9 +42,9 @@ function fmtBytes(b: number) {
 
 function StatRow({ label, value, level }: { label: string; value: string; level?: Level }) {
   return (
-    <div className="cl-srv-row">
-      <span className="cl-srv-label">{label}</span>
-      <span className="cl-srv-value" data-level={level}>{value}</span>
+    <div className="cl-srv-row flex items-baseline justify-between gap-4 p-[0.45rem_0] [border-bottom:1px_solid_var(--c-border-l)]">
+      <span className="cl-srv-label text-[0.85rem] text-text-2">{label}</span>
+      <span className="cl-srv-value text-right text-[0.85rem] wrap-anywhere [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace] [font-weight:600]" data-level={level}>{value}</span>
     </div>
   )
 }
@@ -53,12 +54,12 @@ function SectionCard({ icon, title, sub, children, action }: {
 }) {
   return (
     <section className="cl-card cl-card-pad">
-      <div className="cl-srv-head">
-        <div className="cl-srv-headmain">
-          <div className="cl-srv-icon" aria-hidden="true">{icon}</div>
+      <div className="cl-srv-head mb-5 flex items-center justify-between gap-4">
+        <div className="cl-srv-headmain flex min-w-0 items-center gap-2.5">
+          <div className="cl-srv-icon flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm text-text-2 [background:var(--c-surface-2)]" aria-hidden="true">{icon}</div>
           <div>
-            <h2 className="cl-srv-title">{title}</h2>
-            <div className="cl-srv-sub">{sub}</div>
+            <h2 className="cl-srv-title text-[0.925rem] text-text [font-weight:600] [line-height:1.3]">{title}</h2>
+            <div className="cl-srv-sub text-[0.78rem] text-text-2">{sub}</div>
           </div>
         </div>
         {action}
@@ -68,7 +69,7 @@ function SectionCard({ icon, title, sub, children, action }: {
   )
 }
 
-// Ring gauge: colours come from the level (tokens in admin.css), never from inline styles
+// Ring gauge: colours come from the level (tokens in admin-page.css), never from inline styles
 function RingChart({ pct, label, sub, highlight, level, onEdit }: {
   pct: number; label: string; sub: string; highlight?: boolean; level: Level; onEdit?: () => void
 }) {
@@ -78,25 +79,25 @@ function RingChart({ pct, label, sub, highlight, level, onEdit }: {
   const offset = circumference * (1 - Math.min(Math.max(pct, 0), 100) / 100)
   const rounded = Math.round(pct)
   return (
-    <div className="cl-ring" data-level={level} data-highlight={highlight || undefined}>
-      <div className="cl-ring-gauge" role="img" aria-label={`${label}: ${t('admin:server.percent', { value: rounded })}`}>
+    <div className="cl-ring flex flex-col items-center gap-2.5" data-level={level} data-highlight={highlight || undefined}>
+      <div className="cl-ring-gauge relative h-[110px] w-[110px]" role="img" aria-label={`${label}: ${t('admin:server.percent', { value: rounded })}`}>
         <svg viewBox="0 0 100 100" aria-hidden="true">
           <circle className="cl-ring-track" cx="50" cy="50" r={r} />
           <circle className="cl-ring-inner" cx="50" cy="50" r="33" />
           <circle className="cl-ring-fill" cx="50" cy="50" r={r} strokeDasharray={circumference} strokeDashoffset={offset} />
         </svg>
-        <span className="cl-ring-value">{rounded}%</span>
+        <span className="cl-ring-value absolute inset-0 flex items-center justify-center text-[1.15rem] [font-weight:600] [line-height:1]">{rounded}%</span>
       </div>
-      <div className="cl-ring-text">
-        <div className="cl-ring-labelrow">
-          <span className="cl-ring-label">{label}</span>
+      <div className="cl-ring-text max-w-[160px] text-center">
+        <div className="cl-ring-labelrow flex items-center justify-center gap-1">
+          <span className="cl-ring-label text-[0.85rem] text-text wrap-anywhere [font-weight:600]">{label}</span>
           {onEdit && (
             <button type="button" onClick={onEdit} aria-label={t('admin.server.configure', { name: label })} className="cl-icon-btn cl-icon-btn--target">
               <Pencil size={13} aria-hidden="true" />
             </button>
           )}
         </div>
-        <div className="cl-ring-sub">{sub}</div>
+        <div className="cl-ring-sub text-[0.78rem] text-text-2">{sub}</div>
       </div>
     </div>
   )
@@ -250,22 +251,22 @@ export default function AdminServer() {
         <ThresholdDialog key={editKey} metric={editKey} label={editLabel} current={thresholds[editKey]} onSave={handleSave} onClose={() => setEditKey('')} />
       )}
 
-      <div className="cl-admin-toolbar">
-        <div className="cl-admin-count">{t('admin.server.sub')}</div>
+      <div className={TOOLBAR}>
+        <div className={COUNT}>{t('admin.server.sub')}</div>
         <button type="button" className="cl-icon-btn cl-icon-btn--target" onClick={() => { loadStats(); loadDbStats() }} aria-label={t('admin.server.refresh')}>
           <RefreshCw size={15} className={loading ? 'cl-spin' : ''} aria-hidden="true" />
         </button>
       </div>
 
-      {thresholdError != null && <div className="cl-srv-notice"><ErrorNotice error={thresholdError} title={t('admin:server.thresholdsFailed')} /></div>}
+      {thresholdError != null && <div className="cl-srv-notice mb-4"><ErrorNotice error={thresholdError} title={t('admin:server.thresholdsFailed')} /></div>}
 
-      <div className="cl-srv-stack">
+      <div className="cl-srv-stack flex flex-col gap-5">
         {/* Server ring charts */}
         <SectionCard icon={<Server size={16} />} title={t('admin.server.system')} sub={t('admin.server.systemSub')}>
           {statsError != null && <ErrorNotice error={statsError} title={t('admin.server.statsFailed')} />}
           {stats ? (
             <>
-              <div className="cl-rings" role="group" aria-label={t('admin:server.rings')}>
+              <div className="cl-rings mb-7 flex flex-wrap justify-center gap-6" role="group" aria-label={t('admin:server.rings')}>
                 <RingChart pct={stats.cpu} level={level('cpu', stats.cpu)} label="CPU" sub={t('admin.server.cores', { count: stats.cpuCores })}
                   onEdit={() => setEditKey('cpu')} />
                 <RingChart pct={memPct} level={level('ram', memPct)} label={t('admin.server.memory')} sub={`${fmtBytes(stats.memUsedBytes)} / ${fmtBytes(stats.memTotalBytes)}`}
@@ -279,7 +280,7 @@ export default function AdminServer() {
                   )
                 })}
               </div>
-              <div className="cl-server-info">
+              <div className="cl-server-info mt-5 pt-4 [border-top:1px_solid_var(--c-border-l)]">
                 <StatRow label={t('admin.server.hostname')} value={stats.hostname} />
                 <StatRow label={t('admin.server.os')} value={stats.os} />
                 <StatRow label=".NET" value={stats.dotnetVersion} />
@@ -287,7 +288,7 @@ export default function AdminServer() {
               </div>
             </>
           ) : (
-            <div className="cl-srv-loading">{t('admin:server.loadingValues')}</div>
+            <div className="cl-srv-loading text-[0.85rem] text-text-2">{t('admin:server.loadingValues')}</div>
           )}
         </SectionCard>
 
@@ -311,7 +312,7 @@ export default function AdminServer() {
               <StatRow label={t('admin.server.dbSince')} value={formatDateTime(dbStats.startedAt)} />
             </>
           ) : (
-            <div className="cl-srv-loading">{t('admin:server.loadingValues')}</div>
+            <div className="cl-srv-loading text-[0.85rem] text-text-2">{t('admin:server.loadingValues')}</div>
           )}
         </SectionCard>
       </div>

@@ -8,11 +8,8 @@ import ErrorBoundary from './components/crash/ErrorBoundary'
 import { DialogProvider } from './components/dialogs/DialogProvider'
 import ApiStatusGate from './components/status/ApiStatusGate'
 import OverlayScroll from './components/scroll/OverlayScroll'
-// Building-block styles come after the app styles (App.tsx imports the rest), so they win at equal specificity
-import './styles/blocks.css'
-import './styles/helper.css'
-// The look "Leicht" (scoped under html[data-design="leicht"]) comes last so it can restyle everything above
-import './styles/design-leicht.css'
+// The only stylesheet import of the app: styles/index.css is the Tailwind entry and imports every CSS file in a fixed cascade order
+import './styles/index.css'
 
 // Order, outside in: crash page, i18n, motion (reduced motion follows the system), own dialogs, status layer (maintenance/offline),
 // overlay scrollbars, the app. The ErrorBoundary sits outermost so even a failing provider shows the crash page instead of a white one.

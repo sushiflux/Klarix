@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import { BookOpen } from 'lucide-react'
 import { useLanguage } from '../../hooks/useLanguage'
 import { manualHref } from './helperConfig'
-import './manualLink.css'
 
 /**
  * "Open manual" at the end of a tour: the manual of the UI language at the screen's chapter (`screen` null = its first page).

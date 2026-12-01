@@ -12,6 +12,11 @@ import { LogoMark, Wordmark } from '../brand/Logo'
 import { APP_NAME } from '../../constants'
 import Tip from './Tip'
 
+// Classes of the row parts, shared by every navigation row (leaf, locked leaf, administration, light/dark). The icon takes the
+// row's hover and active colour through the nav-hover/nav-active variants (styles/index.css); the label is hidden in the rail.
+const NAV_ICON = 'cl-nav-icon shrink-0 text-sidebar-icon nav-hover:text-sidebar-text-h nav-active:text-sidebar-text-h leicht:nav-hover:text-primary-text leicht:nav-active:text-primary-text'
+const NAV_LABEL = 'cl-nav-label min-w-0 flex-1 wrap-anywhere rail:hidden'
+
 interface NavLeaf {
   id: string
   to: string
@@ -62,8 +67,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
   const renderLocked = (id: string, Icon: typeof LayoutDashboard, label: string) => (
     <Tip key={id} label={`${label}: ${lockedReason}`} side="right" block>
       <span className={cls(false, 'cl-nav-item--disabled')} role="link" aria-disabled="true" tabIndex={0}>
-        <Icon size={18} className="cl-nav-icon" aria-hidden="true" />
-        <span className="cl-nav-label">{label}</span>
+        <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+        <span className={NAV_LABEL}>{label}</span>
         <span className="cl-sr-only">{lockedReason}</span>
       </span>
     </Tip>
@@ -77,8 +82,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
       <Tip key={e.id} label={label} side="right" block disabled={!rail}>
         <NavLink to={e.to} end={e.end} onClick={onNavigate}
           className={({ isActive }) => cls(isActive)} aria-label={rail ? label : undefined}>
-          <Icon size={18} className="cl-nav-icon" aria-hidden="true" />
-          <span className="cl-nav-label">{label}</span>
+          <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+          <span className={NAV_LABEL}>{label}</span>
         </NavLink>
       </Tip>
     )
@@ -100,16 +105,16 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
         aria-label={t('nav.label')}
         {...(drawer && !drawerOpen ? { inert: true } : {})}
       >
-        <div className="cl-sidebar-head">
-          <Link to="/" className="cl-logo" onClick={onNavigate} aria-label={APP_NAME}>
+        <div className="cl-sidebar-head flex h-(--topbar-h) shrink-0 items-center p-[0_0.5rem_0_1.125rem] [border-bottom:1px_solid_var(--c-sidebar-border)] rail:justify-center rail:p-0">
+          <Link to="/" className="cl-logo flex min-w-0 items-center [text-decoration:none]" onClick={onNavigate} aria-label={APP_NAME}>
             {/* The wordmark where it fits; the slim rail only has room for the mark. Both keep the head at the same height. */}
-            {rail ? <LogoMark size={28} className="cl-logo-img" /> : <Wordmark width={116} className="cl-logo-wordmark" />}
+            {rail ? <LogoMark size={28} className="cl-logo-img h-auto w-[28px] shrink-0" /> : <Wordmark width={116} className="cl-logo-wordmark h-auto shrink-0" />}
           </Link>
         </div>
 
         {/* Collapse row (a search field would sit next to it) */}
         {!drawer && (
-          <div className="cl-sidebar-tools">
+          <div className="cl-sidebar-tools flex shrink-0 items-center justify-end p-[0.25rem_0.5rem] rail:justify-center rail:p-[0.25rem_0]">
             <Tip label={toggleLabel} side="right">
               <button type="button" className="cl-icon-btn cl-collapse-btn" onClick={onToggleCollapsed}
                 aria-label={toggleLabel} aria-expanded={!collapsed} aria-controls="cl-sidebar-nav">
@@ -119,18 +124,19 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
           </div>
         )}
 
-        <nav className="cl-nav cl-scroll" id="cl-sidebar-nav" aria-label={t('nav.main')}>
+        <nav className="cl-nav cl-scroll min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-[0.25rem_0]" id="cl-sidebar-nav" aria-label={t('nav.main')}>
           {entries.map(renderLeaf)}
         </nav>
 
         {/* Pinned at the bottom: the app administration (admins only; the personal settings are in the user menu at the top), then
-            the light/dark switch. The About page is reached from the settings page. */}
-        <div className="cl-sidebar-pinned">
+            the light/dark switch. The About page is reached from the settings page. The icons sit on the same vertical axis as the
+            icons of the rows above (the rows start 1.125rem in). */}
+        <div className="cl-sidebar-pinned shrink-0 pt-1 pb-1 [border-top:1px_solid_var(--c-sidebar-border)]">
           {user?.isAdmin && (
             <Tip label={adminLabel} side="right" block disabled={!rail}>
               <NavLink to="/admin" onClick={onNavigate} className={({ isActive }) => cls(isActive)} aria-label={rail ? adminLabel : undefined}>
-                <SlidersHorizontal size={18} className="cl-nav-icon" aria-hidden="true" />
-                <span className="cl-nav-label">{adminLabel}</span>
+                <SlidersHorizontal size={18} className={NAV_ICON} aria-hidden="true" />
+                <span className={NAV_LABEL}>{adminLabel}</span>
               </NavLink>
             </Tip>
           )}
@@ -138,8 +144,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
           <Tip label={themeShort} side="right" block disabled={!rail}>
             <button type="button" className="cl-nav-item cl-nav-item--action" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label={rail ? themeLabel : undefined}>
-              {theme === 'dark' ? <Sun size={18} className="cl-nav-icon" aria-hidden="true" /> : <Moon size={18} className="cl-nav-icon" aria-hidden="true" />}
-              <span className="cl-nav-label">{themeShort}</span>
+              {theme === 'dark' ? <Sun size={18} className={NAV_ICON} aria-hidden="true" /> : <Moon size={18} className={NAV_ICON} aria-hidden="true" />}
+              <span className={NAV_LABEL}>{themeShort}</span>
             </button>
           </Tip>
         </div>

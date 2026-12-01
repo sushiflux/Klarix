@@ -1,0 +1,41 @@
+/* Building block "Shared window" (Modal): .cl-modal*. Imported only by styles/index.css, in the components layer, right after the
+   frame (components/Layout/frame.css). The anchor must stay after the base (same selectors, the later
+   one wins).
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ MODAL ═══════════════ */
+
+.cl-modal-overlay {
+  position: fixed; inset: 0;
+  background: var(--c-scrim);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 1000; padding: 1rem;
+  animation: fadeIn 0.15s ease;
+}
+.cl-modal {
+  background: var(--c-surface); border-radius: var(--r-lg);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--s-xl); width: 100%; max-height: 90vh;
+  display: flex; flex-direction: column;
+  animation: slideUp 0.22s cubic-bezier(0.34, 1.26, 0.64, 1);
+}
+.cl-modal-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--c-border);
+}
+.cl-modal-title {
+  font-size: 1rem; font-weight: 600; color: var(--c-text); letter-spacing: -0.01em;
+  @variant leicht { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; }
+}
+.cl-modal-body { padding: 1.5rem; overflow-y: auto; }
+
+/* ═══════════════ SHARED WINDOW (Modal) ═══════════════
+   The X is a <CornerAction kind="close"> in the notch of the top-right corner (parent class cl-notched); the notch geometry and the
+   header room (.cl-modal.cl-notched .cl-modal-header) are defined with the notch in components/controls/corner-action.css. */
+
+.cl-modal-title { overflow-wrap: anywhere; }
+
+/* The shared Modal is anchored near the top as well (its content changes height) */
+.cl-modal-overlay { align-items: flex-start; padding-top: clamp(1rem, 8vh, 5rem); }
+.cl-modal { max-height: calc(100vh - clamp(1rem, 8vh, 5rem) - 1rem); }

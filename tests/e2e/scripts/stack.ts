@@ -42,7 +42,7 @@ function dockerPath(path: string): string {
   return path.replace(/\\/g, '/')
 }
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   return await new Promise((resolve, reject) => {
     const server = createServer()
     server.once('error', reject)

@@ -13,6 +13,7 @@ import { MOCK_GOALS } from '../dev/mockData'
 import { useToday } from './goals/clock'
 import { fmt, fmtFull } from './goals/money'
 import { useDialogParams } from './goals/useDialogParams'
+import { EMPTY_ICON, EMPTY_STATE, EMPTY_TEXT, EMPTY_TITLE, ITEM_GRID_GOALS, LOADING_BLOCK, PAGE_NOTICE } from './goals/classes'
 import GoalCard from './goals/GoalCard'
 import GoalForm from './goals/GoalForm'
 import DepositForm from './goals/DepositForm'
@@ -100,7 +101,7 @@ export default function Goals() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('title')}</h1>
+          <h1 className="cl-page-title m-0">{t('title')}</h1>
           <div className="cl-page-sub">
             {list.length > 0
               ? t('subtitle', { done: doneCount, count: list.length, saved: fmt(totalSaved), target: fmt(totalTarget) })
@@ -110,19 +111,19 @@ export default function Goals() {
       </div>
 
       {loadError != null && (
-        <div className="cl-page-notice">
+        <div className={PAGE_NOTICE}>
           <ErrorNotice error={loadError} title={t('loadFailed')} onRetry={reload} />
         </div>
       )}
 
       {loading ? (
-        <div className="cl-loading-block"><div className="cl-spinner" /></div>
+        <div className={LOADING_BLOCK}><div className="cl-spinner" /></div>
       ) : list.length === 0 ? (
         loadError === null && (
-          <div className="cl-card cl-empty-state">
-            <PiggyBank size={48} strokeWidth={1.25} className="cl-empty-icon" aria-hidden />
-            <div className="cl-empty-title">{t('empty.title')}</div>
-            <div className="cl-empty-text">{t('empty.text')}</div>
+          <div className={EMPTY_STATE}>
+            <PiggyBank size={48} strokeWidth={1.25} className={EMPTY_ICON} aria-hidden />
+            <div className={EMPTY_TITLE}>{t('empty.title')}</div>
+            <div className={EMPTY_TEXT}>{t('empty.text')}</div>
             <button type="button" className="cl-btn cl-add-accent" onClick={() => open('new')} data-hint="goals-add">
               <Plus size={15} aria-hidden /> {t('empty.add')}
             </button>
@@ -176,7 +177,7 @@ export default function Goals() {
             </div>
           </div>
 
-          <div className="cl-goal-grid">
+          <div className={ITEM_GRID_GOALS}>
             {list.map((g, i) => (
               <GoalCard key={g.id} goal={g} today={today}
                 hintCard={i === 0} hintDeposit={g.id === firstOpenId}
@@ -184,7 +185,7 @@ export default function Goals() {
                 onDelete={() => handleDelete(g)}
                 onDeposit={() => open('deposit', g.id)} />
             ))}
-            <button type="button" className="cl-goal-add-card cl-add-accent" onClick={() => open('new')} data-hint="goals-add">
+            <button type="button" className="cl-goal-add-card cl-add-accent min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-md text-[0.85rem]" onClick={() => open('new')} data-hint="goals-add">
               <Plus size={28} strokeWidth={1.5} aria-hidden />
               <span>{t('addTile')}</span>
             </button>

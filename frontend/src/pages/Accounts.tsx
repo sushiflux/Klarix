@@ -134,7 +134,7 @@ export default function Accounts() {
   }
 
   const addCard = (
-    <button type="button" className="cl-account-add-card cl-add-accent" onClick={() => openDialog('add')} data-hint="account-add">
+    <button type="button" className="cl-account-add-card cl-add-accent flex min-h-[200px] flex-col items-center justify-center gap-[0.4rem] rounded-card text-[0.85rem]" onClick={() => openDialog('add')} data-hint="account-add">
       <Plus size={24} aria-hidden />
       <span>{t('add')}</span>
     </button>
@@ -144,20 +144,20 @@ export default function Accounts() {
     <div className="cl-page">
       <div className="cl-page-header">
         <div>
-          <h1 className="cl-page-title">{t('title')}</h1>
+          <h1 className="cl-page-title m-0">{t('title')}</h1>
           <div className="cl-page-sub">{t('subtitle')}</div>
         </div>
       </div>
 
-      {loadError != null && <ErrorNotice className="cl-account-load-error" error={loadError} title={t('loadFailed')} onRetry={() => void load()} />}
+      {loadError != null && <ErrorNotice className="cl-account-load-error mb-4" error={loadError} title={t('loadFailed')} onRetry={() => void load()} />}
 
       {showLoading ? (
-        <div className="cl-account-loading" role="status">
+        <div className="cl-account-loading flex h-[300px] items-center justify-center" role="status">
           <div className="cl-spinner" aria-hidden />
           <span className="cl-sr-only">{t('loading')}</span>
         </div>
       ) : (
-        <div className="cl-account-grid">
+        <div className="cl-account-grid grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] [align-items:start] gap-6">
           {summaries.map((s, i) => {
             const bankAcc = bankAccountOf(s.account.id)
             const syncing = bankAcc !== undefined && sync.state.connId === bankAcc.connectionId && sync.state.phase !== 'idle' && sync.state.phase !== 'error'

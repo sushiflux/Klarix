@@ -1,0 +1,86 @@
+/* Dashboard: the page-scoped rest that stays CSS. The page layout (KPI grid with its breakpoints, main grid, analytics card,
+   sections, chart rows, legend and bar rows, transaction lists, dialogs, empty state) is written as utilities in pages/Dashboard.tsx,
+   pages/dashboard/*.tsx and components/charts/EChart.tsx; the stat card is a building block (components/shared/stat-card.css).
+   The classes there stay as hooks; a new rule here that targets one of them for a property its utilities set has no effect.
+   What stays here, and why:
+   - transitions (the softened refresh, the legend bar, the category bar fill) and the reduced-motion switch for them;
+   - pseudo-elements: the legend row's colour line and bar, the empty state's accent line, the balance slot's ghost (attr());
+   - element-scoped variables (--row-color, --row-bar defaults of the legend row);
+   - overrides of building blocks in the page's context (card title and subtitle, the period bar's wrapper, the date field);
+   - the empty state's padding: in design "Leicht" html[data-design=leicht] .cl-card-pad (0,2,1) wins over it; as a utility it
+     would beat that rule and change the Leicht card;
+   - the entrance animation (keyframes, staggered by :nth-child under .cl-dashboard--animated). */
+
+/* A new answer is on its way: the old figures stay, only slightly softened (nothing moves) */
+.cl-dash-refreshing { opacity: 0.6; transition: opacity 0.15s; }
+
+/* The account bar (cl-dash-accounts, cl-dash-dot) lives in components/shared/account-selector.css, shared with Transactions and Budget */
+
+/* ═══════════════ MAIN GRID ═══════════════ */
+
+.cl-dash-analytics-head .cl-card-title { margin-bottom: 0; }
+/* The period bar may shrink to the card width, so the shared bar can fall back to its vertical list instead of overflowing */
+.cl-dash-analytics-head > [data-hint], .cl-dash-section-head > .cl-seg-wrap { min-width: 0; max-width: 100%; }
+.cl-dash-section-head .cl-card-subtitle { margin-bottom: 0; }
+
+/* ═══════════════ LEGEND TABLE (next to donut and rose) ═══════════════ */
+
+.cl-legend-table-row {
+  --row-color: var(--c-primary);
+  --row-bar: 0%;
+}
+/* Colour of the entry as a thin line on the left edge, the bar behind shows its share of the largest entry */
+.cl-legend-table-row::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--row-color); }
+.cl-legend-table-row::before {
+  content: ''; position: absolute; inset: 0; width: var(--row-bar);
+  background: color-mix(in srgb, var(--row-color) 14%, transparent);
+  transition: width 0.4s ease;
+}
+
+/* ═══════════════ CATEGORY BARS (plain HTML) ═══════════════ */
+
+.cl-catbar-fill { transition: width 0.4s ease; }
+
+/* ═══════════════ TRANSACTION LISTS ═══════════════ */
+
+.cl-dash-recent .cl-card-title { flex: none; margin-bottom: 0.75rem; }
+
+/* ═══════════════ DIALOGS ═══════════════ */
+
+.cl-dash-range input[type="date"][aria-invalid="true"] { border-color: var(--c-expense); }
+
+/* ═══════════════ EMPTY STATE (no account yet) ═══════════════ */
+
+.cl-dash-empty {
+  padding: 2rem 2rem 2rem 2.25rem;
+  position: relative; overflow: hidden;
+}
+.cl-dash-empty::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-action); }
+
+/* ═══════════════ ENTRANCE ═══════════════ */
+
+@keyframes cl-dash-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cl-dashboard--animated .cl-dashboard-kpis > *,
+.cl-dashboard--animated .cl-dashboard-main > * { animation: cl-dash-in 0.3s ease both; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(2) { animation-delay: 0.04s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(3) { animation-delay: 0.08s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(4) { animation-delay: 0.12s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(5) { animation-delay: 0.16s; }
+.cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(6) { animation-delay: 0.2s; }
+.cl-dashboard--animated .cl-dashboard-main > *:nth-child(2) { animation-delay: 0.1s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cl-dashboard--animated .cl-dashboard-kpis > *,
+  .cl-dashboard--animated .cl-dashboard-main > * { animation: none; }
+  .cl-legend-table-row::before, .cl-catbar-fill, .cl-dash-refreshing { transition: none; }
+}
+
+/* Running balances under the big number: every possible line owns a slot, sized by an invisible copy of its text (not DOM text) */
+.cl-bal-slot::before {
+  content: attr(data-ghost);
+  content: attr(data-ghost) / "";
+  display: block; visibility: hidden; overflow-wrap: anywhere;
+}

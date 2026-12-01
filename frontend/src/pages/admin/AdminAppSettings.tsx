@@ -15,6 +15,7 @@ import Segmented from '../../components/controls/Segmented'
 import LoadingButton from '../../components/controls/LoadingButton'
 import ReservedMessage from '../../components/feedback/ReservedMessage'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
+import { FIELD, HINT, LABEL } from './classes'
 
 export type SettingsSection = 'general' | 'security' | 'system'
 
@@ -48,11 +49,14 @@ const intBetween = (min: number, max: number): SyncRule => ({
   reserve: () => [i18n.t('frame:admin.range', { min: 999, max: 999 }) as string],
 })
 
+// Columns of a settings tab: as many 360px columns as fit, one column on phones
+const COLS = 'cl-admin-cols grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-5 [align-items:start] to-600:grid-cols-[1fr]'
+
 function Section({ icon, title, sub, children, hint }: { icon: React.ReactNode; title: string; sub: string; children: React.ReactNode; hint?: string }) {
   return (
     <section className="cl-card cl-card-pad cl-admin-section" data-hint={hint}>
-      <h2 className="cl-card-title">{icon} {title}</h2>
-      <p className="cl-admin-sub">{sub}</p>
+      <h2 className="cl-card-title mb-1">{icon} {title}</h2>
+      <p className="cl-admin-sub m-[0_0_1.25rem] text-[0.82rem] text-text-2">{sub}</p>
       {children}
     </section>
   )
@@ -62,8 +66,8 @@ function SwitchRow({ label, sub, value, onChange }: { label: string; sub?: strin
   return (
     <div className="cl-switch-row cl-switch-row--bordered">
       <div>
-        <div className="cl-switch-row-title">{label}</div>
-        {sub && <div className="cl-switch-row-sub">{sub}</div>}
+        <div className="cl-switch-row-title text-[0.875rem] text-text [font-weight:600]">{label}</div>
+        {sub && <div className="cl-switch-row-sub mt-[2px] text-[0.78rem] text-text-2">{sub}</div>}
       </div>
       <Toggle checked={value} onChange={onChange} aria-label={label} />
     </div>
@@ -135,11 +139,11 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
   const channels: UpdateChannelSetting[] = ['auto', 'release', 'beta', 'nightly']
 
   return (
-    <div className="cl-admin-sections">
+    <div className="cl-admin-sections flex flex-col gap-5">
       {loadError != null && <ErrorNotice error={loadError} title={t('admin.loadFailed')} />}
 
       {section === 'general' && (
-        <div className="cl-admin-cols">
+        <div className={COLS}>
           <Section icon={<Boxes size={15} aria-hidden="true" />} title={t('admin.modules')} sub={t('admin.modulesSub')} hint="admin-modules">
             <SwitchRow label={t('nav.goals')} sub={t('admin.moduleGoals')} value={settings.featureGoals} onChange={v => set('featureGoals', v)} />
             <SwitchRow label={t('nav.debts')} sub={t('admin.moduleDebts')} value={settings.featureDebts} onChange={v => set('featureDebts', v)} />
@@ -148,8 +152,8 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
 
           <Section icon={<Megaphone size={15} aria-hidden="true" />} title={t('admin.announcement')} sub={t('admin.announcementSub')} hint="admin-announcement">
             <SwitchRow label={t('admin.announcementOn')} value={settings.announcementEnabled} onChange={v => set('announcementEnabled', v)} />
-            <div className="cl-admin-field">
-              <span className="cl-admin-label" id="ann-type">{t('admin.announcementType')}</span>
+            <div className={FIELD}>
+              <span className={LABEL} id="ann-type">{t('admin.announcementType')}</span>
               <Segmented<'info' | 'warning' | 'error'>
                 ariaLabel={t('admin.announcementType')}
                 value={(['info', 'warning', 'error'] as const).find(x => x === settings.announcementType) ?? 'info'}
@@ -169,7 +173,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
       )}
 
       {section === 'security' && (
-        <div className="cl-admin-cols">
+        <div className={COLS}>
           <Section icon={<Lock size={15} aria-hidden="true" />} title={t('admin.passwordPolicy')} sub={t('admin.passwordPolicySub')} hint="admin-policy">
             <div className="cl-field-narrow">
               <Field {...form.field('minLength')} type="number" inputMode="numeric" label={t('admin.minLength')} value={minText}
@@ -186,7 +190,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
       )}
 
       {section === 'system' && (
-        <div className="cl-admin-cols">
+        <div className={COLS}>
           <Section icon={<Wrench size={15} aria-hidden="true" />} title={t('admin.maintenance')} sub={t('admin.maintenanceSub')} hint="admin-maintenance">
             <SwitchRow label={t('admin.maintenanceOn')} value={!!settings.maintenanceEnabled} onChange={v => set('maintenanceEnabled', v)} />
             <Field {...form.field('maintenanceMessage')} as="textarea" rows={3} label={t('admin.maintenanceMessage')} value={settings.maintenanceMessage ?? ''}
@@ -195,15 +199,15 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
 
           <Section icon={<RefreshCw size={15} aria-hidden="true" />} title={t('admin.updates')} sub={t('admin.updatesSub')}>
             <SwitchRow label={t('admin.updateCheck')} sub={t('admin.updateCheckSub')} value={settings.updateCheckEnabled !== false} onChange={v => set('updateCheckEnabled', v)} />
-            <div className="cl-admin-field">
-              <span className="cl-admin-label">{t('admin.updateChannel')}</span>
+            <div className={FIELD}>
+              <span className={LABEL}>{t('admin.updateChannel')}</span>
               <Segmented<UpdateChannelSetting>
                 ariaLabel={t('admin.updateChannel')}
                 value={settings.updateChannel ?? 'auto'}
                 onChange={v => set('updateChannel', v)}
                 options={channels.map(c => ({ value: c, label: t(`admin.channel.${c}`) }))}
               />
-              {fieldErrors.updateChannel && <div className="cl-field-message-text cl-admin-field-error">{fieldErrors.updateChannel}</div>}
+              {fieldErrors.updateChannel && <div className="cl-field-message-text cl-admin-field-error text-expense">{fieldErrors.updateChannel}</div>}
             </div>
           </Section>
 
@@ -218,7 +222,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
                 <dt>{t('admin.dbUser')}</dt><dd>{conn.username}</dd>
               </dl>
             )}
-            <p className="cl-admin-hint">{t('admin.databaseEnv')}</p>
+            <p className={HINT}>{t('admin.databaseEnv')}</p>
           </Section>
 
           <Section icon={<Eraser size={15} aria-hidden="true" />} title={t('admin.cache')} sub={t('admin.cacheSub')}>
@@ -236,7 +240,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
       {saveError != null && <ErrorNotice error={saveError} title={t('admin.saveFailed')} />}
 
       {/* Save stays where it is: nothing moves, nothing closes */}
-      <div className="cl-admin-savebar">
+      <div className="cl-admin-savebar flex items-center justify-end gap-4">
         <ReservedMessage reserve={[t('admin.saved')]} lines={1}>
           {saved && <span className="cl-msg cl-msg-success"><CheckCircle size={13} aria-hidden="true" /> {t('admin.saved')}</span>}
         </ReservedMessage>

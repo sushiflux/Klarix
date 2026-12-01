@@ -1,0 +1,115 @@
+/* Building block "Buttons": .cl-add-accent, .cl-btn*, .cl-icon-btn*, .cl-loading-btn*, .cl-copy-btn*. Imported only by styles/index.css,
+   in the components layer, right after the shared field and badge blocks. Contextual overrides (.cl-topbar .cl-icon-btn, page files) stay where they are.
+   Its "Leicht" overrides are folded in with @variant leicht (the element is inside html[data-design="leicht"]): same specificity as
+   the former html[data-design="leicht"] selectors, and each one now sits right after the rule it overrides. */
+
+/* ═══════════════ CREATE ACCENT (shared base) ═══════════════ */
+
+/* One look for every "this card/row adds something new" spot (accounts, budgets, goals, debts, categories, payment methods,
+   lenders, 2FA/passkey add buttons). The page-specific class carries only structure; the colour is the "create" role of the
+   action-colour scheme: one clean flat teal (--c-create), white text, no gradient, no coloured shadow, no hover lift. */
+.cl-add-accent {
+  background: var(--c-create);
+  border: none;
+  color: var(--c-on-accent);
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+  @variant leicht { background: var(--c-create); border: 1px solid var(--c-create-bd); color: var(--c-create-fg); }
+}
+.cl-add-accent:hover:not(:disabled) {
+  background: var(--c-create-d);
+  @variant leicht { background: var(--c-create-d); }
+}
+
+/* ═══════════════ BUTTONS ═══════════════ */
+
+/* One action-colour scheme: the main action of a group is filled in the primary colour (.cl-btn-primary), create is the flat
+   teal (.cl-add-accent), destructive is filled red (.cl-btn-danger); everything else is neutral (.cl-btn-ghost).
+   Flat fills only: no gradient, no coloured shadow, no hover lift, no 3D edge. A button takes the form of its neighbours:
+   same height, border width and radius for filled and outlined buttons. */
+.cl-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
+  padding: 0.6rem 1.125rem; border-radius: var(--r-btn);
+  border: 1px solid transparent;
+  font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  text-decoration: none; white-space: nowrap;
+  @variant leicht { min-height: var(--ctl-h); padding: 0 1.125rem; border-radius: var(--r-btn); font-weight: 600; }
+}
+.cl-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.cl-btn-primary {
+  background: var(--c-primary); color: var(--c-on-primary);
+  @variant leicht { background: var(--c-primary); border-color: var(--c-primary); color: var(--c-on-primary); }
+}
+.cl-btn-primary:hover:not(:disabled) {
+  background: var(--c-primary-d);
+  @variant leicht { background: var(--c-primary-d); border-color: var(--c-primary-d); }
+}
+
+.cl-btn-ghost {
+  background: transparent; color: var(--c-text-2); border-color: var(--c-border-strong);
+  @variant leicht { background: var(--c-input-bg); border-color: var(--c-border-strong); color: var(--c-text); font-weight: 500; }
+}
+.cl-btn-ghost:hover:not(:disabled) {
+  background: var(--c-surface-2); color: var(--c-text);
+  @variant leicht { background: var(--c-surface-2); color: var(--c-text); }
+}
+
+.cl-btn-danger {
+  background: var(--c-danger); color: var(--c-on-accent);
+  @variant leicht { background: var(--c-danger); border-color: var(--c-danger); color: var(--c-on-accent); }
+}
+.cl-btn-danger:hover:not(:disabled) {
+  background: var(--c-danger-d);
+  @variant leicht { background: var(--c-danger-d); border-color: var(--c-danger-d); }
+}
+
+/* Frameless icon button: the visible box is none, the hit area is 48 px (--target), the focus ring is the global one.
+   In dense rows (tables, lists) the vertical margin takes the extra height back so rows do not grow. */
+.cl-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: var(--target); height: var(--target); border-radius: var(--r-sm);
+  border: none; background: transparent; color: var(--c-text-2);
+  cursor: pointer; transition: background 0.15s, color 0.15s;
+  @variant leicht { border-radius: var(--r-btn); }
+}
+.cl-table .cl-icon-btn { margin-block: -0.5rem; }
+.cl-icon-btn:hover {
+  background: var(--c-surface-2); color: var(--c-text);
+  @variant leicht { background: var(--c-surface-2); color: var(--c-primary-text); }
+}
+.cl-icon-btn--danger:hover {
+  background: var(--c-expense-bg); color: var(--c-expense);
+  @variant leicht { background: var(--c-expense-bg); color: var(--c-expense); }
+}
+.cl-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Loading button: the label stays (invisible), the spinner sits above it, so the size never changes */
+.cl-loading-btn { position: relative; justify-content: center; }
+.cl-loading-btn-label { display: inline-flex; align-items: center; gap: 0.375rem; }
+.cl-loading-btn[data-loading] .cl-loading-btn-label { visibility: hidden; }
+.cl-loading-btn[data-loading]:disabled { opacity: 1; cursor: progress; }
+.cl-loading-btn-spinner {
+  position: absolute; inset: 0; margin: auto; width: 1.1em; height: 1.1em;
+  border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+  animation: spin 0.75s linear infinite;
+}
+
+/* ═══════════════ COPY BUTTON ═══════════════ */
+
+.cl-copy-btn, .cl-copy-btn-plain {
+  display: inline-grid; align-items: center; justify-items: center;
+  min-height: 36px; padding: 0 0.75rem;
+  background: transparent; color: var(--c-text-2);
+  border: 1px solid var(--c-border-strong); border-radius: var(--r-btn);
+  font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.cl-copy-btn:hover, .cl-copy-btn-plain:hover { background: var(--c-surface-2); color: var(--c-text); }
+/* Both labels share one grid cell: the box is as wide as the longer one, "Kopiert" moves nothing */
+.cl-copy-btn-cell { grid-area: 1 / 1; display: inline-flex; align-items: center; gap: 0.35rem; visibility: hidden; }
+.cl-copy-btn-cell[data-active="true"] { visibility: visible; }
+.cl-copy-btn[data-state="copied"] { color: var(--c-income); border-color: var(--c-income); }
+.cl-copy-btn[data-state="failed"] { color: var(--c-expense); border-color: var(--c-expense); }

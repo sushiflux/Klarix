@@ -1,0 +1,50 @@
+/* Building block "Stat card" (StatCard.tsx; the dashboard's KPI tiles). Imported only by styles/index.css, in the components layer,
+   directly before pages/dashboard/dashboard-page.css, Its "Leicht" overrides sit
+   next to their rules through @variant leicht: same specificity as before.
+
+   A tile only shows a figure: no hover lift, no pointer. The accent is a thin straight line on the left edge, clipped by the radius;
+   its colour comes from --tone, set per data-tone. */
+
+.cl-statcard {
+  --tone: var(--c-text-2);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1.125rem 1.25rem 1.125rem 1.5rem;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  overflow: hidden;
+  @variant leicht { border-color: transparent; border-radius: var(--r-card); box-shadow: none; padding: 1.125rem 1.25rem 1.125rem 1.5rem; }
+}
+.cl-statcard::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--tone); }
+.cl-statcard[data-tone="income"]  { --tone: var(--c-income); }
+.cl-statcard[data-tone="expense"] { --tone: var(--c-expense); }
+.cl-statcard[data-tone="action"]  { --tone: var(--c-action); --tone-text: var(--c-primary-text); }
+.cl-statcard-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
+.cl-statcard-label {
+  min-width: 0; overflow-wrap: break-word;
+  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
+  @variant leicht { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-text-3); }
+}
+.cl-statcard-icon {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--tone) 12%, var(--c-surface));
+  color: var(--tone-text, var(--tone));
+  /* Leicht: the icon without a box */
+  @variant leicht { width: auto; height: auto; background: transparent; }
+}
+.cl-statcard-icon .material-icons { font-size: 1.25rem; }
+.cl-statcard-value {
+  font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
+  color: var(--c-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+  @variant leicht { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.01em; }
+}
+.cl-statcard-sub {
+  font-size: 0.75rem; line-height: 1.4; color: var(--c-text-3); overflow-wrap: anywhere;
+  @variant leicht { font-size: 0.87rem; color: var(--c-text-3); }
+}
+.cl-statcard-subline + .cl-statcard-subline { margin-top: 0.15rem; }

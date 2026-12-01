@@ -27,17 +27,17 @@ export default function TopBar({ showMenuButton, drawerOpen, onMenu }: Props) {
   const manual = manualHref(helper.screen, language)
 
   return (
-    <header className="cl-topbar">
+    <header className="cl-topbar z-30 flex h-(--topbar-h) shrink-0 items-center gap-2 p-[0_0.75rem_0_1rem] [background:var(--c-topbar-bg)] [border-bottom:1px_solid_var(--c-border)] leicht:[background:var(--c-topbar-bg)] leicht:[border-bottom-color:transparent] to-600:p-[0_0.5rem]">
       {showMenuButton && (
         <button type="button" className="cl-icon-btn cl-topbtn" onClick={onMenu} aria-label={t('topbar.menu')}
           aria-expanded={drawerOpen} aria-controls="cl-sidebar">
           <Menu size={20} />
         </button>
       )}
-      {showMenuButton && <Link to="/" className="cl-topbar-brand"><Wordmark width={96} /></Link>}
-      <div className="cl-topbar-spacer" />
+      {showMenuButton && <Link to="/" className="cl-topbar-brand flex items-center [text-decoration:none] to-600:hidden"><Wordmark width={96} /></Link>}
+      <div className="cl-topbar-spacer flex-1" />
 
-      <div className="cl-topbar-actions">
+      <div className="cl-topbar-actions flex items-center gap-1 to-600:gap-0">
         <Tip label={t('topbar.helper')} side="bottom">
           <button type="button" className="cl-icon-btn cl-topbtn" aria-label={t('topbar.helper')} data-hint="helper" onClick={helper.show}>
             <CircleHelp size={20} />

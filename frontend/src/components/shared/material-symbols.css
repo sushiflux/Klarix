@@ -1,0 +1,13 @@
+/* ═══════════════ ICON-PACKS ═══════════════
+   Building block "Material Symbols" (icon pack of data/iconPacks.ts). Imported only by styles/index.css, in the components layer,
+   in this order: this file and grid.css, dot.css, pages/transactions/transactions-table.css and filter-bar.css
+   follow one another there in the order their rules had. */
+
+/* Material Symbols Outlined ist ein "variables Font"-Format (im Gegensatz zur klassischen
+   material-icons-Ligatur-Schrift) — font-variation-settings ist die von Google empfohlene Art,
+   Füllung/Gewicht/Optical-Size einzustellen. font-size wird wie bei .material-icons weiterhin per
+   Inline-Style am jeweiligen <span> gesetzt, nicht hier. */
+.material-symbols-outlined {
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+  font-size: inherit;
+}

@@ -1,0 +1,467 @@
+/* Design tokens: every custom-property rule of the app, UNLAYERED (index.css imports this file without a layer).
+   Unlayered declarations beat every layered one, but a custom property only competes with declarations of the same property on
+   the same element, and every rule that declares these tokens on html or on a [data-theme] element lives here, in the order the
+   cascade used before: the look "Klassisch", the wide-screen frame sizes, the building blocks, then the look "Leicht".
+   Tailwind reads them through @theme inline in index.css, so utilities resolve var(--c-*) where they are used and switching
+   data-theme / data-design at runtime keeps working at every level (also the sign-in page's inner dark subtree).
+
+   Exactly two themes: :root + [data-theme="light"] (light) and [data-theme="dark"] (dark). The operating system picks the first
+   value once (ThemeContext), afterwards the user's own choice counts. A design (html[data-design="..."]) may restyle everything
+   by overriding these tokens, so no colour is hardcoded in a component: use var(--c-*).
+
+   Contrast (WCAG 2.2, relative luminance), computed for every pair in BOTH themes. Body text needs 4.5:1, large text and
+   meaningful UI parts (borders of inputs, icons, filled controls against their surface, focus ring) need 3:1.
+   Same token name does not mean the same value: dark overrides below were chosen per pair, not derived from the light theme. */
+
+/* ═══════════════ LOOK "KLASSISCH" (default) ═══════════════ */
+
+:root {
+  /* ── Surfaces and text ── */
+  --c-bg:        #f7f8fa;
+  --c-surface:   #ffffff;
+  --c-surface-2: #f3f4f6;
+  /* Decorative hairlines (cards, dividers). Never the only marker of an input or a control: those use --c-border-strong. */
+  --c-border:    #e5e7eb;
+  --c-border-l:  #f3f4f6;
+  /* Borders of inputs and segmented bars, 3:1 against surface, surface-2 and bg (WCAG 1.4.11) */
+  --c-border-strong: #7d8590;
+
+  --c-text:    #111827;
+  --c-text-2:  #4b5563;
+  --c-text-3:  #5b6370;   /* 6.1:1 on surface, 5.5:1 on surface-2 */
+  --c-text-4:  #858c97;   /* icons and separators only (3.4:1), never body text */
+  --c-heading: #111827;
+
+  /* ── ONE primary colour (decision 8): blue for the main action of a view AND every selection/accent line
+     (active tab, segment, filter, navigation entry), in every design and on every surface.
+     The other roles: create (--c-create), destructive (--c-danger), everything else neutral. ── */
+  --c-primary:       #3457d5;
+  --c-primary-d:     #2c46b0;   /* hover of a filled primary control */
+  --c-primary-xd:    #243a90;
+  --c-primary-text:  #3457d5;   /* primary as text or icon colour (links, selected names): 4.5:1 on surface, inset and tint */
+  --c-primary-l:     rgba(52, 87, 213, 0.08);    /* tint of a selected row or tile */
+  --c-primary-hover: rgba(52, 87, 213, 0.14);
+  --c-primary-rgb:   52, 87, 213;
+  --c-on-primary:    #ffffff;
+  --c-secondary:     #9ca3af;   /* neutral, kept for old references */
+
+  /* Create (new item): one clean teal, flat fill, white text */
+  --c-create:    #0e7490;
+  --c-create-d:  #155e75;
+  --c-on-accent: #ffffff;       /* text on filled create and destructive controls */
+
+  /* Aliases of the former split (blue "action" / grey "primary" / slate "filter"): all point to the one primary now.
+     New code uses --c-primary; the aliases stay until no file refers to them any more. */
+  --c-action:        var(--c-primary);
+  --c-action-d:      var(--c-primary-d);
+  --c-action-xd:     var(--c-primary-xd);
+  --c-filter-active: var(--c-primary);
+
+  /* Filled destructive controls (white text on it). --c-expense is the text colour and differs per theme. */
+  --c-danger:   #d02424;
+  --c-danger-d: #b01c1c;
+
+  /* ── Semantic ── */
+  --c-income:     #15803d;
+  --c-income-bg:  #f0fdf4;
+  --c-income-bd:  #bbf7d0;
+  --c-expense:    #d02424;
+  --c-expense-bg: #fef2f2;
+  --c-expense-bd: #fecaca;
+  --c-warning:    #b45309;
+  --c-warning-bg: #fffbeb;
+  --c-warning-bd: #fde68a;
+  --c-info:       #2563eb;
+  --c-info-bg:    #eff6ff;
+
+  /* ── Toggle: clear red/green, every toggle in the project (the Toggle component, shape S3) ── */
+  --c-toggle-on:  #15803d;
+  --c-toggle-off: #d02424;
+  --c-knob:       #ffffff;
+  --c-toggle-edge: rgba(0, 0, 0, 0.14);       /* fine inner edge of the track (switch variant S3) */
+  --c-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  /* ── Channel badges (version display): Dev neutral, Nightly purple, Beta blue; a release shows none ── */
+  --c-ch-dev-bg:     #e5e7eb;  --c-ch-dev-fg:     #374151;  --c-ch-dev-bd:     #9ca3af;
+  --c-ch-nightly-bg: #f3e8ff;  --c-ch-nightly-fg: #6d28d9;  --c-ch-nightly-bd: #c4b5fd;
+  --c-ch-beta-bg:    #dbeafe;  --c-ch-beta-fg:    #1d4ed8;  --c-ch-beta-bd:    #93c5fd;
+
+  /* ── Frame (sidebar and top bar are one neutral design for the whole product, only the content area is themed) ── */
+  --c-sidebar-bg:           #f8f9fa;
+  --c-sidebar-gradient-top: #f8f9fa;   /* kept for old references: the sidebar has no gradient any more */
+  --c-sidebar-hover:        rgba(0,0,0,0.04);
+  --c-sidebar-active:       rgba(0,0,0,0.04);
+  --c-sidebar-text:         #4b5563;
+  --c-sidebar-text-h:       #111827;
+  --c-sidebar-border:       #e5e7eb;
+  --c-sidebar-accent:       var(--c-primary);   /* selection line: the one primary */
+  --c-sidebar-name:         #111827;
+  --c-sidebar-section:      #5b6370;
+  --c-sidebar-icon:         #6b7280;
+  --c-topbar-bg:            #ffffff;
+  --c-focus:                #374151;
+
+  /* ── Credit line: the heart is green and readable in every theme ── */
+  --c-heart: #15803d;
+
+  /* ── Sign-in page: a fixed dark brand surface in both themes (the page also carries data-theme="dark") ── */
+  --c-brand-bg:         #1e0838;
+  --c-brand-bg-2:       #0f0320;
+  --c-brand-glow:       rgba(155, 44, 252, 0.18);
+  --c-brand-glow-pink:   rgba(254, 61, 130, 0.20);   /* soft glows in the logo colours behind the card */
+  --c-brand-glow-violet: rgba(229, 30, 253, 0.18);
+  --c-brand-text:       #ffffff;
+  --c-brand-card-bg:    rgba(255, 255, 255, 0.08);   /* frosted glass tint of the sign-in card */
+  --c-brand-card-bd:    rgba(255, 255, 255, 0.16);
+  --c-brand-text-2:     #d9cfee;
+  --c-brand-field-bg:   rgba(0, 0, 0, 0.28);          /* fields on the glass: a dark tint of the glass itself, not a solid box */
+  --c-brand-field-bd:   rgba(255, 255, 255, 0.58);    /* 3:1 against the glass */
+  --c-brand-btn-off-bg: rgba(255, 255, 255, 0.14);    /* sign-in button while the fields are empty: a calm fill, the text stays at full strength */
+
+
+  --c-scrim: rgba(15, 23, 42, 0.55);
+
+  /* ── Shadows: only overlays carry one, cards use a hairline ── */
+  --s-xs: 0 1px 2px rgba(0,0,0,.04);
+  --s-sm: 0 1px 2px rgba(0,0,0,.04);
+  --s-md: 0 2px 8px rgba(0,0,0,.08);
+  --s-lg: 0 6px 20px rgba(0,0,0,.12);
+  --s-xl: 0 12px 32px rgba(0,0,0,.18);
+
+  /* ── One small radius scale, never pill-shaped (round status dots may stay circles) ──
+     buttons and inputs share --r-btn, cards use --r-card, dialogs and menus --r-lg */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 8px;
+  --r-badge: 4px;
+  --r-btn:   var(--r-sm);
+  --r-card:  var(--r-md);
+  --accent-w: 3px;          /* width of every thin accent line (selection, notice, active tab); Leicht sets 2px */
+
+  /* ── Frame dimensions ── */
+  --sidebar-w:      256px;
+  --sidebar-w-rail: 56px;
+  --topbar-h:       56px;
+  --target:         48px;   /* minimum hit area of icon buttons and list rows */
+}
+
+[data-theme="light"] { color-scheme: light; }
+
+/* ── Dark ────────────────────────────────────────────── */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-bg:        #0f0f0f;
+  --c-surface:   #1a1a1a;
+  --c-surface-2: #222222;
+  --c-border:    #2e2e2e;
+  --c-border-l:  #1f1f1f;
+  --c-border-strong: #767676;
+
+  --c-text:    #e8e8e8;
+  --c-text-2:  #a3a3a3;
+  --c-text-3:  #8f8f8f;   /* 5.5:1 on surface, 4.9:1 on surface-2 */
+  --c-text-4:  #707070;   /* icons only */
+  --c-heading: #f5f5f5;
+
+  /* The light blue (#3457d5) is only 2.88:1 against a dark card: a lighter fill that still carries white text (4.7:1) and 3.7:1
+     as a line. Text and icons in primary use the lighter --c-primary-text (4.5:1 needs more light than a fill with white text allows). */
+  --c-primary:       #4a6bdf;
+  --c-primary-d:     #3f5fd0;
+  --c-primary-xd:    #3852b8;
+  --c-primary-text:  #8ea6f6;
+  --c-primary-l:     rgba(74, 107, 223, 0.16);
+  --c-primary-hover: rgba(74, 107, 223, 0.28);
+  --c-primary-rgb:   74, 107, 223;
+  --c-on-primary:    #ffffff;
+  --c-secondary:     #d1d5db;
+
+  --c-create:    #0e7490;
+  --c-create-d:  #0c6a82;
+  --c-on-accent: #ffffff;
+
+  --c-danger:   #dc2626;
+  --c-danger-d: #b91c1c;
+
+  --c-income:     #16a34a;
+  --c-income-bg:  #0a2417;
+  --c-income-bd:  #1a4731;
+  --c-expense:    #f87171;
+  --c-expense-bg: #2d0d0d;
+  --c-expense-bd: #6b1a1a;
+  --c-warning:    #d97706;
+  --c-warning-bg: #2a1800;
+  --c-warning-bd: #78350f;
+  --c-info:       #60a5fa;
+  --c-info-bg:    #0d1f40;
+
+  --c-toggle-on:  #16a34a;
+  --c-toggle-off: #ef4444;
+  --c-knob:       #ffffff;
+  --c-toggle-edge: rgba(255, 255, 255, 0.16);
+  --c-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+
+  --c-ch-dev-bg:     #2a2a2a;  --c-ch-dev-fg:     #d1d5db;  --c-ch-dev-bd:     #525252;
+  --c-ch-nightly-bg: #2e1f5c;  --c-ch-nightly-fg: #c4b5fd;  --c-ch-nightly-bd: #5b3fb0;
+  --c-ch-beta-bg:    #172a5a;  --c-ch-beta-fg:    #93c5fd;  --c-ch-beta-bd:    #2f56a8;
+
+  --c-sidebar-bg:           #111111;
+  --c-sidebar-gradient-top: #111111;
+  --c-sidebar-hover:        rgba(255,255,255,0.05);
+  --c-sidebar-active:       rgba(255,255,255,0.05);
+  --c-sidebar-text:         #a3a3a3;
+  --c-sidebar-text-h:       #f5f5f5;
+  --c-sidebar-border:       #2e2e2e;
+  --c-sidebar-accent:       var(--c-primary);
+  --c-sidebar-name:         #ffffff;
+  --c-sidebar-section:      #8f8f8f;
+  --c-sidebar-icon:         #8f8f8f;
+  --c-topbar-bg:            #1a1a1a;
+  --c-focus:                #e5e7eb;
+
+  --c-heart: #4ade80;
+
+  --c-scrim: rgba(0, 0, 0, 0.65);
+
+  --s-xs: 0 1px 2px rgba(0,0,0,.30);
+  --s-sm: 0 1px 2px rgba(0,0,0,.30);
+  --s-md: 0 2px 8px rgba(0,0,0,.40);
+  --s-lg: 0 6px 20px rgba(0,0,0,.50);
+  --s-xl: 0 12px 32px rgba(0,0,0,.60);
+}
+
+/* ═══════════════ FRAME: wider sidebar on large screens ═══════════════ */
+
+/* XL: 1920 px and wider */
+@media (min-width: 1920px) {
+  :root { --sidebar-w: 280px; }
+}
+
+/* XXL: 2560 px and wider */
+@media (min-width: 2560px) {
+  :root { --sidebar-w: 300px; }
+}
+
+/* ═══════════════ BUILDING BLOCKS ═══════════════ */
+
+/* Scrollbar thumb: the "strong border" token has >= 3:1 against bg, surface and surface-2 in light and dark */
+:root { --c-scroll-thumb: var(--c-border-strong); --c-scroll-thumb-active: var(--c-text-3); }
+
+/* Corner action in a notch (cl-notched / CornerAction): sizes and corner radius; a borderless look sets --cl-notch-bw: 0px */
+:root {
+  --cl-notch-btn: 48px;
+  --cl-notch-gap: 6px;
+  --cl-notch: calc(var(--cl-notch-btn) + var(--cl-notch-gap));
+  --cl-notch-r: var(--r-card);
+  --cl-notch-bw: 1px;
+}
+
+/* ═══════════════ LOOK "LEICHT" (html[data-design="leicht"]) ═══════════════
+   Rules that keep the two themes apart:
+   - Colour tokens are declared in BOTH blocks below (light = html[data-design="leicht"], dark = ...[data-theme="dark"]). The light block
+     has the lower specificity, but it still beats the dark block of "Klassisch" above, so a colour declared only there would leak into dark.
+   - Shape, size and type tokens are theme independent and live in the first block only.
+   Every colour pair meets WCAG 2.2 contrast in both themes: 4.5:1 for body text, 3:1 for large text and meaningful UI parts. */
+
+/* ═══════════════ 1. TOKENS: LIGHT (and everything that does not depend on the theme) ═══════════════ */
+
+html[data-design="leicht"] {
+  color-scheme: light;
+
+  /* ── Surfaces and text ── */
+  --c-bg:        #f2f4f8;
+  --c-surface:   #ffffff;
+  --c-surface-2: #eef1f6;
+  --c-input-bg:  #ffffff;
+  --c-border:    #dce2ec;
+  --c-border-l:  #e6eaf2;
+  --c-border-strong: #7f8aa0;
+  --c-text:    #131a26;
+  --c-text-2:  #4a5568;
+  --c-text-3:  #4a5568;
+  --c-text-4:  #6b7690;
+  --c-heading: #131a26;
+
+  /* ── One primary: sky blue. Text and icons in primary use --c-primary-text, selected text on the tint --c-accent-text ── */
+  --c-primary:       #0369a1;
+  --c-primary-d:     #075985;
+  --c-primary-xd:    #064e75;
+  --c-primary-text:  #0369a1;
+  --c-accent-text:   #0b4f78;
+  --c-primary-l:     rgba(3, 105, 161, 0.11);
+  --c-primary-hover: rgba(3, 105, 161, 0.18);
+  --c-primary-rgb:   3, 105, 161;
+  --c-on-primary:    #ffffff;
+  --c-secondary:     #7f8aa0;
+
+  /* ── Create: emerald tint with a thin emerald frame and emerald text (the text colour is not the fill's) ── */
+  --c-create:    #dcf5ea;
+  --c-create-d:  #d2f1e2;
+  --c-create-fg: #047857;
+  --c-create-bd: #047857;
+  /* Text and icon on filled destructive controls and corner actions */
+  --c-on-accent: #f2f4f8;
+
+  /* ── Destructive: rose ── */
+  --c-danger:   #be123c;
+  --c-danger-d: #a30f35;
+
+  /* ── Semantic ── */
+  --c-income:     #047857;
+  --c-income-bg:  #dcf5ea;
+  --c-income-bd:  #7fd1b0;
+  --c-expense:    #be123c;
+  --c-expense-bg: #fde6ea;
+  --c-expense-bd: #ee9aac;
+  --c-warning:    #98600b;
+  --c-warning-bg: #fbefd3;
+  --c-warning-bd: #e2bd6e;
+  --c-info:       #0369a1;
+  --c-info-bg:    #e3f1fa;
+
+  /* ── Toggle (shape S3 is shared by both designs, only the colours differ) ── */
+  --c-toggle-on:  #15803d;
+  --c-toggle-off: #dc2626;
+  --c-knob:       #ffffff;
+  --c-toggle-edge: rgba(0, 0, 0, 0.14);
+  --c-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  /* ── Frame ── */
+  --c-sidebar-bg:           #ffffff;
+  --c-sidebar-gradient-top: #ffffff;
+  --c-sidebar-hover:        transparent;
+  --c-sidebar-active:       transparent;
+  --c-sidebar-text:         #131a26;
+  --c-sidebar-text-h:       #0369a1;
+  --c-sidebar-border:       #dce2ec;
+  --c-sidebar-name:         #131a26;
+  --c-sidebar-section:      #4a5568;
+  --c-sidebar-icon:         #4a5568;
+  --c-topbar-bg:            #f2f4f8;
+  --c-focus:                #0369a1;
+  --c-avatar-bg:            #e3f1fa;
+  --c-avatar-fg:            #0b4f78;
+
+  --c-heart: #15803d;
+
+  /* ── Sign-in page: a fixed navy brand surface in both themes (the glows in the logo colours come from pages/login/login-page.css) ── */
+  --c-brand-bg:         #13203d;
+  --c-brand-bg-2:       #0b1120;
+  --c-brand-glow:       rgba(125, 211, 252, 0.16);
+  --c-brand-text-2:     #c9d4e8;
+
+
+  --c-scrim: rgba(15, 23, 42, 0.5);
+
+  /* ── Shadows: cards are flat (a surface step is enough), only overlays carry one ── */
+  --s-xs: none;
+  --s-sm: none;
+  --s-md: 0 2px 8px rgba(15, 23, 42, 0.10);
+  --s-lg: 0 6px 20px rgba(15, 23, 42, 0.14);
+  --s-xl: 0 12px 32px rgba(15, 23, 42, 0.20);
+
+  /* ── Shape: radii 4 / 6 / 10, controls 6, cards 10 (no pills except the toggle) ── */
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --r-xl: 10px;
+  --r-badge: 4px;
+  --r-btn:   6px;
+  --r-card:  10px;
+
+  /* ── Sizes ── */
+  --ctl-h: 44px;          /* buttons, inputs, segments */
+  --accent-w: 2px;        /* thin accent line */
+
+  /* ── Corner action in the notch: 44 px button in a 52 px notch, borderless card ── */
+  --cl-notch-btn: 44px;
+  --cl-notch-gap: 8px;
+  --cl-notch-r: 10px;
+  --cl-notch-bw: 0px;
+  --cl-notch-line: var(--c-border);
+}
+
+/* ═══════════════ 2. TOKENS: DARK (every colour token of the light block again) ═══════════════ */
+
+html[data-design="leicht"][data-theme="dark"],
+html[data-design="leicht"] [data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-bg:        #0b1120;
+  --c-surface:   #141d35;
+  --c-surface-2: #1b2644;
+  --c-input-bg:  #0c1220;
+  --c-border:    #28344f;
+  --c-border-l:  #202b46;
+  --c-border-strong: #6b7a9c;
+  --c-text:    #eef2f8;
+  --c-text-2:  #a9b5cb;
+  --c-text-3:  #a9b5cb;
+  --c-text-4:  #7886a6;
+  --c-heading: #eef2f8;
+
+  --c-primary:       #7dd3fc;
+  --c-primary-d:     #a5e0fd;
+  --c-primary-xd:    #bfe9fe;
+  --c-primary-text:  #7dd3fc;
+  --c-accent-text:   #d4effd;
+  --c-primary-l:     rgba(125, 211, 252, 0.13);
+  --c-primary-hover: rgba(125, 211, 252, 0.22);
+  --c-primary-rgb:   125, 211, 252;
+  --c-on-primary:    #04263a;
+  --c-secondary:     #6b7a9c;
+
+  --c-create:    #123a30;
+  --c-create-d:  #18493c;
+  --c-create-fg: #6ee7b7;
+  --c-create-bd: #6ee7b7;
+  --c-on-accent: #0b1120;
+
+  --c-danger:   #fda4af;
+  --c-danger-d: #fdbcc4;
+
+  --c-income:     #6ee7b7;
+  --c-income-bg:  #123a30;
+  --c-income-bd:  #2b7a5f;
+  --c-expense:    #fda4af;
+  --c-expense-bg: #4a1f2c;
+  --c-expense-bd: #8a3a50;
+  --c-warning:    #f2c14e;
+  --c-warning-bg: #3d3115;
+  --c-warning-bd: #7a6226;
+  --c-info:       #7dd3fc;
+  --c-info-bg:    #173149;
+
+  --c-toggle-on:  #4ade80;
+  --c-toggle-off: #f87171;
+  --c-knob:       #0b1220;
+  --c-toggle-edge: rgba(0, 0, 0, 0.14);
+  --c-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+
+  --c-sidebar-bg:           #141b2d;
+  --c-sidebar-gradient-top: #141b2d;
+  --c-sidebar-hover:        transparent;
+  --c-sidebar-active:       transparent;
+  --c-sidebar-text:         #eef2f8;
+  --c-sidebar-text-h:       #7dd3fc;
+  --c-sidebar-border:       #28344f;
+  --c-sidebar-name:         #eef2f8;
+  --c-sidebar-section:      #a9b5cb;
+  --c-sidebar-icon:         #a9b5cb;
+  --c-topbar-bg:            #0b1120;
+  --c-focus:                #7dd3fc;
+  --c-avatar-bg:            #173149;
+  --c-avatar-fg:            #d4effd;
+
+  --c-heart: #4ade80;
+
+
+  --c-scrim: rgba(3, 6, 14, 0.7);
+
+  --s-xs: none;
+  --s-sm: none;
+  --s-md: 0 2px 8px rgba(0, 0, 0, 0.40);
+  --s-lg: 0 6px 20px rgba(0, 0, 0, 0.50);
+  --s-xl: 0 12px 32px rgba(0, 0, 0, 0.60);
+}

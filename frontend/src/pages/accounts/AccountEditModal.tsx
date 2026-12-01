@@ -64,7 +64,7 @@ export default function AccountEditModal({ summary, bankAccount, onSave, onClose
 
   return (
     <Modal title={t('edit.title')} onClose={onClose} width="520px">
-      <form onSubmit={submit} noValidate className="cl-account-form">
+      <form onSubmit={submit} noValidate className="cl-account-form flex flex-col gap-[0.875rem]">
         <Field {...form.field('name')} label={t('edit.name')} value={name} onChange={setName} autoComplete="off" serverError={serverFields.name} />
         <div className="cl-field">
           <span className="cl-field-label">{t('edit.type')}</span>
@@ -97,14 +97,14 @@ export default function AccountEditModal({ summary, bankAccount, onSave, onClose
         />
 
         {bankAccount && (
-          <div className="cl-account-bankinfo">
-            <div className="cl-account-bankinfo-title"><WifiHigh size={16} aria-hidden /> {t('edit.bankConnection')}</div>
+          <div className="cl-account-bankinfo flex flex-col gap-[0.625rem] pt-[0.875rem] [border-top:1px_solid_var(--c-border)]">
+            <div className="cl-account-bankinfo-title flex items-center gap-2 text-[0.875rem] text-text [font-weight:600]"><WifiHigh size={16} aria-hidden /> {t('edit.bankConnection')}</div>
             <AccountSyncInfo bankAccount={bankAccount} />
-            <p className="cl-account-note">{t('edit.credentialsFixed')}</p>
+            <p className="cl-account-note m-0 text-[0.78rem] text-text-2 [line-height:1.4]">{t('edit.credentialsFixed')}</p>
           </div>
         )}
 
-        <div className="cl-account-form-actions">
+        <div className="cl-account-form-actions flex flex-wrap justify-end gap-3">
           <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('edit.cancel')}</button>
           <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={saving}>{t('edit.save')}</LoadingButton>
         </div>

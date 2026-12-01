@@ -13,6 +13,7 @@ import PreviewTile from './PreviewTile'
 import { hexColorRule } from './colorRule'
 import { FA_MAP, PM_FA_ICONS, PM_MI_ICONS, randomPresetColor } from './iconData'
 import { splitServerError } from './serverErrors'
+import { CM_FORM, CM_FORM_ACTIONS, CM_GROUP_LABEL, CM_GROUP_LABEL_NEXT, CM_ICON_GROUPS, CM_SERVER_MSG } from './classes'
 
 interface Props {
   pm?: PaymentMethod
@@ -55,13 +56,13 @@ export default function PaymentMethodForm({ pm, onSave, onClose }: Props) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="cl-cm-form">
+    <form onSubmit={submit} noValidate className={CM_FORM}>
       <Field {...v.field('name')} label={t('form.name')} value={name} onChange={setName} autoFocus autoComplete="off" serverError={serverFields.name} />
       <ColorField binding={v.field('color')} value={color} onChange={setColor} serverError={serverFields.color} placeholder="#6366f1" />
       <div className="cl-field">
         <label>{t('form.icon')}</label>
-        <div className="cl-cm-icon-groups">
-          <div className="cl-section-label">{t('form.general')}</div>
+        <div className={CM_ICON_GROUPS}>
+          <div className={CM_GROUP_LABEL}>{t('form.general')}</div>
           <div className="cl-icon-picker">
             {PM_MI_ICONS.map((ic) => (
               <IconChoice key={ic} name={ic} active={icon === ic} color={color} onSelect={() => setIcon(ic)}>
@@ -69,7 +70,7 @@ export default function PaymentMethodForm({ pm, onSave, onClose }: Props) {
               </IconChoice>
             ))}
           </div>
-          <div className="cl-section-label">{t('form.brands')}</div>
+          <div className={CM_GROUP_LABEL_NEXT}>{t('form.brands')}</div>
           <div className="cl-icon-picker">
             {PM_FA_ICONS.map((ic) => {
               const Comp = FA_MAP[ic]
@@ -81,11 +82,11 @@ export default function PaymentMethodForm({ pm, onSave, onClose }: Props) {
             })}
           </div>
         </div>
-        {serverFields.icon && <div className="cl-cm-server-msg">{serverFields.icon}</div>}
+        {serverFields.icon && <div className={CM_SERVER_MSG}>{serverFields.icon}</div>}
       </div>
       <PreviewTile icon={<PmIcon icon={icon} size={22} color={color} />} name={name} color={color} />
       {error != null && <ErrorNotice error={error} title={t('errors.savePm')} />}
-      <div className="cl-cm-form-actions">
+      <div className={CM_FORM_ACTIONS}>
         <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('form.cancel')}</button>
         <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={saving}>{t('form.save')}</LoadingButton>
       </div>

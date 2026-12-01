@@ -40,9 +40,9 @@ export default function UserMenu() {
       <button type="button" className="cl-usergroup-name" aria-expanded={open} aria-controls={panelId}
         onClick={() => setOpenAt(open ? null : location.pathname + location.search)}>
         <span className="cl-avatar" aria-hidden="true">{initials(name)}</span>
-        <span className="cl-usergroup-text">
-          <span className="cl-usergroup-display">{name}</span>
-          <span className="cl-usergroup-role">{roleLabel}</span>
+        <span className="cl-usergroup-text flex min-w-0 flex-col [line-height:1.2] to-900:hidden">
+          <span className="cl-usergroup-display max-w-[160px] text-[0.85rem] text-text wrap-anywhere [font-weight:600] leicht:text-text leicht:[font-weight:600]">{name}</span>
+          <span className="cl-usergroup-role text-[0.72rem] text-text-3">{roleLabel}</span>
         </span>
         <ChevronDown size={16} className="cl-usergroup-chevron" aria-hidden="true" />
       </button>
@@ -58,8 +58,8 @@ export default function UserMenu() {
             <UserRound size={16} aria-hidden="true" />
             <span>{t('nav.settings')}</span>
           </Link>
-          <div className="cl-usermenu-row">
-            <span className="cl-usermenu-label">{t('user.language')}</span>
+          <div className="cl-usermenu-row flex flex-col gap-[0.375rem] p-[0.375rem_0.875rem_0.625rem]">
+            <span className="cl-usermenu-label text-[0.72rem] text-text-3 [font-weight:600] [letter-spacing:0.02em]">{t('user.language')}</span>
             <Segmented
               ariaLabel={t('user.language')}
               size="sm"
