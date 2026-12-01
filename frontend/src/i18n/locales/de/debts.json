@@ -36,6 +36,7 @@
     "pay": "Zahlung buchen",
     "payAria": "Zahlung für Kredit „{{name}}“ buchen",
     "deleteAria": "Kredit „{{name}}“ löschen",
+    "account": "Konto",
     "progressAria": "Tilgungsfortschritt von „{{name}}“"
   },
   "form": {
@@ -65,6 +66,8 @@
     "months_other": "{{count}} Monate",
     "neverRepaid": "Mit dieser Rate wird der Kredit nicht getilgt: Die Zinsen betragen bereits {{interest}} im Monat.",
     "startDate": "Startdatum",
+    "account": "Konto (optional)",
+    "accountNone": "Kein Konto",
     "color": "Farbe",
     "notes": "Notizen",
     "notesPlaceholder": "Optional",
@@ -109,6 +112,10 @@
     "paidTooHigh": "Mehr als der ursprüngliche Betrag: höchstens {{amount}}."
   },
   "hints": {
+    "account": {
+      "title": "Konto wählen",
+      "body": "Zeigt die Kredite dieses Kontos und die Kredite ohne Konto. „Alle Konten“ steht immer ganz rechts und zeigt alle Kredite. Deine Wahl gilt auch auf dem Dashboard, bei den Transaktionen, im Budget-Planer und bei den Sparzielen. Bei einem Kredit legst du das Konto beim Bearbeiten fest."
+    },
     "add": {
       "title": "Neuer Kredit",
       "body": "Hier erfasst du einen Kredit oder eine Finanzierung mit Betrag, Zinssatz und monatlicher Rate."

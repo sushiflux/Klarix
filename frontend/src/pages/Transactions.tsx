@@ -425,12 +425,14 @@ export default function Transactions() {
         <Modal title={t('debt.title')} onClose={closeDialog}>
           <DebtForm
             lenders={lenders}
+            accounts={accountSelection.accounts}
             initial={{
               name: debtTx.description,
               monthlyPayment: debtTx.amount,
               startDate: debtTx.date.slice(0, 10),
               originalAmount: debtTx.amount,
               remainingAmount: debtTx.amount,
+              accountId: debtTx.accountId,
             }}
             onSave={handleSaveDebt}
             onClose={closeDialog}

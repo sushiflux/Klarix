@@ -46,8 +46,8 @@ public class UserService(
     // one serializable transaction, so two concurrent setup requests cannot create two admins.
     public async Task<(ApplicationUser? User, AppError? Error)> CreateInitialAdminAsync(string username, string password, string displayName)
     {
-        if (FieldRules.ValidateUsername(username) is { } nameError)
-            return (null, new AppError(ErrorCodes.UsernameInvalid, nameError));
+        if (FieldRules.CheckUsername(username) is { } nameError) return (null, nameError);
+        var canonical = FieldRules.CanonicalUsername(username);
         var pwError = await appSettings.ValidatePasswordAsync(password);
         if (pwError is not null) return (null, new AppError(ErrorCodes.PasswordPolicy, pwError));
 
@@ -58,10 +58,10 @@ public class UserService(
 
             var user = new ApplicationUser
             {
-                Username           = username.Trim(),
-                NormalizedUsername = FieldRules.NormalizeUsername(username),
+                Username           = canonical,
+                NormalizedUsername = FieldRules.NormalizeUsername(canonical),
                 PasswordHash       = BCrypt.Net.BCrypt.HashPassword(password),
-                DisplayName        = string.IsNullOrWhiteSpace(displayName) ? username.Trim() : displayName.Trim(),
+                DisplayName        = string.IsNullOrWhiteSpace(displayName) ? canonical : displayName.Trim(),
                 Email              = "",
                 Role               = "Administrator",
                 CreatedAt          = DateTime.UtcNow,
@@ -72,31 +72,29 @@ public class UserService(
             await db.SaveChangesAsync();
 
             await DatabaseSeeder.SeedDefaultCategoriesAsync(db, user.Id);
-            // Program.cs runs Ensure*Async at startup; repeated here because this user only comes
-            // into existence at runtime, not at the next restart.
-            await DatabaseSeeder.EnsurePaymentMethodsAsync(db, user.Id);
-            await DatabaseSeeder.EnsureLendersAsync(db, user.Id);
+            // Same serializable transaction as the insert: the defaults and their marker commit with the user.
+            await DatabaseSeeder.SeedDefaultListsAsync(db, user);
             return (user, null);
         });
     }
 
     public async Task<(UserDto? User, AppError? Error)> CreateAsync(CreateUserRequest req)
     {
-        if (FieldRules.ValidateUsername(req.Username) is { } nameError)
-            return (null, new AppError(ErrorCodes.UsernameInvalid, nameError));
+        if (FieldRules.CheckUsername(req.Username) is { } nameError) return (null, nameError);
+        var canonical = FieldRules.CanonicalUsername(req.Username);
         var pwError = await appSettings.ValidatePasswordAsync(req.Password);
         if (pwError is not null) return (null, new AppError(ErrorCodes.PasswordPolicy, pwError));
         if (!ValidRoles.Contains(req.Role))
             return (null, new AppError(ErrorCodes.RoleInvalid, $"Ungültige Rolle „{req.Role}“. Erlaubt: {string.Join(", ", ValidRoles)}."));
 
         await using var db = await factory.CreateDbContextAsync();
-        var normalized = FieldRules.NormalizeUsername(req.Username);
-        if (await db.Users.AnyAsync(u => u.NormalizedUsername == normalized || u.Username == req.Username.Trim()))
+        var normalized = FieldRules.NormalizeUsername(canonical);
+        if (await db.Users.AnyAsync(u => u.NormalizedUsername == normalized || u.Username == canonical))
             return (null, UsernameTaken());
 
         var user = new ApplicationUser
         {
-            Username            = req.Username.Trim(),
+            Username            = canonical,
             NormalizedUsername  = normalized,
             PasswordHash        = BCrypt.Net.BCrypt.HashPassword(req.Password),
             DisplayName         = req.DisplayName.Trim(),
@@ -122,10 +120,10 @@ public class UserService(
 
         // The account's own fallback category and the default payment methods and lenders exist
         // from the first sign-in, not only after the next server restart. Only this user is
-        // seeded: other users may have emptied their lists on purpose.
+        // seeded (and marked, so the defaults are never given again): other users may have emptied
+        // their lists on purpose.
         await DatabaseSeeder.EnsureUnbekanntCategoryAsync(db, user.Id);
-        await DatabaseSeeder.EnsurePaymentMethodsAsync(db, user.Id);
-        await DatabaseSeeder.EnsureLendersAsync(db, user.Id);
+        await DatabaseSeeder.SeedDefaultListsAsync(db, user);
         await tx.CommitAsync();
         return (ToDto(user), null);
     }

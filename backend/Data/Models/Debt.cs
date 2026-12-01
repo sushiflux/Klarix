@@ -16,6 +16,10 @@ public class Debt
     public int?     IntroMonths       { get; set; }        // how many months intro rate applies
     public decimal  MonthlyPayment    { get; set; }
     public DateOnly StartDate      { get; set; }
+    // Optional: the loan belongs to one account. Null = no account, the loan shows for every account.
+    // Deleting the account keeps the loan (FK SET NULL, AppDbContext). No navigation property on
+    // purpose: the entity is serialized as the API response.
+    public int?    AccountId       { get; set; }
     public int?    LenderId        { get; set; }
     public Lender? Lender          { get; set; }
     public string? Notes           { get; set; }

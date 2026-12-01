@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '../i18n'
 import type { AuthRules } from '../api/rules'
-import { email, maxLength, minLength, oneTimeCode, passwordRules, required, sameAs, usernameRules, validate } from './rules'
+import { canonicalUsername, email, maxLength, minLength, oneTimeCode, passwordRules, required, sameAs, usernameRules, validate } from './rules'
 
 const authRules: AuthRules = {
   password: { minLength: 8, maxLength: 128, requireUppercase: true, requireNumber: true },
@@ -41,6 +41,36 @@ describe('rules (German UI)', () => {
     expect(validate('Max.Muster', rules).error).toBeNull()
     expect(validate('Müller', rules).error).toBeNull()
     expect(validate('max muster', rules).error).toBe('Benutzername darf nur Buchstaben enthalten.')
+  })
+
+  it('username rules judge the canonical form (trim, then NFKC), like the server', () => {
+    const rules = usernameRules({ ...authRules, username: { ...authRules.username, normalization: 'NFKC' } })
+    // decomposed umlaut: "u" + combining diaeresis (2 code points) is the plain letter after NFKC
+    const decomposed = 'Müller'
+    expect(validate(decomposed, rules).error).toBeNull()
+    // fullwidth letters and a fullwidth at sign / full stop become plain ASCII
+    expect(validate('ｐｔ-bert', rules).error).toBeNull()
+    expect(validate('mia＠example．org', rules).error).toBeNull()
+    // surrounding spaces are trimmed away by the server, so they are no problem here either
+    expect(validate('  max.muster  ', rules).error).toBeNull()
+    // still refused after normalizing: a space inside, a hyphen look-alike (U+2010)
+    expect(validate('max muster', rules).ruleId).toBe('usernamePattern')
+    expect(validate('max‐muster', rules).ruleId).toBe('usernamePattern')
+  })
+
+  it('username length counts the canonical form', () => {
+    const rules = usernameRules({ ...authRules, username: { ...authRules.username, maxLength: 5 } })
+    // 5 fullwidth letters are 5 characters; the circled-kg sign expands to two letters (3 + 2 = 5 still fits, 3 + 3 does not)
+    expect(validate('ａｂｃｄｅ', rules).error).toBeNull()
+    expect(validate('abc㎏', rules).error).toBeNull()
+    expect(validate('abc㎏㎏', rules).error).not.toBeNull()
+    // decomposed: 4 letters + 1 combining mark = 6 code points raw, 4 after NFKC
+    expect(validate('Müll', rules).error).toBeNull()
+  })
+
+  it('canonicalUsername trims and applies NFKC', () => {
+    expect(canonicalUsername('  Müller ')).toBe('Müller')
+    expect(canonicalUsername('ｐｔ-bert')).toBe('pt-bert')
   })
 
   it('repeat field: red once it can no longer match, calm while it is a prefix', () => {

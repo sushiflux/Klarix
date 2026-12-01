@@ -4,6 +4,7 @@ import type { Debt } from '../../api/debts'
 import CornerAction from '../../components/controls/CornerAction'
 import { BAR_FILL, BAR_TRACK } from '../../components/shared/progressBar'
 import { DEBT_CARD } from '../goals/classes'
+import AccountNote from '../goals/AccountNote'
 import { formatDate } from '../../i18n/format'
 import { fmt, fmtFull, fmtPercent } from '../goals/money'
 import { payoffMonth, simulateLoan } from './loan'
@@ -12,6 +13,8 @@ interface Props {
   debt: Debt
   /** Today as YYYY-MM-DD (from useToday), so the card never reads the clock while rendering. */
   today: string
+  /** Name of the loan's account; the line is only shown when the loan has one. */
+  accountName?: string
   onEdit: () => void
   onDelete: () => void
   onPay: () => void
@@ -20,7 +23,7 @@ interface Props {
   hintPay?: boolean
 }
 
-export default function DebtCard({ debt, today, onEdit, onDelete, onPay, hintCard, hintPay }: Props) {
+export default function DebtCard({ debt, today, accountName, onEdit, onDelete, onPay, hintCard, hintPay }: Props) {
   const { t } = useTranslation('debts')
   const paid = debt.originalAmount - debt.remainingAmount
   const pct = debt.originalAmount > 0 ? Math.min((paid / debt.originalAmount) * 100, 100) : 0
@@ -42,6 +45,7 @@ export default function DebtCard({ debt, today, onEdit, onDelete, onPay, hintCar
             </div>
             <div className="cl-card-titles">
               <div className="cl-card-name">{debt.name}</div>
+              {accountName && <AccountNote name={accountName} label={t('card.account')} />}
               {debt.lender && <div className="cl-card-note">{debt.lender.name}</div>}
               {debt.notes && <div className="cl-card-note">{debt.notes}</div>}
             </div>

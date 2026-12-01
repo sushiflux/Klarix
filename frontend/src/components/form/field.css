@@ -53,9 +53,9 @@
 .cl-field-message-text { display: inline; }
 /* The icon must not enlarge the line box, otherwise a message appearing would move the layout by a pixel */
 .cl-field-message-text svg { width: 1.1em; height: 1.1em; vertical-align: middle; margin-top: -0.1em; }
-.cl-field--invalid input, .cl-field--invalid textarea { border-color: var(--c-expense); }
+.cl-field--invalid input, .cl-field--invalid textarea, .cl-field--invalid select { border-color: var(--c-expense); }
 .cl-field--invalid label { @variant leicht { color: var(--c-text-2); } }
-.cl-field--invalid input:focus, .cl-field--invalid textarea:focus { border-color: var(--c-expense); box-shadow: 0 0 0 3px var(--c-expense-bd); }
+.cl-field--invalid input:focus, .cl-field--invalid textarea:focus, .cl-field--invalid select:focus { border-color: var(--c-expense); box-shadow: 0 0 0 3px var(--c-expense-bd); }
 .cl-field textarea {
   resize: vertical;
   @variant leicht { min-height: 5.5rem; }

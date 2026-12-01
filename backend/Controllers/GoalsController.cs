@@ -16,14 +16,17 @@ public class GoalsController(GoalService svc, ActivityLogService log) : ApiContr
     private int    UserId   => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
     private string UserName => User.FindFirst("name")?.Value ?? "";
 
+    // accountId (optional): the goals of that account plus the goals without an account; without it all goals.
     [HttpGet]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await svc.GetAllAsync(UserId));
+    public async Task<IActionResult> GetAll([FromQuery] int? accountId = null) =>
+        Ok(await svc.GetAllAsync(UserId, accountId));
 
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] GoalInput input)
     {
         var invalid = FinanceInputValidation.Goal(input);
+        if (input.AccountId is { } accountId && !await svc.OwnsAccountAsync(UserId, accountId))
+            FinanceInputValidation.AccountNotOwned(invalid, accountId);
         if (!invalid.IsEmpty) return ValidationFailed(invalid);
         var result = await svc.CreateAsync(UserId, input);
         await log.LogAsync(UserId, UserName, LogActions.GoalCreated, LogCategories.Data);
@@ -34,6 +37,8 @@ public class GoalsController(GoalService svc, ActivityLogService log) : ApiContr
     public async Task<IActionResult> Update(int id, [FromBody] GoalInput input)
     {
         var invalid = FinanceInputValidation.Goal(input);
+        if (input.AccountId is { } accountId && !await svc.OwnsAccountAsync(UserId, accountId))
+            FinanceInputValidation.AccountNotOwned(invalid, accountId);
         if (!invalid.IsEmpty) return ValidationFailed(invalid);
         var result = await svc.UpdateAsync(UserId, id, input);
         if (result is null) return NotFoundError("Sparziel nicht gefunden.");

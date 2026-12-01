@@ -36,6 +36,7 @@
     "pay": "Book payment",
     "payAria": "Book a payment for loan “{{name}}”",
     "deleteAria": "Delete loan “{{name}}”",
+    "account": "Account",
     "progressAria": "Repayment progress of “{{name}}”"
   },
   "form": {
@@ -65,6 +66,8 @@
     "months_other": "{{count}} months",
     "neverRepaid": "With this instalment the loan is never repaid: the interest alone is already {{interest}} per month.",
     "startDate": "Start date",
+    "account": "Account (optional)",
+    "accountNone": "No account",
     "color": "Colour",
     "notes": "Notes",
     "notesPlaceholder": "Optional",
@@ -109,6 +112,10 @@
     "paidTooHigh": "More than the original amount: at most {{amount}}."
   },
   "hints": {
+    "account": {
+      "title": "Choose an account",
+      "body": "Shows the loans of this account and the loans without an account. “All accounts” is always the last choice and shows every loan. Your choice also applies on the dashboard, on transactions, in the budget planner and on savings goals. You set a loan’s account when you edit it."
+    },
     "add": {
       "title": "New loan",
       "body": "Record a loan or financing here with its amount, interest rate and monthly instalment."

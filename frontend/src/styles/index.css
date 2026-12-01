@@ -35,6 +35,7 @@
 @source "../pages/Anomalies.tsx";
 @source "../components/shared/progressBar.ts";
 @source "../pages/goals/GoalCard.tsx";
+@source "../pages/goals/AccountNote.tsx";
 @source "../pages/debts/DebtCard.tsx";
 @source "../pages/Goals.tsx";
 @source "../pages/Debts.tsx";

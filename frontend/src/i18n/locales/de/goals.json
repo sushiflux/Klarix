@@ -36,6 +36,7 @@
     "deposit": "Einzahlen",
     "depositAria": "Auf Sparziel „{{name}}“ einzahlen",
     "deleteAria": "Sparziel „{{name}}“ löschen",
+    "account": "Konto",
     "progressAria": "Fortschritt von „{{name}}“"
   },
   "form": {
@@ -46,6 +47,8 @@
     "target": "Zielbetrag",
     "current": "Bereits gespart",
     "deadline": "Zieldatum (optional)",
+    "account": "Konto (optional)",
+    "accountNone": "Kein Konto",
     "icon": "Symbol",
     "color": "Farbe",
     "notes": "Notizen",
@@ -99,6 +102,10 @@
     "yearTooBig": "Das Jahr {{year}} ist zu spät: bis {{max}}."
   },
   "hints": {
+    "account": {
+      "title": "Konto wählen",
+      "body": "Zeigt die Sparziele dieses Kontos und die Ziele ohne Konto. „Alle Konten“ steht immer ganz rechts und zeigt alle Ziele. Deine Wahl gilt auch auf dem Dashboard, bei den Transaktionen, im Budget-Planer und bei den Krediten. Bei einem Ziel legst du das Konto beim Bearbeiten fest."
+    },
     "add": {
       "title": "Neues Sparziel",
       "body": "Hier legst du ein Sparziel an: Name, Zielbetrag und auf Wunsch ein Zieldatum."

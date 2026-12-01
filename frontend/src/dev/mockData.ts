@@ -76,13 +76,13 @@ export const MOCK_ACCOUNTS: AccountSummary[] = [
 export const MOCK_GOALS: Goal[] = [
   { id: 201, name: 'Notgroschen',    targetAmount: 6000, currentAmount: 3850,
     deadline: '2026-12-31', color: '#6366f1', icon: 'savings',
-    notes: '3 Monatsgehälter', createdAt: '2026-01-01T00:00:00' },
+    notes: '3 Monatsgehälter', accountId: 102, createdAt: '2026-01-01T00:00:00' },
   { id: 202, name: 'E-Bike Trek',    targetAmount: 1200, currentAmount: 720,
     deadline: '2026-08-01', color: '#16a34a', icon: 'directions_car',
     notes: '',               createdAt: '2026-02-15T00:00:00' },
   { id: 203, name: 'Urlaub Japan',   targetAmount: 3500, currentAmount: 1100,
     deadline: '2027-03-01', color: '#ec4899', icon: 'flight',
-    notes: '3 Wochen Tokyo/Kyoto', createdAt: '2026-03-01T00:00:00' },
+    notes: '3 Wochen Tokyo/Kyoto', accountId: 101, createdAt: '2026-03-01T00:00:00' },
 ]
 
 export const MOCK_ANOMALIES: Anomaly[] = [
@@ -100,7 +100,7 @@ export const MOCK_DEBTS: Debt[] = [
   { id: 301, name: 'Autokredit', originalAmount: 12000, remainingAmount: 7430,
     interestRate: 3.9, introInterestRate: null, introMonths: null,
     monthlyPayment: 280, startDate: '2024-07-01', notes: null,
-    color: '#dc2626', lenderId: null, lender: null, createdAt: '2024-07-01T00:00:00' },
+    color: '#dc2626', lenderId: null, lender: null, accountId: 101, createdAt: '2024-07-01T00:00:00' },
   { id: 302, name: 'Ratenkredit IKEA', originalAmount: 1500, remainingAmount: 620,
     interestRate: 0, introInterestRate: null, introMonths: null,
     monthlyPayment: 125, startDate: '2025-10-01', notes: '0 % bis Okt 2026',

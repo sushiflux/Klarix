@@ -192,6 +192,24 @@ for (const theme of THEMES) {
         }
         expect(problems, `text below the required contrast in ${theme} / ${design}`).toEqual([])
       })
+
+      // The administration has its own pages and style sheet (user list, activity log, settings); every tab is swept like the main screens.
+      test('administration: a sweep over every tab (users, activity log, settings)', async ({ page, asAdmin }) => {
+        await asAdmin('/admin')
+        const problems: string[] = []
+        for (const tab of ['general', 'security', 'system', 'server', 'users', 'log']) {
+          await page.goto(`/admin?tab=${tab}`)
+          await expect(page.locator('main .cl-page-title').first()).toBeVisible()
+          await expect(page.getByRole('radiogroup', { name: 'Bereiche der App-Administration' }).getByRole('radio', { checked: true })).toBeVisible()
+          // wait for the tab's data: no spinner left
+          await expect(page.locator('main .cl-spinner')).toHaveCount(0)
+          await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+          const sweep = await sweepText(page)
+          expect(sweep.checked, `texts measured on /admin?tab=${tab}`).toBeGreaterThan(5)
+          for (const o of sweep.offenders) problems.push(`/admin?tab=${tab}: "${o.text}" ${o.selector} ${o.ratio}:1 < ${o.min}:1 (${o.fg} on ${o.bg})`)
+        }
+        expect(problems, `administration text below the required contrast in ${theme} / ${design}`).toEqual([])
+      })
     })
   }
 }

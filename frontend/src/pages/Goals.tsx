@@ -4,12 +4,15 @@ import { Plus, PiggyBank } from 'lucide-react'
 import * as goalsApi from '../api/goals'
 import type { Goal, GoalInput } from '../api/goals'
 import Modal from '../components/shared/Modal'
+import AccountSelector from '../components/shared/AccountSelector'
 import ErrorNotice from '../components/feedback/ErrorNotice'
 import { useConfirm, useInform } from '../components/dialogs/useConfirm'
 import { useScreenHints } from '../components/helper/useScreenHints'
 import type { ScreenHints } from '../components/helper/types'
 import { useDevMode } from '../context/DevModeContext'
 import { MOCK_GOALS } from '../dev/mockData'
+import { accountNameOf, filterByAccount } from './goals/accountScope'
+import { useAccountScope } from './goals/useAccountScope'
 import { useToday } from './goals/clock'
 import { fmt, fmtFull } from './goals/money'
 import { useDialogParams } from './goals/useDialogParams'
@@ -21,6 +24,7 @@ import DepositForm from './goals/DepositForm'
 const SCREEN_HINTS: ScreenHints = {
   screen: 'goals',
   steps: [
+    { id: 'account', target: 'goals-account', titleKey: 'goals:hints.account.title', bodyKey: 'goals:hints.account.body' },
     { id: 'add', target: 'goals-add', titleKey: 'goals:hints.add.title', bodyKey: 'goals:hints.add.body' },
     { id: 'stats', target: 'goals-stats', titleKey: 'goals:hints.stats.title', bodyKey: 'goals:hints.stats.body' },
     { id: 'card', target: 'goals-card', titleKey: 'goals:hints.card.title', bodyKey: 'goals:hints.card.body' },
@@ -37,20 +41,24 @@ export default function Goals() {
   const { dialog, id, open, close } = useDialogParams('goal')
   useScreenHints(SCREEN_HINTS)
 
+  // The account choice is shared with Dashboard, Transactions and Budget; the list holds the goals of that account plus the goals without one
+  const accountSelection = useAccountScope()
+  const { accounts, ready, selectedId } = accountSelection
+
   const [fetched, setFetched] = useState<Goal[] | null>(null)
   const [loadError, setLoadError] = useState<unknown>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (isMockActive) return
+    if (isMockActive || !ready) return
     let cancelled = false
-    goalsApi.getAll()
+    goalsApi.getAll(selectedId)
       .then(data => { if (!cancelled) { setFetched(data); setLoadError(null) } })
       .catch(err => { if (!cancelled) setLoadError(err) })
     return () => { cancelled = true }
-  }, [isMockActive, reloadKey])
+  }, [isMockActive, reloadKey, ready, selectedId])
 
-  const goals = isMockActive ? MOCK_GOALS : fetched
+  const goals = isMockActive ? filterByAccount(MOCK_GOALS, selectedId) : fetched
   const loading = goals === null && loadError === null
   const reload = () => setReloadKey(k => k + 1)
 
@@ -109,6 +117,8 @@ export default function Goals() {
           </div>
         </div>
       </div>
+
+      <AccountSelector selection={accountSelection} hint="goals-account" />
 
       {loadError != null && (
         <div className={PAGE_NOTICE}>
@@ -179,7 +189,7 @@ export default function Goals() {
 
           <div className={ITEM_GRID_GOALS}>
             {list.map((g, i) => (
-              <GoalCard key={g.id} goal={g} today={today}
+              <GoalCard key={g.id} goal={g} today={today} accountName={accountNameOf(accounts, g.accountId)}
                 hintCard={i === 0} hintDeposit={g.id === firstOpenId}
                 onEdit={() => open('edit', g.id)}
                 onDelete={() => handleDelete(g)}
@@ -195,7 +205,7 @@ export default function Goals() {
 
       {dialogValid && (dialog === 'new' || dialog === 'edit') && (
         <Modal title={dialog === 'new' ? t('form.newTitle') : t('form.editTitle')} onClose={close}>
-          <GoalForm goal={dialog === 'edit' ? target ?? undefined : undefined} onSave={handleSave} onClose={close} />
+          <GoalForm goal={dialog === 'edit' ? target ?? undefined : undefined} accounts={accounts} onSave={handleSave} onClose={close} />
         </Modal>
       )}
 

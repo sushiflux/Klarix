@@ -6,11 +6,15 @@ namespace Klarix.Api.Services;
 
 public class GoalService(IDbContextFactory<AppDbContext> factory)
 {
-    public async Task<List<Goal>> GetAllAsync(int userId)
+    // accountId (optional): the goals of that account plus the goals without an account (those belong to no
+    // account and show everywhere). Without it: all goals. An id of someone else's account matches none of
+    // the caller's goals, so it leaks nothing and only the unassigned ones are returned.
+    public async Task<List<Goal>> GetAllAsync(int userId, int? accountId = null)
     {
         await using var db = await factory.CreateDbContextAsync();
         return await db.Goals
             .Where(g => g.UserId == userId)
+            .Where(g => accountId == null || g.AccountId == null || g.AccountId == accountId)
             .OrderBy(g => g.CreatedAt)
             .ToListAsync();
     }
@@ -28,6 +32,7 @@ public class GoalService(IDbContextFactory<AppDbContext> factory)
             Color         = input.Color,
             Icon          = input.Icon,
             Notes         = input.Notes,
+            AccountId     = input.AccountId,
         };
         db.Goals.Add(goal);
         await db.SaveChangesAsync();
@@ -47,9 +52,17 @@ public class GoalService(IDbContextFactory<AppDbContext> factory)
         goal.Color         = input.Color;
         goal.Icon          = input.Icon;
         goal.Notes         = input.Notes;
+        goal.AccountId     = input.AccountId;
 
         await db.SaveChangesAsync();
         return goal;
+    }
+
+    // True when the account exists and belongs to the user (for the optional accountId of a goal).
+    public async Task<bool> OwnsAccountAsync(int userId, int accountId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await OwnershipGuard.OwnsAccountAsync(db, userId, accountId);
     }
 
     public async Task<bool> DeleteAsync(int userId, int id)
@@ -80,5 +93,6 @@ public record GoalInput(
     DateTime? Deadline,
     string    Color,
     string    Icon,
-    string    Notes
+    string    Notes,
+    int?      AccountId = null
 );

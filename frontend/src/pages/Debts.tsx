@@ -6,12 +6,15 @@ import * as lendersApi from '../api/lenders'
 import type { Debt, DebtInput } from '../api/debts'
 import type { Lender } from '../api/lenders'
 import Modal from '../components/shared/Modal'
+import AccountSelector from '../components/shared/AccountSelector'
 import ErrorNotice from '../components/feedback/ErrorNotice'
 import { useConfirm, useInform } from '../components/dialogs/useConfirm'
 import { useScreenHints } from '../components/helper/useScreenHints'
 import type { ScreenHints } from '../components/helper/types'
 import { useDevMode } from '../context/DevModeContext'
 import { MOCK_DEBTS } from '../dev/mockData'
+import { accountNameOf, filterByAccount } from './goals/accountScope'
+import { useAccountScope } from './goals/useAccountScope'
 import { useToday } from './goals/clock'
 import { fmt, fmtFull, fmtPercent } from './goals/money'
 import { useDialogParams } from './goals/useDialogParams'
@@ -24,6 +27,7 @@ import PayForm from './debts/PayForm'
 const SCREEN_HINTS: ScreenHints = {
   screen: 'debts',
   steps: [
+    { id: 'account', target: 'debts-account', titleKey: 'debts:hints.account.title', bodyKey: 'debts:hints.account.body' },
     { id: 'add', target: 'debts-add', titleKey: 'debts:hints.add.title', bodyKey: 'debts:hints.add.body' },
     { id: 'stats', target: 'debts-stats', titleKey: 'debts:hints.stats.title', bodyKey: 'debts:hints.stats.body' },
     { id: 'card', target: 'debts-card', titleKey: 'debts:hints.card.title', bodyKey: 'debts:hints.card.body' },
@@ -42,20 +46,24 @@ export default function Debts() {
   const { dialog, id, open, close } = useDialogParams('debt')
   useScreenHints(SCREEN_HINTS)
 
+  // The account choice is shared with Dashboard, Transactions and Budget; the list holds the loans of that account plus the loans without one
+  const accountSelection = useAccountScope()
+  const { accounts, ready, selectedId } = accountSelection
+
   const [fetched, setFetched] = useState<Loaded | null>(null)
   const [loadError, setLoadError] = useState<unknown>(null)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
-    if (isMockActive) return
+    if (isMockActive || !ready) return
     let cancelled = false
-    Promise.all([debtsApi.getAll(), lendersApi.getAll()])
+    Promise.all([debtsApi.getAll(selectedId), lendersApi.getAll()])
       .then(([debts, lenders]) => { if (!cancelled) { setFetched({ debts, lenders }); setLoadError(null) } })
       .catch(err => { if (!cancelled) setLoadError(err) })
     return () => { cancelled = true }
-  }, [isMockActive, reloadKey])
+  }, [isMockActive, reloadKey, ready, selectedId])
 
-  const data: Loaded | null = isMockActive ? { debts: MOCK_DEBTS, lenders: [] } : fetched
+  const data: Loaded | null = isMockActive ? { debts: filterByAccount(MOCK_DEBTS, selectedId), lenders: [] } : fetched
   const loading = data === null && loadError === null
   const debts = data?.debts ?? []
   const lenders = data?.lenders ?? []
@@ -113,6 +121,8 @@ export default function Debts() {
           </div>
         </div>
       </div>
+
+      <AccountSelector selection={accountSelection} hint="debts-account" />
 
       {loadError != null && (
         <div className={PAGE_NOTICE}>
@@ -184,7 +194,7 @@ export default function Debts() {
       ) : (
         <div className={ITEM_GRID_DEBTS}>
           {debts.map((d, i) => (
-            <DebtCard key={d.id} debt={d} today={today}
+            <DebtCard key={d.id} debt={d} today={today} accountName={accountNameOf(accounts, d.accountId)}
               hintCard={i === 0} hintPay={d.id === firstActiveId}
               onEdit={() => open('edit', d.id)}
               onDelete={() => handleDelete(d)}
@@ -199,7 +209,7 @@ export default function Debts() {
 
       {dialogValid && (dialog === 'new' || dialog === 'edit') && (
         <Modal title={dialog === 'new' ? t('form.newTitle') : t('form.editTitle')} onClose={close}>
-          <DebtForm debt={dialog === 'edit' ? target ?? undefined : undefined} lenders={lenders} onSave={handleSave} onClose={close} />
+          <DebtForm debt={dialog === 'edit' ? target ?? undefined : undefined} lenders={lenders} accounts={accounts} onSave={handleSave} onClose={close} />
         </Modal>
       )}
 

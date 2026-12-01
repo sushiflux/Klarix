@@ -8,14 +8,20 @@ import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../context/ThemeContext'
 import { useAppSettings } from '../../context/AppSettingsContext'
 import { useAccountsPresence } from '../../context/AccountsContext'
+import { badgeLabel } from '../../pages/budget/overCount'
 import { LogoMark, Wordmark } from '../brand/Logo'
 import { APP_NAME } from '../../constants'
 import Tip from './Tip'
+import { useBudgetOverCount } from './useBudgetOverCount'
 
 // Classes of the row parts, shared by every navigation row (leaf, locked leaf, administration, light/dark). The icon takes the
 // row's hover and active colour through the nav-hover/nav-active variants (styles/index.css); the label is hidden in the rail.
 const NAV_ICON = 'cl-nav-icon shrink-0 text-sidebar-icon nav-hover:text-sidebar-text-h nav-active:text-sidebar-text-h leicht:nav-hover:text-primary-text leicht:nav-active:text-primary-text'
 const NAV_LABEL = 'cl-nav-label min-w-0 flex-1 wrap-anywhere rail:hidden'
+// Budgets over their plan: a small filled count behind the label (expanded, in the destructive token with its own text token: >= 4.5:1 in
+// all four looks) and a dot on the icon in the slim rail. Both come after the label / on top of the icon, so the row's label and height never move.
+const NAV_BADGE = 'cl-nav-badge inline-flex h-[1.25rem] min-w-[1.25rem] shrink-0 items-center justify-center rounded-sm bg-danger px-[0.375rem] text-[0.75rem] text-on-accent [font-weight:600] [line-height:1]'
+const NAV_DOT = 'cl-nav-dot absolute top-[-4px] right-[-4px] h-[12px] w-[12px] rounded-[50%] bg-danger [border:2px_solid_var(--c-sidebar-bg)]'
 
 interface NavLeaf {
   id: string
@@ -45,6 +51,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
   const { theme, setTheme } = useTheme()
   const settings = useAppSettings()
   const { hasAccounts } = useAccountsPresence()
+  // Budgets of this month over their plan for the account chosen on the pages; 0 (nothing shown) while the budgets are off or no account exists
+  const budgetsOver = useBudgetOverCount(settings.featureBudgets && hasAccounts)
 
   // The rail only exists on wide screens; a drawer always shows names
   const rail = collapsed && !drawer
@@ -78,12 +86,31 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
     const Icon = e.icon
     const label = t(e.labelKey)
     if (e.needsAccount && accountsChecked && !hasAccounts) return renderLocked(e.id, Icon, label)
+    // The budget entry may carry the count of budgets over their plan; every other entry is a plain row
+    const over = e.id === 'budget' ? budgetsOver : 0
+    const overText = over > 0 ? t('nav.budgetOver', { count: over }) : ''
+    const named = over > 0 ? `${label}: ${overText}` : label
     return (
-      <Tip key={e.id} label={label} side="right" block disabled={!rail}>
+      <Tip key={e.id} label={named} side="right" block disabled={!rail}>
         <NavLink to={e.to} end={e.end} onClick={onNavigate}
-          className={({ isActive }) => cls(isActive)} aria-label={rail ? label : undefined}>
-          <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+          className={({ isActive }) => cls(isActive)} aria-label={rail ? named : undefined}>
+          {e.id === 'budget' ? (
+            <span className="relative inline-flex shrink-0">
+              <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+              {rail && over > 0 && <span className={NAV_DOT} aria-hidden="true" />}
+            </span>
+          ) : (
+            <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+          )}
           <span className={NAV_LABEL}>{label}</span>
+          {!rail && over > 0 && (
+            <>
+              <Tip label={overText} side="right">
+                <span className={NAV_BADGE} aria-hidden="true">{badgeLabel(over)}</span>
+              </Tip>
+              <span className="cl-sr-only">{`: ${overText}`}</span>
+            </>
+          )}
         </NavLink>
       </Tip>
     )

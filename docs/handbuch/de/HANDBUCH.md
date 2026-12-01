@@ -116,6 +116,8 @@ Deine persönlichen Einstellungen findest du nicht in der Seitenleiste, sondern 
 
 Solange du noch kein Konto angelegt hast, sind Transaktionen, Budget-Planer, Sparziele, Kredite, Kategorien und Auffälligkeiten ausgegraut. Klarix zeigt dir dann, dass du zuerst ein Konto anlegen musst.
 
+Im Eintrag **Budget-Planer** steht eine kleine Zahl, wenn in diesem Monat Budgets über ihrer Grenze liegen. Sie zählt die überzogenen Budgets des gewählten Kontos (Abschnitt 4.1). In der schmalen Leiste siehst du stattdessen einen Punkt am Symbol.
+
 Mit dem Pfeil oben in der Seitenleiste klappst du sie zu einer schmalen Leiste ein. Klarix merkt sich das. Im Kopf der ausgeklappten Seitenleiste steht die Schrift „Klarix“ mit dem farbigen x; in der schmalen Leiste siehst du nur das x. Auf kleinen Bildschirmen (zum Beispiel am Handy) wird die Seitenleiste zu einem Menü, das du über das Menü-Symbol oben links öffnest.
 
 ## 3.2 Die Kopfleiste
@@ -180,7 +182,7 @@ Oben wählst du, welche Daten das Dashboard zeigt ({{fig:dashboard-top}}, Nummer
 - **Bilanz-Einstellungen:** legt fest, welche Konten in die Gesamtbilanz zählen ({{fig:dashboard-balance}}). Diese Auswahl gilt nur in diesem Browser.
 - **Alle synchronisieren** (oder **Synchronisieren** bei einem einzelnen Konto): holt neue Umsätze von der Bank.
 
-Dieselbe Kontoauswahl gibt es auch bei **Transaktionen** (Kapitel {{chapter:transactions}}) und im **Budget-Planer** (Kapitel {{chapter:budget}}). Deine Wahl gilt auf allen drei Seiten: Wählst du im Dashboard ein Konto und wechselst zu den Transaktionen, siehst du dort dasselbe Konto. Klarix merkt sich die Wahl auch nach dem Neuladen und beim nächsten Anmelden in diesem Browser. Hast du nur ein Konto, gibt es nichts zu wählen und die Leiste mit den Konten erscheint nicht.
+Dieselbe Kontoauswahl gibt es auch bei **Transaktionen** (Kapitel {{chapter:transactions}}), im **Budget-Planer** (Kapitel {{chapter:budget}}), bei den **Sparzielen** (Kapitel {{chapter:goals}}) und bei den **Krediten** (Kapitel {{chapter:debts}}). Deine Wahl gilt auf allen fünf Seiten: Wählst du im Dashboard ein Konto und wechselst zu den Transaktionen, siehst du dort dasselbe Konto. Klarix merkt sich die Wahl auch nach dem Neuladen und beim nächsten Anmelden in diesem Browser. Hast du nur ein Konto, gibt es nichts zu wählen und die Leiste mit den Konten erscheint nicht.
 
 ![Kontoauswahl und Kennzahlen des Dashboards](bilder/dashboard-top.png "Oben die Kontoauswahl, darunter die sechs Kennzahlen")
 
@@ -401,7 +403,7 @@ Erkennt Klarix, dass eine Buchung mehrmals hintereinander gleich eingegangen ist
 
 Der Kalender lässt sich ein- und ausklappen, anpinnen und zur Liste umschalten. Mit einem Klick auf einen Tag siehst du die Einträge und kannst einen entfernen. Entfernen löscht nur die Regel. Bereits gebuchte Transaktionen bleiben.
 
-Im Menü einer Buchung kannst du sie außerdem **als Kredit hinzufügen** (Kapitel {{chapter:debts}}).
+Im Menü einer Buchung kannst du sie außerdem **als Kredit hinzufügen** (Kapitel {{chapter:debts}}). Der neue Kredit übernimmt das Konto der Buchung.
 
 # 7 Kategorien {#categories}
 
@@ -431,6 +433,8 @@ Beim Löschen einer Kategorie bleiben die Buchungen erhalten, haben danach aber 
 ## 7.2 Zahlungsarten und Kreditinstitute
 
 Auf den beiden anderen Reitern verwaltest du **Zahlungsarten** (zum Beispiel Girocard oder Kreditkarte) und **Kreditinstitute** (die Geldgeber deiner Kredite). Sie bekommen wie Kategorien einen Namen, ein Icon und eine Farbe ({{fig:categories-payment}}). Ein Kreditinstitut wählst du später beim Anlegen eines Kredits aus.
+
+Jeder neue Benutzer bekommt die Standardlisten für Zahlungsarten und Kreditinstitute genau einmal. Was du davon löschst, bleibt gelöscht. Das gilt auch, wenn du alle Einträge einer Liste löschst und der Server danach neu startet. Die Liste bleibt dann leer, bis du selbst etwas anlegst.
 
 ![Die Zahlungsarten](bilder/categories-payment.png "Der Reiter Zahlungsarten mit drei Einträgen und der Kachel Neue Zahlungsart")
 
@@ -494,8 +498,9 @@ So legst du ein Ziel an ({{fig:goal-dialog}}):
 1. Klicke auf **Neues Ziel**.
 2. Gib einen **Namen** ein und den **Zielbetrag**.
 3. Trage auf Wunsch ein, wie viel du **bereits gespart** hast und bis wann du das Ziel erreichen willst (**Zieldatum**).
-4. Wähle ein **Symbol** und eine **Farbe**.
-5. Klicke auf **Anlegen**.
+4. Wähle auf Wunsch ein **Konto (optional)**. Die erste Wahl **Kein Konto** bedeutet, dass das Ziel zu keinem Konto gehört.
+5. Wähle ein **Symbol** und eine **Farbe**.
+6. Klicke auf **Anlegen**.
 
 ![Ein Sparziel anlegen](bilder/goal-dialog.png "Das Fenster Neues Sparziel mit Name, Zielbetrag, Zieldatum, Symbol und Farbe")
 
@@ -508,6 +513,8 @@ So zahlst du auf ein Ziel ein ({{fig:goal-deposit}}):
 ![Auf ein Sparziel einzahlen](bilder/goal-deposit.png "Das Fenster Einzahlen mit dem Hinweis, wie viel bis zum Ziel fehlt")
 
 Das Einzahlen ändert nur den Stand des Sparziels. Dein Konto und deine Buchungen bleiben unberührt. Löschst du ein Ziel, bleiben Konten und Transaktionen unverändert.
+
+Über den Kennzahlen steht die **Kontoauswahl** (Abschnitt 4.1). Wählst du ein Konto, zeigt die Seite die Ziele dieses Kontos und die Ziele ohne Konto. „Alle Konten“ steht ganz rechts und zeigt alle Ziele. Eine Zielkarte mit Konto nennt den Kontonamen. Das Konto eines Ziels änderst du mit **Bearbeiten**. Löschst du ein Konto, bleiben seine Ziele erhalten. Sie haben dann kein Konto mehr und erscheinen bei jedem Konto.
 
 # 11 Kredite {#debts}
 
@@ -528,8 +535,9 @@ So legst du einen Kredit an ({{fig:debt-dialog}}):
 2. Gib eine **Bezeichnung** ein, zum Beispiel „Autokredit“. Wähle auf Wunsch ein **Kreditinstitut** (Abschnitt 7.2).
 3. Trage den **ursprünglichen Betrag** und den **Jahreszinssatz** ein.
 4. Trage die **monatliche Rate** und das **Startdatum** ein. Unten zeigt Klarix schon Gesamtrückzahlung, Zinsen und Laufzeit.
-5. Hast du einen Einführungszins (zum Beispiel 0 % für die ersten Monate), schalte **Einführungszinssatz** ein und trage Zinssatz und Dauer ein.
-6. Klicke auf **Anlegen**.
+5. Wähle auf Wunsch ein **Konto (optional)**. Die erste Wahl **Kein Konto** bedeutet, dass der Kredit zu keinem Konto gehört.
+6. Hast du einen Einführungszins (zum Beispiel 0 % für die ersten Monate), schalte **Einführungszinssatz** ein und trage Zinssatz und Dauer ein.
+7. Klicke auf **Anlegen**.
 
 ![Einen Kredit anlegen](bilder/debt-dialog.png "Das Fenster Neuer Kredit mit Bezeichnung, Beträgen, Zinssatz, Rate und Startdatum")
 
@@ -545,6 +553,8 @@ So buchst du eine Zahlung ({{fig:debt-pay}}):
 ![Eine Zahlung auf einen Kredit buchen](bilder/debt-pay.png "Das Fenster Zahlung mit Zahlungsbetrag, Zinsanteil und Tilgungsanteil")
 
 Die Restschuld sinkt um den Tilgungsanteil. Löschst du einen Kredit, bleiben gebuchte Transaktionen erhalten, verlieren aber die Zuordnung zu diesem Kredit.
+
+Über den Kennzahlen steht die **Kontoauswahl** (Abschnitt 4.1). Wählst du ein Konto, zeigt die Seite die Kredite dieses Kontos und die Kredite ohne Konto. „Alle Konten“ steht ganz rechts und zeigt alle Kredite. Eine Kreditkarte mit Konto nennt den Kontonamen. Das Konto eines Kredits änderst du mit **Bearbeiten**. Löschst du ein Konto, bleiben seine Kredite erhalten. Sie haben dann kein Konto mehr und erscheinen bei jedem Konto. Legst du einen Kredit über das Menü einer Buchung an, übernimmt er das Konto der Buchung.
 
 # 12 Countdown {#countdown}
 
@@ -746,6 +756,8 @@ Auf dem Reiter **Benutzer** ({{fig:admin-users}}) siehst du alle Konten mit Roll
 ![Einen Benutzer anlegen](bilder/admin-user-dialog.png "Das Fenster Neuer Benutzer mit Benutzername, Passwort, Anzeigename, E-Mail, Rolle und Schalter")
 
 Der Benutzername darf Buchstaben, Ziffern und die Zeichen `.` `_` `-` `@` enthalten. Groß- und Kleinschreibung zählt dabei nicht: „Max“ und „max“ sind derselbe Name.
+
+Auch Namen, die nur wie ein vorhandener Name aussehen, zählen als derselbe Name. Ein Beispiel sind Buchstaben in Vollbreite („ｍａｘ“ statt „max“). Klarix lehnt einen solchen Namen als bereits vergeben ab. Klarix speichert den Namen in seiner normalen Form, also „max“. Namen, die Buchstaben verschiedener Schriften mischen, lehnt Klarix mit einer Erklärung ab, zum Beispiel lateinische und kyrillische Buchstaben in einem Namen. Solche Namen können zum Verwechseln ähnlich aussehen. Ein Name in nur einer Schrift ist erlaubt, auch ein rein kyrillischer.
 
 An jedem Benutzer kannst du:
 

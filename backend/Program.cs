@@ -349,8 +349,9 @@ using (var scope = app.Services.CreateScope())
     await DatabaseSeeder.MergeDuplicateBankConnectionsAsync(db, encryptionSvc, startupLogger);
     await DatabaseSeeder.NormalizeUsernamesAsync(db, startupLogger);
     await DatabaseSeeder.ReencryptLegacySecretsAsync(db, encryptionSvc, startupLogger);
-    await DatabaseSeeder.EnsurePaymentMethodsAsync(db);
-    await DatabaseSeeder.EnsureLendersAsync(db);
+    // Default payment methods and lenders: once per user (marker Users.DefaultListsSeededAt), so a list
+    // a user emptied on purpose stays empty after a restart.
+    await DatabaseSeeder.SeedDefaultListsForUnseededUsersAsync(db, startupLogger);
     await DatabaseSeeder.EnsureUnbekanntCategoryAsync(db);
     // Migration von der jetzt entfernten Rolle "Editor" — bestehende Editor-Nutzer werden zu
     // regulären Benutzern, da es die Rolle nicht mehr gibt (Admin-Bereich lebt jetzt in der

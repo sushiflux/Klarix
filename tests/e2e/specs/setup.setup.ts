@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { ADMIN, API_URL, readState } from '../scripts/config.ts'
 import { readSetupCode } from '../support/api.ts'
+import { expectNothingMoved, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
 import { fieldMessage, typeInto } from '../support/ui.ts'
 import { filler } from '../support/secrets.ts'
@@ -47,7 +48,33 @@ test('first administrator is created with the setup code', async ({ page, reques
     await expect(fieldMessage(page, 'setupCode')).toBeEmpty()
   })
 
-  await test.step('the right code (any grouping and case) sets the instance up and signs in', async () => {
+  await test.step('a user name with letters of two scripts is answered at the user name field, with the right code, does not use it up and moves nothing', async () => {
+    // Latin "p", Cyrillic "a" (U+0430, looks like the Latin one), Latin "ul"
+    const mixed = `p${String.fromCharCode(0x430)}ul-admin`
+    // the answer is a 400 before anything is created, so the one-time setup stays available; measured at desktop width and at the narrowest one
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: width === 360 ? 740 : 900 })
+      await username.fill(mixed)
+      await code.fill(readSetupCode())
+      await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+      const idle = await snapshot(page)
+      await page.getByRole('button', { name: 'Einrichten und anmelden' }).click()
+      await expect(fieldMessage(page, 'username')).not.toBeEmpty()
+      await expect(fieldMessage(page, 'setupCode')).toBeEmpty()
+      await expect(page).toHaveURL(/\/login/)
+      expectNothingMoved(idle, await snapshot(page), `setup at ${width} px: mixed-scripts message at the user name field`)
+      // the answer disappears the moment the value is edited
+      await username.pressSequentially('x')
+      await expect(fieldMessage(page, 'username')).toBeEmpty()
+      expectNothingMoved(idle, await snapshot(page), `setup at ${width} px: the message is gone when the name is edited`)
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
+  })
+
+  await test.step('the right code (any grouping and case) sets the instance up and signs in; the name typed in fullwidth letters is stored in its canonical form', async () => {
+    // "e2e-admin" with fullwidth letters and digits (NFKC turns them back into the plain ones; the form must not be stricter than the server)
+    await username.fill(ADMIN.username.replace(/[a-z0-9]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xfee0)))
+    await expect(fieldMessage(page, 'username')).toBeEmpty()
     await code.fill(readSetupCode().replace(/-/g, ' ').toLowerCase())
     await page.getByRole('button', { name: 'Einrichten und anmelden' }).click()
     await expect(page).toHaveURL(/\/$/)

@@ -113,13 +113,29 @@ export function passwordRules(r?: AuthRules): SyncRule[] {
   return rules
 }
 
+/**
+ * The user name the way the server stores and checks it: trimmed, then Unicode NFKC (decomposed umlauts become one character, fullwidth
+ * and circled letters become plain ones). Length and character rules apply to this form, never to the raw typed text.
+ */
+export const canonicalUsername = (v: string): string => v.trim().normalize('NFKC')
+
+/** A rule that looks at the canonical form of the value instead of the typed text. */
+const onCanonical = (rule: SyncRule): SyncRule => ({ ...rule, check: (v) => rule.check(canonicalUsername(v)) })
+
+/**
+ * Longest answer the server gives at a user name field besides the rules above (400 user.username_mixed_scripts; the server text is
+ * German whatever the UI language). Reserved at the field so the answer moves nothing.
+ */
+export const USERNAME_SERVER_RESERVE =
+  'Benutzername darf nicht Buchstaben aus verschiedenen Schriften mischen (z. B. lateinische und kyrillische oder griechische Buchstaben), weil sie sich zum Verwechseln ähnlich sehen können.'
+
 export function usernameRules(r?: AuthRules): SyncRule[] {
   const rules: SyncRule[] = [required()]
   if (!r) return rules
   const u = r.username
-  rules.push(minLength(u.minLength), maxLength(u.maxLength))
+  rules.push(onCanonical(minLength(u.minLength)), onCanonical(maxLength(u.maxLength)))
   try {
-    rules.push(pattern(new RegExp(u.pattern, u.patternFlags ?? 'u'), u.patternMessage ?? t('usernamePattern'), 'usernamePattern'))
+    rules.push(onCanonical(pattern(new RegExp(u.pattern, u.patternFlags ?? 'u'), u.patternMessage ?? t('usernamePattern'), 'usernamePattern')))
   } catch {
     // A pattern this browser cannot compile is left to the server, which checks everything again.
   }

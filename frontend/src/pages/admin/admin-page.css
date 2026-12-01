@@ -4,21 +4,20 @@
    - rules that reach into content the tab does not render itself (the ReservedMessage in the save bar) or into elements without a
      class of their own (dt/dd of the database list, the ring's svg);
    - the log badges: the modifiers are built from the action and the category at runtime and override their base by coming later;
-   - .cl-form-actions--plain and .cl-switch-row--bordered: they lose to .cl-form-actions and .cl-switch-row in
-     components/form/form-actions.css by coming earlier, and both pairs stay as they are (see there);
+   - .cl-switch-row--bordered: the line between two switch rows (the padding it once declared never applied, because .cl-switch-row
+     in components/form/form-actions.css comes later and wins, so it is not written here);
    - the colours and strokes of the server tab that follow data-level and data-highlight. */
 
 .cl-table-scroll { overflow-x: auto; }
 
-/* Settings tab: database list, confirmation slot of the save bar, cache actions without the top line */
+/* Settings tab: database list, confirmation slot of the save bar */
 .cl-admin-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; font-size: 0.85rem; }
 .cl-admin-dl dt { color: var(--c-text-3); }
 .cl-admin-dl dd { color: var(--c-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .cl-admin-savebar .cl-reserved { text-align: right; }
-.cl-form-actions--plain { border-top: none; padding-top: 0; }
 
 /* Switch rows with a line between them */
-.cl-switch-row--bordered { padding: 0.75rem 0; border-bottom: 1px solid var(--c-border-l); }
+.cl-switch-row--bordered { border-bottom: 1px solid var(--c-border-l); }
 .cl-switch-row--bordered:last-child { border-bottom: none; }
 
 /* Activity log badges */

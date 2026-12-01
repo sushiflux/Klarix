@@ -74,10 +74,10 @@ test.describe('F5 keeps the view', () => {
   test('savings goals and loans: an open dialog', async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
     const account = await createAccount(api)
-    // The budget planner shares the account selection: it writes the resolved account into the address once (the address says what is shown)
+    // Budget planner, savings goals and loans share the account selection: each writes the resolved account into the address once (the address says what is shown)
     for (const [path, expected, title] of [
-      ['/goals?dialog=new', '/goals?dialog=new', 'Neues Sparziel'],
-      ['/debts?dialog=new', '/debts?dialog=new', 'Neuer Kredit'],
+      ['/goals?dialog=new', `/goals?dialog=new&account=${account.id}`, 'Neues Sparziel'],
+      ['/debts?dialog=new', `/debts?dialog=new&account=${account.id}`, 'Neuer Kredit'],
       ['/budget?dialog=new', `/budget?dialog=new&account=${account.id}`, 'Neues Budget'],
     ] as const) {
       await page.goto(path)

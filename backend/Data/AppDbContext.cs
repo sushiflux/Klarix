@@ -98,6 +98,19 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             .HasForeignKey(t => t.DebtId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // A goal or loan may belong to one account; deleting the account keeps it, just without account.
+        b.Entity<Goal>()
+            .HasOne<Account>()
+            .WithMany()
+            .HasForeignKey(g => g.AccountId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        b.Entity<Debt>()
+            .HasOne<Account>()
+            .WithMany()
+            .HasForeignKey(d => d.AccountId)
+            .OnDelete(DeleteBehavior.SetNull);
+
         b.Entity<Debt>()
             .HasOne(d => d.Lender)
             .WithMany()

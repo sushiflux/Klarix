@@ -21,7 +21,9 @@
     "themeToLight": "Helle Darstellung einschalten",
     "themeShortDark": "Dunkles Design",
     "themeShortLight": "Helles Design",
-    "needsAccount": "Lege zuerst ein Konto an."
+    "needsAccount": "Lege zuerst ein Konto an.",
+    "budgetOver_one": "{{count}} Budget in diesem Monat überschritten",
+    "budgetOver_other": "{{count}} Budgets in diesem Monat überschritten"
   },
   "topbar": {
     "menu": "Menü öffnen",

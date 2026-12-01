@@ -7,7 +7,7 @@ export const COUNT = 'cl-admin-count text-[0.82rem] text-text-3'
 export const EMPTY = 'cl-admin-empty flex justify-center p-10 text-center text-[0.875rem] text-text-3'
 
 // Muted table cells; their font size comes from .cl-table td (components/shared/table.css), which outranks a single class
-export const MUTED_CELL = 'cl-admin-muted text-text-2'
+export const MUTED_CELL = 'text-text-2'
 
 // Form parts of the settings tab and the user dialogs
 export const FIELD = 'cl-admin-field m-[0.75rem_0] flex flex-col gap-1.5'

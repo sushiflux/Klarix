@@ -56,6 +56,7 @@ public static class ErrorCodes
     public const string PasswordCurrentWrong  = "password.current_wrong";
     public const string UsernameTaken         = "user.username_taken";
     public const string UsernameInvalid       = "user.username_invalid";
+    public const string UsernameMixedScripts  = "user.username_mixed_scripts";
     public const string RoleInvalid           = "user.role_invalid";
     public const string LastAdmin             = "user.last_admin";
     public const string SelfDelete            = "user.self_delete";

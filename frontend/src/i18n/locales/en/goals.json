@@ -36,6 +36,7 @@
     "deposit": "Deposit",
     "depositAria": "Deposit into savings goal “{{name}}”",
     "deleteAria": "Delete savings goal “{{name}}”",
+    "account": "Account",
     "progressAria": "Progress of “{{name}}”"
   },
   "form": {
@@ -46,6 +47,8 @@
     "target": "Target amount",
     "current": "Already saved",
     "deadline": "Target date (optional)",
+    "account": "Account (optional)",
+    "accountNone": "No account",
     "icon": "Symbol",
     "color": "Colour",
     "notes": "Notes",
@@ -99,6 +102,10 @@
     "yearTooBig": "The year {{year}} is too late: {{max}} at the latest."
   },
   "hints": {
+    "account": {
+      "title": "Choose an account",
+      "body": "Shows the savings goals of this account and the goals without an account. “All accounts” is always the last choice and shows every goal. Your choice also applies on the dashboard, on transactions, in the budget planner and on loans. You set a goal’s account when you edit it."
+    },
     "add": {
       "title": "New savings goal",
       "body": "Create a savings goal here: a name, a target amount and, if you like, a target date."

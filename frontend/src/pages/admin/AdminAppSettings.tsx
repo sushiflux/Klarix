@@ -227,7 +227,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
 
           <Section icon={<Eraser size={15} aria-hidden="true" />} title={t('admin.cache')} sub={t('admin.cacheSub')}>
             {flushError != null && <ErrorNotice error={flushError} title={t('admin.cacheFailed')} />}
-            <div className="cl-form-actions cl-form-actions--plain">
+            <div className="cl-form-actions">
               <LoadingButton type="button" className="cl-btn cl-btn-ghost" loading={flushing} onClick={doFlush}>{t('admin.cacheFlush')}</LoadingButton>
               <ReservedMessage reserve={[t('admin.cacheFlushed')]} lines={1}>
                 {flushed && <span className="cl-msg cl-msg-success"><CheckCircle size={13} aria-hidden="true" /> {t('admin.cacheFlushed')}</span>}

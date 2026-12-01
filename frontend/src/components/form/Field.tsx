@@ -20,7 +20,9 @@ export interface FieldProps {
   onChange: (next: string) => void
   /** `date` expects and reports `YYYY-MM-DD` or an empty string; an unfinished date is not reported by the browser, so it is never shown red. */
   type?: 'text' | 'password' | 'email' | 'number' | 'search' | 'tel' | 'url' | 'date'
-  as?: 'input' | 'textarea'
+  /** `select` needs `options`; it has no typing, so only `serverError`, `hint`, `disabled` and the other shared props apply to it. */
+  as?: 'input' | 'textarea' | 'select'
+  options?: readonly { value: string; label: string }[]
   rules?: readonly Rule[]
   /** True after a submit attempt: every problem is shown, also in untouched fields. */
   submitted?: boolean
@@ -56,7 +58,7 @@ export interface FieldProps {
  * reserved room for its message, server answers that vanish on edit. Native validation attributes are deliberately not used.
  */
 export default function Field({
-  name, label, value, onChange, type = 'text', as = 'input', rules = [], submitted = false, serverError, hint, reserve = [],
+  name, label, value, onChange, type = 'text', as = 'input', options = [], rules = [], submitted = false, serverError, hint, reserve = [],
   placeholder, autoComplete, disabled, required, maxLength, inputMode, rows = 3, autoFocus, revealable, suffix, inputRef, inputProps,
   onKeyDown, onBlur, onValidity, className = '', resetKey = 0,
 }: FieldProps) {
@@ -127,7 +129,25 @@ export default function Field({
         {required && <span className="cl-field-required" aria-hidden> *</span>}
       </label>
       <div className="cl-field-control-wrap">
-        {as === 'textarea' ? (
+        {as === 'select' ? (
+          <select
+            id={id}
+            name={name}
+            value={value}
+            disabled={disabled}
+            autoFocus={autoFocus}
+            className="cl-field-control"
+            aria-invalid={invalid || undefined}
+            aria-describedby={common['aria-describedby']}
+            onBlur={onBlur}
+            onChange={(e) => {
+              setDirty(true)
+              onChange(e.target.value)
+            }}
+          >
+            {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+          </select>
+        ) : as === 'textarea' ? (
           <textarea {...common} rows={rows} ref={inputRef as Ref<HTMLTextAreaElement>} />
         ) : (
           <input {...common} type={inputType} inputMode={inputMode} ref={inputRef as Ref<HTMLInputElement>} />

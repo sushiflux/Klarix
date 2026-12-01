@@ -18,46 +18,43 @@ public static class DatabaseSeeder
         "Commerzbank", "DKB", "ING", "Volksbank", "Sparkasse", "Sonstige",
     ];
 
-    // Startup only: every user without payment methods gets the defaults. Runtime code that creates
-    // a user must use the per-user overload below; this one would also give the defaults back to
-    // users who deleted them on purpose, and it fails for a user deleted between read and insert.
-    public static async Task EnsurePaymentMethodsAsync(AppDbContext db)
+    // The default lists are given exactly once per user ("deleted stays deleted"). The marker
+    // ApplicationUser.DefaultListsSeededAt records that it happened; deleting every entry later
+    // never brings the defaults back. Every user-creation path calls this inside its own
+    // transaction, so the user, the defaults and the marker are committed together.
+    // `user` must be tracked by `db`; this saves.
+    public static async Task SeedDefaultListsAsync(AppDbContext db, ApplicationUser user)
     {
-        var userIds = await db.Users.Select(u => u.Id).ToListAsync();
-        foreach (var uid in userIds)
+        await AddDefaultListsAsync(db, user.Id);
+        user.DefaultListsSeededAt = DateTime.UtcNow;
+        await db.SaveChangesAsync();
+    }
+
+    // Start-up: only users whose marker is still null (accounts created by a version without the
+    // marker are marked by the migration; this covers rows that appeared some other way). A list
+    // that already holds entries is left alone, then the user is marked. Idempotent.
+    public static async Task SeedDefaultListsForUnseededUsersAsync(AppDbContext db, ILogger logger)
+    {
+        var users = await db.Users.Where(u => u.DefaultListsSeededAt == null).ToListAsync();
+        if (users.Count == 0) return;
+
+        foreach (var user in users)
         {
-            if (await db.PaymentMethods.AnyAsync(p => p.UserId == uid)) continue;
-            db.PaymentMethods.AddRange(DefaultPaymentMethods.Select(n => new PaymentMethod { UserId = uid, Name = n }));
+            await AddDefaultListsAsync(db, user.Id);
+            user.DefaultListsSeededAt = DateTime.UtcNow;
         }
+        // One SaveChanges = one transaction: either every user is seeded and marked, or none.
         await db.SaveChangesAsync();
+        logger.LogInformation("Standard-Zahlungsarten und -Kreditgeber für {Count} Konto/Konten angelegt (einmalig pro Konto).", users.Count);
     }
 
-    // Seeds the defaults for this one user, if they have no payment methods yet.
-    public static async Task EnsurePaymentMethodsAsync(AppDbContext db, int userId)
+    // Adds the defaults of each list the user does not have any entry in yet (nothing is saved).
+    private static async Task AddDefaultListsAsync(AppDbContext db, int userId)
     {
-        if (await db.PaymentMethods.AnyAsync(p => p.UserId == userId)) return;
-        db.PaymentMethods.AddRange(DefaultPaymentMethods.Select(n => new PaymentMethod { UserId = userId, Name = n }));
-        await db.SaveChangesAsync();
-    }
-
-    // Startup only, see EnsurePaymentMethodsAsync(db).
-    public static async Task EnsureLendersAsync(AppDbContext db)
-    {
-        var userIds = await db.Users.Select(u => u.Id).ToListAsync();
-        foreach (var uid in userIds)
-        {
-            if (await db.Lenders.AnyAsync(l => l.UserId == uid)) continue;
-            db.Lenders.AddRange(DefaultLenders.Select(n => new Lender { UserId = uid, Name = n }));
-        }
-        await db.SaveChangesAsync();
-    }
-
-    // Seeds the defaults for this one user, if they have no lenders yet.
-    public static async Task EnsureLendersAsync(AppDbContext db, int userId)
-    {
-        if (await db.Lenders.AnyAsync(l => l.UserId == userId)) return;
-        db.Lenders.AddRange(DefaultLenders.Select(n => new Lender { UserId = userId, Name = n }));
-        await db.SaveChangesAsync();
+        if (!await db.PaymentMethods.AnyAsync(p => p.UserId == userId))
+            db.PaymentMethods.AddRange(DefaultPaymentMethods.Select(n => new PaymentMethod { UserId = userId, Name = n }));
+        if (!await db.Lenders.AnyAsync(l => l.UserId == userId))
+            db.Lenders.AddRange(DefaultLenders.Select(n => new Lender { UserId = userId, Name = n }));
     }
 
     public const string UnbekanntCategoryName = "Keine Kategorie";
@@ -243,22 +240,33 @@ public static class DatabaseSeeder
     }
 
     // Recomputes NormalizedUsername with the rule of the code (FieldRules.NormalizeUsername:
-    // Trim + ToUpperInvariant). The migration that introduced the column filled it with SQL
-    // UPPER(TRIM()), which depends on the database collation: under a C/POSIX collation it leaves
-    // umlauts as they are ("müller" -> "MüLLER"), so "Müller" created later would not collide.
-    // Names that collide under the code rule keep a "#<id>" suffix on the later account, exactly
-    // like the migration did, and keep signing in with their exact name (AuthService). Cheap no-op
-    // once everything agrees.
+    // trim, Unicode NFKC, upper-invariant). Two reasons it must run at every start: the migration
+    // that introduced the column filled it with SQL UPPER(TRIM()), which depends on the database
+    // collation (under a C/POSIX collation "müller" -> "MüLLER", so "Müller" created later would not
+    // collide), and accounts created before the NFKC rule may hold look-alike names (fullwidth
+    // letters) next to the plain name. Names that collide under the code rule keep a "#<id>" suffix
+    // on the later account and a warning names both accounts; they keep signing in with their exact
+    // name (AuthService). The stored Username itself is never rewritten. Cheap no-op once everything agrees.
     public static async Task NormalizeUsernamesAsync(AppDbContext db, ILogger logger)
     {
         var users = await db.Users.OrderBy(u => u.Id).ToListAsync();
-        var taken = new HashSet<string>(StringComparer.Ordinal);
+        var taken = new Dictionary<string, ApplicationUser>(StringComparer.Ordinal);
         var wanted = new Dictionary<int, string>();
+        var collisions = new List<(ApplicationUser Later, ApplicationUser Earlier)>();
         foreach (var u in users)
         {
             var normalized = Klarix.Api.Security.FieldRules.NormalizeUsername(u.Username);
-            var value = taken.Add(normalized) ? normalized : normalized + "#" + u.Id;
-            taken.Add(value);
+            string value;
+            if (taken.TryGetValue(normalized, out var earlier))
+            {
+                value = normalized + "#" + u.Id;
+                collisions.Add((u, earlier));
+            }
+            else
+            {
+                value = normalized;
+                taken[normalized] = u;
+            }
             wanted[u.Id] = value;
         }
 
@@ -273,6 +281,13 @@ public static class DatabaseSeeder
         foreach (var u in changing) u.NormalizedUsername = wanted[u.Id];
         await db.SaveChangesAsync();
         await tx.CommitAsync();
+
+        // Only collisions found now are reported (an already suffixed account is not in `changing`),
+        // so the warning does not repeat at every start.
+        var changingIds = changing.Select(u => u.Id).ToHashSet();
+        foreach (var (later, earlier) in collisions.Where(c => changingIds.Contains(c.Later.Id)))
+            logger.LogWarning("Benutzername „{Username}“ (Konto {Id}) ist nach der Normalisierung (Unicode NFKC, Groß-/Kleinschreibung) gleich wie „{Other}“ (Konto {OtherId}). Das spätere Konto behält seinen Namen und bekommt den Schlüssel mit Suffix #{Id}; Anmeldung nur mit dem genauen Namen. Bitte eines der Konten umbenennen oder löschen.",
+                later.Username, later.Id, earlier.Username, earlier.Id, later.Id);
         logger.LogInformation("Normalisierte Benutzernamen von {Count} Konto/Konten an die Regel des Codes angeglichen.", changing.Count);
     }
 }

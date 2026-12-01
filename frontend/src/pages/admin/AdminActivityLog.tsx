@@ -14,7 +14,7 @@ const PAGE_SIZE = 50
 
 // Colour kinds of the action badges, all from tokens (text >= 4.5:1 on its own background in light and dark)
 // Time and IP cells: monospace; the font size of .cl-table td (components/shared/table.css) outranks a single class
-const TIME_CELL = 'cl-log-time whitespace-nowrap text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]'
+const TIME_CELL = 'whitespace-nowrap text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]'
 
 function actionKind(action: string): 'income' | 'warning' | 'expense' | 'info' | 'neutral' {
   if (action.endsWith('Created') || action === 'AdminSetup' || action === 'TwoFactorEnabled' || action === 'PasskeyAdded' || action === 'BankConnectionAdded') return 'income'
@@ -105,7 +105,7 @@ export default function AdminActivityLog() {
                     <td className={MUTED_CELL}>{e.username || '—'}</td>
                     <td><ActionBadge action={e.action} /></td>
                     <td className={MUTED_CELL}>{e.targetName || '—'}</td>
-                    <td className="cl-admin-muted cl-log-detail max-w-[360px] text-text-2 wrap-anywhere">{e.detail || '—'}</td>
+                    <td className="cl-log-detail max-w-[360px] text-text-2 wrap-anywhere">{e.detail || '—'}</td>
                     <td className={TIME_CELL}>{e.ipAddress || '—'}</td>
                     <td><span className={`cl-badge cl-log-cat cl-log-cat--${e.category}`}>{t(`admin.log.cat.${e.category}`, { defaultValue: e.category })}</span></td>
                   </tr>

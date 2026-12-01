@@ -68,7 +68,7 @@
 
 [Setup]
 ; The id identifies the installation for upgrades. Do not change it once customers have installed.
-AppId={{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}
+AppId={{ACB13317-8F9B-4DF2-B719-B75B65AC90E9}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} v{#AppVersion}{#ChannelSymbol}
@@ -968,7 +968,7 @@ end;
 
 // ---------------------------------------------------------------- settings of an existing installation
 
-// Returns the install directory of a previous installation (Klarix, or Fluxo from before the rename: same AppId) via the
+// Returns the install directory of a previous Klarix installation (same AppId) via the
 // Inno Setup uninstall registry key, or an empty string if not found.
 function GetPreviousInstallDir(): String;
 var
@@ -976,10 +976,10 @@ var
 begin
   Dir := '';
   if not RegQueryStringValue(HKLM,
-    'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1',
+    'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{ACB13317-8F9B-4DF2-B719-B75B65AC90E9}_is1',
     'InstallLocation', Dir) then
     RegQueryStringValue(HKLM,
-      'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}_is1',
+      'SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\{ACB13317-8F9B-4DF2-B719-B75B65AC90E9}_is1',
       'InstallLocation', Dir);
   if (Length(Dir) > 0) and (Dir[Length(Dir)] = '\') then
     Dir := Copy(Dir, 1, Length(Dir) - 1);

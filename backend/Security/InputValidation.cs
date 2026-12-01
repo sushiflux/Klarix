@@ -92,6 +92,11 @@ public static class FinanceInputValidation
         return e;
     }
 
+    // The optional accountId of a goal or loan must name an account of the caller. One message for
+    // "does not exist" and "belongs to someone else", so ids cannot be probed.
+    public static void AccountNotOwned(FieldErrors errors, int accountId) =>
+        errors.Add("accountId", $"Das gewählte Konto (Id {accountId}) wurde nicht gefunden oder gehört nicht zu dir.");
+
     // Deposit into a goal / payment on a debt: the amount must be positive.
     public static FieldErrors PositiveAmount(decimal amount)
     {

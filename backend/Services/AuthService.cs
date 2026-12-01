@@ -16,10 +16,15 @@ public class AuthService(IDbContextFactory<AppDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync();
         var trimmed    = username.Trim();
+        var canonical  = FieldRules.CanonicalUsername(trimmed);
         var normalized = FieldRules.NormalizeUsername(trimmed);
-        // Exact match first: installations from before the case-insensitive rule may still hold
-        // two names that differ only in case; each of them must keep logging in with its own name.
+        // Exact match first: installations from before the case-insensitive and NFKC rules may still
+        // hold names that differ from another account only in case or as look-alikes (fullwidth
+        // letters); each of them must keep logging in with its own exact name. Then the canonical
+        // (NFKC) form, then the case-insensitive key, so the fullwidth form of "pt-bert" signs in to
+        // the account "pt-bert".
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username == trimmed)
+                ?? (canonical != trimmed ? await db.Users.FirstOrDefaultAsync(u => u.Username == canonical) : null)
                 ?? await db.Users.FirstOrDefaultAsync(u => u.NormalizedUsername == normalized);
 
         var ok = BCrypt.Net.BCrypt.Verify(password, user?.PasswordHash ?? DummyHash);

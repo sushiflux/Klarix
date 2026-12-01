@@ -13,7 +13,7 @@ import { useSearchParams } from 'react-router'
 import { useUrlPatch } from '../../hooks/useUrlParams'
 import { useAuthRules } from '../../hooks/useAuthRules'
 import { useFormValidation } from '../../hooks/useFormValidation'
-import { displayNameRules, email as emailRule, passwordRules, usernameRules } from '../../lib/rules'
+import { USERNAME_SERVER_RESERVE, canonicalUsername, displayNameRules, email as emailRule, passwordRules, usernameRules } from '../../lib/rules'
 import { formatDate, formatDateTime } from '../../i18n/format'
 import { useConfirm, useInform } from '../../components/dialogs/useConfirm'
 import { useStepUp, isStepUpCancelled } from '../../components/dialogs/useStepUp'
@@ -53,7 +53,7 @@ function RoleBadge({ role }: { role: string }) {
 function splitServerError(err: unknown): { fields: Record<string, string>; rest: unknown } {
   const e = extractApiError(err)
   if (e.code === 'validation_failed' && e.fields && Object.keys(e.fields).some(k => k !== '')) return { fields: e.fields, rest: e.fields[''] ? err : null }
-  if (e.code === 'user.username_taken' || e.code === 'user.username_invalid') return { fields: { username: e.message }, rest: null }
+  if (e.code === 'user.username_taken' || e.code === 'user.username_invalid' || e.code === 'user.username_mixed_scripts') return { fields: { username: e.message }, rest: null }
   if (e.code === 'password.policy') return { fields: { password: e.message }, rest: null }
   return { fields: {}, rest: err }
 }
@@ -86,7 +86,7 @@ function CreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: (u: U
     if (!v.attempt()) return
     setSaving(true); setError(null); setServerFields({})
     try {
-      onSaved(await run(() => createUser({ ...form, displayName: form.displayName || form.username })))
+      onSaved(await run(() => createUser({ ...form, displayName: form.displayName || canonicalUsername(form.username) })))
     } catch (err) {
       if (isStepUpCancelled(err)) return
       const s = splitServerError(err)
@@ -98,7 +98,7 @@ function CreateModal({ onClose, onSaved }: { onClose: () => void; onSaved: (u: U
     <Modal title={t('admin.users.newTitle')} onClose={onClose} width="520px">
       <form onSubmit={submit} noValidate className={FORM}>
         <div className="cl-form-row">
-          <Field {...v.field('username')} label={t('login.username')} value={form.username} onChange={x => set('username', x)} autoComplete="off" autoFocus serverError={serverFields.username} />
+          <Field {...v.field('username')} label={t('login.username')} value={form.username} onChange={x => set('username', x)} autoComplete="off" autoFocus serverError={serverFields.username} reserve={[USERNAME_SERVER_RESERVE]} />
           <Field {...v.field('password')} label={t('login.password')} type="password" revealable value={form.password} onChange={x => set('password', x)} autoComplete="new-password" serverError={serverFields.password} />
         </div>
         <div className="cl-form-row">

@@ -4,6 +4,7 @@ import type { Goal } from '../../api/goals'
 import CornerAction from '../../components/controls/CornerAction'
 import { BAR_FILL, BAR_TRACK } from '../../components/shared/progressBar'
 import { GOAL_CARD } from './classes'
+import AccountNote from './AccountNote'
 import CategoryIcon from '../../components/shared/CategoryIcon'
 import { formatDate } from '../../i18n/format'
 import { dayDiff } from './clock'
@@ -13,6 +14,8 @@ interface Props {
   goal: Goal
   /** Today as YYYY-MM-DD (from useToday), so the card never reads the clock while rendering. */
   today: string
+  /** Name of the goal's account; the line is only shown when the goal has one. */
+  accountName?: string
   onEdit: () => void
   onDelete: () => void
   onDeposit: () => void
@@ -21,7 +24,7 @@ interface Props {
   hintDeposit?: boolean
 }
 
-export default function GoalCard({ goal, today, onEdit, onDelete, onDeposit, hintCard, hintDeposit }: Props) {
+export default function GoalCard({ goal, today, accountName, onEdit, onDelete, onDeposit, hintCard, hintDeposit }: Props) {
   const { t } = useTranslation('goals')
   const pct = goal.targetAmount > 0 ? Math.min((goal.currentAmount / goal.targetAmount) * 100, 100) : 0
   const done = goal.currentAmount >= goal.targetAmount
@@ -56,6 +59,7 @@ export default function GoalCard({ goal, today, onEdit, onDelete, onDeposit, hin
             </div>
             <div className="cl-card-titles">
               <div className="cl-card-name">{goal.name}</div>
+              {accountName && <AccountNote name={accountName} label={t('card.account')} />}
               {goal.notes && <div className="cl-card-note">{goal.notes}</div>}
             </div>
           </div>

@@ -12,6 +12,7 @@ import { DevModeProvider } from './context/DevModeContext'
 import { AppSettingsProvider } from './context/AppSettingsContext'
 import { AccountsPresenceProvider } from './context/AccountsContext'
 import { IconPackProvider } from './context/IconPackContext'
+import { BudgetAlertsProvider } from './context/BudgetAlertsProvider'
 import { AUTH_SIGNAL_EVENT, type AuthSignalDetail } from './api/client'
 
 // All pages except Login are code-split with React.lazy(): Login is the only page that is certain to be needed on the first visit
@@ -73,6 +74,7 @@ export default function App() {
       <AuthProvider>
         <AppSettingsProvider>
         <AccountsPresenceProvider>
+        <BudgetAlertsProvider>
         <IconPackProvider>
         <SessionTimeout />
         <BrowserRouter>
@@ -117,6 +119,7 @@ export default function App() {
           </Suspense>
         </BrowserRouter>
         </IconPackProvider>
+        </BudgetAlertsProvider>
         </AccountsPresenceProvider>
         </AppSettingsProvider>
       </AuthProvider>

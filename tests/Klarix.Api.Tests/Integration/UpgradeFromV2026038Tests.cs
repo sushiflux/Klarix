@@ -185,6 +185,18 @@ public class UpgradeFromV2026038Tests(V2026038App app) : IClassFixture<V2026038A
     }
 
     [Fact]
+    public async Task Every_account_of_the_old_release_counts_as_seeded_so_no_default_list_is_refilled()
+    {
+        PgTest.Require();
+        // The migration marks the accounts that existed before the marker column: the old start-up seeding
+        // had already been through them, so "deleted stays deleted" applies from the first start on.
+        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Users\" WHERE \"DefaultListsSeededAt\" IS NULL"));
+        // And the start-up seeding gave nobody defaults on top (the old state had no payment methods or lenders).
+        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM \"PaymentMethods\""));
+        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Lenders\""));
+    }
+
+    [Fact]
     public async Task Both_bank_connections_survive_with_their_account_and_their_credentials_are_re_encrypted_and_still_readable()
     {
         PgTest.Require();

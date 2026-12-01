@@ -57,8 +57,10 @@ test.describe('crash page (release build)', () => {
   test('a render error shows the calm English page, copies the complete report and recovers on reload', async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
     await createAccount(api)
-    // the answer of the server has the wrong shape: the page cannot be drawn
-    await page.route('**/api/goals', (route) =>
+    // the answer of the server has the wrong shape: the page cannot be drawn. The list request carries the selected account (?accountId=), so the
+    // matcher takes the path with or without a query.
+    const goalsList = /\/api\/goals(\?.*)?$/
+    await page.route(goalsList, (route) =>
       route.request().method() === 'GET' ? route.fulfill({ status: 200, contentType: 'application/json', body: '{"unexpected":true}' }) : route.continue())
     await page.goto('/goals')
 
@@ -78,7 +80,7 @@ test.describe('crash page (release build)', () => {
     expect(report).toContain('/goals')
     expect(report).toContain('release')
 
-    await page.unroute('**/api/goals')
+    await page.unroute(goalsList)
     await page.getByRole('button', { name: 'Reload page' }).click()
     await expect(page.getByRole('button', { name: 'Erstes Ziel anlegen' })).toBeVisible()
   })

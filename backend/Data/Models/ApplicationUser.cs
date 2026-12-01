@@ -42,6 +42,12 @@ public class ApplicationUser
     // this feature existed.
     public string?   WhatsNewSeenVersion { get; set; }
 
+    // When the default payment methods and lenders were handed to this user. They are given exactly
+    // once: null = not yet (start-up seeding or the user-creation transaction does it and sets this),
+    // set = never again, so a list the user emptied on purpose stays empty after every restart.
+    // The migration marks every account that existed before this column.
+    public DateTime? DefaultListsSeededAt { get; set; }
+
     // Countdown-Maske
     public bool   CountdownEnabled  { get; set; } = false;
     public string? CountdownItemsJson { get; set; }

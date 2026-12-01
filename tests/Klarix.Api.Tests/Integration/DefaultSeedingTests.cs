@@ -1,4 +1,8 @@
 using System.Net;
+using Klarix.Api.Data;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Klarix.Api.Tests.Support;
 
 namespace Klarix.Api.Tests.Integration;
@@ -63,5 +67,41 @@ public class DefaultSeedingTests(DefaultApp app) : IClassFixture<DefaultApp>
         Assert.Equal(DefaultLenderCount, await CountAsync(newcomer.Token, "/api/lenders"));
         Assert.Equal(DefaultPaymentMethodCount, await CountAsync(keeper.Token, "/api/payment-methods"));
         Assert.Equal(DefaultLenderCount, await CountAsync(keeper.Token, "/api/lenders"));
+    }
+
+    [Fact]
+    public async Task New_users_are_marked_and_emptied_lists_do_not_come_back_when_the_start_up_seeding_runs()
+    {
+        PgTest.Require();
+        var admin = await app.AdminTokenAsync();   // the first administrator went through the setup path
+
+        var id = await ApiHelpers.CreateUserAsync(app, admin, "seed-marked");
+        var signedIn = await ApiHelpers.LoginAsync(app, "seed-marked");
+        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Users\" WHERE \"DefaultListsSeededAt\" IS NULL"));
+        Assert.Equal(DefaultPaymentMethodCount, await CountAsync(signedIn.Token, "/api/payment-methods"));
+        Assert.Equal(DefaultLenderCount, await CountAsync(admin, "/api/lenders"));
+
+        await DeleteAllAsync(signedIn.Token, "/api/payment-methods");
+        await DeleteAllAsync(signedIn.Token, "/api/lenders");
+        await DeleteAllAsync(admin, "/api/payment-methods");
+        await DeleteAllAsync(admin, "/api/lenders");
+
+        // What Program.cs runs at every start (the real database, the real marker column).
+        var factory = app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>();
+        await using (var db = await factory.CreateDbContextAsync(Ct))
+            await DatabaseSeeder.SeedDefaultListsForUnseededUsersAsync(db, NullLogger.Instance);
+
+        Assert.Equal(0, await CountAsync(signedIn.Token, "/api/payment-methods"));
+        Assert.Equal(0, await CountAsync(signedIn.Token, "/api/lenders"));
+        Assert.Equal(0, await CountAsync(admin, "/api/payment-methods"));
+        Assert.Equal(0, await CountAsync(admin, "/api/lenders"));
+
+        // A row without the marker (e.g. inserted by an older version) is seeded exactly once.
+        await app.ExecuteSqlAsync($"UPDATE \"Users\" SET \"DefaultListsSeededAt\" = NULL WHERE \"Id\" = {id}");
+        await using (var db = await factory.CreateDbContextAsync(Ct))
+            await DatabaseSeeder.SeedDefaultListsForUnseededUsersAsync(db, NullLogger.Instance);
+        Assert.Equal(DefaultPaymentMethodCount, await CountAsync(signedIn.Token, "/api/payment-methods"));
+        Assert.Equal(DefaultLenderCount, await CountAsync(signedIn.Token, "/api/lenders"));
+        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Users\" WHERE \"DefaultListsSeededAt\" IS NULL"));
     }
 }

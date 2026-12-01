@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import type { Goal, GoalInput } from '../../api/goals'
+import type { AccountSummary } from '../../api/accounts'
 import Field from '../../components/form/Field'
 import LoadingButton from '../../components/controls/LoadingButton'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, required } from '../../lib/rules'
 import { amountRule, dateRule, MAX_AMOUNT, parseDecimal, toFieldText } from './numberRules'
+import { ACCOUNT_SERVER_RESERVE, accountFieldValue, accountFromField, accountOptions } from './accountScope'
 import { splitServerError } from './serverErrors'
 import ColorField from './ColorField'
 import IconField from './IconField'
@@ -23,21 +25,25 @@ const COLOR_PRESETS = [
   '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b',
 ]
 
-const KNOWN_FIELDS = ['name', 'targetAmount', 'currentAmount', 'deadline', 'notes']
+const KNOWN_FIELDS = ['name', 'targetAmount', 'currentAmount', 'deadline', 'notes', 'accountId']
 
 interface Props {
   goal?: Goal
+  /** The user's accounts for the optional account field (creation order). */
+  accounts: AccountSummary[]
   onSave: (d: GoalInput) => Promise<void>
   onClose: () => void
 }
 
 /** Create / edit form of a savings goal: live validation on every keystroke, errors of the server at the field or as a full notice. */
-export default function GoalForm({ goal, onSave, onClose }: Props) {
+export default function GoalForm({ goal, accounts, onSave, onClose }: Props) {
   const { t } = useTranslation('goals')
   const [name, setName] = useState(goal?.name ?? '')
   const [target, setTarget] = useState(goal ? toFieldText(goal.targetAmount) : '')
   const [current, setCurrent] = useState(goal && goal.currentAmount > 0 ? toFieldText(goal.currentAmount) : '')
   const [deadline, setDeadline] = useState(goal?.deadline ? goal.deadline.slice(0, 10) : '')
+  // The account is optional; a new goal starts without one, so it shows under every account choice
+  const [account, setAccount] = useState(accountFieldValue(accounts, goal?.accountId))
   const [icon, setIcon] = useState(goal?.icon ?? 'savings')
   const [color, setColor] = useState(goal?.color ?? COLOR_PRESETS[0])
   const [notes, setNotes] = useState(goal?.notes ?? '')
@@ -68,6 +74,7 @@ export default function GoalForm({ goal, onSave, onClose }: Props) {
         targetAmount: parseDecimal(target) ?? 0,
         currentAmount: parseDecimal(current) ?? 0,
         deadline: deadline || null,
+        accountId: accountFromField(account),
         color,
         icon,
         notes: notes.trim(),
@@ -96,8 +103,12 @@ export default function GoalForm({ goal, onSave, onClose }: Props) {
                inputMode="decimal" suffix={unit} serverError={serverFields.currentAmount} />
       </div>
 
-      <Field type="date" {...v.field('deadline')} label={t('form.deadline')} value={deadline} onChange={setDeadline}
-       serverError={serverFields.deadline} />
+      <div className="cl-form-row">
+        <Field type="date" {...v.field('deadline')} label={t('form.deadline')} value={deadline} onChange={setDeadline}
+         serverError={serverFields.deadline} />
+        <Field as="select" name="account" label={t('form.account')} value={account} onChange={setAccount}
+               options={accountOptions(accounts, t('form.accountNone'))} serverError={serverFields.accountId} reserve={[ACCOUNT_SERVER_RESERVE]} />
+      </div>
 
       <IconField label={t('form.icon')} value={icon} onChange={setIcon} icons={ICON_OPTIONS} />
       <ColorField ns="goals" label={t('form.color')} value={color} onChange={setColor} presets={COLOR_PRESETS} />

@@ -6,11 +6,15 @@ namespace Klarix.Api.Services;
 
 public class DebtService(IDbContextFactory<AppDbContext> factory)
 {
-    public async Task<List<Debt>> GetAllAsync(int userId)
+    // accountId (optional): the loans of that account plus the loans without an account (those belong to no
+    // account and show everywhere). Without it: all loans. An id of someone else's account matches none of
+    // the caller's loans, so it leaks nothing and only the unassigned ones are returned.
+    public async Task<List<Debt>> GetAllAsync(int userId, int? accountId = null)
     {
         await using var db = await factory.CreateDbContextAsync();
         return await db.Debts
             .Where(d => d.UserId == userId)
+            .Where(d => accountId == null || d.AccountId == null || d.AccountId == accountId)
             .Include(d => d.Lender)
             .OrderBy(d => d.CreatedAt)
             .ToListAsync();
@@ -35,6 +39,7 @@ public class DebtService(IDbContextFactory<AppDbContext> factory)
             Notes             = input.Notes,
             Color             = input.Color,
             LenderId          = input.LenderId,
+            AccountId         = input.AccountId,
         };
         db.Debts.Add(debt);
         await db.SaveChangesAsync();
@@ -60,9 +65,17 @@ public class DebtService(IDbContextFactory<AppDbContext> factory)
         debt.Notes             = input.Notes;
         debt.Color             = input.Color;
         debt.LenderId          = input.LenderId;
+        debt.AccountId         = input.AccountId;
 
         await db.SaveChangesAsync();
         return (debt, null);
+    }
+
+    // True when the account exists and belongs to the user (for the optional accountId of a loan).
+    public async Task<bool> OwnsAccountAsync(int userId, int accountId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await OwnershipGuard.OwnsAccountAsync(db, userId, accountId);
     }
 
     public async Task<bool> DeleteAsync(int userId, int id)
@@ -111,5 +124,6 @@ public record DebtInput(
     DateOnly StartDate,
     string?  Notes,
     string   Color,
-    int?     LenderId
+    int?     LenderId,
+    int?     AccountId = null
 );

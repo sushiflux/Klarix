@@ -16,14 +16,17 @@ public class DebtsController(DebtService svc, ActivityLogService log) : ApiContr
     private string UserName => User.FindFirst("name")?.Value ?? "";
 
     [HttpGet]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await svc.GetAllAsync(UserId));
+    // accountId (optional): the loans of that account plus the loans without an account; without it all loans.
+    public async Task<IActionResult> GetAll([FromQuery] int? accountId = null) =>
+        Ok(await svc.GetAllAsync(UserId, accountId));
 
     [HttpPost]
     [RequireFeature(AppSettingsService.Keys.FeatureDebts, "Kredite & Schulden")]
     public async Task<IActionResult> Create([FromBody] DebtInput input)
     {
         var invalid = FinanceInputValidation.Debt(input);
+        if (input.AccountId is { } accountId && !await svc.OwnsAccountAsync(UserId, accountId))
+            FinanceInputValidation.AccountNotOwned(invalid, accountId);
         if (!invalid.IsEmpty) return ValidationFailed(invalid);
         var (result, error) = await svc.CreateAsync(UserId, input);
         if (error is not null) return Fail(error);
@@ -36,6 +39,8 @@ public class DebtsController(DebtService svc, ActivityLogService log) : ApiContr
     public async Task<IActionResult> Update(int id, [FromBody] DebtInput input)
     {
         var invalid = FinanceInputValidation.Debt(input);
+        if (input.AccountId is { } accountId && !await svc.OwnsAccountAsync(UserId, accountId))
+            FinanceInputValidation.AccountNotOwned(invalid, accountId);
         if (!invalid.IsEmpty) return ValidationFailed(invalid);
         var (result, error) = await svc.UpdateAsync(UserId, id, input);
         if (error is not null) return Fail(error);

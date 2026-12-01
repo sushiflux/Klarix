@@ -9,7 +9,7 @@ import { extractApiError } from '../api/errors'
 import { useFormValidation } from '../hooks/useFormValidation'
 import { useAuthRules } from '../hooks/useAuthRules'
 import { useLanguage } from '../hooks/useLanguage'
-import { passwordRules, usernameRules, required, sameAs, oneTimeCode } from '../lib/rules'
+import { USERNAME_SERVER_RESERVE, canonicalUsername, passwordRules, usernameRules, required, sameAs, oneTimeCode } from '../lib/rules'
 import Field from '../components/form/Field'
 import LoadingButton from '../components/controls/LoadingButton'
 import Segmented from '../components/controls/Segmented'
@@ -63,6 +63,8 @@ export default function Login() {
   const [setupPasswordRepeat, setSetupPasswordRepeat] = useState('')
   const [setupCode, setSetupCode] = useState('')
   const [setupCodeError, setSetupCodeError] = useState<string | null>(null)
+  // Server answer about the user name of the first administrator (taken, invalid, mixed scripts); it vanishes when the field is edited
+  const [setupUsernameError, setSetupUsernameError] = useState<string | null>(null)
 
   // Notice left by the api client when the session ended (revoked, reuse of a refresh token, ...): read once, shown until sign-in
   const [notice] = useState(() => takeSessionNotice())
@@ -109,15 +111,16 @@ export default function Login() {
 
   const submitSetup = async (e: FormEvent) => {
     e.preventDefault()
-    setError(null); setSetupCodeError(null)
+    setError(null); setSetupCodeError(null); setSetupUsernameError(null)
     if (!setupForm.attempt()) return
     setLoading(true)
     try {
       // The server creates the account and signs it in; the context stores the answer like a normal sign-in, so no page reload is needed
-      redirectAfterLogin(await setup(username, password, username, setupCode))
+      redirectAfterLogin(await setup(username, password, canonicalUsername(username), setupCode))
     } catch (err) {
       const apiError = extractApiError(err)
       if (apiError.code === 'setup.code_invalid') setSetupCodeError(apiError.message)
+      else if (apiError.code === 'user.username_mixed_scripts' || apiError.code === 'user.username_invalid' || apiError.code === 'user.username_taken') setSetupUsernameError(apiError.message)
       else if (apiError.code === 'setup.already_done') setSetupState({ required: false })
       else fail(err)
     } finally { setLoading(false) }
@@ -183,7 +186,7 @@ export default function Login() {
 
               <form onSubmit={submitSetup} noValidate className={FORM_STACK}>
                 <Field {...setupForm.field('username')} label={t('login.username')} value={username} onChange={setUsername}
-                  autoComplete="username" autoFocus />
+                  autoComplete="username" autoFocus serverError={setupUsernameError} reserve={[USERNAME_SERVER_RESERVE]} />
                 <Field {...setupForm.field('password')} label={t('login.password')} type="password" revealable value={password}
                   onChange={setPassword} autoComplete="new-password" />
                 <Field {...setupForm.field('repeat')} label={t('login.passwordRepeat')} type="password" revealable value={setupPasswordRepeat}

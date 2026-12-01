@@ -153,10 +153,10 @@ export function build(lang) {
     recentTransactions: tx.slice(0, 6).map((t) => ({ id: t.id, description: t.description, amount: t.amount, date: t.date, type: t.type, category: t.category && { name: t.category.name, color: t.category.color, icon: t.category.icon } })),
     budgetProgress: [],
   }
-  const goals = L.goals.map(([name, targetAmount, currentAmount, deadline, icon, color, notes], i) => ({ id: 201 + i, name, targetAmount, currentAmount, deadline, color, icon, notes, createdAt: '2026-01-01T00:00:00' }))
+  const goals = L.goals.map(([name, targetAmount, currentAmount, deadline, icon, color, notes], i) => ({ id: 201 + i, name, targetAmount, currentAmount, deadline, color, icon, notes, accountId: i < 2 ? 1 : null, createdAt: '2026-01-01T00:00:00' }))
   const lenders = L.lender.map((name, i) => ({ id: i + 1, name, icon: 'account_balance', color: ['#be123c', '#0369a1'][i] }))
   const debts = L.debts.map(([name, originalAmount, remainingAmount, interestRate, monthlyPayment, startDate, color, lenderId], i) => ({
-    id: 301 + i, name, originalAmount, remainingAmount, interestRate, introInterestRate: null, introMonths: null, monthlyPayment, startDate, notes: null, color, lenderId,
+    id: 301 + i, name, originalAmount, remainingAmount, interestRate, introInterestRate: null, introMonths: null, monthlyPayment, startDate, notes: null, color, lenderId, accountId: i === 0 ? 1 : null,
     lender: lenderId ? lenders[lenderId - 1] : null, createdAt: startDate + 'T00:00:00' }))
   const budgets = [
     { id: 1, categoryId: 1, plannedAmount: 400, month: 11, year: 2026, actual: 119.62, category: catOf(1) },

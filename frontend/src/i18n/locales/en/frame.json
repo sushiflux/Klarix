@@ -21,7 +21,9 @@
     "themeToLight": "Switch to light mode",
     "themeShortDark": "Dark theme",
     "themeShortLight": "Light theme",
-    "needsAccount": "Add an account first."
+    "needsAccount": "Add an account first.",
+    "budgetOver_one": "{{count}} budget over limit this month",
+    "budgetOver_other": "{{count}} budgets over limit this month"
   },
   "topbar": {
     "menu": "Open menu",

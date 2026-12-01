@@ -9,12 +9,19 @@ export type Goal = {
   color: string
   icon: string
   notes: string
+  /** The account the goal belongs to; omitted by the server when the goal has none (check with `!= null`). */
+  accountId?: number
   createdAt: string
 }
 
-export type GoalInput = Omit<Goal, 'id' | 'createdAt'>
+/** `accountId: null` means "no account" (the server then stores none and a foreign or unknown id is refused with `fields.accountId`). */
+export type GoalInput = Omit<Goal, 'id' | 'createdAt' | 'accountId'> & { accountId: number | null }
 
-export const getAll  = ()                           => client.get<Goal[]>('/goals').then(r => r.data)
+/**
+ * `accountId` returns the goals of that account plus the goals without an account; without it (or null = "all accounts") every goal.
+ */
+export const getAll  = (accountId?: number | null) =>
+  client.get<Goal[]>('/goals', { params: accountId != null ? { accountId } : undefined }).then(r => r.data)
 export const create  = (d: GoalInput)               => client.post<Goal>('/goals', d).then(r => r.data)
 export const update  = (id: number, d: GoalInput)   => client.put<Goal>(`/goals/${id}`, d).then(r => r.data)
 export const remove  = (id: number)                 => client.delete(`/goals/${id}`)

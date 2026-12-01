@@ -17,6 +17,8 @@ import BudgetForm from './budget/BudgetForm'
 import { money } from './budget/amount'
 import { BD_TILE } from './budget/classes'
 import { useUrlParams } from '../hooks/useUrlParams'
+import { useBudgetAlerts } from '../context/budgetAlertsState'
+import { isOverBudget } from './budget/overCount'
 
 type BudgetItem = budgetApi.BudgetItem
 
@@ -39,7 +41,7 @@ const SCREEN_HINTS: ScreenHints = {
 
 type Status = 'over' | 'warn' | 'ok'
 const statusOf = (actual: number, planned: number): Status =>
-  actual > planned ? 'over' : planned > 0 && (actual / planned) * 100 > WARN_PERCENT ? 'warn' : 'ok'
+  isOverBudget(actual, planned) ? 'over' : planned > 0 && (actual / planned) * 100 > WARN_PERCENT ? 'warn' : 'ok'
 
 // Key figures and budget cards. The status colours (ok, warn, over) are chosen per card; the accent lines (::before) of the
 // key figure and the card's notch stay CSS (pages/budget/budget-page.css, components/controls/corner-action.css).
@@ -69,6 +71,8 @@ export default function Budget() {
   const confirm = useConfirm()
   const inform = useInform()
   useScreenHints(SCREEN_HINTS)
+  // The sidebar badge counts the budgets over their plan: it is told when a budget was saved or deleted here
+  const { invalidate: invalidateBadge } = useBudgetAlerts()
 
   // The month shown is the current one, fixed when the page opens
   const [{ month, year }] = useState(() => {
@@ -123,6 +127,7 @@ export default function Budget() {
   const handleSave = async (categoryId: number, amount: number) => {
     await budgetApi.upsert({ categoryId, plannedAmount: amount, month, year })
     await refresh()
+    invalidateBadge()
   }
 
   const handleDelete = async (b: BudgetItem) => {
@@ -137,6 +142,7 @@ export default function Budget() {
     try {
       await budgetApi.remove(b.id)
       await refresh()
+      invalidateBadge()
     } catch (err) {
       await inform({ title: t('errors.delete', { name }), error: err, tone: 'error' })
     }

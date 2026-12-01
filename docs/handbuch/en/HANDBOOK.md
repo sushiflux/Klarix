@@ -116,6 +116,8 @@ You do not find your personal settings in the sidebar but in the user menu at th
 
 As long as you have not added an account, Transactions, Budget planner, Savings goals, Loans, Categories and Anomalies are greyed out. Klarix then tells you to add an account first.
 
+The **Budget planner** entry shows a small number when budgets are over their limit this month. It counts the over-limit budgets of the selected account (section 4.1). In the narrow rail you see a dot on the icon instead.
+
 With the arrow at the top of the sidebar you fold it into a narrow rail. Klarix remembers this. At the top of the unfolded sidebar you see the lettering "Klarix" with the coloured x; in the narrow rail you see only the x. On small screens (a phone, for example) the sidebar becomes a menu that you open with the menu symbol at the top left.
 
 ## 3.2 The top bar
@@ -180,7 +182,7 @@ At the top you choose which data the dashboard shows ({{fig:dashboard-top}}, num
 - **Balance settings:** sets which accounts count towards the total balance ({{fig:dashboard-balance}}). This choice applies only in this browser.
 - **Synchronise all** (or **Synchronise** for a single account): fetches new transactions from the bank.
 
-The same account selection is on **Transactions** (chapter {{chapter:transactions}}) and in the **Budget planner** (chapter {{chapter:budget}}). Your choice applies on all three pages: if you choose an account on the dashboard and go to the transactions, you see the same account there. Klarix also remembers the choice after a reload and the next time you sign in in this browser. If you have only one account, there is nothing to choose and the bar of accounts does not appear.
+The same account selection is on **Transactions** (chapter {{chapter:transactions}}), in the **Budget planner** (chapter {{chapter:budget}}), on **Savings goals** (chapter {{chapter:goals}}) and on **Loans** (chapter {{chapter:debts}}). Your choice applies on all five pages: if you choose an account on the dashboard and go to the transactions, you see the same account there. Klarix also remembers the choice after a reload and the next time you sign in in this browser. If you have only one account, there is nothing to choose and the bar of accounts does not appear.
 
 ![Account selection and key figures of the dashboard](bilder/dashboard-top.png "The account selection at the top and the six key figures below it")
 
@@ -401,7 +403,7 @@ If Klarix notices that a booking has come in the same way several times in a row
 
 You can fold the calendar in and out, pin it and switch it to a list. With a click on a day you see the entries and can remove one. Removing deletes only the rule. Bookings already made stay.
 
-In the menu of a booking you can also **add it as a loan** (chapter {{chapter:debts}}).
+In the menu of a booking you can also **add it as a loan** (chapter {{chapter:debts}}). The new loan takes over the account of the booking.
 
 # 7 Categories {#categories}
 
@@ -431,6 +433,8 @@ When you delete a category, the bookings stay but then have no category. A categ
 ## 7.2 Payment methods and lenders
 
 On the other two tabs you manage **payment methods** (for example debit card or credit card) and **lenders** (the creditors of your loans). Like categories they get a name, an icon and a colour ({{fig:categories-payment}}). You choose a lender later when you add a loan.
+
+Every new user gets the default lists of payment methods and lenders exactly once. Whatever you delete stays deleted. This also holds if you delete all entries of a list and the server restarts afterwards. The list then stays empty until you add something yourself.
 
 ![The payment methods](bilder/categories-payment.png "The Payment methods tab with three entries and the tile New payment method")
 
@@ -494,8 +498,9 @@ This is how you add a goal ({{fig:goal-dialog}}):
 1. Click **New goal**.
 2. Enter a **name** and the **target amount**.
 3. If you like, enter how much you have **already saved** and by when you want to reach the goal (**target date**).
-4. Choose a **symbol** and a **colour**.
-5. Click **Create**.
+4. If you like, choose an **account (optional)**. The first choice **No account** means the goal belongs to no account.
+5. Choose a **symbol** and a **colour**.
+6. Click **Create**.
 
 ![Adding a savings goal](bilder/goal-dialog.png "The New savings goal window with name, target amount, target date, symbol and colour")
 
@@ -508,6 +513,8 @@ This is how you deposit into a goal ({{fig:goal-deposit}}):
 ![Depositing into a savings goal](bilder/goal-deposit.png "The Deposit window with the note how much is missing to the goal")
 
 Depositing only changes the state of the savings goal. Your account and your bookings are not touched. If you delete a goal, accounts and transactions stay unchanged.
+
+Above the key figures is the **account selection** (section 4.1). If you choose an account, the page shows the goals of this account and the goals without an account. "All accounts" is on the far right and shows all goals. A goal card with an account shows the account name. You change a goal's account with **Edit**. If you delete an account, its goals stay. They then have no account and appear for every account.
 
 # 11 Loans {#debts}
 
@@ -528,8 +535,9 @@ This is how you add a loan ({{fig:debt-dialog}}):
 2. Enter a **name**, for example "Car loan". If you like, choose a **lender** (section 7.2).
 3. Enter the **original amount** and the **annual interest rate**.
 4. Enter the **monthly instalment** and the **start date**. Below, Klarix already shows total repayment, interest and duration.
-5. If you have an introductory rate (for example 0 % for the first months), switch on **Introductory rate** and enter rate and duration.
-6. Click **Create**.
+5. If you like, choose an **account (optional)**. The first choice **No account** means the loan belongs to no account.
+6. If you have an introductory rate (for example 0 % for the first months), switch on **Introductory rate** and enter rate and duration.
+7. Click **Create**.
 
 ![Adding a loan](bilder/debt-dialog.png "The New loan window with name, amounts, interest rate, instalment and start date")
 
@@ -545,6 +553,8 @@ This is how you book a payment ({{fig:debt-pay}}):
 ![Booking a payment on a loan](bilder/debt-pay.png "The Payment window with payment amount, interest part and principal part")
 
 The remaining debt falls by the principal part. If you delete a loan, booked transactions stay but lose their link to this loan.
+
+Above the key figures is the **account selection** (section 4.1). If you choose an account, the page shows the loans of this account and the loans without an account. "All accounts" is on the far right and shows all loans. A loan card with an account shows the account name. You change a loan's account with **Edit**. If you delete an account, its loans stay. They then have no account and appear for every account. If you add a loan from the menu of a booking, it takes over the account of the booking.
 
 # 12 Countdown {#countdown}
 
@@ -746,6 +756,8 @@ On the tab **Users** ({{fig:admin-users}}) you see all accounts with role, last 
 ![Adding a user](bilder/admin-user-dialog.png "The New user window with username, password, display name, email, role and switch")
 
 The username may contain letters, digits and the characters `.` `_` `-` `@`. Upper and lower case do not count: "Max" and "max" are the same name.
+
+Names that only look like an existing name also count as the same name. An example is full-width letters ("ｍａｘ" instead of "max"). Klarix refuses such a name as already taken. Klarix saves the name in its normal form, here "max". Klarix also refuses names that mix letters of different scripts and explains why, for example Latin and Cyrillic letters in one name. Such names can look confusingly alike. A name in a single script is allowed, also a purely Cyrillic one.
 
 For every user you can:
 

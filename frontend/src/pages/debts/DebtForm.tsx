@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Plus } from 'lucide-react'
 import type { Debt, DebtInput } from '../../api/debts'
 import type { Lender } from '../../api/lenders'
+import type { AccountSummary } from '../../api/accounts'
 import Field from '../../components/form/Field'
 import Toggle from '../../components/controls/Toggle'
 import LoadingButton from '../../components/controls/LoadingButton'
@@ -15,6 +16,7 @@ import { useToday } from '../goals/clock'
 import ColorField from '../goals/ColorField'
 import { fmtFull } from '../goals/money'
 import { amountRule, dateRule, MAX_AMOUNT, MAX_RATE, parseDecimal, toFieldText } from '../goals/numberRules'
+import { ACCOUNT_SERVER_RESERVE, accountFieldValue, accountFromField, accountOptions } from '../goals/accountScope'
 import { splitServerError } from '../goals/serverErrors'
 import { simulateLoan } from './loan'
 
@@ -25,7 +27,7 @@ const COLOR_PRESETS = [
 ]
 
 const KNOWN_FIELDS = [
-  'name', 'originalAmount', 'remainingAmount', 'interestRate', 'introInterestRate', 'introMonths', 'monthlyPayment', 'startDate', 'notes',
+  'name', 'originalAmount', 'remainingAmount', 'interestRate', 'introInterestRate', 'introMonths', 'monthlyPayment', 'startDate', 'notes', 'accountId',
 ]
 
 const textOrEmpty = (n: number | null | undefined, keepZero = false) => (n == null || (n === 0 && !keepZero) ? '' : toFieldText(n))
@@ -36,18 +38,22 @@ interface Props {
   // name, monthly instalment and start date are known.
   initial?: Partial<DebtInput>
   lenders: Lender[]
+  /** The user's accounts for the optional account field (creation order). */
+  accounts: AccountSummary[]
   onSave: (d: DebtInput) => Promise<void>
   onClose: () => void
 }
 
 /** Create / edit form of a loan with live validation, a live cost preview with fixed room, and errors of the server at the field. */
-export default function DebtForm({ debt, initial, lenders, onSave, onClose }: Props) {
+export default function DebtForm({ debt, initial, lenders, accounts, onSave, onClose }: Props) {
   const { t } = useTranslation('debts')
   const today = useToday()
   const lenderId = useId()
 
   const [name, setName] = useState(debt?.name ?? initial?.name ?? '')
   const [lender, setLender] = useState<number | null>(debt?.lenderId ?? initial?.lenderId ?? null)
+  // The account is optional; a new loan starts without one (or with the one of the transaction it is made from), so it shows under every account choice
+  const [account, setAccount] = useState(accountFieldValue(accounts, debt?.accountId ?? initial?.accountId))
   const [original, setOriginal] = useState(textOrEmpty(debt?.originalAmount ?? initial?.originalAmount))
   const [paid, setPaid] = useState(
     textOrEmpty(debt ? debt.originalAmount - debt.remainingAmount : 0),
@@ -121,6 +127,7 @@ export default function DebtForm({ debt, initial, lenders, onSave, onClose }: Pr
         notes: notes.trim() || null,
         color,
         lenderId: lender,
+        accountId: accountFromField(account),
       })
       onClose()
     } catch (err) {
@@ -200,8 +207,12 @@ export default function DebtForm({ debt, initial, lenders, onSave, onClose }: Pr
         {neverRepaid && neverRepaidText}
       </ReservedMessage>
 
-      <Field type="date" {...v.field('startDate')} label={t('form.startDate')} value={startDate} onChange={setStartDate} required
-       serverError={serverFields.startDate} />
+      <div className="cl-form-row">
+        <Field type="date" {...v.field('startDate')} label={t('form.startDate')} value={startDate} onChange={setStartDate} required
+         serverError={serverFields.startDate} />
+        <Field as="select" name="account" label={t('form.account')} value={account} onChange={setAccount}
+               options={accountOptions(accounts, t('form.accountNone'))} serverError={serverFields.accountId} reserve={[ACCOUNT_SERVER_RESERVE]} />
+      </div>
 
       <ColorField ns="debts" label={t('form.color')} value={color} onChange={setColor} presets={COLOR_PRESETS} />
 

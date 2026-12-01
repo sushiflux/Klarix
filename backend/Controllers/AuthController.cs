@@ -162,6 +162,10 @@ public class AuthController(
                 pattern   = FieldRules.UsernamePatternClient,
                 patternFlags = "u",
                 patternMessage = "Benutzername darf nur Buchstaben, Ziffern und . _ - @ enthalten.",
+                // The client applies pattern and lengths to the value after trim() and normalize("NFKC"),
+                // exactly like the server, so it is never stricter (fullwidth or decomposed input passes).
+                // The mixed-script rule is checked by the server only (400 user.username_mixed_scripts).
+                normalization = "NFKC",
             },
             displayName = new { maxLength = FieldRules.DisplayNameMaxLength },
             email       = new { maxLength = FieldRules.EmailMaxLength },

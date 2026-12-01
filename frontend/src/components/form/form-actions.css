@@ -1,6 +1,5 @@
 /* Shared form pieces: action row, confirmation message, password form, switch row, 48 px icon button. Imported only by
-   styles/index.css, in the components layer: after pages/admin/admin-page.css,
-   whose .cl-form-actions--plain and .cl-switch-row--bordered lose to the rules here by coming earlier (kept as it is).
+   styles/index.css, in the components layer: after pages/admin/admin-page.css.
    The personal settings page itself (rows, panels, tabs) lives in pages/settings/settings-page.css. */
 
 /* .cl-form-actions is defined only here; the rule order below is deliberate. */
