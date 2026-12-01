@@ -322,7 +322,7 @@ public sealed class SecurityWave7ServiceTests : IDisposable
     [Fact]
     public void Missing_app_settings_fields_keep_the_stored_value()
     {
-        var stored = new AppSettingsDto(true, false, true, true, "Banner", "warning", 12, true, false, true, true, "Wartung", false, "beta");
+        var stored = new AppSettingsDto(true, false, true, true, "Banner", "warning", 12, true, false, true, true, "Wartung", "weekly");
 
         Assert.Equal(stored, new AppSettingsUpdateRequest().Merge(stored));
         var changed = new AppSettingsUpdateRequest(FeatureDebts: true, AnnouncementText: "Neu").Merge(stored);

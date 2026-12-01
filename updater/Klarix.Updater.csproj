@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Klarix updater: a small console program that installs a newer Klarix release in a Docker Compose installation
+       (verified database dump, pull by version tag, recreate only the app container, health check, automatic rollback).
+       It runs in its own container (updater/Dockerfile) and is published self-contained for linux-musl-x64 and linux-musl-arm64,
+       trimmed, as a single file. No NuGet package: the BCL is all it needs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Klarix.Updater</RootNamespace>
+    <AssemblyName>Klarix.Updater</AssemblyName>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Trimmed single file: the analyzers run in every build, so a trim-unsafe call fails here and not in the image build. -->
+    <IsTrimmable>true</IsTrimmable>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <!-- No diagnostics, no debugger attach surface in the shipped binary beyond the defaults; no culture data needed. -->
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <Authors>SushiFlux</Authors>
+    <Company>SushiFlux</Company>
+    <Copyright>© 2026 SushiFlux</Copyright>
+
+    <!-- The unit tests live below this folder (tests/Klarix.Updater.Tests); only src/ is the program. -->
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+
+  <!-- A publish for a runtime is always self-contained (the runtime image has no .NET). -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <!-- One source of truth with the app: the version order, the tag scheme and the protocol files (read-only here). -->
+    <Compile Include="..\backend\Versioning\VersionId.cs" Link="Shared\VersionId.cs" />
+    <Compile Include="..\backend\Versioning\ReleaseOffers.cs" Link="Shared\ReleaseOffers.cs" />
+    <Compile Include="..\backend\Versioning\UpdateProtocol.cs" Link="Shared\UpdateProtocol.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Klarix.Updater.Tests" />
+  </ItemGroup>
+
+</Project>

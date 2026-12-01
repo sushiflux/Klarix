@@ -7,7 +7,8 @@
 // Sources: frontend/package-lock.json + frontend/node_modules (npm, production packages only) and
 // backend/obj/project.assets.json + the NuGet cache (needs `npm ci --prefix frontend` and
 // `dotnet restore backend/Klarix.Api.csproj` first). Packages listed in policy.json "forbiddenInShipped" (the proprietary SQL Server client components) make the run fail. Components that no package manager knows about
-// are listed in scripts/notices/extra.json. The rules live in scripts/notices/policy.json
+// are listed in scripts/notices/extra.json; what the updater image bundles besides the updater itself (Docker CLI and Compose plugin,
+// PostgreSQL client tools, the Alpine packages) is listed in scripts/notices/updater-image.json. The rules live in scripts/notices/policy.json
 // (licence policy): the result is a failing exit code on missing, unknown or
 // disallowed licences. Licences that need the owner's decision are flagged at the top of the file.
 //
@@ -54,6 +55,28 @@ const policy: Policy = JSON.parse(readFileSync(join(HERE, 'policy.json'), 'utf-8
 const extra: { components: Array<Partial<Component> & { name: string; version: string; license: string }> } = JSON.parse(
   readFileSync(join(HERE, 'extra.json'), 'utf-8'),
 )
+
+/** One program or library of the updater image (scripts/notices/updater-image.json). */
+interface ImageEntry {
+  name: string
+  version: string
+  license: string
+  url: string
+  copyright?: string
+  /** Files under updater/licenses/ (or generated into /app/licenses/ at build time) that carry its texts. */
+  files?: string[]
+  /** Key in policy.json "decisions" that covers a licence outside the allowed list. */
+  decision?: string
+}
+interface UpdaterImage {
+  components: ImageEntry[]
+  alpine: { release: string; observed: string; sources: string; packages: ImageEntry[] }
+}
+const updaterImage: UpdaterImage = JSON.parse(readFileSync(join(HERE, 'updater-image.json'), 'utf-8'))
+/** The licence texts the updater image ships (committed, copied by updater/Dockerfile to /app/licenses). */
+const IMAGE_LICENSES = join(ROOT, 'updater', 'licenses')
+/** Files that the image build itself produces and that are therefore not in the repository. */
+const BUILD_GENERATED = /^dotnet-runtime\//
 
 // ---------------------------------------------------------------- licence classification
 
@@ -368,14 +391,152 @@ function render(components: Component[]): string {
     for (const id of [...usedCanonical].sort()) lines.push(`### ${id}`, '', '```text', canonical(id), '```', '')
   }
 
+  lines.push(...renderUpdaterImage())
+
   lines.push(
     '## Container image',
     '',
-    'The container image additionally contains the packages of the Microsoft .NET runtime base image (Debian). Their licence texts are',
-    'in `/usr/share/doc/<package>/copyright` inside the image.',
+    'The container image additionally contains the packages of the Linux distribution in the Microsoft .NET runtime base image (Ubuntu).',
+    'Their licence texts are in `/usr/share/doc/<package>/copyright` inside the image.',
     '',
   )
+  lines.push(...sourceCodeSection())
   return lines.join('\n')
+}
+
+/**
+ * Where the complete corresponding source of the GPL, LGPL and MPL packages in the two images is: the release workflow (job "sources",
+ * scripts/notices/collect-sources.ts) publishes it as files of the GitHub release of the same version. The notice texts in policy.json
+ * point to this section by its title.
+ */
+export function sourceCodeSection(): string[] {
+  return [
+    '## Source code of the container images',
+    '',
+    'Both container images (`ghcr.io/sushiflux/klarix`, the app, and `ghcr.io/sushiflux/klarix-updater`, the updater) contain programs and',
+    'libraries of their Linux base systems (Ubuntu in the app image, Alpine Linux in the updater image) that are licensed under the GNU',
+    'General Public License, the GNU Lesser General Public License or the Mozilla Public License. They are used unmodified, as separate',
+    'programs and shared libraries.',
+    '',
+    'The complete corresponding source code of exactly the versions in an image is published with every release of Klarix, as files of the',
+    'GitHub release (https://github.com/sushiflux/Klarix/releases) that belongs to the image version. The image version is its version tag',
+    '(also the label `org.opencontainers.image.version`); the release tag is `v` plus that version, with `-nightly` or `-beta` appended for a',
+    'Nightly or Beta release. For example, the image `2026.12.9.0.6` belongs to the release `v2026.12.9.0.6-nightly` or `v2026.12.9.0.6-beta`,',
+    'and a full release `v2026.12.9` has the image `2026.12.9`.',
+    '',
+    '| Image | File of the release |',
+    '|---|---|',
+    '| `ghcr.io/sushiflux/klarix` | `klarix-<release tag>-sources.tar.gz` |',
+    '| `ghcr.io/sushiflux/klarix-updater` | `klarix-updater-<release tag>-sources.tar.gz` |',
+    '',
+    'Each archive holds an index, `SOURCES.md` (package, version, licence, origin and SHA-256 sum of every file), the source packages of the',
+    'distribution (Alpine: build recipe, patches and source archives; Ubuntu: `.dsc` file, original and Debian packaging archives) and, in the',
+    'updater archive, the source of the Go modules under the Mozilla Public License that are linked into the Compose plugin. The app archive',
+    'also holds the source of the libfintx libraries (GNU Lesser General Public License) at the git commit the shipped packages were built',
+    'from. The files are fetched from the archives of the distribution when the release is built and compared with the checksums that it',
+    'publishes. The source code of Klarix itself is the repository https://github.com/sushiflux/Klarix at the tag of the release.',
+    '',
+  ]
+}
+
+// ---------------------------------------------------------------- updater image
+
+/** The licence ids of an SPDX expression (without WITH exceptions, AND, OR and parentheses). */
+export function licenseIds(expression: string): string[] {
+  return expression
+    .replace(/\s+WITH\s+[A-Za-z0-9.+-]+/g, '')
+    .split(/\s+(?:AND|OR)\s+|[()]/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+}
+
+/** The exception ids of an SPDX expression ("A WITH B" yields B). */
+function exceptionIds(expression: string): string[] {
+  return [...expression.matchAll(/\bWITH\s+([A-Za-z0-9.+-]+)/g)].map((m) => m[1])
+}
+
+/** The text file of a licence id under updater/licenses/spdx (the "-or-later" variant of the GPL 2 shares the text of the "-only" file). */
+export function spdxTextFile(id: string): string {
+  const mapped = id === 'GPL-2.0-or-later' ? 'GPL-2.0-only' : id
+  return join(IMAGE_LICENSES, 'spdx', `${mapped}.txt`)
+}
+
+/** Checks scripts/notices/updater-image.json against the policy and the shipped texts. Exported for the tests. */
+export function checkUpdaterImage(
+  img: UpdaterImage = updaterImage,
+  decisions: Policy['decisions'] = policy.decisions,
+): { errors: string[]; warnings: string[] } {
+  const errors: string[] = []
+  const warnings: string[] = []
+  const pending = new Set<string>()
+  for (const e of [...img.components, ...img.alpine.packages]) {
+    const label = `${e.name} ${e.version} (updater image, "${e.license || 'no licence'}")`
+    if (!e.license || !e.version || !e.url) {
+      errors.push(`${label}: licence, version and source address are required.`)
+      continue
+    }
+    if (classify(e.license) !== 'ok') {
+      if (!e.decision) errors.push(`${label}: licence is not on the allowed list. Add a "decision" key to scripts/notices/updater-image.json that exists in policy.json "decisions" (the owner decides).`)
+      else if (!decisions[e.decision]) errors.push(`${label}: decision "${e.decision}" is not in policy.json "decisions".`)
+      else if (decisions[e.decision].status === 'pending') pending.add(e.decision)
+    } else if (e.decision) {
+      errors.push(`${label}: has a decision key but the licence is allowed; remove "${e.decision}".`)
+    }
+    for (const f of e.files ?? []) {
+      if (!BUILD_GENERATED.test(f) && !existsSync(join(IMAGE_LICENSES, f))) errors.push(`${label}: updater/licenses/${f} is missing.`)
+    }
+  }
+  // Every licence of an Alpine package needs its text in the image (the Alpine packages carry none of their own).
+  for (const e of img.alpine.packages) {
+    for (const id of [...licenseIds(e.license), ...exceptionIds(e.license)]) {
+      if (!existsSync(spdxTextFile(id))) errors.push(`${e.name} ${e.version} (updater image): no text for ${id} in updater/licenses/spdx/.`)
+    }
+  }
+  // The GCC runtime libraries are GPL-3.0 upstream with the runtime library exception; its text must travel with them.
+  if (!existsSync(join(IMAGE_LICENSES, 'spdx', 'GCC-exception-3.1.txt'))) errors.push('updater/licenses/spdx/GCC-exception-3.1.txt is missing (libstdc++ and libgcc).')
+  for (const key of pending) warnings.push(`updater image: owner decision pending for "${key}". ${decisions[key].reason}`)
+  return { errors, warnings }
+}
+
+function renderUpdaterImage(): string[] {
+  const img = updaterImage
+  const lines: string[] = []
+  lines.push(
+    '## Updater image',
+    '',
+    'The image of the optional updater (`ghcr.io/sushiflux/klarix-updater`, used by Docker Compose installations) bundles the programs',
+    'listed here besides the updater itself. They are used unmodified, as separate programs and libraries. The licence texts, the NOTICE',
+    'files and the lists of the Go modules linked into the Docker programs are inside that image in `/app/licenses/`.',
+    '',
+    '### Programs',
+    '',
+  )
+  for (const c of img.components) {
+    lines.push(`- **${c.name} ${c.version}**: \`${c.license}\`. ${c.url}`)
+    if (c.copyright) lines.push(`  ${c.copyright}`)
+  }
+  lines.push('', `### Alpine Linux ${img.alpine.release} base system and libraries`, '')
+  lines.push(
+    `Package versions as of the last check (Alpine ${img.alpine.observed}); the image applies the current Alpine ${img.alpine.release} updates when it is built.`,
+    `The source code of the packages under the GNU and Mozilla licences is published with every release (section "Source code of the container images" below). Build recipes and source archives of every package: ${img.alpine.sources}.`,
+    '',
+    '| Package | Version | Licence | Upstream |',
+    '|---|---|---|---|',
+  )
+  for (const p of img.alpine.packages) lines.push(`| ${p.name} | ${p.version} | ${p.license} | ${p.url} |`)
+  lines.push('')
+  const notes = new Map<string, string[]>()
+  for (const e of [...img.components, ...img.alpine.packages]) {
+    if (e.decision) notes.set(e.decision, [...(notes.get(e.decision) ?? []), e.name])
+  }
+  if (notes.size > 0) {
+    lines.push('### Components with special licence terms', '')
+    for (const [key, names] of notes) {
+      lines.push(`- **${names.join(', ')}**: ${policy.decisions[key]?.notice ?? 'See the licence text in /app/licenses/.'}`)
+    }
+    lines.push('')
+  }
+  return lines
 }
 
 // ---------------------------------------------------------------- main
@@ -420,6 +581,10 @@ function main(): number {
       errors.push(`${label}: no licence text shipped by the package and no canonical text in scripts/notices/licenses/.`)
     }
   }
+
+  const image = checkUpdaterImage()
+  errors.push(...image.errors)
+  warnings.push(...image.warnings)
 
   const text = render(components)
   if (!checkOnly) {

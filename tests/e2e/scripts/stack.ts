@@ -10,7 +10,8 @@ import { createServer } from 'node:net'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import pg from 'pg'
-import { E2E_DIR, PG_CONTAINER, PG_IMAGE, PORTS, PW_CONTAINER, REPO_ROOT, RUN_DIR, STATE_FILE, type StackState } from './config.ts'
+import { stopLeftovers as stopVisibleLeftovers } from './visible/visible.ts'
+import { E2E_DIR, FEED_PATH, PG_CONTAINER, PG_IMAGE, PORTS, PW_CONTAINER, REPO_ROOT, RUN_DIR, STATE_FILE, UPDATE_DIR, type StackState } from './config.ts'
 
 const isWindows = process.platform === 'win32'
 const PUBLISH_DIR = join(RUN_DIR, 'publish')
@@ -74,14 +75,15 @@ async function waitFor(what: string, check: () => Promise<boolean>, timeoutMs = 
 export function build() {
   mkdirSync(RUN_DIR, { recursive: true })
 
-  log('building the frontend (vite build, channel release)')
+  log('building the frontend (vite build --mode e2e, channel release)')
   const vite = join(REPO_ROOT, 'frontend', 'node_modules', 'vite', 'bin', 'vite.js')
   if (!existsSync(vite)) throw new Error('frontend/node_modules is missing: run "npm ci" in frontend/ first.')
   rmSync(WEB_DIR, { recursive: true, force: true })
   // The direct vite call skips the npm "prebuild" hook, so the generated HTML manual (frontend/public/handbuch) is built here first.
   // Same command as "npm run docs:web" in frontend/, without the npm.cmd shim (spawn without a shell fails on Windows).
   mustRun(process.execPath, [join(REPO_ROOT, 'scripts', 'docs', 'build-web.mjs')], { cwd: join(REPO_ROOT, 'frontend') })
-  mustRun(process.execPath, [vite, 'build', '--outDir', WEB_DIR, '--emptyOutDir'], { cwd: join(REPO_ROOT, 'frontend'), env: { KLARIX_CHANNEL: 'release' } })
+  // --mode e2e: the only build mode that contains the update demo switch (?updateDemo=...) the update specs drive; shipped builds never do
+  mustRun(process.execPath, [vite, 'build', '--mode', 'e2e', '--outDir', WEB_DIR, '--emptyOutDir'], { cwd: join(REPO_ROOT, 'frontend'), env: { KLARIX_CHANNEL: 'release' } })
 
   log('publishing the backend (Release)')
   rmSync(PUBLISH_DIR, { recursive: true, force: true })
@@ -121,9 +123,44 @@ function readStateIfAny(): StackState | null {
   }
 }
 
+/**
+ * The headless browser: the official Playwright image as a Playwright server on 127.0.0.1:5328 (and, on Docker Desktop, the localhost relay).
+ * The visible mode starts it late, only for the specs that must run headless (scripts/run.ts).
+ */
+export async function startBrowserContainer() {
+  // The Playwright server from the official image; the npm package of this folder is mounted, so client and server versions match
+  const version = (JSON.parse(readFileSync(join(E2E_DIR, 'node_modules', '@playwright', 'test', 'package.json'), 'utf8')) as { version: string }).version
+  const image = `mcr.microsoft.com/playwright:v${version}-noble`
+  log(`starting the Playwright server (${image}) on 127.0.0.1:${PORTS.playwright}`)
+  const dockerArgs = ['run', '-d', '--rm', '--name', PW_CONTAINER, '--init', '--ipc=host', '-v', `${dockerPath(E2E_DIR)}:/work:ro`, '-w', '/work']
+  if (process.platform === 'linux') dockerArgs.push('--network', 'host')
+  else dockerArgs.push('-p', `127.0.0.1:${PORTS.playwright}:${PORTS.playwright}`)
+  dockerArgs.push(image, 'npx', 'playwright', 'run-server', '--port', String(PORTS.playwright), '--host', process.platform === 'linux' ? '127.0.0.1' : '0.0.0.0', '--path', '/klarix')
+  mustRun('docker', dockerArgs, { env: { MSYS_NO_PATHCONV: '1' } })
+  await waitFor('the Playwright server', async () => {
+    const logs = run('docker', ['logs', PW_CONTAINER], { quiet: true })
+    return `${logs.stdout}${logs.stderr}`.includes('Listening on')
+  }, 120_000)
+
+  // Docker Desktop: the browser reaches the app as host.docker.internal (plain http, not a secure context). A small relay inside the container
+  // also offers it as localhost, which is one: specs that need WebAuthn use that address (BROWSER_SECURE_URL). On Linux (host network) no relay is
+  // needed, localhost already is the host. An IP address (127.0.0.1) would not do for WebAuthn: the browser refuses it as a relying party ID.
+  if (process.platform !== 'linux') {
+    const port = String(PORTS.frontend)
+    mustRun('docker', ['exec', '-d', PW_CONTAINER, 'node', '/work/scripts/relay.ts', port, 'host.docker.internal', port], { env: { MSYS_NO_PATHCONV: '1' } })
+    await waitFor('the localhost relay in the Playwright container', async () => {
+      const script = `fetch('http://localhost:${port}/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))`
+      return run('docker', ['exec', PW_CONTAINER, 'node', '-e', script], { quiet: true }).status === 0
+    }, 30_000)
+  }
+}
+
 // ── up ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-export async function up(): Promise<StackState> {
+/**
+ * Starts the stack. `browser: 'none'` skips the Playwright container: the visible browser mode (scripts/visible/visible.ts) serves the browser from the host.
+ */
+export async function up(options: { browser?: 'container' | 'none' } = {}): Promise<StackState> {
   // Leftovers of an aborted run (processes, containers, database) go first
   await down({ quiet: true })
   mkdirSync(RUN_DIR, { recursive: true })
@@ -161,6 +198,11 @@ export async function up(): Promise<StackState> {
 
   rmSync(DATA_DIR, { recursive: true, force: true })
   mkdirSync(DATA_DIR, { recursive: true })
+  // The folder the app shares with the updater (empty = no updater) and the release feed the update check reads: both start empty
+  rmSync(UPDATE_DIR, { recursive: true, force: true })
+  mkdirSync(UPDATE_DIR, { recursive: true })
+  rmSync(FEED_PATH, { force: true })
+  rmSync(join(PUBLISH_DIR, 'appsettings.Production.json'), { force: true })
 
   // Kept in the run state (tests/e2e/.run, not committed) so a spec can mint an access token that is already expired (support/jwt.ts)
   const jwtSecret = randomBytes(48).toString('base64')
@@ -192,6 +234,11 @@ export async function up(): Promise<StackState> {
       // network. Unspecified, multicast, reserved and cloud-metadata addresses stay refused even then, which specs/security.spec.ts uses to cover the
       // refusal message against the real server. The assertions of the bank specs are unchanged (bank.unreachable).
       FINTS_ALLOW_PRIVATE_HOSTS: 'true',
+      // The update check never reaches GitHub: it asks the release feed of the proxy below (an empty list until a spec publishes an offer), a
+      // loopback address, which the app accepts without any switch. KLARIX_UPDATE_DIR is the folder shared with the updater; without a heartbeat in it
+      // there is no updater.
+      UPDATE_API_BASE: `http://127.0.0.1:${PORTS.frontend}/__e2e/feed`,
+      KLARIX_UPDATE_DIR: UPDATE_DIR,
       DOTNET_NOLOGO: 'true',
       DOTNET_CLI_TELEMETRY_OPTOUT: 'true',
     },
@@ -214,31 +261,7 @@ export async function up(): Promise<StackState> {
   writeFileSync(STATE_FILE, JSON.stringify(state, null, 2))
   await waitFor('the proxy', async () => (await fetch(`http://127.0.0.1:${PORTS.frontend}/api/health`)).ok)
 
-  // The Playwright server from the official image; the npm package of this folder is mounted, so client and server versions match
-  const version = (JSON.parse(readFileSync(join(E2E_DIR, 'node_modules', '@playwright', 'test', 'package.json'), 'utf8')) as { version: string }).version
-  const image = `mcr.microsoft.com/playwright:v${version}-noble`
-  log(`starting the Playwright server (${image}) on 127.0.0.1:${PORTS.playwright}`)
-  const dockerArgs = ['run', '-d', '--rm', '--name', PW_CONTAINER, '--init', '--ipc=host', '-v', `${dockerPath(E2E_DIR)}:/work:ro`, '-w', '/work']
-  if (process.platform === 'linux') dockerArgs.push('--network', 'host')
-  else dockerArgs.push('-p', `127.0.0.1:${PORTS.playwright}:${PORTS.playwright}`)
-  dockerArgs.push(image, 'npx', 'playwright', 'run-server', '--port', String(PORTS.playwright), '--host', process.platform === 'linux' ? '127.0.0.1' : '0.0.0.0', '--path', '/klarix')
-  mustRun('docker', dockerArgs, { env: { MSYS_NO_PATHCONV: '1' } })
-  await waitFor('the Playwright server', async () => {
-    const logs = run('docker', ['logs', PW_CONTAINER], { quiet: true })
-    return `${logs.stdout}${logs.stderr}`.includes('Listening on')
-  }, 120_000)
-
-  // Docker Desktop: the browser reaches the app as host.docker.internal (plain http, not a secure context). A small relay inside the container
-  // also offers it as localhost, which is one: specs that need WebAuthn use that address (BROWSER_SECURE_URL). On Linux (host network) no relay is
-  // needed, localhost already is the host. An IP address (127.0.0.1) would not do for WebAuthn: the browser refuses it as a relying party ID.
-  if (process.platform !== 'linux') {
-    const port = String(PORTS.frontend)
-    mustRun('docker', ['exec', '-d', PW_CONTAINER, 'node', '/work/scripts/relay.ts', port, 'host.docker.internal', port], { env: { MSYS_NO_PATHCONV: '1' } })
-    await waitFor('the localhost relay in the Playwright container', async () => {
-      const script = `fetch('http://localhost:${port}/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))`
-      return run('docker', ['exec', PW_CONTAINER, 'node', '-e', script], { quiet: true }).status === 0
-    }, 30_000)
-  }
+  if ((options.browser ?? 'container') === 'container') await startBrowserContainer()
 
   // The first start writes the setup code; wait for it so the first test can read it without a race
   await waitFor('the setup code file', async () => existsSync(join(DATA_DIR, 'setup-code.txt')), 30_000)
@@ -252,6 +275,7 @@ export async function down(options: { quiet?: boolean } = {}) {
   const state = readStateIfAny()
   killTree(state?.pids.backend)
   killTree(state?.pids.proxy)
+  stopVisibleLeftovers()
   dockerRemove(PW_CONTAINER)
   dockerRemove(PG_CONTAINER)
   if (state?.pg.external) {
@@ -289,7 +313,8 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/sta
     if (command === 'build') build()
     else if (command === 'up') {
       try {
-        await up()
+        // --no-browser: the visible mode starts its own browser server (scripts/run.ts)
+        await up({ browser: process.argv.includes('--no-browser') ? 'none' : 'container' })
       } catch (error) {
         await down({ quiet: true })
         throw error

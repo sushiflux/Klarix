@@ -43,7 +43,16 @@ kein Konto existiert. Der Standardport ist **8080**.
 |---|---|
 | Unraid | [deploy/unraid/HOW-TO-DEPLOY.md](deploy/unraid/HOW-TO-DEPLOY.md), Vorlage [deploy/unraid/klarix.xml](deploy/unraid/klarix.xml) |
 | Windows Server (IIS) | [deploy/windows_server/HOW-TO-DEPLOY.md](deploy/windows_server/HOW-TO-DEPLOY.md), Installer auf der Release-Seite |
+| Docker Compose (empfohlen) | Dateien `klarix-compose.yaml` und `klarix.env.example` auf der Release-Seite, Anleitung unten |
 | Docker | Image `ghcr.io/sushiflux/klarix` (siehe unten) |
+
+**Docker Compose** startet Klarix, die Datenbank und eine automatische Datenbank-Sicherung (alle 6 Stunden) zusammen:
+
+1. Lade `klarix-compose.yaml` und `klarix.env.example` von der Release-Seite. Speichere sie in einem leeren Ordner als `compose.yaml` und `.env`.
+2. Trage in `.env` hinter `POSTGRES_PASSWORD=` ein langes, zufälliges Passwort ein.
+3. Starte mit `docker compose up -d` und öffne `http://127.0.0.1:8080`. Den Setup-Code zeigt `docker compose logs klarix`.
+
+Optional gibt es den **Updater** für Updates per Klick in der App (Compose-Profil `updater`). Er bekommt Zugriff auf Docker und ist deshalb standardmäßig aus. Was das bedeutet, steht im Handbuch, Kapitel „Installation und Betrieb“, Abschnitt „Updates per Klick einrichten“.
 
 **Docker**, minimal:
 
@@ -122,7 +131,22 @@ Unraid) and into the file `setup-code.txt` in the data folder on every start as 
   [deploy/unraid/klarix.xml](deploy/unraid/klarix.xml)
 - Windows Server (IIS): installer on the release page, see
   [deploy/windows_server/HOW-TO-DEPLOY.md](deploy/windows_server/HOW-TO-DEPLOY.md) (German)
-- Docker: image `ghcr.io/sushiflux/klarix`, command above
+- Docker Compose (recommended): files `klarix-compose.yaml` and `klarix.env.example` on the release page, steps below
+- Docker: image `ghcr.io/sushiflux/klarix`, command below
+
+**Docker Compose** starts Klarix, the database and an automatic database backup (every 6 hours) together:
+
+1. Download `klarix-compose.yaml` and `klarix.env.example` from the release page. Save them in an empty folder as `compose.yaml` and `.env`.
+2. In `.env` enter a long, random password after `POSTGRES_PASSWORD=`.
+3. Start with `docker compose up -d` and open `http://127.0.0.1:8080`. `docker compose logs klarix` shows the setup code.
+
+Optionally the **updater** installs updates by one click in the app (Compose profile `updater`). It gets access to Docker and is therefore off by default. What that means is in the manual, chapter "Installation and operation", section "Setting up updates by one click".
+
+Plain Docker without Compose:
+
+```bash
+docker run -d --name klarix --restart unless-stopped   --security-opt no-new-privileges:true --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID   --read-only --tmpfs /tmp   -p 8080:80 -v klarix-data:/data   -e DB_HOST=<postgres-host> -e DB_PORT=5432 -e DB_NAME=klarix -e DB_USER=<user> -e DB_PASSWORD=<password>   -e PUID=99 -e PGID=100   ghcr.io/sushiflux/klarix:latest
+```
 
 The container never runs as root. Behind a reverse proxy, or when you open Klarix by a name, set `ALLOWED_HOSTS` (and
 `TRUSTED_PROXIES`); the manual has the details. If you already run Fluxo, keep your existing data folder and only swap the image (manual, chapter "Moving from Fluxo"). Channels: `:latest` (releases), `:beta`, `:nightly`. The changelogs are

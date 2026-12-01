@@ -132,6 +132,22 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
             Assert.Matches(pattern, FieldRules.CanonicalUsername(typed));
         }
     }
+
+    // Pentest N1: the look-alikes that got past the first rule.
+    [Fact]
+    public async Task Look_alikes_that_passed_the_first_rule_are_refused_or_conflict()
+    {
+        PgTest.Require();
+        var admin = await app.AdminTokenAsync();
+        await ApiHelpers.CreateUserAsync(app, admin, "pt-carla");
+        await ApiHelpers.CreateUserAsync(app, admin, "pt-dirk");
+        await ApiHelpers.CreateUserAsync(app, admin, "0815");
+
+        await (await CreateAsync(admin, "pt-cɑrla")).ShouldBeErrorAsync(HttpStatusCode.BadRequest, "user.username_mixed_scripts");
+        await (await CreateAsync(admin, "pt-dırk")).ShouldBeErrorAsync(HttpStatusCode.Conflict, "user.username_taken");
+        await (await CreateAsync(admin, "0815\u3164")).ShouldBeErrorAsync(HttpStatusCode.BadRequest, "user.username_invalid");
+        await (await CreateAsync(admin, "\u1160")).ShouldBeErrorAsync(HttpStatusCode.BadRequest, "user.username_invalid");
+    }
 }
 
 // The first administrator goes through the same rules (a fresh, unclaimed instance per test).

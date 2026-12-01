@@ -1,7 +1,6 @@
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Klarix.Api.Data;
 using Klarix.Api.Localization;
 using Klarix.Api.Security;
@@ -10,9 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Services;
 
+// `Entries` are the changelog entries parsed from the release notes (newer than the installed version, newest
+// first), so the update window can show what a skipped version brought without a second request.
 public sealed record UpdateOfferDto(
     string Tag, string Version, string Display, string Channel,
-    DateTime? PublishedAt, string Url, string? Notes);
+    DateTime? PublishedAt, string Url, string? Notes, IReadOnlyList<WhatsNewEntryDto> Entries);
 
 // The failure of the last check, written by the app (no raw exception text). Details carry the
 // technical text and are only ever handed to administrators (the endpoints are admin-only).
@@ -20,40 +21,52 @@ public sealed record UpdateErrorDto(string Code, string Message, string ErrorId,
 
 public sealed record UpdateStatusDto(
     string Status,              // disabled | never | up_to_date | update_available | error
-    string? DisabledReason,     // dev | switched_off, only with status "disabled"
+    string? DisabledReason,     // dev, only with status "disabled"
     string CurrentVersion,
     string CurrentDisplay,
     string CurrentChannel,
     string CheckChannel,        // channel whose builds are offered: release | beta | nightly
+    string CheckFrequency,      // start | daily | weekly | manual (the setting)
+    bool Checking,              // a request to the release source is in flight right now
     DateTime? CheckedAt,
     bool UpdateAvailable,
     UpdateOfferDto? Latest,
     UpdateErrorDto? Error,
+    string? ErrorSource,        // manual | automatic: who started the failed check, only with status "error"
     string Platform,            // unraid | docker | windows | other
     string? Command,            // the update command where one exists (Docker/Compose only; null on Unraid, where the platform owns the update)
     string Image,               // the container image without tag, e.g. ghcr.io/sushiflux/klarix
-    string ImageTag);           // the tag the offered build belongs to: nightly | beta | latest
+    string ImageTag,            // the tag the offered build belongs to: nightly | beta | latest
+    UpdateInstallDto Install);
 
-// Update check, run on the server so every window shows the same
-// state: reads the GitHub releases of the product repository, picks the best build the chosen
-// channel offers and compares it with the running one by the channel-aware order (same year and
-// commit first, then release above beta above nightly). Successful results are cached; a failure is
-// never cached (the next call tries again) but remembered for display with its error id. Dev
-// builds never check. The result only decides whether a notice is shown, nothing is installed.
-public sealed partial class UpdateCheckService(
+// Update check, run on the server so every window shows the same state: reads the GitHub releases of
+// the product repository, picks the best build the channel of this installation offers and compares it
+// with the running one by the channel-aware order (ReleaseOffers). Successful results are cached; a
+// failure is never cached (the next call tries again) but remembered for display with its error id.
+// Dev builds never check. A manual check ("Nach Updates suchen") always works, whatever the frequency;
+// the frequency only decides how often the server asks by itself. The result decides whether a notice is
+// shown and what an install request may name; nothing is installed here.
+public sealed class UpdateCheckService(
     IHttpClientFactory httpFactory,
     IDbContextFactory<AppDbContext> dbFactory,
     VersionService version,
     IConfiguration config,
-    ILogger<UpdateCheckService> logger)
+    ILogger<UpdateCheckService> logger,
+    UpdateRunLogService? runs = null,
+    TimeProvider? timeProvider = null)
 {
     public const string ClientName = "github-releases";
-    public const string DefaultRepository = "sushiflux/Klarix";
+    public const string DefaultRepository = ReleaseOffers.DefaultRepository;
+    // Test harness only: lets the release source be a plain http address that is not loopback.
+    public const string AllowHttpSourceVariable = "KLARIX_UPDATE_SOURCE_ALLOW_HTTP";
     private const int MaxResponseBytes = 2 * 1024 * 1024;
     private const int MaxNotesChars = 20_000;
-    private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(6);
+    public static readonly TimeSpan CacheTtl = TimeSpan.FromHours(6);
     private static readonly TimeSpan MinGap   = TimeSpan.FromSeconds(10);
+    // After a failed automatic check the next one waits at least this long (the background service wakes hourly).
+    private static readonly TimeSpan AutoRetryGap = TimeSpan.FromMinutes(30);
 
+    private readonly TimeProvider _time = timeProvider ?? TimeProvider.System;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private DateTime _lastAttemptAt = DateTime.MinValue;
     private DateTime? _okAt;
@@ -61,93 +74,85 @@ public sealed partial class UpdateCheckService(
     private bool _updateAvailable;
     private RememberedFailure? _error;
     private DateTime? _errorAt;
+    private volatile bool _checking;
+
+    private DateTime Now => _time.GetUtcNow().UtcDateTime;
 
     // The failure of the last check as the service keeps it: the message in every language, written
     // in the language of the request when the status is built.
-    private sealed record RememberedFailure(string Code, Msg Message, string ErrorId, string? Details);
+    private sealed record RememberedFailure(string Code, Msg Message, string ErrorId, string? Details, bool Automatic);
 
-    [GeneratedRegex(@"\Av(\d{4}\.\d{1,2}\.\d+(?:\.\d+\.\d+)?)(?:-(nightly|beta))?\z")]
-    private static partial Regex TagPattern();
+    private string Repository => ReleaseOffers.ResolveRepository(config["UPDATE_REPOSITORY"]);
 
-    [GeneratedRegex(@"\A[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}\z")]
-    private static partial Regex RepositoryPattern();
-
-    private string Repository => ResolveRepository(config["UPDATE_REPOSITORY"]);
-
-    // UPDATE_REPOSITORY (owner/name) wins when it has the right shape; anything else falls back to the default.
-    public static string ResolveRepository(string? configured) =>
-        configured is { Length: > 0 } && RepositoryPattern().IsMatch(configured) ? configured : DefaultRepository;
+    // Kept as forwarders: the rules live in ReleaseOffers (shared with the updater), these names are used by tests and callers.
+    public static string ResolveRepository(string? configured) => ReleaseOffers.ResolveRepository(configured);
+    public static string ImageOf(string repository) => ReleaseOffers.ImageOf(repository);
+    public static string ImageTagOf(BuildChannel channel) => ReleaseOffers.ImageTagOf(channel);
 
     // ── Settings (admin settings in the database) ─────────────
 
-    private async Task<(bool Enabled, BuildChannel Channel)> ReadSettingsAsync()
+    public async Task<string> ReadFrequencyAsync()
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var values = await db.SystemSettings
-            .Where(s => s.Key == AppSettingsService.Keys.UpdateCheckEnabled || s.Key == AppSettingsService.Keys.UpdateChannel)
+            .Where(s => s.Key == AppSettingsService.Keys.UpdateCheckFrequency || s.Key == AppSettingsService.Keys.LegacyUpdateCheckEnabled)
             .ToDictionaryAsync(s => s.Key, s => s.Value);
-
-        var enabled = !values.TryGetValue(AppSettingsService.Keys.UpdateCheckEnabled, out var e) || e != "false";
-        var channel = values.TryGetValue(AppSettingsService.Keys.UpdateChannel, out var c) &&
-                      VersionService.ParseChannel(c) is { } chosen and not BuildChannel.Dev
-            ? chosen
-            : OwnOfferChannel;
-        return (enabled, channel);
+        return AppSettingsService.ResolveUpdateCheckFrequency(
+            values.GetValueOrDefault(AppSettingsService.Keys.UpdateCheckFrequency),
+            values.GetValueOrDefault(AppSettingsService.Keys.LegacyUpdateCheckEnabled));
     }
 
-    // Without an explicit choice a build follows its own channel; a dev build follows releases.
-    private BuildChannel OwnOfferChannel => version.IsDev ? BuildChannel.Release : version.Channel;
+    // The channel is no setting: a build follows its own channel (a dev build follows releases). It is fixed by
+    // the installation (the image tag), so the UI shows it read only.
+    private BuildChannel OfferChannel => ReleaseOffers.OfferChannelOf(version.Channel);
 
     // ── Public API ────────────────────────────────────────────
 
-    public async Task<UpdateStatusDto> GetStatusAsync(UiLanguage language = UiLanguages.Default)
-    {
-        var (enabled, channel) = await ReadSettingsAsync();
-        return BuildStatus(enabled, channel, language);
-    }
+    public async Task<UpdateStatusDto> GetStatusAsync(UiLanguage language = UiLanguages.Default) =>
+        await BuildStatusAsync(await ReadFrequencyAsync(), language);
 
-    // force = manual "Nach Updates suchen"; otherwise a fresh cached result is reused.
+    // force = manual "Nach Updates suchen": ignores the frequency and the cache. Without force a fresh cached result is reused.
     public async Task<UpdateStatusDto> CheckAsync(bool force, UiLanguage language = UiLanguages.Default)
     {
-        var (enabled, channel) = await ReadSettingsAsync();
-        if (version.IsDev || !enabled) return BuildStatus(enabled, channel, language);
+        var frequency = await ReadFrequencyAsync();
+        if (!version.IsDev) await RunCheckAsync(force, automatic: !force);
+        return await BuildStatusAsync(frequency, language);
+    }
 
-        await _gate.WaitAsync();
-        try
-        {
-            var now = DateTime.UtcNow;
-            var cachedFresh = _okAt is { } ok && now - ok < CacheTtl && _cachedChannel == channel;
-            if (cachedFresh && !force) return BuildStatus(enabled, channel, language);
-            // Several callers (start check, manual click, a second admin) must not hammer the API.
-            if (now - _lastAttemptAt < MinGap) return BuildStatus(enabled, channel, language);
-            _lastAttemptAt = now;
+    // The background service: asks the release source when the frequency says it is time. `atStart` is the
+    // check 30 s after the server started (every frequency but "manual" does it, so the notice is right after a restart).
+    public async Task AutoCheckAsync(bool atStart)
+    {
+        if (version.IsDev) return;
+        var frequency = await ReadFrequencyAsync();
+        if (frequency == AppSettingsService.FrequencyManual) return;
+        if (!atStart && !IsDue(frequency, _okAt, _lastAttemptAt, Now)) return;
+        await RunCheckAsync(force: true, automatic: true);
+    }
 
-            try
-            {
-                var offers = await FetchAsync(channel);
-                _latest = Best(offers, channel);
-                _updateAvailable = _latest is not null && IsNewerThanRunning(_latest);
-                _cachedChannel = channel;
-                _okAt = DateTime.UtcNow;
-                _error = null;
-                _errorAt = null;
-                if (_updateAvailable)
-                    logger.LogInformation("Update verfügbar: {Latest} (läuft: {Running}).", _latest!.Display, version.Display);
-            }
-            catch (UpdateCheckException ex)
-            {
-                RememberFailure(ex.Code, ex.Msg, ex.InnerException);
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or IOException)
-            {
-                RememberFailure("update.check_failed", Messages.Update.NetworkFailed.With(ex.GetType().Name), ex);
-            }
-            return BuildStatus(enabled, channel, language);
-        }
-        finally
+    // When the next automatic check is due: `start` every 12 hours, `daily` every 24, `weekly` every 7 days since the last
+    // successful check; `manual` never. Without a successful check yet (or after only failures) it is due again after
+    // AutoRetryGap since the last attempt, so a broken source is not asked every few minutes.
+    public static bool IsDue(string frequency, DateTime? lastOkAt, DateTime lastAttemptAt, DateTime now)
+    {
+        var interval = frequency switch
         {
-            _gate.Release();
-        }
+            AppSettingsService.FrequencyStart  => TimeSpan.FromHours(12),
+            AppSettingsService.FrequencyDaily  => TimeSpan.FromHours(24),
+            AppSettingsService.FrequencyWeekly => TimeSpan.FromDays(7),
+            _                                  => (TimeSpan?)null,
+        };
+        if (interval is not { } due) return false;
+        if (now - lastAttemptAt < AutoRetryGap) return false;
+        return lastOkAt is null || now - lastOkAt.Value >= due;
+    }
+
+    // What an install request may name: the offer of the last successful check when it is an update and not
+    // older than the cache lifetime (6 hours). Null otherwise: the UI checks again first.
+    public UpdateOfferDto? CurrentOffer()
+    {
+        if (version.IsDev || !_updateAvailable || _okAt is not { } ok || _latest is null) return null;
+        return Now - ok <= CacheTtl ? _latest : null;
     }
 
     // Clears the cached result ("cache flush" in the admin settings); the next check asks again.
@@ -161,69 +166,122 @@ public sealed partial class UpdateCheckService(
         _lastAttemptAt = DateTime.MinValue;
     }
 
-    private BuildChannel? _cachedChannel;
-
     // ── Implementation ────────────────────────────────────────
 
-    private void RememberFailure(string code, Msg message, Exception? ex)
+    private async Task RunCheckAsync(bool force, bool automatic)
     {
-        var errorId = ApiError.NewErrorId();
-        logger.LogWarning(ex, "Fehler-ID {ErrorId}: Update-Prüfung fehlgeschlagen ({Code}): {Message}", errorId, code, message.ToString());
-        // Never cached as a result: the next check asks again. Kept only to show the cause.
-        _error = new RememberedFailure(code, message, errorId, ex is null ? null : $"{ex.GetType().FullName}: {ex.Message}");
-        _errorAt = DateTime.UtcNow;
+        await _gate.WaitAsync();
+        try
+        {
+            var now = Now;
+            var cachedFresh = _okAt is { } ok && now - ok < CacheTtl;
+            if (cachedFresh && !force) return;
+            // Several callers (start check, manual click, a second admin) must not hammer the API.
+            if (now - _lastAttemptAt < MinGap) return;
+            _lastAttemptAt = now;
+
+            _checking = true;
+            try
+            {
+                var offers = await FetchAsync();
+                var best = ReleaseOffers.Best(offers.Select(o => o.Offer), OfferChannel);
+                var bestSource = best is null ? null : offers.First(o => ReferenceEquals(o.Offer, best));
+                _latest = bestSource?.ToDto(version, ParseEntries(bestSource));
+                _updateAvailable = best is not null && ReleaseOffers.IsNewer(best, version.Parsed, version.Channel);
+                _okAt = Now;
+                _error = null;
+                _errorAt = null;
+                if (_updateAvailable)
+                    logger.LogInformation("Update verfügbar: {Latest} (läuft: {Running}).", _latest!.Display, version.Display);
+            }
+            catch (UpdateCheckException ex)
+            {
+                RememberFailure(ex.Code, ex.Msg, ex.InnerException, automatic);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or IOException)
+            {
+                RememberFailure("update.check_failed", Messages.Update.NetworkFailed.With(ex.GetType().Name), ex, automatic);
+            }
+            finally
+            {
+                _checking = false;
+            }
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
-    private UpdateStatusDto BuildStatus(bool enabled, BuildChannel channel, UiLanguage language)
+    private void RememberFailure(string code, Msg message, Exception? ex, bool automatic)
     {
-        var platform = Platform();
+        var errorId = ApiError.NewErrorId();
+        logger.LogWarning(ex, "Fehler-ID {ErrorId}: Update-Prüfung fehlgeschlagen ({Code}, {Source}): {Message}",
+            errorId, code, automatic ? "automatisch" : "von Hand", message.ToString());
+        // Never cached as a result: the next check asks again. Kept only to show the cause.
+        _error = new RememberedFailure(code, message, errorId, ex is null ? null : $"{ex.GetType().FullName}: {ex.Message}", automatic);
+        _errorAt = Now;
+    }
+
+    private async Task<UpdateStatusDto> BuildStatusAsync(string frequency, UiLanguage language)
+    {
+        var platform = Platform;
         var command = CommandFor(platform);
+        var channel = OfferChannel;
         string status;
         string? disabledReason = null;
         if (version.IsDev) { status = "disabled"; disabledReason = "dev"; }
-        else if (!enabled) { status = "disabled"; disabledReason = "switched_off"; }
         else if (_error is not null && (_okAt is null || _errorAt > _okAt)) status = "error";
         else if (_okAt is null) status = "never";
         else status = _updateAvailable ? "update_available" : "up_to_date";
 
-        var showResult = !version.IsDev && enabled && _okAt is not null && _cachedChannel == channel;
+        var showResult = !version.IsDev && _okAt is not null;
+        var offer = showResult && _updateAvailable ? _latest : null;
+        var failure = status == "error" ? _error : null;
         return new UpdateStatusDto(
             status, disabledReason,
             version.EntryVersion, version.Display, version.ChannelName, VersionService.ChannelNameOf(channel),
+            frequency, _checking,
             showResult ? _okAt : null,
-            showResult && _updateAvailable,
-            showResult && _updateAvailable ? _latest : null,
-            status == "error" && _error is { } failure
-                ? new UpdateErrorDto(failure.Code, failure.Message.In(language), failure.ErrorId, failure.Details)
-                : null,
+            offer is not null,
+            offer,
+            failure is null ? null : new UpdateErrorDto(failure.Code, failure.Message.In(language), failure.ErrorId, failure.Details),
+            failure is null ? null : failure.Automatic ? "automatic" : "manual",
             platform, command,
-            ImageOf(Repository),
+            ReleaseOffers.ImageOf(Repository),
             // The image tag of the build that is offered; without an offer, of the channel that is checked.
-            ImageTagOf(showResult && _updateAvailable && _latest is { } offer
-                ? VersionService.ParseChannel(offer.Channel) ?? channel
-                : channel));
+            ReleaseOffers.ImageTagOf(offer is not null ? VersionService.ParseChannel(offer.Channel) ?? channel : channel),
+            await DescribeInstallAsync(platform, language));
+    }
+
+    // What the update window needs to know about installing: who does it (the updater, the platform, the admin by
+    // hand) and the active or last run.
+    private async Task<UpdateInstallDto> DescribeInstallAsync(string platform, UiLanguage language)
+    {
+        if (version.IsDev || platform is PlatformOther) return new UpdateInstallDto("none", null, null);
+        if (platform is PlatformUnraid or PlatformWindows) return new UpdateInstallDto("platform", null, null);
+
+        var updater = runs?.GetUpdater() ?? UpdaterState.Absent;
+        var info = new UpdaterInfoDto(updater.Present, updater.Version, updater.ProtocolOk, updater.Ready,
+            updater.Present && updater.ProtocolOk && !updater.Ready ? updater.NotReadyCode : null,
+            updater.AccessDenied ? UpdaterProblemAccessDenied : null);
+        var run = runs is null ? null : await runs.GetRunAsync(language);
+        var oneClick = updater.Present && updater.ProtocolOk && updater.Ready;
+        return new UpdateInstallDto(oneClick ? "one_click" : "manual", info, run);
     }
 
     // Compose is the only platform where the user types the update; Unraid (Docker tab) and the others own it themselves.
     public static string? CommandFor(string platform) =>
         platform == PlatformDocker ? "docker compose pull && docker compose up -d" : null;
 
+    // install.updater.problem: the app cannot read the exchange folder (a PUID/PGID that differs from the updater's).
+    public const string UpdaterProblemAccessDenied = "access_denied";
+
     public const string PlatformUnraid = "unraid", PlatformDocker = "docker", PlatformWindows = "windows", PlatformOther = "other";
 
-    // The container image of a repository ("owner/name" on GitHub): the registry address in lower case,
-    // as image names must be. Without a tag.
-    public static string ImageOf(string repository) => "ghcr.io/" + repository.ToLowerInvariant();
-
-    // The tag a channel is published under: releases are ":latest", the pre-release channels carry their own name.
-    public static string ImageTagOf(BuildChannel channel) => channel switch
-    {
-        BuildChannel.Nightly => "nightly",
-        BuildChannel.Beta    => "beta",
-        _                    => "latest",
-    };
-
-    private static string Platform() => DetectPlatform(
-        Environment.GetEnvironmentVariable, File.Exists("/.dockerenv"), RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+    // unraid | docker | windows | other. Read through the configuration, which includes the environment variables, so
+    // a test host can set them.
+    public string Platform => DetectPlatform(name => config[name] ?? Environment.GetEnvironmentVariable(name), File.Exists("/.dockerenv"), RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
 
     // Unraid sets HOST_OS=Unraid on every container it creates and runs the Docker tab itself, so it is
     // asked first: an Unraid container also looks like any other container and must not be sent to Compose.
@@ -236,54 +294,51 @@ public sealed partial class UpdateCheckService(
         return isWindows ? PlatformWindows : PlatformOther;
     }
 
-    private static VersionId Normalize(VersionId id, BuildChannel channel) =>
-        channel == BuildChannel.Release ? id with { Prompts = 0, Lines = 0 } : id;
+    // True when the operator allowed a plain-http release source that is not on this machine (test harness only).
+    // The updater reads the same variable through the same function (ReleaseOffers.IsHttpSourceSwitchOn).
+    public static bool AllowsHttpSource(IConfiguration config) => ReleaseOffers.IsHttpSourceSwitchOn(config[AllowHttpSourceVariable]);
 
-    private bool IsNewerThanRunning(UpdateOfferDto offer)
+    // The GitHub API address. UPDATE_API_BASE is an operator setting for mirrors and tests; the rule (https or
+    // a loopback address, plain http elsewhere only with the test switch, no user info, no query, otherwise
+    // GitHub) is shared with the updater (ReleaseOffers.ResolveApiBase).
+    public static string ResolveApiBase(IConfiguration config) =>
+        ReleaseOffers.ResolveApiBase(config["UPDATE_API_BASE"], AllowsHttpSource(config));
+
+    private string ApiBase => ResolveApiBase(config);
+
+    // A published build of our own naming scheme with what the notice shows about it.
+    private sealed record Source(ReleaseOffer Offer, DateTime? PublishedAt, string Url, string? Notes)
     {
-        if (!VersionId.TryParse(offer.Version, out var candidate)) return false;
-        var channel = VersionService.ParseChannel(offer.Channel) ?? BuildChannel.Release;
-        return VersionId.CompareForUpdate(
-            Normalize(candidate, channel), channel,
-            Normalize(version.Parsed, version.Channel), version.Channel) > 0;
+        public UpdateOfferDto ToDto(VersionService running, IReadOnlyList<WhatsNewEntryDto> entries) =>
+            new(Offer.Tag, Offer.Version, VersionService.Format(Offer.Version, Offer.Channel),
+                ReleaseOffers.ChannelNameOf(Offer.Channel), PublishedAt, Url, Notes, entries);
     }
 
-    // The newest build the chosen channel offers: a release channel only sees releases, beta also
-    // sees releases and betas, nightly sees everything.
-    private static UpdateOfferDto? Best(IEnumerable<UpdateOfferDto> offers, BuildChannel offered)
+    // The changelog entries of the release notes that are newer than the installed version, plus the offer's own
+    // entry, newest first. The notes are in the layout of the channel file or, for a release that carries only its
+    // own entry, in the older layout with the two headings "## English" and "## Deutsch" (ReleaseNotesEntries).
+    private List<WhatsNewEntryDto> ParseEntries(Source source)
     {
-        UpdateOfferDto? best = null;
-        VersionId bestId = default;
-        BuildChannel bestChannel = default;
-        foreach (var o in offers)
+        try
         {
-            var ch = VersionService.ParseChannel(o.Channel) ?? BuildChannel.Release;
-            if (ch < offered) continue;
-            if (!VersionId.TryParse(o.Version, out var id)) continue;
-            id = Normalize(id, ch);
-            if (best is null || VersionId.CompareForUpdate(id, ch, bestId, bestChannel) > 0)
-            {
-                best = o; bestId = id; bestChannel = ch;
-            }
+            var parsed = ReleaseNotesEntries.Parse(source.Notes, source.Offer.Version);
+            var running = version.Parsed;
+            return parsed
+                .Where(e => e.Id.CompareWithinChannel(source.Offer.Id) == 0 ||
+                            ReleaseOffers.IsNewer(e.Id, source.Offer.Channel, running, version.Channel))
+                .OrderByDescending(e => e.Id, Comparer<VersionId>.Create((a, b) => a.CompareWithinChannel(b)))
+                .Select(e => WhatsNewService.ToEntryDto(e, source.Offer.Channel, isAdmin: true))
+                .ToList();
         }
-        return best;
-    }
-
-    // The GitHub API address. UPDATE_API_BASE is an operator setting for mirrors and tests; only https
-    // or a loopback address is accepted, anything else falls back to GitHub.
-    private string ApiBase
-    {
-        get
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            var configured = config["UPDATE_API_BASE"];
-            if (configured is { Length: > 0 } && Uri.TryCreate(configured, UriKind.Absolute, out var uri) &&
-                (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback)))
-                return configured.TrimEnd('/');
-            return "https://api.github.com";
+            // Release notes are text from outside: whatever they contain, the check itself must not fail because of them.
+            logger.LogWarning(ex, "Die Release-Notizen von {Tag} konnten nicht gelesen werden; die Liste der Änderungen bleibt leer.", source.Offer.Tag);
+            return [];
         }
     }
 
-    private async Task<List<UpdateOfferDto>> FetchAsync(BuildChannel channel)
+    private async Task<List<Source>> FetchAsync()
     {
         var repo = Repository;
         var url = $"{ApiBase}/repos/{repo}/releases?per_page=30";
@@ -315,25 +370,19 @@ public sealed partial class UpdateCheckService(
         if (doc.RootElement.ValueKind != JsonValueKind.Array)
             throw new UpdateCheckException("update.response_invalid", Messages.Update.ResponseNotAList);
 
-        var offers = new List<UpdateOfferDto>();
+        var offers = new List<Source>();
         foreach (var rel in doc.RootElement.EnumerateArray())
         {
             if (rel.ValueKind != JsonValueKind.Object) continue;
             if (rel.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True) continue;
             var tag = rel.TryGetProperty("tag_name", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-            if (tag is null || TagPattern().Match(tag) is not { Success: true } m) continue;
+            // Only tags of our own naming scheme (ReleaseOffers.TryParseTag); anything else is not ours.
+            if (!ReleaseOffers.TryParseTag(tag, out var offer)) continue;
 
-            var suffix = m.Groups[2].Success ? m.Groups[2].Value : null;
-            var tagChannel = suffix switch { "nightly" => BuildChannel.Nightly, "beta" => BuildChannel.Beta, _ => BuildChannel.Release };
-            var segments = m.Groups[1].Value.Split('.').Length;
-            // A release tag has three segments, nightly and beta tags five; anything else is not ours.
-            if (tagChannel == BuildChannel.Release ? segments != 3 : segments != 5) continue;
-
-            var versionText = "v" + m.Groups[1].Value;
             var link = rel.TryGetProperty("html_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
             // Only links to the product's own repository are handed out.
             if (link is null || !link.StartsWith($"https://github.com/{repo}/", StringComparison.OrdinalIgnoreCase))
-                link = $"https://github.com/{repo}/releases/tag/{tag}";
+                link = $"https://github.com/{repo}/releases/tag/{offer.Tag}";
 
             DateTime? published = rel.TryGetProperty("published_at", out var p) && p.ValueKind == JsonValueKind.String &&
                                   DateTime.TryParse(p.GetString(), null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var pd)
@@ -341,8 +390,7 @@ public sealed partial class UpdateCheckService(
             var notes = rel.TryGetProperty("body", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() : null;
             if (notes is { Length: > MaxNotesChars }) notes = notes[..MaxNotesChars];
 
-            offers.Add(new UpdateOfferDto(tag, versionText, VersionService.Format(versionText, tagChannel),
-                VersionService.ChannelNameOf(tagChannel), published, link, notes));
+            offers.Add(new Source(offer, published, link, notes));
         }
         return offers;
     }
@@ -369,28 +417,65 @@ public sealed class UpdateCheckException(string code, Msg message) : Exception(m
     public string Code { get; } = code;
 }
 
-// Automatic check at every program start and then twice a day. Dev builds and switched-off
-// instances do nothing (CheckAsync returns without a request).
-public sealed class UpdateCheckBackgroundService(IServiceScopeFactory scopes, ILogger<UpdateCheckBackgroundService> logger) : BackgroundService
+// Reads the entries out of the notes of a release. Two layouts exist:
+//  - the layout of the channel file (anchors `<a id="english">` / `<a id="deutsch">` and one `## v<version>`
+//    heading per entry): read with ChangelogParser, any number of entries;
+//  - the layout the release workflow wrote so far: only the entry's body under `## English` and `## Deutsch`,
+//    no version heading and no anchors. ChangelogParser finds no entry in it, so the body is wrapped under a
+//    heading with the version of the release and read the same way.
+public static class ReleaseNotesEntries
+{
+    public static IReadOnlyList<ChangelogEntry> Parse(string? notes, string offerVersion)
+    {
+        if (string.IsNullOrWhiteSpace(notes)) return [];
+        var entries = ChangelogParser.Parse(notes);
+        if (entries.Count > 0) return entries;
+
+        var lines = notes.Replace("\r\n", "\n").Split('\n');
+        var en = Array.FindIndex(lines, l => l.Trim().Equals("## English", StringComparison.OrdinalIgnoreCase));
+        var de = Array.FindIndex(lines, l => l.Trim().Equals("## Deutsch", StringComparison.OrdinalIgnoreCase));
+        if (en < 0 || de < 0 || de < en) return [];
+
+        var heading = "## " + offerVersion;
+        var wrapped = new List<string> { "<a id=\"english\"></a>", heading };
+        wrapped.AddRange(lines[(en + 1)..de]);
+        wrapped.Add("<a id=\"deutsch\"></a>");
+        wrapped.Add(heading);
+        wrapped.AddRange(lines[(de + 1)..]);
+        return ChangelogParser.Parse(string.Join('\n', wrapped));
+    }
+}
+
+// Automatic check by frequency (decision 2026-12-01): 30 s after the start, then every hour a look whether the
+// frequency makes it due (start: 12 h, daily: 24 h, weekly: 7 days since the last successful check, manual: never).
+// Dev builds do nothing (the check returns without a request).
+public sealed class UpdateCheckBackgroundService(
+    IServiceScopeFactory scopes, IConfiguration config, ILogger<UpdateCheckBackgroundService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Every start says it, so nobody forgets the test switch in a real installation.
+        if (UpdateCheckService.AllowsHttpSource(config))
+            logger.LogWarning("{Variable}=1: Die Release-Quelle darf eine unverschlüsselte http-Adresse sein. Das ist nur für Tests gedacht und darf in einer echten Installation nicht gesetzt sein.",
+                UpdateCheckService.AllowHttpSourceVariable);
         try
         {
             await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+            var atStart = true;
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
                 {
                     await using var scope = scopes.CreateAsyncScope();
                     var svc = scope.ServiceProvider.GetRequiredService<UpdateCheckService>();
-                    await svc.CheckAsync(force: false);
+                    await svc.AutoCheckAsync(atStart);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     logger.LogWarning(ex, "Die automatische Update-Prüfung ist fehlgeschlagen.");
                 }
-                await Task.Delay(TimeSpan.FromHours(12), stoppingToken);
+                atStart = false;
+                await Task.Delay(TimeSpan.FromHours(1), stoppingToken);
             }
         }
         catch (OperationCanceledException) { /* shutting down */ }

@@ -1,7 +1,8 @@
 #!/bin/sh
 # Container entrypoint in two stages.
-#   Stage 1 (root): the container starts as root only to hand the data folder to the configured user. PUID/PGID default to Unraid's
-#   nobody:users (99:100), the owner Unraid gives a new appdata folder; other hosts set their own. PUID 0 and PGID 0 are refused.
+#   Stage 1 (root): the container starts as root only to hand the data folder (and the folder shared with the updater, if mounted) to the
+#   configured user. PUID/PGID default to Unraid's nobody:users (99:100), the owner Unraid gives a new appdata folder; other hosts set
+#   their own. PUID 0 and PGID 0 are refused.
 #   Then it runs this script again as that user (setpriv, no new privileges). Root needs only the capabilities CHOWN, SETUID and SETGID.
 #   Stage 2 (app user): secrets, permissions, start of the app. A container started with --user begins here directly.
 #
@@ -15,12 +16,58 @@ set -eu
 umask 077
 
 data_dir="${DATA_PATH:-/data}"
+# Shared with the updater of a Docker Compose installation (the compose file sets the same variable for the app).
+update_dir="${KLARIX_UPDATE_DIR:-/update}"
 secrets_file="$data_dir/klarix_secrets.env"
 # Installations from before the rename (and every Docker install of v2026.0.38) keep their generated keys in this file. It is read for
 # good, never renamed and never replaced by new keys (a new key would make every stored bank credential and TOTP secret unreadable).
 legacy_secrets_file="$data_dir/fluxo_secrets.env"
 
 die() { echo "[Klarix] FEHLER: $*" >&2; exit 1; }
+# A problem that stops the start when the second argument is 1 and is only reported otherwise.
+problem() { if [ "$2" = "1" ]; then die "$1"; fi; echo "[Klarix] WARNUNG: $1" >&2; }
+
+# Hands one folder (and its content) to puid:pgid. Arguments: folder, name for messages, "1" when a failure must stop the start (the data
+# folder) or "0" when it is only reported (the folder shared with the updater: updates are optional, the app must start without them).
+# Hardened setup (only CHOWN, SETUID, SETGID): once the folder is 700 and owned by the app user, root can neither list nor enter it
+# (no DAC_READ_SEARCH/DAC_OVERRIDE), so a recursive find as root would abort the start. The top folder is looked at first (stat needs
+# no access to its content) and nothing is touched when it already belongs to the configured user: from then on stage 2 does
+# everything as the owner.
+# Owner or group differ (first start, or PUID/PGID changed): the content is handed over first, as the CURRENT owner of the top folder
+# (setpriv, with CHOWN as the only ambient capability; the owner can enter its own 700 folders), children before parents, and the
+# top folder last (see the check below). Root itself owns the content on a fresh volume and can reach it directly.
+# find does not follow links and chown -h changes the link itself, so a link in the folder never reaches a file outside of it.
+own_dir() {
+  dir="$1"
+  label="$2"
+  fatal="$3"
+  old="$(stat -c "%u:%g" "$dir")" || { problem "Besitzer von '$dir' nicht lesbar." "$fatal"; return 0; }
+  [ "$old" != "$puid:$pgid" ] || return 0
+  old_uid="${old%%:*}"
+  old_gid="${old#*:}"
+  handover_ok=0
+  if [ "$old_uid" = "0" ]; then
+    find "$dir" -depth -mindepth 1 \( ! -user "$puid" -o ! -group "$pgid" \) -exec chown -h "$puid:$pgid" {} + || handover_ok=1
+  else
+    setpriv --reuid="$old_uid" --regid="$old_gid" --clear-groups --inh-caps=+chown --ambient-caps=+chown -- \
+      find "$dir" -depth -mindepth 1 \( ! -user "$puid" -o ! -group "$pgid" \) -exec chown -h "$puid:$pgid" {} + || handover_ok=1
+  fi
+  # The top folder last. The result is checked instead of the exit code: the Rust coreutils of the Ubuntu 26.04 base image (.NET 11 images)
+  # report success for a chown on a 700 folder of another owner without changing anything (root has no DAC_READ_SEARCH here). If root
+  # did not manage, the current owner does it with CAP_CHOWN, like for the content above.
+  chown -h "$puid:$pgid" "$dir" 2>/dev/null || true
+  if [ "$(stat -c "%u:%g" "$dir")" != "$puid:$pgid" ] && [ "$old_uid" != "0" ]; then
+    setpriv --reuid="$old_uid" --regid="$old_gid" --clear-groups --inh-caps=+chown --ambient-caps=+chown -- chown -h "$puid:$pgid" "$dir" 2>/dev/null || true
+  fi
+  if [ "$(stat -c "%u:%g" "$dir")" != "$puid:$pgid" ]; then
+    problem "Der $label '$dir' kann nicht an $puid:$pgid uebergeben werden (CHOWN-Recht fehlt?). Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <$label>" "$fatal"
+    return 0
+  fi
+  # Never silent and never fatal: what stays out of reach is reported, stage 2 checks the folder and says what to do
+  if [ "$handover_ok" != "0" ]; then
+    echo "[Klarix] WARNUNG: Nicht alle Dateien in '$dir' konnten an $puid:$pgid uebergeben werden. Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <$label>" >&2
+  fi
+}
 
 # ---- stage 1: root -> app user -----------------------------------------------------------------------------------------------
 if [ "$(id -u)" = "0" ]; then
@@ -32,37 +79,10 @@ if [ "$(id -u)" = "0" ]; then
   [ "$puid" != "0" ] || die "PUID=0 (root) ist nicht erlaubt: die Anwendung laeuft nie mit Root-Rechten. Bitte eine normale Benutzer-ID setzen (Unraid: 99)."
 
   mkdir -p "$data_dir" || die "Der Datenordner '$data_dir' kann nicht angelegt werden."
-  # Hardened setup (only CHOWN, SETUID, SETGID): once the folder is 700 and owned by the app user, root can neither list nor enter it
-  # (no DAC_READ_SEARCH/DAC_OVERRIDE), so a recursive find as root would abort the start. The top folder is looked at first (stat needs
-  # no access to its content) and nothing is touched when it already belongs to the configured user: from then on stage 2 does
-  # everything as the owner.
-  # Owner or group differ (first start, or PUID/PGID changed): the content is handed over first, as the CURRENT owner of the top folder
-  # (setpriv, with CHOWN as the only ambient capability; the owner can enter its own 700 folders), children before parents, and the
-  # top folder last (see the check below). Root itself owns the content on a fresh volume and can reach it directly.
-  old="$(stat -c "%u:%g" "$data_dir")" || die "Besitzer von '$data_dir' nicht lesbar."
-  if [ "$old" != "$puid:$pgid" ]; then
-    old_uid="${old%%:*}"
-    old_gid="${old#*:}"
-    handover_ok=0
-    if [ "$old_uid" = "0" ]; then
-      find "$data_dir" -depth -mindepth 1 \( ! -user "$puid" -o ! -group "$pgid" \) -exec chown -h "$puid:$pgid" {} + || handover_ok=1
-    else
-      setpriv --reuid="$old_uid" --regid="$old_gid" --clear-groups --inh-caps=+chown --ambient-caps=+chown -- \
-        find "$data_dir" -depth -mindepth 1 \( ! -user "$puid" -o ! -group "$pgid" \) -exec chown -h "$puid:$pgid" {} + || handover_ok=1
-    fi
-    # The top folder last. The result is checked instead of the exit code: the Rust coreutils of the Ubuntu 26.04 base image (.NET 11 images)
-    # report success for a chown on a 700 folder of another owner without changing anything (root has no DAC_READ_SEARCH here). If root
-    # did not manage, the current owner does it with CAP_CHOWN, like for the content above.
-    chown -h "$puid:$pgid" "$data_dir" 2>/dev/null || true
-    if [ "$(stat -c "%u:%g" "$data_dir")" != "$puid:$pgid" ] && [ "$old_uid" != "0" ]; then
-      setpriv --reuid="$old_uid" --regid="$old_gid" --clear-groups --inh-caps=+chown --ambient-caps=+chown -- chown -h "$puid:$pgid" "$data_dir" 2>/dev/null || true
-    fi
-    [ "$(stat -c "%u:%g" "$data_dir")" = "$puid:$pgid" ] || die "Der Datenordner '$data_dir' kann nicht an $puid:$pgid uebergeben werden (CHOWN-Recht fehlt?). Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>"
-    # Never silent and never fatal: what stays out of reach is reported, stage 2 checks the folder and says what to do
-    if [ "$handover_ok" != "0" ]; then
-      echo "[Klarix] WARNUNG: Nicht alle Dateien in '$data_dir' konnten an $puid:$pgid uebergeben werden. Auf dem Host einmal ausfuehren: chown -R $puid:$pgid <Datenordner>" >&2
-    fi
-  fi
+  own_dir "$data_dir" Datenordner 1
+  # The folder shared with the updater (Docker Compose) belongs to the app: the updater never takes it over, so after a changed PUID/PGID
+  # this is where the new user gets it. It exists only where it is mounted (Compose); nothing is created for Unraid or plain Docker.
+  if [ -d "$update_dir" ]; then own_dir "$update_dir" Austauschordner 0; fi
 
   # The root file system is read-only in the hardened setup; /tmp is a RAM disk
   export HOME=/tmp
@@ -111,7 +131,8 @@ load_secrets_file() {
 
 [ -d "$data_dir" ] && [ -w "$data_dir" ] || die "Der Datenordner '$data_dir' fehlt oder ist fuer Benutzer $(id -u):$(id -g) nicht beschreibbar (Besitzer/Rechte pruefen, PUID/PGID setzen)."
 # Data written by earlier versions may be readable by group and others: tighten it (only what is not private yet)
-find "$data_dir" -perm /077 -exec chmod go-rwx {} + || echo "[Klarix] WARNUNG: Nicht alle Dateien in '$data_dir' konnten auf private Rechte (600/700) gesetzt werden; Besitzer pruefen." >&2
+# Only regular files and folders: chmod follows a symbolic link to its target, so a link in the data folder must never be passed to it.
+find "$data_dir" -perm /077 \( -type f -o -type d \) -exec chmod go-rwx {} + || echo "[Klarix] WARNUNG: Nicht alle Dateien in '$data_dir' konnten auf private Rechte (600/700) gesetzt werden; Besitzer pruefen." >&2
 
 for pair in DB_PASSWORD:DB_PASSWORD_FILE Jwt__Secret:JWT_SECRET_FILE Encryption__Key:ENCRYPTION_KEY_FILE; do
   file_secret "${pair%%:*}" "${pair#*:}"

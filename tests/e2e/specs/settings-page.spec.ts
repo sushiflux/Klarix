@@ -115,6 +115,38 @@ for (const [width, height, name] of [[1440, 900, '1440 px'], [360, 740, '360 px'
       expect(Math.abs(first.right - content.right)).toBeLessThanOrEqual(EDGE)
     })
 
+    test('"Hilfe und Info" for an administrator: the section Updates comes first, its card has the edges of the panels and nothing is wider than the window', async ({ page, asNewUser }) => {
+      await asNewUser({ role: 'Administrator', path: '/' })
+      for (const key of ['available', 'rolled-back']) {
+        await page.goto(`/profile?tab=help&updateDemo=${key}`)
+        await expect(page.locator('html')).toHaveAttribute('klarix-update-demo', key)
+        await expect(page.locator('.cl-update-slot')).toBeVisible()
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+        // sections in order: Updates (slot), Hilfe, Über Klarix, Lizenzen von Drittanbietern
+        await expect(page.locator('main h2')).toHaveText(['Updates', 'Hilfe', 'Über Klarix', 'Lizenzen von Drittanbietern'])
+        const geometry = await page.evaluate(() => {
+          const rect = (el: Element) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right } }
+          return {
+            slot: rect(document.querySelector('.cl-update-slot')!),
+            panels: Array.from(document.querySelectorAll('.cl-set-panel')).map(rect),
+            doc: [document.documentElement.scrollWidth, document.documentElement.clientWidth],
+          }
+        })
+        expect(geometry.doc[0], `${key}: the page is not wider than the window`).toBeLessThanOrEqual(geometry.doc[1])
+        expect(geometry.panels.length).toBeGreaterThan(0)
+        for (const panel of geometry.panels) {
+          expect(Math.abs(geometry.slot.left - panel.left), `${key}: left edge of the slot and a panel`).toBeLessThanOrEqual(EDGE)
+          expect(Math.abs(geometry.slot.right - panel.right), `${key}: right edge of the slot and a panel`).toBeLessThanOrEqual(EDGE)
+        }
+      }
+    })
+
+    test('"Hilfe und Info" for a normal user has no Updates section and starts with the help', async ({ page, asNewUser }) => {
+      await asNewUser({ path: '/profile?tab=help' })
+      await expect(page.locator('main h2')).toHaveText(['Hilfe', 'Über Klarix', 'Lizenzen von Drittanbietern'])
+      await expect(page.locator('.cl-update-slot')).toHaveCount(0)
+    })
+
     test(width >= 1000 ? 'the controls of every row start at the same x in every tab' : 'on a narrow screen the label sits above the control and the tab bar becomes the vertical list', async ({ page, asNewUser }) => {
       await asNewUser({ path: '/profile' })
       const starts: number[] = []

@@ -170,10 +170,26 @@
     "maintenanceMessage": "Nachricht an die Benutzer",
     "updates": "Updates",
     "updatesSub": "Die Prüfung fragt nur api.github.com nach neuen Versionen und sendet keine Daten dieser Installation.",
-    "updateCheck": "Automatisch nach Updates suchen",
-    "updateCheckSub": "Alle 12 Stunden. Entwicklungs-Builds prüfen nie.",
-    "updateChannel": "Update-Kanal",
-    "channel": { "auto": "Wie dieser Build", "release": "Release", "beta": "Beta", "nightly": "Nightly" },
+    "updateFrequency": "Automatische Suche",
+    "updateFrequencySub": "Entwicklungs-Builds prüfen nie. „Jetzt nach Updates suchen“ geht immer, auch bei „Nur manuell“.",
+    "frequency": { "start": "Beim Start und alle 12 Stunden", "daily": "Täglich", "weekly": "Wöchentlich", "manual": "Nur manuell" },
+    "updateChannel": "Kanal",
+    "updateChannelBy": "festgelegt durch den Image-Tag",
+    "updateChannelByInstall": "festgelegt durch die Installation",
+    "updateVersion": "Installierte Version",
+    "updateInstall": "Installation",
+    "installMode": {
+      "oneClick": "Mit einem Klick (Updater {{version}})",
+      "oneClickPlain": "Mit einem Klick",
+      "manual": "Von Hand, die Schritte stehen im Update-Fenster",
+      "manualNotReady": "Von Hand (der Updater ist nicht bereit)",
+      "unraid": "Über den Docker-Reiter von Unraid",
+      "windows": "Mit dem neuen Installer",
+      "none": "Keine Installation von Updates in dieser Umgebung"
+    },
+    "updateCheckNow": "Jetzt nach Updates suchen",
+    "updateWhatsNew": "Was ist neu",
+    "updateToSlot": "Zum Update-Bereich",
     "database": "Datenbank",
     "databaseSub": "Die Verbindung, die dieser Server gerade benutzt. Das Passwort wird nie angezeigt.",
     "databaseEnv": "Wird über Umgebungsvariablen (DB_HOST, DB_PORT, DB_NAME, DB_USER, …) festgelegt und lässt sich hier nicht ändern.",
@@ -321,7 +337,12 @@
         "CacheFlushed": "Zwischenspeicher geleert",
         "BankConnectionAdded": "Bankverbindung hinzugefügt",
         "BankConnectionDeleted": "Bankverbindung gelöscht",
-        "BankSynced": "Bank abgerufen"
+        "BankSynced": "Bank abgerufen",
+        "UpdateRequested": "Update angefordert",
+        "UpdateSucceeded": "Update installiert",
+        "UpdateRolledBack": "Update fehlgeschlagen, alte Version wiederhergestellt",
+        "UpdateFailed": "Update nicht installiert",
+        "UpdateRollbackFailed": "Update fehlgeschlagen, Wiederherstellung fehlgeschlagen"
       }
     }
   }

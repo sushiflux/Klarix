@@ -5,6 +5,12 @@ name: Release
 #   v<year>.<month>.<commit>.<n>.<n>-beta     beta     -> Docker <id> + beta
 #   v<year>.<month>.<commit>.<n>.<n>-nightly  nightly  -> Docker <id> + nightly
 # The annotated tag message may carry one line "platform: unraid, docker, windows-server" (default: all).
+# The Docker tags go to two images with the same tags: the app (ghcr.io/<owner>/klarix) and the updater of Docker Compose installations
+# (ghcr.io/<owner>/klarix-updater). Both are built and scanned in parallel and promoted only when both scans succeeded; the Docker
+# release also carries the customer Compose file and its settings file as assets.
+# The source code of every GPL, LGPL and MPL package in the two images (exactly the versions in the scanned digests) is collected by the
+# "sources" job before the images are promoted and published as assets of the same GitHub release; a package whose source cannot be
+# fetched fails the run, so no image reaches a release tag without its source.
 # The GitHub (pre-)release is created only after every selected job succeeded.
 # To rebuild the same commit, delete the tag and push it again.
 
@@ -47,6 +53,7 @@ jobs:
       build_image: ${{ steps.ctx.outputs.build_image }}
       build_installer: ${{ steps.ctx.outputs.build_installer }}
       image: ${{ steps.image.outputs.image }}
+      updater_image: ${{ steps.image.outputs.updater_image }}
     steps:
       - uses: actions/checkout@v7
 
@@ -72,11 +79,16 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: node .github/scripts/release-context.ts "$TAG" "${RUNNER_TEMP}/tag-message.txt" version.txt "$GITHUB_OUTPUT"
 
-      - name: Image name
+      # The updater image has its own package and carries the same version tags as the app image.
+      - name: Image names
         id: image
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/klarix" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/klarix" >> "$GITHUB_OUTPUT"
+          echo "updater_image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/klarix-updater" >> "$GITHUB_OUTPUT"
 
-      - name: Release notes of this version only
+      # The entry of this version plus the newest older entries of the channel (whole entries, both languages, at most 19 000 characters):
+      # the app's update window shows them as what is new since the installed version.
+      - name: Release notes (this version and the newest entries of the channel)
         env:
           CHANNEL: ${{ steps.ctx.outputs.channel }}
           VERSION: ${{ steps.ctx.outputs.five_segment_id || steps.ctx.outputs.version }}
@@ -93,6 +105,38 @@ jobs:
         with:
           name: release-notes
           path: release-notes.md
+
+      # The customer files of the Docker target: the ready Compose file and its settings file, as assets of the GitHub release. Their
+      # default image tag is the channel of this release (latest, beta or nightly), so whoever downloads them from a nightly release
+      # installs on the nightly channel.
+      - name: Customer Compose files
+        if: steps.ctx.outputs.build_image == 'true'
+        env:
+          CHANNEL: ${{ steps.ctx.outputs.channel }}
+        run: |
+          mkdir compose-assets
+          cp deploy/compose/compose.yaml compose-assets/klarix-compose.yaml
+          cp deploy/compose/.env.example compose-assets/klarix.env.example
+          case "$CHANNEL" in
+            nightly) TAG=nightly ;;
+            beta)    TAG=beta ;;
+            *)       TAG=latest ;;
+          esac
+          if [ "$TAG" != "latest" ]; then
+            sed -i "s/\${KLARIX_TAG:-latest}/\${KLARIX_TAG:-$TAG}/" compose-assets/klarix-compose.yaml
+            sed -i "s/^KLARIX_TAG=latest\$/KLARIX_TAG=$TAG/" compose-assets/klarix.env.example
+          fi
+          # Two image lines in the Compose file (app and updater) and one setting in the settings file must carry the channel's tag.
+          test "$(grep -c "KLARIX_TAG:-$TAG}" compose-assets/klarix-compose.yaml)" = "2" || { echo "::error::the default image tag of the Compose file is not $TAG"; exit 1; }
+          test "$(grep -c "^KLARIX_TAG=$TAG\$" compose-assets/klarix.env.example)" = "1" || { echo "::error::the KLARIX_TAG default of the settings file is not $TAG"; exit 1; }
+          grep -n 'KLARIX_TAG' compose-assets/klarix.env.example
+
+      - uses: actions/upload-artifact@v7
+        if: steps.ctx.outputs.build_image == 'true'
+        with:
+          name: compose-files
+          path: compose-assets/
+          if-no-files-found: error
 
   quality:
     name: Quality gate
@@ -322,11 +366,182 @@ jobs:
             echo "::endgroup::"
           done
 
+  # The updater image (updater/Dockerfile) is built, checked and scanned like the app image, in parallel to it, under its own staging tag.
+  # It carries the same version tags as the app image; image-push promotes both digests only when both jobs succeeded, so a release never
+  # reaches the registry with a scanned app and an unscanned updater (or the other way round).
+  updater-scan:
+    name: Updater image build and CVE scan (amd64, arm64)
+    needs: [prepare, quality]
+    if: needs.prepare.outputs.build_image == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    env:
+      STAGING: ${{ needs.prepare.outputs.updater_image }}:scan-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: third-party-notices
+          path: .
+
+      # Labels only: version (= the Docker version tag), source, created, revision, title.
+      - name: Image labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ needs.prepare.outputs.updater_image }}
+          flavor: latest=false
+          labels: |
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+            org.opencontainers.image.title=Klarix Updater
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push to the staging tag (linux/amd64, linux/arm64)
+        id: build
+        uses: docker/build-push-action@v7
+        env:
+          # The build record (.dockerbuild workflow artifact) holds BuildKit's own provenance of the build even with
+          # provenance: false, so it is not uploaded; the job summary stays.
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
+          # The action prints Buildx's metadata into the public Actions log ("Metadata" group), and Buildx puts minimal
+          # provenance there by default, including the GitHub event payload with the pusher's e-mail address. Leave it out.
+          BUILDX_METADATA_PROVENANCE: disabled
+        with:
+          context: .
+          file: ./updater/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.STAGING }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # No provenance or SBOM attestation: BuildKit would embed the whole GitHub event payload (including the pusher's e-mail
+          # address) in the public image. The image carries only its layers and labels.
+          provenance: false
+          sbom: false
+          build-args: |
+            KLARIX_CHANNEL=${{ needs.prepare.outputs.channel }}
+          cache-from: type=gha,scope=klarix-updater-image
+          cache-to: type=gha,scope=klarix-updater-image,mode=max
+
+      # The updater image must not contain the proprietary Microsoft SqlClient / Azure client components either (it never should).
+      - name: No Microsoft SqlClient / Azure client components in the image
+        env:
+          IMAGE: ${{ needs.prepare.outputs.updater_image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          for platform in linux/amd64 linux/arm64; do
+            echo "::group::$platform"
+            docker run --rm --platform "$platform" --entrypoint find "${IMAGE}@${DIGEST}" /app -type f | node .github/scripts/check-publish-output.ts -
+            echo "::endgroup::"
+          done
+
+      # Base image, installed packages and the Go binaries of the Docker CLI and the Compose plugin count, for each published platform of the
+      # pushed digest. Fails on a fixed HIGH or CRITICAL finding; an accepted exception goes into .github/trivy-updater.ignore (this image only) or
+      # .github/trivy.ignore (every image) with a reason and an expiry date.
+      - name: Trivy scan of the pushed image (per platform)
+        env:
+          IMAGE: ${{ needs.prepare.outputs.updater_image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Ignore file of the updater scan: the entries for every image (trivy.ignore) plus those for this image only
+          # (trivy-updater.ignore). An exception for a program of the updater image must not hide the same CVE in the app image.
+          cat .github/trivy.ignore .github/trivy-updater.ignore > "${RUNNER_TEMP}/trivy-updater.ignore"
+          for platform in linux/amd64 linux/arm64; do
+            echo "::group::Trivy $platform"
+            docker run --rm               -e TRIVY_USERNAME="$REGISTRY_USER" -e TRIVY_PASSWORD="$REGISTRY_TOKEN"               -v "${RUNNER_TEMP}/trivy-updater.ignore:/cfg/trivy.ignore:ro"               -v trivy-cache:/root/.cache               "$TRIVY_IMAGE" image --image-src remote --platform "$platform" "${IMAGE}@${DIGEST}"               --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed               --ignorefile /cfg/trivy.ignore --exit-code 1 --no-progress
+            echo "::endgroup::"
+          done
+
+  # GPL-2.0 section 3 and LGPL-2.1 section 4 allow the binaries of a package only together with its source code (or an offer, or access to
+  # it "from the same place" as the binaries). The images contain such packages (the Alpine or Ubuntu base system, a few libraries, the
+  # MPL-2.0 Go module of the Compose plugin), so the complete corresponding source of exactly the scanned digests is collected here and
+  # published as assets of the GitHub release of the same tag (publish job): klarix-<tag>-sources.tar.gz and
+  # klarix-updater-<tag>-sources.tar.gz, each with an index (SOURCES.md: package, version, licence, origin, SHA-256 of every file).
+  # It runs after both images were pushed to their staging tags and before they are promoted, so a release tag never points at an image
+  # whose source is missing. scripts/notices/collect-sources.ts fails on every source it cannot fetch or verify.
+  sources:
+    name: Source code of the images (GPL, LGPL, MPL)
+    needs: [prepare, image-scan, updater-scan]
+    if: needs.prepare.outputs.build_image == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The Go programs of the Docker CLI and the Compose plugin are listed with their licences in updater/licenses; the Compose plugin
+      # links one MPL-2.0 module (github.com/hashicorp/go-version).
+      - name: Source code of the updater image
+        env:
+          IMAGE: ${{ needs.prepare.outputs.updater_image }}
+          DIGEST: ${{ needs.updater-scan.outputs.digest }}
+        run: |
+          node scripts/notices/collect-sources.ts --image "${IMAGE}@${DIGEST}" --name klarix-updater --tag "$TAG" --out sources \
+            --go /usr/local/bin/docker=updater/licenses/go-modules-docker-cli.tsv \
+            --go /usr/local/libexec/docker/cli-plugins/docker-compose=updater/licenses/go-modules-docker-compose.tsv
+
+      # The libfintx libraries (LGPL-3.0, NuGet packages of the app) are matched to their git commit by the package's own .nuspec.
+      - name: Source code of the app image
+        env:
+          IMAGE: ${{ needs.prepare.outputs.image }}
+          DIGEST: ${{ needs.image-scan.outputs.digest }}
+        run: |
+          node scripts/notices/collect-sources.ts --image "${IMAGE}@${DIGEST}" --name klarix --tag "$TAG" --out sources \
+            --nuget /app/Klarix.Api.deps.json=libfintx.
+
+      - name: Check the two archives
+        run: |
+          ls -l sources
+          shopt -s nullglob
+          archives=(sources/klarix-*-sources.tar.gz)
+          test "${#archives[@]}" = "2" || { echo "::error::expected one source archive per image"; exit 1; }
+          for f in "${archives[@]}"; do
+            tar -tzf "$f" | grep -q '/SOURCES\.md$' || { echo "::error::$f has no SOURCES.md"; exit 1; }
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-sources
+          path: sources/*.tar.gz
+          if-no-files-found: error
+          # The archives are compressed already.
+          compression-level: 0
+
   image-push:
-    name: Publish image (ghcr.io)
-    needs: [prepare, image-scan, installer]
-    # The installer job is skipped for targets without it; a failed one stops the publication.
-    if: ${{ !cancelled() && needs.image-scan.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') }}
+    name: Publish images (ghcr.io)
+    needs: [prepare, image-scan, updater-scan, sources, installer]
+    # Both images are promoted only when both scans succeeded and their source code was collected. The installer job is skipped for
+    # targets without it; a failed one stops the publication.
+    if: ${{ !cancelled() && needs.image-scan.result == 'success' && needs.updater-scan.result == 'success' && needs.sources.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -340,8 +555,22 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Promotion without a rebuild: the release tags point at the exact multi-arch digest that image-scan checked and scanned.
-      # The staging image has no attestations (see provenance: false above), so the promoted tags carry none either.
+      # Promotion without a rebuild: the release tags point at the exact multi-arch digests that image-scan and updater-scan checked and
+      # scanned. The staging images have no attestations (see provenance: false above), so the promoted tags carry none either.
+      # The updater goes first: once the app's tag announces the new version, the updater image of that version (which an updater
+      # installs after a successful update to replace itself) must already be there.
+      - name: Tag the scanned updater digest
+        env:
+          IMAGE: ${{ needs.prepare.outputs.updater_image }}
+          TAGS: ${{ needs.prepare.outputs.docker_tags }}
+          DIGEST: ${{ needs.updater-scan.outputs.digest }}
+        run: |
+          args=()
+          IFS=',' read -ra T <<< "$TAGS"
+          for t in "${T[@]}"; do args+=(--tag "${IMAGE}:${t}"); done
+          docker buildx imagetools create "${args[@]}" "${IMAGE}@${DIGEST}"
+          docker buildx imagetools inspect "${IMAGE}:${T[0]}"
+
       - name: Tag the scanned digest
         env:
           IMAGE: ${{ needs.prepare.outputs.image }}
@@ -356,8 +585,8 @@ jobs:
 
   publish:
     name: GitHub release
-    needs: [prepare, quality, installer, image-push]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.quality.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') && (needs.image-push.result == 'success' || needs.image-push.result == 'skipped') }}
+    needs: [prepare, quality, installer, sources, image-push]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.quality.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') && (needs.sources.result == 'success' || needs.sources.result == 'skipped') && (needs.image-push.result == 'success' || needs.image-push.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -373,12 +602,27 @@ jobs:
           name: installer
           path: out
 
+      # The ready Compose file and its settings file of the Docker target (built in the prepare job).
+      - uses: actions/download-artifact@v8
+        if: needs.prepare.outputs.build_image == 'true'
+        with:
+          name: compose-files
+          path: out
+
+      # The source code of the two images (GPL, LGPL, MPL), collected by the sources job.
+      - uses: actions/download-artifact@v8
+        if: needs.sources.result == 'success'
+        with:
+          name: image-sources
+          path: out
+
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
           TITLE: ${{ needs.prepare.outputs.readable }}
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          SOURCES: ${{ needs.sources.result }}
         run: |
           # A re-run of the same tag replaces its release; the tag itself stays.
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
@@ -387,5 +631,15 @@ jobs:
           if [ "$PRERELEASE" = "true" ]; then FLAG="--prerelease"; else FLAG="--latest"; fi
           shopt -s nullglob
           ASSETS=(out/klarix-setup-*)
+          # The Compose files belong to the Docker target: attached whenever the prepare job made them
+          for f in out/klarix-compose.yaml out/klarix.env.example; do
+            if [ -f "$f" ]; then ASSETS+=("$f"); fi
+          done
+          # The source code that goes with the two images: klarix-<tag>-sources.tar.gz and klarix-updater-<tag>-sources.tar.gz
+          archives=(out/klarix-*-sources.tar.gz)
+          ASSETS+=("${archives[@]}")
+          if [ "$SOURCES" = "success" ] && [ "${#archives[@]}" != "2" ]; then
+            echo "::error::the source archives of the two images are missing"; exit 1
+          fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$TITLE" --notes-file out/release-notes.md "$FLAG" "${ASSETS[@]}"

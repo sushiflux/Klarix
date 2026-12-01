@@ -57,37 +57,67 @@
       "status": "accepted",
       "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
       "date": "2026-11-26",
-      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices; it is also available at https://github.com/libfintx/libfintx."
     },
     "libfintx.Globals": {
       "status": "accepted",
       "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
       "date": "2026-11-26",
-      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices; it is also available at https://github.com/libfintx/libfintx."
     },
     "libfintx.Logger": {
       "status": "accepted",
       "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
       "date": "2026-11-26",
-      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices; it is also available at https://github.com/libfintx/libfintx."
     },
     "libfintx.Sepa": {
       "status": "accepted",
       "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
       "date": "2026-11-26",
-      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices; it is also available at https://github.com/libfintx/libfintx."
     },
     "libfintx.Swift": {
       "status": "accepted",
       "reason": "LGPL-3.0-or-later. Used unmodified as separate NuGet assemblies that can be replaced by a compatible version; licence text, source offer and the additional permission in NOTICE are shipped. Accepted by the owner on 2026-11-26 (only libfintx).",
       "date": "2026-11-26",
-      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx."
+      "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices; it is also available at https://github.com/libfintx/libfintx."
     },
     "Inno Setup runtime": {
       "status": "accepted",
       "reason": "Free installer builder; licence re-checked on 2026-11-26: use for any purpose including commercial, notices must be kept.",
       "date": "2026-11-26",
       "notice": "Part of the Windows installer. Inno Setup is free software with its own permissive licence."
+    },
+    "updater-image-gnu-system-tools": {
+      "status": "accepted",
+      "reason": "GPL-2.0-only / GPL-2.0-or-later programs of the Alpine Linux base system in the updater image (BusyBox, apk-tools, util-linux setpriv, scanelf, musl-utils, alpine-baselayout). Separate executables started by the image's entrypoint script, never linked into Klarix code (aggregation on one medium). Needed: the licence text and a source pointer in the image (both there). Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system and the tool binaries, shipped as an aggregate next to Klarix; licence texts in the image; complete corresponding source published with every release (see the notice text).",
+      "date": "2026-12-01",
+      "notice": "Programs of the Alpine Linux base system, licensed under the GNU General Public License (version 2). They are unmodified, separate programs; their licence text is in /app/licenses/spdx/GPL-2.0-only.txt. The complete corresponding source code of the version in the image is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices."
+    },
+    "updater-image-gnu-libraries": {
+      "status": "accepted",
+      "reason": "LGPL-2.x and GPL libraries that the PostgreSQL client tools, libpq or the base system load dynamically in the updater image: keyutils-libs, libcom_err, libcap-ng, lz4-libs (LGPL / BSD parts) and gdbm (GPL-3.0-or-later, pulled in through libsasl by the LDAP support of the official PostgreSQL build; the updater never uses LDAP). Unmodified shared libraries of the distribution. Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system and the tool binaries, shipped as an aggregate next to Klarix; licence texts in the image; complete corresponding source published with every release (see the notice text).",
+      "date": "2026-12-01",
+      "notice": "Shared libraries of the Alpine Linux distribution under the GNU Lesser General Public License and the GNU General Public License. They are unmodified and replaceable; their licence texts are in /app/licenses/spdx/. The complete corresponding source code of the version in the image is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices."
+    },
+    "updater-image-gcc-runtime": {
+      "status": "accepted",
+      "reason": "libstdc++ and libgcc (GCC 15.2.0 runtime libraries) are loaded by the self-contained .NET program of the updater image. Upstream they are GPL-3.0-or-later with the GCC Runtime Library Exception 3.1 (header of libstdc++-v3/include/std/vector and libgcc/libgcc2.c in the gcc-15.2.0 source); Alpine's package metadata names them GPL-2.0-or-later AND LGPL-2.1-or-later. The exception allows using the libraries with software under any licence. Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system and the tool binaries, shipped as an aggregate next to Klarix; licence texts in the image; complete corresponding source published with every release (see the notice text).",
+      "date": "2026-12-01",
+      "notice": "GCC runtime libraries, licensed under the GNU General Public License version 3 with the GCC Runtime Library Exception (text in /app/licenses/spdx/GCC-exception-3.1.txt). Unmodified. The complete corresponding source code of the version in the image is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices. The source of GCC is also available from https://gcc.gnu.org."
+    },
+    "updater-image-mpl": {
+      "status": "accepted",
+      "reason": "MPL-2.0 is a file-level copyleft: the Mozilla CA bundle (ca-certificates-bundle, MPL-2.0 AND MIT) in the updater image and github.com/hashicorp/go-version 1.9.0, a Go module linked into the Compose plugin. Both are used unmodified; MPL-2.0 then only asks for the licence text and the source address. The policy lists MPL-2.0 as review. Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system and the tool binaries, shipped as an aggregate next to Klarix; licence texts in the image; complete corresponding source published with every release (see the notice text).",
+      "date": "2026-12-01",
+      "notice": "Licensed under the Mozilla Public License 2.0 (text in /app/licenses/spdx/MPL-2.0.txt). Used unmodified. The complete corresponding source code of the version in the image is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices (the Alpine certificate bundle and github.com/hashicorp/go-version). The source of go-version is also available at https://github.com/hashicorp/go-version."
+    },
+    "updater-image-other-licences": {
+      "status": "accepted",
+      "reason": "Permissive licences that are not on the allowed list only because none was needed before: OLDAP-2.8 (OpenLDAP Public License, libldap), X11 (ncurses libraries), BSD-3-Clause-Attribution and BSD-4-Clause (Cyrus SASL; BSD-4-Clause has the advertising clause, which only concerns advertising that names features of that software). Libraries of the distribution that libpq loads. Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system and the tool binaries, shipped as an aggregate next to Klarix; licence texts in the image; complete corresponding source published with every release (see the notice text).",
+      "date": "2026-12-01",
+      "notice": "Libraries of the Alpine Linux distribution under permissive licences (OpenLDAP Public License 2.8, X11, BSD with attribution); the texts are in /app/licenses/spdx/."
     }
   },
   "overrides": {}

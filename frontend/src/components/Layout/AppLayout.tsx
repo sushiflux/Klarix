@@ -6,6 +6,7 @@ import Sidebar from './Sidebar'
 import TopBar from './TopBar'
 import { useSidebarState } from './useSidebarState'
 import WhatsNewGate from '../whatsnew/WhatsNewGate'
+import UpdateProvider from '../update/UpdateProvider'
 import LiveHelper from '../helper/LiveHelper'
 import { useAuth } from '../../context/AuthContext'
 import { useAppSettings } from '../../context/AppSettingsContext'
@@ -78,6 +79,8 @@ export default function AppLayout() {
   const AnnIcon = ann?.icon
 
   return (
+    // One update state for the whole signed-in area: the "i" in the top bar, the slot on "Hilfe und Info" and the settings read it
+    <UpdateProvider>
     <div className="cl-layout">
       <Sidebar
         collapsed={sidebar.collapsed}
@@ -110,5 +113,6 @@ export default function AppLayout() {
       <WhatsNewGate />
       <LiveHelper />
     </div>
+    </UpdateProvider>
   )
 }

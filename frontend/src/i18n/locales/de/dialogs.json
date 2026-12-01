@@ -29,26 +29,181 @@
       "deprecated": "Veraltet"
     }
   },
-  "update": {
-    "available": "Neue Version verfügbar: {{version}}",
-    "open": "Updates",
-    "title": "Updates",
+  "updates": {
+    "infoLabel": "Info",
+    "today": "heute, {{time}}",
     "check": "Nach Updates suchen",
-    "current": "Installierte Version",
-    "channel": "Geprüfter Kanal",
-    "lastCheck": "Letzte Prüfung",
-    "never": "noch nicht geprüft",
-    "upToDate": "Du verwendest die aktuelle Version.",
-    "notChecked": "Es wurde noch nicht nach Updates gesucht.",
-    "checkFailed": "Die Update-Prüfung ist fehlgeschlagen",
-    "availableTitle": "Neue Version {{version}}",
-    "releasePage": "Release-Seite öffnen",
-    "stepsTitle": "So aktualisierst du",
-    "stepsDocker": "Auf dem Docker-Host ausführen. Danach lädt die Seite mit der neuen Version.",
-    "stepsUnraid": "Öffne in Unraid den Docker-Tab, wähle „Check for Updates“ und klicke dann beim Container auf „Update“. Danach lädt die Seite mit der neuen Version.",
-    "imageUnraid": "Beim Container muss unter „Repository“ genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
-    "imageDocker": "In der Compose-Datei muss beim Dienst genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
-    "stepsWindows": "Lade den neuen Installer von der Release-Seite herunter und führe ihn auf dem Server aus. Die Daten bleiben erhalten.",
-    "stepsGeneric": "Prüfe die Update-Funktion deiner Plattform (bei Unraid: „Nach Updates suchen“ und dann „Update“ im Docker-Tab) oder lade die neue Version von der Release-Seite."
+    "progress": "Fortschritt",
+    "showWhatsNew": "Was ist neu anzeigen",
+    "settingsLink": "Einstellungen für Updates",
+    "slot": {
+      "label": "Updates"
+    },
+    "yes": "ja",
+    "no": "nein",
+    "tooltip": {
+      "info": "Info",
+      "available": "Info · Update verfügbar",
+      "installing": "Info · Update wird installiert {{percent}} %",
+      "restarting": "Info · Klarix startet neu",
+      "checkFailed": "Info · Update-Suche fehlgeschlagen",
+      "notInstalled": "Info · Update fehlgeschlagen",
+      "rolledBack": "Info · Update fehlgeschlagen, alte Version wiederhergestellt",
+      "recoverySkipped": "Info · Update unterbrochen, nichts zurückgesetzt",
+      "rollbackFailed": "Info · Update fehlgeschlagen, Eingriff nötig"
+    },
+    "channel": {
+      "release": "Release",
+      "beta": "Beta",
+      "nightly": "Nightly"
+    },
+    "frequencyDetail": {
+      "start": "beim Start und alle 12 Stunden",
+      "daily": "täglich",
+      "weekly": "wöchentlich",
+      "manual": "aus, nur manuell"
+    },
+    "status": {
+      "loading": "Update-Status wird geladen …",
+      "unknown": "Noch nicht nach Updates gesucht",
+      "dev": "Entwicklungsversion: keine Update-Suche",
+      "checking": "Suche nach Updates …",
+      "upToDate": "Klarix ist auf dem neuesten Stand",
+      "available": "Update verfügbar · {{version}}",
+      "queued": "Update wird installiert · wartet auf den Updater",
+      "installing": "Update wird installiert · Schritt {{index}} von {{count}}: {{step}}",
+      "rollingBack": "Update fehlgeschlagen · alter Stand wird wiederhergestellt …",
+      "restarting": "Klarix wird neu gestartet …",
+      "unreachable": "Klarix ist nicht wieder erreichbar",
+      "succeeded": "Aktualisiert auf {{version}}",
+      "checkFailed": "Update-Suche fehlgeschlagen · {{code}}",
+      "notInstalled": "Update nicht installiert · {{code}}",
+      "rolledBack": "Update fehlgeschlagen · {{version}} läuft wieder",
+      "recoverySkipped": "Update unterbrochen · nichts zurückgesetzt",
+      "rollbackFailed": "Update fehlgeschlagen · Eingriff nötig"
+    },
+    "detail": {
+      "unknown": "Automatische Suche: {{frequency}}",
+      "lastChecked": "Zuletzt geprüft: {{when}}",
+      "channel": "Kanal {{channel}}",
+      "published": "Veröffentlicht {{date}}",
+      "oneClick": "Sicherung, Neustart und Prüfung laufen von selbst (etwa 1–3 Minuten)",
+      "manual": {
+        "docker": "Installation von Hand, Schritte im Fenster",
+        "generic": "Installation von Hand, Schritte im Fenster",
+        "unraid": "Über den Docker-Reiter von Unraid",
+        "windows": "Mit dem neuen Installer"
+      },
+      "started": "Gestartet {{time}}",
+      "startedBy": "Gestartet {{time}} von {{name}}",
+      "unreachableSoon": "Klarix ist gleich etwa eine Minute nicht erreichbar",
+      "reconnect": "Die Seite verbindet sich von selbst wieder · seit {{elapsed}}",
+      "unreachable": "Prüfe auf dem Server mit „docker compose logs updater“. Die Seite versucht es weiter.",
+      "backup": "Sicherung {{file}}",
+      "rolledBack": "Daten auf den Stand vor dem Update zurückgesetzt",
+      "recoverySkipped": "Klarix läuft, wie es jetzt eingerichtet ist",
+      "rollbackFailed": "Anleitung in den Details",
+      "nothingChanged": "Nichts wurde verändert."
+    },
+    "main": {
+      "details": "Details",
+      "progress": "Fortschritt anzeigen"
+    },
+    "checkReason": {
+      "dev": "In Entwicklungsversionen nicht möglich",
+      "installing": "Während der Installation nicht möglich"
+    },
+    "step": {
+      "pull": "Image laden",
+      "backup": "Sicherung",
+      "verify": "Sicherung prüfen",
+      "restart": "Neustart",
+      "health": "Funktionsprüfung"
+    },
+    "rollback": {
+      "database": "Datenbank zurückgesetzt",
+      "image": "Alte Version gestartet"
+    },
+    "stepsLabel": "Schritte der Installation",
+    "stepDone": "fertig",
+    "stepRunning": "läuft …",
+    "stepFailed": "fehlgeschlagen",
+    "stepRestored": "wiederhergestellt",
+    "progressStep": "Schritt {{index}} von {{count}}: {{step}}",
+    "reconnect": {
+      "title": "Klarix ist gerade nicht erreichbar."
+    },
+    "window": {
+      "title": {
+        "available": "Update verfügbar",
+        "installing": "Update wird installiert",
+        "restarting": "Klarix wird neu gestartet",
+        "succeeded": "Update abgeschlossen",
+        "check-failed": "Update-Suche fehlgeschlagen",
+        "not-installed": "Update nicht installiert",
+        "rolled-back": "Update fehlgeschlagen",
+        "recovery-skipped": "Update unterbrochen",
+        "rollback-failed": "Update fehlgeschlagen: Eingriff nötig"
+      },
+      "installed": "Installiert",
+      "new": "Neu",
+      "released": "Veröffentlicht {{date}}",
+      "whatsNew": "Neu in dieser Version",
+      "allChanges": "Alle Änderungen anzeigen",
+      "later": "Später",
+      "update": "Aktualisieren",
+      "retry": "Erneut versuchen",
+      "canClose": "Du kannst dieses Fenster schließen, die Installation läuft weiter. Gestartet von {{name}}.",
+      "canCloseAnonymous": "Du kannst dieses Fenster schließen, die Installation läuft weiter.",
+      "nowOn": "Klarix ist jetzt auf {{version}}"
+    },
+    "allChanges": {
+      "title": "Alle Änderungen"
+    },
+    "manual": {
+      "title": "So aktualisierst du",
+      "docker": "Auf dem Docker-Host ausführen. Danach lädt die Seite mit der neuen Version.",
+      "imageDocker": "In der Compose-Datei muss beim Dienst genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
+      "unraid": "Unraid verwaltet das Update. Öffne den Docker-Reiter von Unraid, wähle „Nach Updates suchen“ und danach „Update“ beim Eintrag Klarix. Danach lädt die Seite mit der neuen Version.",
+      "imageUnraid": "Beim Container muss unter „Repository“ genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
+      "windows": "Lade den neuen Installer von der Release-Seite herunter und führe ihn über die bestehende Installation aus. Die Daten bleiben erhalten.",
+      "generic": "Prüfe die Update-Funktion deiner Plattform oder lade die neue Version von der Release-Seite.",
+      "updaterHint": "Updates per Klick macht der Updater (Handbuch, Abschnitt 16.8). Hast du ihn eingeschaltet und siehst trotzdem diese Schritte, steht der Grund im Protokoll des Updaters:",
+      "updaterOutdated": "Der Updater für Updates per Klick ist älter als diese Klarix-Version. Aktualisiere ihn zuerst: docker compose pull updater && docker compose up -d updater",
+      "updaterNotReady": "Der Updater ist nicht bereit ({{code}}), darum bleibt es bei diesen Schritten.",
+      "accessDenied": "Klarix darf den Austauschordner des Updaters nicht lesen. Der Updater läuft möglicherweise einwandfrei. Meist haben Klarix und der Updater unterschiedliche PUID oder PGID. Beide kommen aus der .env und müssen gleich sein. Prüfe sie dort und starte beide Dienste neu:",
+      "accessDeniedShort": "Von Hand: Klarix darf den Austauschordner des Updaters nicht lesen (PUID und PGID in der .env prüfen, siehe Update-Fenster)"
+    },
+    "confirm": {
+      "title": "Klarix jetzt aktualisieren?",
+      "text": "Klarix wird angehalten, eine Sicherung der Daten angelegt und geprüft, dann startet die neue Version {{version}}. Das dauert etwa 1–3 Minuten; in dieser Zeit ist Klarix für alle nicht erreichbar.",
+      "rollback": "Geht etwas schief, kommen die alte Version und ihre Daten von selbst zurück.",
+      "action": "Aktualisieren"
+    },
+    "runningWork": {
+      "title": "Es läuft gerade etwas",
+      "action": "Trotzdem aktualisieren"
+    },
+    "error": {
+      "checkFailed": "Update-Suche fehlgeschlagen",
+      "notInstalled": "Update auf {{version}} nicht installiert",
+      "rolledBack": "Update auf {{version}} fehlgeschlagen, {{old}} läuft wieder",
+      "recoverySkipped": "Update auf {{version}} unterbrochen, der Updater hat nichts zurückgesetzt",
+      "rollbackFailed": "Update fehlgeschlagen, auch die Rückkehr zur alten Version",
+      "installFailed": "Das Update konnte nicht gestartet werden"
+    },
+    "facts": {
+      "from": "Von",
+      "to": "Nach",
+      "step": "Schritt",
+      "backup": "Sicherung",
+      "migrations": "Datenbank-Migrationen",
+      "migrationsRan": "ausgeführt",
+      "migrationsNone": "keine nötig",
+      "databaseRestored": "Datenbank zurückgesetzt",
+      "duration": "Dauer",
+      "log": "Protokoll des Updaters",
+      "logUnavailable": "Das Protokoll konnte nicht geladen werden."
+    }
   }
 }

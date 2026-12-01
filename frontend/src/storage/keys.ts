@@ -25,6 +25,8 @@ export const STORAGE_KEYS = {
   bankSetupDraft: `${KEY_PREFIX}bank_setup_draft`,
   helperSeen: `${KEY_PREFIX}helper_seen`,
   sidebarCollapsed: `${KEY_PREFIX}sidebar_collapsed`,
+  /** Id of the last update run whose result the administrator already saw (a successful check clears the notice), see components/update/useUpdateState.ts */
+  updateAckRun: `${KEY_PREFIX}update_ack_run`,
   /** JSON map user id -> last known shape of the security tab (two-factor on/off, any passkey), see pages/settings/securityShape.ts */
   securityShape: `${KEY_PREFIX}security_shape`,
   /** sessionStorage: one-off notice shown on the login page after a forced sign-out */

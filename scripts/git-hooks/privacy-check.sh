@@ -6,7 +6,8 @@
 # Single private IPv4 addresses (CIDR networks such as 172.16.0.0/12 are generic and not reported) only produce a warning, because tests
 # legitimately use example addresses; the person committing checks that none is a real home-network host.
 # The check script and its test contain the patterns on purpose. .gitignore and .dockerignore name the ignored tool folders on purpose and are not scanned.
-# THIRD-PARTY-NOTICES.md and lock files quote third-party authors and are skipped for the e-mail pattern only.
+# THIRD-PARTY-NOTICES.md, lock files and licence texts in a licenses/ folder quote third-party authors and are skipped for the e-mail
+# pattern only.
 # Bypass for a justified case: git commit --no-verify (then say why in the commit).
 set -u
 
@@ -34,7 +35,7 @@ mail_pattern='[A-Za-z0-9._%+-]+@(gmail|googlemail|outlook|hotmail|live|gmx|web|t
 
 hits=$(printf '%s\n' "$added" | grep -P "$path_pattern" || true)
 ip_hits=$(printf '%s\n' "$added" | grep -P "$ip_pattern" || true)
-mail_hits=$(printf '%s\n' "$added" | grep -vE '^(THIRD-PARTY-NOTICES\.md|[^:]*package-lock\.json|[^:]*\.lock):' | grep -P "$mail_pattern" || true)
+mail_hits=$(printf '%s\n' "$added" | grep -vE '^(THIRD-PARTY-NOTICES\.md|[^:]*package-lock\.json|[^:]*\.lock|([^:]*/)?licenses/[^:]*):' | grep -P "$mail_pattern" || true)
 all_hits=$(printf '%s\n%s\n' "$hits" "$mail_hits" | sed '/^$/d')
 if [ -n "$all_hits" ]; then
     echo "Datenschutz-Pruefung: private Pfade, Adressen oder Mail-Adressen in hinzugefuegten Zeilen (Datei:Zeile:Text):" >&2

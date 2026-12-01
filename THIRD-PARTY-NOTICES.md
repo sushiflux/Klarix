@@ -5,7 +5,7 @@ package metadata (npm lockfile, NuGet restore result, `scripts/notices/extra.jso
 
 ## Components with special licence terms
 
-- **libfintx.FinTS 1.5.0, libfintx.Globals 1.5.0, libfintx.Logger 1.5.0, libfintx.Sepa 1.5.0, libfintx.Swift 1.5.0**: `LGPL-3.0-or-later`. Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly; its source code is available at https://github.com/libfintx/libfintx.
+- **libfintx.FinTS 1.5.0, libfintx.Globals 1.5.0, libfintx.Logger 1.5.0, libfintx.Sepa 1.5.0, libfintx.Swift 1.5.0**: `LGPL-3.0-or-later`. Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see "Source code of the container images" in the third-party notices; it is also available at https://github.com/libfintx/libfintx.
 - **Inno Setup runtime 7.1.1**: `Inno-Setup-License`. Part of the Windows installer. Inno Setup is free software with its own permissive licence.
 
 ## Summary by licence
@@ -3908,7 +3908,99 @@ IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR DIRECT
 THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE. THE SOFTWARE PROVIDED HEREUNDER IS ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATIONS TO PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
 ```
 
+## Updater image
+
+The image of the optional updater (`ghcr.io/sushiflux/klarix-updater`, used by Docker Compose installations) bundles the programs
+listed here besides the updater itself. They are used unmodified, as separate programs and libraries. The licence texts, the NOTICE
+files and the lists of the Go modules linked into the Docker programs are inside that image in `/app/licenses/`.
+
+### Programs
+
+- **Docker CLI (docker) 29.10.1**: `Apache-2.0`. https://github.com/docker/cli
+  Copyright 2012-2017 Docker, Inc. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 93 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-cli.tsv, texts in /app/licenses/go-modules-docker-cli.txt.
+- **Docker Compose plugin (docker-compose) 5.8.0**: `Apache-2.0 AND MPL-2.0`. https://github.com/docker/compose
+  Copyright 2020 Docker Compose authors. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 112 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-compose.tsv, texts in /app/licenses/go-modules-docker-compose.txt. One of them (github.com/hashicorp/go-version 1.9.0) is under MPL-2.0, the others under Apache-2.0, BSD or MIT; its source is at https://github.com/hashicorp/go-version.
+- **PostgreSQL client tools (psql, pg_dump, pg_restore) and libpq 19.0**: `PostgreSQL`. https://www.postgresql.org
+  Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group; Portions Copyright (c) 1994, The Regents of the University of California. Copied unmodified from the official postgres image (postgres:19-alpine).
+- **Microsoft .NET runtime (inside the self-contained updater program) 11.0**: `MIT`. https://github.com/dotnet/runtime
+  (c) Microsoft Corporation and the .NET Foundation. The licence file and the third-party notices of the runtime pack are copied from the build into /app/licenses/dotnet-runtime/.
+
+### Alpine Linux 3.24 base system and libraries
+
+Package versions as of the last check (Alpine 3.24.4); the image applies the current Alpine 3.24 updates when it is built.
+The source code of the packages under the GNU and Mozilla licences is published with every release (section "Source code of the container images" below). Build recipes and source archives of every package: https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable (the build recipe of every package, naming its upstream source archive) and https://distfiles.alpinelinux.org/distfiles/v3.24/ (the source archives).
+
+| Package | Version | Licence | Upstream |
+|---|---|---|---|
+| alpine-baselayout | 3.7.2-r1 | GPL-2.0-only | https://gitlab.alpinelinux.org/alpine/aports/-/tree/master/main/alpine-baselayout |
+| alpine-baselayout-data | 3.7.2-r1 | GPL-2.0-only | https://gitlab.alpinelinux.org/alpine/aports/-/tree/master/main/alpine-baselayout |
+| alpine-keys | 2.6-r0 | MIT | https://alpinelinux.org |
+| alpine-release | 3.24.4-r0 | MIT | https://alpinelinux.org |
+| apk-tools | 3.0.11-r0 | GPL-2.0-only | https://gitlab.alpinelinux.org/alpine/apk-tools |
+| busybox | 1.37.0-r32 | GPL-2.0-only | https://busybox.net/ |
+| busybox-binsh | 1.37.0-r32 | GPL-2.0-only | https://busybox.net/ |
+| ca-certificates-bundle | 20261020-r0 | MPL-2.0 AND MIT | https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/ |
+| gdbm | 1.26-r0 | GPL-3.0-or-later | https://www.gnu.org/software/gdbm/ |
+| keyutils-libs | 1.6.3-r4 | GPL-2.0-or-later AND LGPL-2.0-or-later | https://people.redhat.com/~dhowells/keyutils/ |
+| krb5-conf | 1.0-r2 | MIT | https://web.mit.edu/kerberos/www/ |
+| krb5-libs | 1.22.3-r0 | MIT | https://web.mit.edu/kerberos/www/ |
+| libapk | 3.0.11-r0 | GPL-2.0-only | https://gitlab.alpinelinux.org/alpine/apk-tools |
+| libcap-ng | 0.8.5-r2 | GPL-2.0-or-later AND LGPL-2.1-or-later | https://people.redhat.com/sgrubb/libcap-ng/index.html |
+| libcom_err | 1.47.4-r0 | GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT | https://e2fsprogs.sourceforge.net/ |
+| libcrypto3 | 3.5.9-r2 | Apache-2.0 | https://www.openssl.org/ |
+| libeconf | 0.8.3-r0 | MIT | https://github.com/openSUSE/libeconf |
+| libedit | 20260508.3.1-r1 | BSD-3-Clause | https://www.thrysoee.dk/editline |
+| libgcc | 15.2.0-r5 | GPL-2.0-or-later AND LGPL-2.1-or-later | https://gcc.gnu.org |
+| libldap | 2.6.15-r0 | OLDAP-2.8 | https://www.openldap.org/ |
+| libncursesw | 6.6_p20260516-r0 | X11 | https://invisible-island.net/ncurses/ |
+| libsasl | 2.1.28-r9 | BSD-3-Clause-Attribution AND BSD-4-Clause | https://www.cyrusimap.org/sasl/ |
+| libssl3 | 3.5.9-r2 | Apache-2.0 | https://www.openssl.org/ |
+| libstdc++ | 15.2.0-r5 | GPL-2.0-or-later AND LGPL-2.1-or-later | https://gcc.gnu.org |
+| libverto | 0.3.2-r2 | MIT | https://github.com/latchset/libverto |
+| lz4-libs | 1.10.0-r1 | BSD-2-Clause AND GPL-2.0-or-later | https://github.com/lz4/lz4 |
+| musl | 1.2.6-r3 | MIT | https://musl.libc.org/ |
+| musl-utils | 1.2.6-r3 | MIT AND BSD-2-Clause AND GPL-2.0-or-later | https://musl.libc.org/ |
+| ncurses-terminfo-base | 6.6_p20260516-r0 | X11 | https://invisible-island.net/ncurses/ |
+| scanelf | 1.3.9-r1 | GPL-2.0-only | https://wiki.gentoo.org/wiki/Hardened/PaX_Utilities |
+| setpriv | 2.42.3-r1 | GPL-2.0-or-later | https://git.kernel.org/cgit/utils/util-linux/util-linux.git |
+| ssl_client | 1.37.0-r32 | GPL-2.0-only | https://busybox.net/ |
+| zlib | 1.4-r0 | Zlib | https://zlib.net/ |
+| zstd-libs | 1.6.0-r1 | BSD-3-Clause OR GPL-2.0-or-later | https://facebook.github.io/zstd/ |
+
+### Components with special licence terms
+
+- **Docker Compose plugin (docker-compose), ca-certificates-bundle**: Licensed under the Mozilla Public License 2.0 (text in /app/licenses/spdx/MPL-2.0.txt). Used unmodified. The complete corresponding source code of the version in the image is published with every release of Klarix, see "Source code of the container images" in the third-party notices (the Alpine certificate bundle and github.com/hashicorp/go-version). The source of go-version is also available at https://github.com/hashicorp/go-version.
+- **alpine-baselayout, alpine-baselayout-data, apk-tools, busybox, busybox-binsh, libapk, musl-utils, scanelf, setpriv, ssl_client**: Programs of the Alpine Linux base system, licensed under the GNU General Public License (version 2). They are unmodified, separate programs; their licence text is in /app/licenses/spdx/GPL-2.0-only.txt. The complete corresponding source code of the version in the image is published with every release of Klarix, see "Source code of the container images" in the third-party notices.
+- **gdbm, keyutils-libs, libcap-ng, libcom_err, lz4-libs**: Shared libraries of the Alpine Linux distribution under the GNU Lesser General Public License and the GNU General Public License. They are unmodified and replaceable; their licence texts are in /app/licenses/spdx/. The complete corresponding source code of the version in the image is published with every release of Klarix, see "Source code of the container images" in the third-party notices.
+- **libgcc, libstdc++**: GCC runtime libraries, licensed under the GNU General Public License version 3 with the GCC Runtime Library Exception (text in /app/licenses/spdx/GCC-exception-3.1.txt). Unmodified. The complete corresponding source code of the version in the image is published with every release of Klarix, see "Source code of the container images" in the third-party notices. The source of GCC is also available from https://gcc.gnu.org.
+- **libldap, libncursesw, libsasl, ncurses-terminfo-base**: Libraries of the Alpine Linux distribution under permissive licences (OpenLDAP Public License 2.8, X11, BSD with attribution); the texts are in /app/licenses/spdx/.
+
 ## Container image
 
-The container image additionally contains the packages of the Microsoft .NET runtime base image (Debian). Their licence texts are
-in `/usr/share/doc/<package>/copyright` inside the image.
+The container image additionally contains the packages of the Linux distribution in the Microsoft .NET runtime base image (Ubuntu).
+Their licence texts are in `/usr/share/doc/<package>/copyright` inside the image.
+
+## Source code of the container images
+
+Both container images (`ghcr.io/sushiflux/klarix`, the app, and `ghcr.io/sushiflux/klarix-updater`, the updater) contain programs and
+libraries of their Linux base systems (Ubuntu in the app image, Alpine Linux in the updater image) that are licensed under the GNU
+General Public License, the GNU Lesser General Public License or the Mozilla Public License. They are used unmodified, as separate
+programs and shared libraries.
+
+The complete corresponding source code of exactly the versions in an image is published with every release of Klarix, as files of the
+GitHub release (https://github.com/sushiflux/Klarix/releases) that belongs to the image version. The image version is its version tag
+(also the label `org.opencontainers.image.version`); the release tag is `v` plus that version, with `-nightly` or `-beta` appended for a
+Nightly or Beta release. For example, the image `2026.12.9.0.6` belongs to the release `v2026.12.9.0.6-nightly` or `v2026.12.9.0.6-beta`,
+and a full release `v2026.12.9` has the image `2026.12.9`.
+
+| Image | File of the release |
+|---|---|
+| `ghcr.io/sushiflux/klarix` | `klarix-<release tag>-sources.tar.gz` |
+| `ghcr.io/sushiflux/klarix-updater` | `klarix-updater-<release tag>-sources.tar.gz` |
+
+Each archive holds an index, `SOURCES.md` (package, version, licence, origin and SHA-256 sum of every file), the source packages of the
+distribution (Alpine: build recipe, patches and source archives; Ubuntu: `.dsc` file, original and Debian packaging archives) and, in the
+updater archive, the source of the Go modules under the Mozilla Public License that are linked into the Compose plugin. The app archive
+also holds the source of the libfintx libraries (GNU Lesser General Public License) at the git commit the shipped packages were built
+from. The files are fetched from the archives of the distribution when the release is built and compared with the checksums that it
+publishes. The source code of Klarix itself is the repository https://github.com/sushiflux/Klarix at the tag of the release.

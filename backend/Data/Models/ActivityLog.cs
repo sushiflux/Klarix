@@ -66,6 +66,13 @@ public static class LogActions
     public const string RoleChanged   = "RoleChanged";
     public const string AdminSetup    = "AdminSetup";
 
+    // One-click update (written by the app; the detail texts are German, like the whole log)
+    public const string UpdateRequested      = "UpdateRequested";
+    public const string UpdateSucceeded      = "UpdateSucceeded";
+    public const string UpdateRolledBack     = "UpdateRolledBack";
+    public const string UpdateFailed         = "UpdateFailed";
+    public const string UpdateRollbackFailed = "UpdateRollbackFailed";
+
     // Security events of the signed-in user and of the sign-in itself
     public const string PasswordChanged    = "PasswordChanged";
     public const string TwoFactorEnabled   = "TwoFactorEnabled";

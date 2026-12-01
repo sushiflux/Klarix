@@ -191,6 +191,69 @@ test.describe('user names: the dialog "Neuer Benutzer"', () => {
   })
 })
 
+// Look-alike rules N1: the four invisible Hangul filler letters are not allowed (the shared pattern of GET /api/auth/rules, so the form knows it too),
+// three letter pairs that upper-casing leaves apart are one name (dotless i, dotted capital I, capital sharp s), digits of other scripts count with
+// their script, and the phonetic Latin letters are a script group of their own.
+const FILLERS = ['ᅟ', 'ᅠ', 'ㅤ', 'ﾠ']
+
+test.describe('user names: look-alike rules N1', () => {
+  test('the four invisible Hangul filler letters are refused anywhere in a name (400 user.username_invalid); the rule is the shared pattern', async ({ api }) => {
+    const worker = test.info().parallelIndex
+    const rules = (await api.call('GET', '/auth/rules')).body.username
+    expect(rules.pattern, 'the pattern the browser gets names the fillers').toContain('(?!.*[')
+    for (const filler of FILLERS) expect(rules.pattern).toContain(filler)
+    for (const filler of FILLERS) {
+      for (const name of [`fill-${token()}${filler}`, `${filler}fill-${token()}`, `fi${filler}ll-${token()}`]) {
+        const result = await postUser(worker, name)
+        expect(result.status, `U+${filler.codePointAt(0)!.toString(16)} in ${JSON.stringify(name)}: ${JSON.stringify(result.body)}`).toBe(400)
+        expect(result.body.code).toBe('user.username_invalid')
+      }
+    }
+  })
+
+  test('typing a filler letter shows the character rule at once, before any blur or click (the form has the shared pattern)', async ({ page, asAdmin }) => {
+    await asAdmin('/admin?tab=users')
+    const dialog = await openCreateDialog(page, 'de', `fill-${token()}`)
+    await expect(fieldMessage(dialog, 'username')).toBeEmpty()
+    await dialog.getByLabel('Benutzername').pressSequentially('ㅤ')
+    await expect(fieldMessage(dialog, 'username')).toHaveText('Benutzername darf nur Buchstaben, Ziffern und . _ - @ enthalten.')
+    // one more character does not hide it, deleting the filler does
+    await dialog.getByLabel('Benutzername').press('Backspace')
+    await expect(fieldMessage(dialog, 'username')).toBeEmpty()
+  })
+
+  test('dotless i, dotted capital I and capital sharp s are the same name as i, I and ß (409 user.username_taken)', async ({ newUser }) => {
+    const worker = test.info().parallelIndex
+    const id = token()
+    await newUser({ username: `pti-${id}` })
+    await newUser({ username: `große-${id}` })
+    for (const [what, name] of [
+      ['dotless i', `ptı-${id}`], ['dotted capital I', `PTİ-${id}`], ['capital sharp s', `GROẞE-${id}`], ['capital sharp s next to the plain one', `groẞe-${id}`],
+    ] as const) {
+      const result = await postUser(worker, name)
+      expect(result.status, `${what}: ${JSON.stringify(result.body)}`).toBe(409)
+      expect(result.body.code).toBe('user.username_taken')
+    }
+  })
+
+  test('digits of other scripts and phonetic Latin letters count as their own script: next to plain letters the name is refused (400 user.username_mixed_scripts)', async () => {
+    const worker = test.info().parallelIndex
+    const id = token()
+    for (const [what, name] of [
+      ['Arabic-Indic digit after Latin letters', `a٣-${id}`],
+      ['Arabic-Indic digits before Latin letters', `٣٤-${id}`],
+      ['ideographic zero after a Latin letter', `a〇-${id}`],
+      ['Latin alpha of the phonetic block among Latin letters', `cɑrla-${id}`],
+    ] as const) {
+      const result = await postUser(worker, name)
+      expect(result.status, `${what}: ${JSON.stringify(result.body)}`).toBe(400)
+      expect(result.body.code).toBe('user.username_mixed_scripts')
+    }
+    // the ASCII digits and the punctuation of the rule belong to no script: still fine next to letters
+    expect((await postUser(worker, `carla-${id}.2026_x@home`)).status).toBeLessThan(300)
+  })
+})
+
 // "Nothing moves": the answers at the user name field (409 and 400) must not move anything in the dialog; the step-up dialog that comes before
 // them is gone again when they show. German and English, desktop and the narrowest supported width.
 for (const language of ['de', 'en'] as const) {

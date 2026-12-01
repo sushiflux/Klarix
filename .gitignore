@@ -19,6 +19,9 @@ backend/bin/
 backend/obj/
 tests/**/bin/
 tests/**/obj/
+# The updater (own project and own test project)
+updater/**/bin/
+updater/**/obj/
 *.user
 
 # Windows server installer build output

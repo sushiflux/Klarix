@@ -26,7 +26,8 @@ for (const language of ['de', 'en'] as const) {
     test.describe(`${language} at ${width} px`, () => {
       test.use({ locale: t.locale, viewport: { width, height: width === 360 ? 740 : 900 } })
 
-      test('sign-in: a failed attempt shows its notice, the copy button changes its label, nothing around moves', async ({ page, newUser }) => {
+      // @headless: the copy button writes the real clipboard, which a visible run never touches (see playwright.config.ts)
+      test('sign-in: a failed attempt shows its notice, the copy button changes its label, nothing around moves', { tag: '@headless' }, async ({ page, newUser }) => {
         const user = await newUser()
         await page.goto('/login')
         await page.getByLabel(t.username).fill(user.username)

@@ -1,0 +1,27 @@
+using Klarix.Api.Data;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Klarix.Api.Data.Migrations.Postgres;
+
+// TEST ONLY. scripts/build-images.sh adds this file to the scratch copy of the source for the "new" build, never to the repository.
+// It changes no model (the EF model snapshot stays equal), so the app starts and applies it like any real migration. The marker
+// table and its history row let the end-to-end test see that migrations ran during an update, and that a rollback removed them again.
+// The id sorts after every real migration of the product.
+[DbContext(typeof(PostgresAppDbContext))]
+[Migration("__MIGRATION_ID__")]
+public sealed class UpdateE2eMarker : Migration
+{
+    protected override void Up(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("CREATE TABLE update_e2e_marker (id integer PRIMARY KEY, note text NOT NULL);");
+        migrationBuilder.Sql("INSERT INTO update_e2e_marker (id, note) VALUES (1, 'created by the update end-to-end test');");
+    }
+
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.Sql("DROP TABLE IF EXISTS update_e2e_marker;");
+    }
+}

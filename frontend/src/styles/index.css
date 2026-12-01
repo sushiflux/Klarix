@@ -47,7 +47,7 @@
 @source "../pages/settings/{AppearanceTab,HelpTab,LicenseList,ProfileTab,SecurityTab}.tsx";
 @source "../components/settings/SettingsSection.tsx";
 @source "../components/account/PasswordChangeForm.tsx";
-@source "../pages/admin/{AdminActivityLog,AdminAppSettings,AdminHub,AdminServer,AdminUsers}.tsx";
+@source "../pages/admin/{AdminActivityLog,AdminAppSettings,AdminHub,AdminServer,AdminUpdatesSection,AdminUsers}.tsx";
 @source "../pages/admin/classes.ts";
 /* "grid", "block" and "absolute" are no longer excluded: converted markup uses them on purpose. */
 @source not inline("{hidden,table,fixed,container,border,ring,transition,transform,filter,collapse,visible,invisible,inline,static,resize}");

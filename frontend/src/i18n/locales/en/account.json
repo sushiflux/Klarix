@@ -59,6 +59,9 @@
       "emptyTitle": "No keys yet",
       "emptyDesc": "Add a security key or passkey to sign in with it"
     },
+    "updates": {
+      "title": "Updates"
+    },
     "help": {
       "title": "Help",
       "introTitle": "Introduction and hints",
@@ -89,7 +92,9 @@
     "password": { "title": "Change password", "body": "Enter your current password once and the new one twice. The rules show while you type." },
     "twofa": { "title": "Two-factor protection", "body": "A code from an authenticator app protects your account in addition to the password. You switch it on and off here." },
     "passkeys": { "title": "Security keys and passkeys", "body": "Here you see your keys, remove one or add a new one. A passkey signs you in without a password." },
+    "updateSlot": { "title": "Updates", "body": "Here you see whether a new version is available, check for updates and start the installation if your server supports it. Only administrators see this area." },
     "restart": { "title": "Help and manual", "body": "Start the introduction and the hints of every page again from the beginning here, or open the manual." },
-    "helper": { "title": "Hints at any time", "body": "The question mark shows the hints of any page again." }
+    "helper": { "title": "Hints at any time", "body": "The question mark shows the hints of any page again." },
+    "info": { "title": "Help and info", "body": "The button with the i leads to the version, help and licences. For administrators a dot on it shows that an update is available." }
   }
 }

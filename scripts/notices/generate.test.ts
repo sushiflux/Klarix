@@ -46,3 +46,86 @@ test('extra.json lists every shipped font and no build-time manual tool', async 
   assert.ok(existsSync(new URL('./licenses/OFL-1.1.txt', import.meta.url)), 'OFL-1.1 licence text missing')
   assert.ok(!names.some((n) => /^marked$/i.test(n)), 'marked is build-time only and must not be listed as shipped')
 })
+
+// ---- the updater image (scripts/notices/updater-image.json, texts in updater/licenses/)
+
+test('the updater image list is complete: every licence outside the allowed list has a decision, every text exists', async () => {
+  const { checkUpdaterImage } = await import('./generate.ts')
+  const result = checkUpdaterImage()
+  assert.deepEqual(result.errors, [])
+})
+
+test('a GPL program of the updater image without a decision key is refused', async () => {
+  const { checkUpdaterImage } = await import('./generate.ts')
+  const img = {
+    components: [],
+    alpine: { release: '3.24', observed: '3.24.0', sources: 'x', packages: [{ name: 'busybox', version: '1.0', license: 'GPL-2.0-only', url: 'https://busybox.net/' }] },
+  }
+  const result = checkUpdaterImage(img, {})
+  assert.ok(result.errors.some((e) => e.includes('busybox') && e.includes('not on the allowed list')), result.errors.join('\n'))
+})
+
+test('a decision key that does not exist, an unneeded one and a missing licence text are refused', async () => {
+  const { checkUpdaterImage } = await import('./generate.ts')
+  const pkg = (license: string, decision?: string) => ({ name: 'p', version: '1', license, url: 'https://example.invalid/', ...(decision ? { decision } : {}) })
+  const run = (p: ReturnType<typeof pkg>) => checkUpdaterImage({ components: [], alpine: { release: '3', observed: '3', sources: 'x', packages: [p] } }, {}).errors.join('\n')
+  assert.match(run(pkg('GPL-2.0-only', 'nope')), /decision "nope" is not in policy\.json/)
+  assert.match(run(pkg('MIT', 'updater-image-mpl')), /remove "updater-image-mpl"/)
+  assert.match(run(pkg('MIT AND Imaginary-1.0')), /no text for Imaginary-1\.0/)
+})
+
+test('SPDX expressions split into licence ids and exceptions', async () => {
+  const { licenseIds } = await import('./generate.ts')
+  assert.deepEqual(licenseIds('MIT AND BSD-2-Clause AND GPL-2.0-or-later'), ['MIT', 'BSD-2-Clause', 'GPL-2.0-or-later'])
+  assert.deepEqual(licenseIds('(BSD-3-Clause OR GPL-2.0-only)'), ['BSD-3-Clause', 'GPL-2.0-only'])
+  assert.deepEqual(licenseIds('GPL-3.0-or-later WITH GCC-exception-3.1'), ['GPL-3.0-or-later'])
+})
+
+// The Go modules linked into the Docker programs: no GPL or LGPL among them, and the one MPL-2.0 module is the one the decision covers.
+test('the Go modules of the Docker CLI and the Compose plugin carry no copyleft other than the covered MPL-2.0 module', async () => {
+  const { readFileSync } = await import('node:fs')
+  for (const name of ['go-modules-docker-cli', 'go-modules-docker-compose']) {
+    const rows = readFileSync(new URL(`../../updater/licenses/${name}.tsv`, import.meta.url), 'utf-8').trim().split('\n').map((l) => l.split('\t'))
+    assert.ok(rows.length > 50, `${name}.tsv lists ${rows.length} rows`)
+    const byModule = new Map<string, string[]>()
+    for (const [mod, , id] of rows) byModule.set(mod, [...(byModule.get(mod) ?? []), id])
+    for (const [mod, ids] of byModule) {
+      const real = ids.filter((id) => id !== 'NOTICE')
+      assert.ok(real.length > 0, `${name}: ${mod} has no licence text`)
+      for (const id of real) {
+        if (id === 'MPL-2.0') assert.equal(mod, 'github.com/hashicorp/go-version', `${name}: unexpected MPL-2.0 module ${mod}`)
+        else assert.ok(['Apache-2.0', 'MIT', 'BSD-2-Clause', 'BSD-3-Clause'].includes(id), `${name}: ${mod} has licence "${id}"`)
+      }
+    }
+  }
+})
+
+// ---- the source code of the GPL, LGPL and MPL packages in the container images (published by the release workflow)
+
+test('the owner decisions for the updater image are recorded as accepted and name where the source code is', async () => {
+  const { readFileSync } = await import('node:fs')
+  const policy = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf-8')) as {
+    decisions: Record<string, { status: string; reason: string; notice?: string; date: string }>
+  }
+  const keys = ['updater-image-gnu-system-tools', 'updater-image-gnu-libraries', 'updater-image-gcc-runtime', 'updater-image-mpl', 'updater-image-other-licences']
+  for (const key of keys) {
+    const d = policy.decisions[key]
+    assert.equal(d.status, 'accepted', key)
+    assert.match(d.reason, /Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system/, key)
+    assert.doesNotMatch(d.notice ?? '', /available from Alpine Linux/, `${key}: the notice must not leave the source to a third party`)
+  }
+  // the licences under GNU or Mozilla terms point to the section that says where the source code is
+  for (const key of keys.filter((k) => k !== 'updater-image-other-licences')) {
+    assert.match(policy.decisions[key].notice ?? '', /Source code of the container images/, key)
+  }
+})
+
+test('the generated notices say where the source code of each image version is, with generic text only', async () => {
+  const { sourceCodeSection } = await import('./generate.ts')
+  const text = sourceCodeSection().join('\n')
+  assert.match(text, /^## Source code of the container images$/m)
+  assert.match(text, /klarix-<release tag>-sources\.tar\.gz/)
+  assert.match(text, /klarix-updater-<release tag>-sources\.tar\.gz/)
+  assert.match(text, /SOURCES\.md/)
+  assert.doesNotMatch(text, /[A-Za-z]:\|\/home\/|\/Users\//, 'no machine paths')
+})

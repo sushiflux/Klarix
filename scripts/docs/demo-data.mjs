@@ -101,6 +101,85 @@ const T = {
 
 export const VERSION = { version: 'v2026.11.12', releaseVersion: 'v2026.11.12', channel: 'release', display: 'v2026.11.12' }
 
+// ── The update display ────────────────────────────────────────────────────────
+// The screenshots come from a production build, where the dev-only "?updateDemo=" switch does not exist, so the update states are made
+// by answering GET /api/updates (and /updates/run) in the shape of frontend/src/api/updates.ts.
+// Everything is invented: versions, run id, error id, file name, times (relative to NOW).
+//   keys: up-to-date | available | manual | denied | installing | rolled-back
+//   up-to-date  the installed version is the newest one (Docker Compose with a ready updater)
+//   available   a newer version is on offer, one click possible
+//   manual      Docker Compose without an updater: the steps are shown by hand
+//   denied      the updater runs, but the app may not read its exchange folder (different PUID or PGID)
+//   installing  a run is going on (step "Image laden")
+//   rolled-back the run failed after the start, the old version and its data are back
+
+const NEW_VERSION = 'v2026.11.13'
+const OLD_VERSION = VERSION.version
+const RUN_ID = '3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11'
+const BACKUP_FILE = 'klarix-2026.11.12-to-2026.11.13-20261126-094512.dump'
+const iso = (minutesAgo) => new Date(new Date(NOW).getTime() - minutesAgo * 60_000).toISOString()
+
+const line = (category, text) => ({ category, emoji: '', text, maintenance: false })
+const UPDATE_TEXT = {
+  de: {
+    areas: [
+      { name: 'Transaktionen', isGeneral: false, lines: [line('new', 'Die Liste lässt sich nach Betrag sortieren.'), line('fix', 'Die Suche findet auch Teile von Wörtern.')] },
+      { name: 'Anmeldung und Konto', isGeneral: false, lines: [line('security', 'Nach einer Passwortänderung enden alle anderen Sitzungen sofort.')] },
+    ],
+    timeout: 'Die neue Version war nach 300 Sekunden nicht gesund. Die alte Version und ihre Daten wurden wiederhergestellt.',
+    log: 'Schritt 1/9 preflight: ok\nSchritt 3/9 pull: ghcr.io/sushiflux/klarix:latest geladen\nSchritt 5/9 backup: ' + BACKUP_FILE + '\nSchritt 7/9 start_app: neue Version gestartet\nSchritt 8/9 health: keine gesunde Antwort nach 300 s\nRücksetzen: Datenbank und altes Image wiederhergestellt',
+  },
+  en: {
+    areas: [
+      { name: 'Transactions', isGeneral: false, lines: [line('new', 'The list can be sorted by amount.'), line('fix', 'The search also finds parts of words.')] },
+      { name: 'Sign-in and account', isGeneral: false, lines: [line('security', 'After a password change all other sessions end at once.')] },
+    ],
+    timeout: 'The new version was not healthy after 300 seconds. The old version and its data were restored.',
+    log: 'Step 1/9 preflight: ok\nStep 3/9 pull: ghcr.io/sushiflux/klarix:latest pulled\nStep 5/9 backup: ' + BACKUP_FILE + '\nStep 7/9 start_app: new version started\nStep 8/9 health: no healthy answer after 300 s\nRollback: database and old image restored',
+  },
+}
+
+const steps = (spec) => {
+  let t = 3
+  return Object.entries(spec).map(([id, state]) => {
+    const startedAt = iso(t)
+    t -= 0.3
+    return { id, state, startedAt, ...(state === 'done' || state === 'failed' ? { endedAt: iso(t) } : {}) }
+  })
+}
+
+const FORWARD_DONE = { preflight: 'done', fetch_list: 'done', pull: 'done', stop_app: 'done', backup: 'done', backup_verify: 'done', start_app: 'done' }
+
+const runOf = (lang, key) => {
+  const base = { runId: RUN_ID, fromVersion: OLD_VERSION, targetVersion: NEW_VERSION, startedAt: iso(3), updatedAt: iso(0.1), requestedBy: { userId: 1, userName: 'Mia Berger' } }
+  if (key === 'installing') return { ...base, state: 'running', step: 'pull', stepIndex: 3, stepCount: 9, progress: 28, steps: steps({ preflight: 'done', fetch_list: 'done', pull: 'running' }) }
+  if (key === 'rolled-back') {
+    return { ...base, state: 'rolled_back', step: 'rollback_health', progress: 100, finishedAt: iso(0.5), migrationsRan: true, databaseRestored: true, backupFile: BACKUP_FILE,
+      steps: steps({ ...FORWARD_DONE, health: 'failed', rollback_database: 'done', rollback_image: 'done', rollback_health: 'done' }),
+      error: { code: 'updater.health_timeout', message: UPDATE_TEXT[lang].timeout, errorId: '9C41D0A7B2', details: UPDATE_TEXT[lang].log } }
+  }
+  return null
+}
+
+/** The answer of GET /api/updates for one state, and the run (or null) that GET /api/updates/run answers. */
+export function updateScenario(lang, key) {
+  const k = key === true ? 'available' : key || 'up-to-date'
+  const content = { areas: UPDATE_TEXT[lang].areas, adminAreas: [] }
+  const entry = { version: NEW_VERSION, display: NEW_VERSION, channel: 'release', content: { de: content, en: content } }
+  const run = runOf(lang, k)
+  const ready = { present: true, version: OLD_VERSION, protocolOk: true, ready: true }
+  const status = {
+    status: k === 'up-to-date' ? 'up_to_date' : 'update_available', currentVersion: OLD_VERSION, currentDisplay: OLD_VERSION, currentChannel: 'release', checkChannel: 'release', checkFrequency: 'start',
+    checking: false, checkedAt: iso(12), updateAvailable: k !== 'up-to-date', platform: 'docker', command: 'docker compose pull && docker compose up -d',
+    image: 'ghcr.io/sushiflux/klarix', imageTag: 'latest',
+    ...(k === 'up-to-date' ? {} : { latest: { tag: NEW_VERSION, version: NEW_VERSION, display: NEW_VERSION, channel: 'release', publishedAt: '2026-11-25T10:00:00Z', url: 'https://example.org/releases/' + NEW_VERSION, entries: [entry] } }),
+    install: { mode: 'one_click', updater: ready, ...(run ? { run } : {}) },
+  }
+  if (k === 'manual') status.install = { mode: 'manual', updater: { present: false, protocolOk: false, ready: false } }
+  if (k === 'denied') status.install = { mode: 'manual', updater: { present: false, protocolOk: false, ready: false, problem: 'access_denied' } }
+  return { status, run, log: UPDATE_TEXT[lang].log }
+}
+
 const RULES = {
   password: { minLength: 8, maxLength: 128, requireUppercase: false, requireNumber: false },
   username: { minLength: 3, maxLength: 64, pattern: '^[\\p{L}\\p{N}._@-]{1,64}$', patternFlags: 'u', patternMessage: 'x' },
@@ -169,21 +248,16 @@ export function build(lang) {
   return { L, catList, accounts, bankConnections, tx, recurring, suggestions, totalDash, goals, lenders, debts, budgets, users, log }
 }
 
-/** Mocks the whole API for one page. opts: setupRequired, update (answer "update available"), tan (sync asks for a confirmation). */
+/** Mocks the whole API for one page. opts: setupRequired, update (a state of the update display, see updateScenario), tan (sync asks for a confirmation). */
 export async function mockApi(page, lang, opts = {}) {
   const d = build(lang)
   const SETTINGS = {
     featureGoals: true, featureDebts: true, featureBudgets: true, announcementEnabled: !!opts.announcement,
     announcementText: lang === 'de' ? 'Wartung am Freitag von 22:00 bis 23:00 Uhr.' : 'Maintenance on Friday from 10 pm to 11 pm.', announcementType: 'info',
     maintenanceEnabled: false, maintenanceMessage: lang === 'de' ? 'Klarix ist gleich wieder da.' : 'Klarix will be back in a moment.', securityMinPasswordLength: 8, securityRequireUppercase: false, securityRequireNumber: false,
-    securityRequire2FA: false, updateCheckEnabled: true, updateChannel: 'auto',
+    securityRequire2FA: false, updateCheckFrequency: 'start',
   }
-  const update = {
-    status: 'update_available', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', updateAvailable: true,
-    checkedAt: '2026-11-26T08:00:00Z', platform: 'docker', command: 'docker compose pull && docker compose up -d', image: 'ghcr.io/sushiflux/klarix', imageTag: 'latest',
-    latest: { tag: 'v2026.12.3', version: 'v2026.12.3', display: 'v2026.12.3', channel: 'release', publishedAt: '2026-11-25T10:00:00Z', url: 'https://example.org/releases/v2026.12.3', notes: lang === 'de' ? '## Neu\n- Beispiel-Eintrag der Versionshinweise' : '## New\n- Example entry of the release notes' },
-  }
-  const upToDate = { status: 'up_to_date', currentVersion: VERSION.version, currentDisplay: VERSION.display, currentChannel: 'release', checkChannel: 'release', checkedAt: '2026-11-26T08:00:00Z', updateAvailable: false }
+  const scenario = updateScenario(lang, opts.update)
   const serverStats = { cpu: 34, memUsedBytes: 6.2e9, memTotalBytes: 16e9, hostname: 'klarix-server', os: 'Ubuntu 24.04', dotnetVersion: '11.0.0', cpuCores: 8,
     drives: [{ name: '/data', totalBytes: 5e11, usedBytes: 2.3e11, isAppDrive: true }, { name: '/backup', totalBytes: 1e12, usedBytes: 2.1e11, isAppDrive: false }] }
   const dbStats = { dbSize: '48 MB', dbSizeBytes: 5e7, activeConnections: 4, maxConnections: 100, commits: 12034, rollbacks: 12, cacheHitRatio: 99.2, deadlocks: 0, tempFiles: 0, startedAt: '2026-11-20T08:00:00Z' }
@@ -225,7 +299,10 @@ export async function mockApi(page, lang, opts = {}) {
       const entries = [{ version: 'v2026.11.12', display: 'v2026.11.12', channel: 'release', platforms: '', content: { en: d.L.whatsNew, de: d.L.whatsNew } }]
       return json({ currentVersion: VERSION.version, display: VERSION.display, channel: 'release', autoOpen: false, entries })
     }
-    if (p === '/updates' || p === '/updates/check') return json(opts.update ? update : upToDate)
+    if (p === '/updates' || p === '/updates/check') return json(scenario.status)
+    // The run poll: 204 without a run, otherwise the run; the log of a run is plain text
+    if (p === '/updates/run') return scenario.run ? json(scenario.run) : route.fulfill({ status: 204 })
+    if (/^\/updates\/run\/[^/]+\/log$/.test(p)) return route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: scenario.log })
     if (p === '/profile') return json({ username: 'mia', displayName: d.L.person, email: 'mia@example.org', playDashboardAnimations: true, iconPack: 'material' })
     if (p === '/profile/2fa/status') return json({ enabled: !!opts.twofa })
     if (p === '/profile/webauthn') return json(opts.passkeys ? [{ id: 1, name: 'Laptop', isDiscoverable: true, createdAt: '2026-11-23T09:15:00Z', lastUsedAt: '2026-11-25T08:00:00Z' }, { id: 2, name: lang === 'de' ? 'Sicherheitsschlüssel' : 'Security key', isDiscoverable: false, createdAt: '2026-11-10T09:15:00Z', lastUsedAt: null }] : [])

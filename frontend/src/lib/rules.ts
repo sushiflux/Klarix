@@ -131,6 +131,10 @@ export const USERNAME_SERVER_RESERVE = [
   'The user name must not mix letters from different scripts (e.g. Latin and Cyrillic or Greek letters), because they can look confusingly alike.',
 ]
 
+// The character rule comes from the server (`u.pattern`): letters, digits and . _ @ -, without the four invisible Hangul filler letters
+// (U+115F, U+1160, U+3164, U+FFA0). The look-alike checks beyond that (mixed scripts, foreign digits, phonetic Latin letters) and the
+// case folding of the uniqueness key stay on the server on purpose: the client is never stricter than the server, so it only shows what the
+// shared pattern says and leaves the rest to the server's answer (400 user.username_mixed_scripts, 409 user.username_taken).
 export function usernameRules(r?: AuthRules): SyncRule[] {
   const rules: SyncRule[] = [required()]
   if (!r) return rules

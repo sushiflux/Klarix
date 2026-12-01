@@ -62,6 +62,10 @@ public class SyncStateService
     public void Remove(string key) =>
         _sessions.TryRemove(key, out _);
 
+    // Syncs that are still in progress (running, or waiting for the TAN): an update of the app would cut them off.
+    public int CountActive() =>
+        _sessions.Values.Count(s => s.Status is "Running" or "TanRequired");
+
     private void Prune()
     {
         var cutoff = DateTime.UtcNow - MaxAge;

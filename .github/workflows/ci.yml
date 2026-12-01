@@ -54,6 +54,16 @@ jobs:
             test -s "dist/handbuch/$lang/index.html" || { echo "::error::dist/handbuch/$lang/index.html is missing"; exit 1; }
           done
 
+      # The update demo (every state of the info icon, update slot and window with made-up data) exists only in dev and e2e builds. Vite
+      # removes it from a production build; this guard makes sure it stays removed. The marker string is the one the demo module carries.
+      - name: No update-demo code in the production bundle
+        run: |
+          test -n "$(find dist -name '*.js' -print -quit)" || { echo "::error::dist holds no JavaScript, the check below would prove nothing"; exit 1; }
+          if grep -rIl 'klarix-update-demo' dist; then
+            echo "::error::The marker 'klarix-update-demo' is in the production bundle (files above): the update demo must not ship."
+            exit 1
+          fi
+
   backend:
     name: Backend (dotnet build)
     runs-on: ubuntu-latest
@@ -90,8 +100,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Scripts of the pipeline itself (release notes, tag parsing, licence policy)
-        run: node --test '.github/scripts/*.test.ts' 'scripts/notices/*.test.ts'
+      - name: Scripts of the pipeline itself (release notes, tag parsing, licence policy, release workflow, fake release feed of the update test)
+        run: node --test '.github/scripts/*.test.ts' 'scripts/notices/*.test.ts' 'tests/update-e2e/feed/*.test.ts'
 
       # Unit tests of the pure frontend helpers (vitest). The script must exist: a missing "test" script fails the job
       # instead of silently skipping the tests.
@@ -156,6 +166,83 @@ jobs:
             echo "::error::NuGet packages of the test project with high or critical vulnerabilities, see the report above."
             exit 1
           fi
+
+  # The updater (updater/): the program that installs a new version in a Docker Compose installation. Build, unit tests, the trimmed
+  # single-file publish the image uses, and the image itself with the entrypoint tests. The project is a separate one; while
+  # updater/Klarix.Updater.csproj does not exist (an older checkout), every step is skipped and the job is green.
+  updater:
+    name: Updater (build, unit tests, image)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Is there an updater project?
+        id: detect
+        run: |
+          if [ -f updater/Klarix.Updater.csproj ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::updater/Klarix.Updater.csproj does not exist yet; the updater checks are skipped."
+          fi
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.detect.outputs.exists == 'true'
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          dotnet restore updater/Klarix.Updater.csproj
+          if [ -f updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj ]; then dotnet restore updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj; fi
+
+      - name: Build (Release, zero warnings)
+        if: steps.detect.outputs.exists == 'true'
+        run: dotnet build updater/Klarix.Updater.csproj --configuration Release --no-restore -warnaserror
+
+      # Needs no database or Docker: the whole update sequence runs against fakes.
+      - name: Unit tests
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          if [ -f updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj ]; then
+            dotnet test updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj --configuration Release --no-restore
+          else
+            echo "::warning::updater/tests/Klarix.Updater.Tests does not exist: no unit tests were run."
+          fi
+
+      # The image publishes self-contained, trimmed and as one file for musl. Trimming turns reflection-based JSON off at run time, so a
+      # trim warning here is a failure of the shipped program, not a style issue.
+      - name: Trimmed single-file publish (linux-musl-x64) without trim warnings
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          dotnet publish updater/Klarix.Updater.csproj --configuration Release -r linux-musl-x64 --self-contained \
+            -p:PublishSingleFile=true -p:PublishTrimmed=true -p:InvariantGlobalization=true -warnaserror --output "$RUNNER_TEMP/updater-publish"
+
+      - name: NuGet vulnerabilities of the updater (fails on high and critical)
+        if: steps.detect.outputs.exists == 'true'
+        run: |
+          dotnet list updater/Klarix.Updater.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable-updater.txt
+          if grep -Eq '^\s*>.*\s(High|Critical)\s' nuget-vulnerable-updater.txt; then
+            echo "::error::NuGet packages of the updater with high or critical vulnerabilities, see the report above."
+            exit 1
+          fi
+
+      - name: Build the updater image (linux/amd64)
+        if: steps.detect.outputs.exists == 'true'
+        run: docker build -f updater/Dockerfile -t klarix-updater-ci:test .
+
+      # Independent of the program (a stub replaces it): privilege drop, owners and modes of /update, /state and /backups, the socket's
+      # group, refusal of PUID/PGID 0, restart on the 700 folders, the health probe.
+      - name: Entrypoint of the image with the hardened flags
+        if: steps.detect.outputs.exists == 'true'
+        run: bash tests/update-e2e/scripts/entrypoint-test.sh klarix-updater-ci:test
+
+      # The app's entrypoint with a stub instead of the application: /data and the folder shared with the updater (/update) are handed to
+      # PUID:PGID, a changed PUID/PGID follows without a manual step, a link is never followed, and app and updater with equal IDs work together.
+      - name: Entrypoint of the app image, shared folder with the updater
+        if: steps.detect.outputs.exists == 'true'
+        run: bash tests/update-e2e/scripts/app-entrypoint-test.sh klarix-updater-ci:test
 
   # The standing end-to-end suite (tests/e2e): the real Release backend with a PostgreSQL service and the built
   # frontend, driven by Playwright in the official Docker image (the browser runs in the container, the tests on the runner). Every run builds a

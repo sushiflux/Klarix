@@ -80,6 +80,19 @@ public static class ErrorCodes
     public const string BankCredentialsUnreadable = "bank.credentials_unreadable";
     public const string BankUrlNotAllowed     = "bank.url_not_allowed";
 
+    // Update check and one-click update (the codes of the check itself, update.source_not_found and the like, are
+    // written by UpdateCheckService into its status)
+    public const string UpdatePlatformManual   = "update.platform_manual";
+    public const string UpdateUpdaterUnavailable = "update.updater_unavailable";
+    public const string UpdateUpdaterOutdated  = "update.updater_outdated";
+    public const string UpdateNotAvailable     = "update.not_available";
+    public const string UpdateTargetMismatch   = "update.target_mismatch";
+    public const string UpdateBusy             = "update.busy";
+    public const string UpdateRunningWork      = "update.running_work";
+    public const string UpdateRequestFailed    = "update.request_failed";
+    // Only inside run.error (a request nobody claimed), never an HTTP answer of its own
+    public const string UpdateUpdaterNotResponding = "update.updater_not_responding";
+
     // Instance state set by an administrator
     public const string FeatureDisabled       = "feature.disabled";
     public const string Maintenance           = "maintenance";
@@ -179,13 +192,13 @@ public static class ApiError
 public sealed class ApiErrorResult(
     int status, string code, Msg message,
     Exception? exception = null, IReadOnlyDictionary<string, Msg>? fields = null,
-    int? retryAfterSeconds = null) : IActionResult
+    int? retryAfterSeconds = null, string? errorId = null) : IActionResult
 {
     public int Status { get; } = status;
     public string Code { get; } = code;
 
     public Task ExecuteResultAsync(ActionContext context) =>
-        ApiError.WriteAsync(context.HttpContext, Status, Code, message, exception, fields, retryAfterSeconds: retryAfterSeconds);
+        ApiError.WriteAsync(context.HttpContext, Status, Code, message, exception, fields, errorId, retryAfterSeconds);
 }
 
 // Base class for all API controllers: one way to produce an error response, so no controller

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unit tests of the updater. Docker, the database tools, the release list, the app and the clock are fakes, so the whole
+       state machine (every step failure, rollback, recovery) runs without containers. Same xunit packages as tests/Klarix.Api.Tests. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Klarix.Updater.Tests</RootNamespace>
+    <!-- Nothing here waits for real (fake clock), so passing the test cancellation token everywhere adds noise only. -->
+    <NoWarn>$(NoWarn);xUnit1051</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <!-- mtp-off: classic VSTest mode, as in tests/Klarix.Api.Tests. -->
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Klarix.Updater.csproj" />
+  </ItemGroup>
+
+</Project>

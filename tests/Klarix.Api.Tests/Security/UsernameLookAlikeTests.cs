@@ -214,4 +214,80 @@ public sealed class UsernameLookAlikeTests : IDisposable
         Assert.Equal(plain.Id, (await auth.ValidateAsync("pt-bert", plainPassword))?.Id);
         Assert.Equal(plain.Id, (await auth.ValidateAsync("PT-BERT", plainPassword))?.Id);
     }
+
+    // ---------- bypasses of the first rule (pentest N1): invisible letters, foreign digits, phonetic Latin, case pairs ----------
+
+    // The Hangul fillers are letters that render as nothing; U+3164 and U+FFA0 also fold to U+1160 under NFKC.
+    [Theory]
+    [InlineData("\u3164")]            // U+3164 alone
+    [InlineData("\uFFA0\uFFA0")]      // U+FFA0 twice
+    [InlineData("\u115F")]            // U+115F alone
+    [InlineData("\u1160")]            // U+1160 alone
+    [InlineData("0815\u1160")]        // digits plus a filler: no script clash, still refused
+    [InlineData("4711\u115F")]
+    [InlineData("0815\u3164")]
+    public void Invisible_hangul_filler_is_refused(string name) =>
+        Assert.Equal(ErrorCodes.UsernameInvalid, FieldRules.CheckUsername(name)?.Code);
+
+    [Theory]
+    [InlineData("pt-emil٠")]      // Arabic-Indic zero looks like a dot
+    [InlineData("pt-emil०")]      // Devanagari zero
+    [InlineData("pt-bert〇")]      // ideographic zero U+3007
+    [InlineData("pt-bert፩")]      // Ethiopic digit one
+    [InlineData("pt-cɑrla")]      // U+0251 next to Latin
+    [InlineData("pt-ᴀnna")]       // U+1D00 small capital A
+    [InlineData("pt-bertɡ")]      // U+0261 script g
+    public void Foreign_digits_and_phonetic_letters_next_to_latin_are_mixed(string name) =>
+        Assert.Equal(ErrorCodes.UsernameMixedScripts, FieldRules.CheckUsername(name)?.Code);
+
+    [Theory]
+    [InlineData("pt-dirk", "pt-dırk")]      // dotless i
+    [InlineData("PT-DIRK", "pt-dİrk")]      // dotted capital I
+    [InlineData("pt-straße", "pt-straẞe")]  // capital sharp s
+    public void Case_pairs_that_look_alike_share_the_key(string a, string b) =>
+        Assert.Equal(FieldRules.NormalizeUsername(a), FieldRules.NormalizeUsername(b));
+
+    [Theory]
+    [InlineData("pt-anna")]
+    [InlineData("müller")]
+    [InlineData("0815")]
+    [InlineData("احمد١")]       // Arabic letters with an Arabic-Indic digit: one script
+    [InlineData("李四2")]
+    [InlineData("١٢٣")]          // digits of one foreign script only
+    [InlineData("Иван2024")]
+    public void Ordinary_names_stay_valid(string name) => Assert.Null(FieldRules.CheckUsername(name));
+
+    [Fact]
+    public void The_client_pattern_refuses_the_fillers_exactly_like_the_server_pattern()
+    {
+        var server = new System.Text.RegularExpressions.Regex(FieldRules.UsernamePatternServer);
+        var client = new System.Text.RegularExpressions.Regex(FieldRules.UsernamePatternClient);
+        foreach (var filler in new[] { "ᅟ", "ᅠ", "ㅤ", "ﾠ" })
+        {
+            Assert.DoesNotMatch(server, "name" + filler);
+            Assert.DoesNotMatch(client, filler + "name");
+        }
+        Assert.Matches(server, "name-1");
+        Assert.Matches(client, "name-1");
+    }
+
+    [Fact]
+    public async Task Startup_folds_the_keys_of_existing_look_alike_accounts_and_suffixes_the_later_one()
+    {
+        // What the key rule before this fix stored: dotless i and capital sharp s kept their own key.
+        var plain = AddLegacyUser("pt-dirk", "PT-DIRK");
+        var dotless = AddLegacyUser("pt-dırk", "PT-DıRK");
+        var sharp = AddLegacyUser("pt-straße", "PT-STRAßE");
+        var capitalSharp = AddLegacyUser("pt-straẞe", "PT-STRAẞE");
+        var log = new CapturingLogger<UsernameLookAlikeTests>();
+
+        await using (var db = _db.Create()) await DatabaseSeeder.NormalizeUsernamesAsync(db, log);
+
+        using var check = _db.Create();
+        Assert.Equal("PT-DIRK", check.Users.Find(plain.Id)!.NormalizedUsername);
+        Assert.Equal("PT-DIRK#" + dotless.Id, check.Users.Find(dotless.Id)!.NormalizedUsername);
+        Assert.Equal("PT-STRAßE", check.Users.Find(sharp.Id)!.NormalizedUsername);
+        Assert.Equal("PT-STRAßE#" + capitalSharp.Id, check.Users.Find(capitalSharp.Id)!.NormalizedUsername);
+        Assert.Equal(2, log.Entries.Count(e => e.Level == LogLevel.Warning));
+    }
 }

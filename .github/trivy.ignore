@@ -2,3 +2,6 @@
 # One finding per line: the CVE id, then a comment with the reason and an expiry date, e.g.
 #   CVE-2099-12345 exp:2027-01-31   # reason: not reachable, no fixed version yet
 # Entries need the owner's decision; an expired entry fails the scan again.
+# Entries here apply to EVERY image scan (app and updater). An exception for one image goes into that image's own file:
+# trivy-updater.ignore for the updater image.
+

@@ -1,6 +1,8 @@
 // Captures the manual's screenshots from the BUILT app (a folder with the Vite build) in headless Chromium: light theme, design
 // "Klassisch", window 1440 px wide, device scale factor 2, made-up demo data (demo-data.mjs), the UI in the manual's language.
 // Only the part being explained is cut out (element clip); numbered frames mark the controls the text refers to.
+// The update display (info icon, update slot, update window) is shown in each state by mocking the API answers (demo-data.mjs, updateScenario):
+// the dev-only switch "?updateDemo=" does not exist in the production build that is captured here.
 //
 // Runs inside the Playwright container (see docs.ps1):  node capture-screenshots.mjs <dist-folder> <output-root> [lang] [only-id,...]
 // Output: <output-root>/<lang>/bilder/<id>.png   (de -> docs/handbuch/de/bilder, en -> docs/handbuch/en/bilder)
@@ -46,12 +48,22 @@ const SHOTS = [
   { id: 'login-setup', path: '/login', guest: true, opts: { setupRequired: true }, h: 900, clip: ['.cl-login-box'], pad: 28 },
   { id: 'login', path: '/login', guest: true, h: 800, clip: ['.cl-login-box'], pad: 28 },
   { id: 'layout', path: '/', h: 860, marks: [['.cl-sidebar', 1, { inside: true, offset: [150, 6] }], ['.cl-topbar', 2, { inside: true }], ['.cl-main', 3, { inside: true }]] },
-  { id: 'topbar', path: '/', opts: { update: true }, h: 700, clip: ['.cl-topbar-actions'], pad: 10, marks: [['[data-hint="helper"]', 1, { below: true }], ['[data-hint="manual"]', 2, { below: true }], ['.cl-update-trigger, [class*="cl-update"]', 3, { below: true }], ['[data-hint="admin"]', 4, { below: true }], ['[data-hint="user-menu"]', 5, { below: true }]] },
+  { id: 'topbar', path: '/', opts: { update: 'available' }, h: 700, clip: ['.cl-topbar-actions'], pad: 10, marks: [['[data-hint="helper"]', 1, { below: true }], ['[data-hint="manual"]', 2, { below: true }], ['[data-hint="info"]', 3, { below: true }], ['[data-hint="admin"]', 4, { below: true }], ['[data-hint="user-menu"]', 5, { below: true }]] },
+  // The three marks of the info icon side by side: the real icon in three states (dot: update available, ring: installing, triangle: failed)
+  { id: 'topbar-info-mark', path: '/', opts: { update: 'available' }, h: 700, act: infoMarkStates, clip: ['.cl-topbar-actions'], pad: 16, marks: [['.cl-topbar-actions > a:nth-child(1)', 1, { below: true }], ['.cl-topbar-actions > a:nth-child(2)', 2, { below: true }], ['.cl-topbar-actions > a:nth-child(3)', 3, { below: true }]] },
   { id: 'usermenu', path: '/', h: 700, act: async (p) => { await p.evaluate(() => { const t = document.querySelector('.cl-topbar'); if (t) t.style.paddingRight = '40px' }); await p.locator('.cl-usergroup-name').click(); await p.waitForTimeout(400) }, clip: ['.cl-usergroup', '.cl-usermenu'], pad: 24 },
-  { id: 'helper-hint', path: '/', h: 760, session: { screens: [] }, wait: 2500, act: async (p) => { await p.waitForSelector('.cl-helper-card[data-ready]', { timeout: 9000 }) }, clip: ['.cl-helper-spot', '.cl-helper-card'], pad: 120 },
+  { id: 'helper-hint', path: '/', h: 760, session: { screens: [] }, wait: 2500, act: async (p) => { await p.waitForSelector('.cl-helper-card[data-ready]', { timeout: 9000 }) }, clip: ['.cl-helper-spot', '.cl-helper-card'], pad: 120, padTop: 76 },
   { id: 'helper-intro', path: '/', h: 760, session: { intro: false }, wait: 1800, act: async (p) => { await p.waitForSelector('.cl-helper-intro', { timeout: 9000 }); await p.waitForTimeout(600) }, clip: ['.cl-helper-intro'], pad: 28 },
   { id: 'whatsnew', path: '/profile?tab=help', h: 800, act: async (p, t) => { await p.getByRole('button', { name: t.whatsNew }).first().click(); await p.waitForTimeout(700) }, clip: [DIALOG], pad: 8 },
-  { id: 'update-dialog', path: '/', opts: { update: true }, h: 900, act: async (p) => { await p.locator('.cl-update-trigger, [class*="cl-update-trigger"]').first().click(); await p.waitForTimeout(700) }, clip: [DIALOG], pad: 8 },
+
+  // ── update display (Settings, tab "Hilfe und Info"; the window opens through ?dialog=update)
+  { id: 'update-slot', path: '/profile?tab=help', w: 1100, h: 900, opts: { update: 'available' }, clip: ['section[aria-labelledby="cl-set-updates-h"]'], pad: 14, marks: [['.cl-update-slot-st', 1, { right: true }], ['.cl-update-slot [data-act="main"]', 2], ['.cl-update-slot-dt', 3, { right: true, bottom: true }], ['.cl-update-slot [data-act="check"]', 4], ['.cl-update-links', 5, { right: true }]] },
+  { id: 'update-window', path: '/profile?tab=help&dialog=update', h: 1200, opts: { update: 'available' }, clip: [DIALOG], pad: 8 },
+  { id: 'update-confirm', path: '/profile?tab=help&dialog=update', h: 900, opts: { update: 'available' }, backdrop: true, act: confirmDialog, clip: ['[data-doc-clip]'], pad: 8 },
+  { id: 'update-progress', path: '/profile?tab=help&dialog=update', h: 1200, opts: { update: 'installing' }, clip: [DIALOG], pad: 8 },
+  { id: 'update-failed', path: '/profile?tab=help&dialog=update', h: 1300, opts: { update: 'rolled-back' }, wait: 1600, clip: [DIALOG], pad: 8 },
+  { id: 'update-manual', path: '/profile?tab=help&dialog=update', h: 1300, opts: { update: 'manual' }, clip: [DIALOG], pad: 8 },
+  { id: 'update-denied', path: '/profile?tab=help&dialog=update', h: 1300, opts: { update: 'denied' }, clip: ['.cl-update-manual'], pad: 14 },
 
   // ── dashboard
   { id: 'dashboard-top', path: '/', h: 1100, clip: ['[data-hint="dash-accounts"]', '[data-hint="dash-kpis"]'], pad: 8, marks: [['[data-hint="dash-accounts"]', 1], ['[data-hint="dash-kpis"]', 2]] },
@@ -106,7 +118,7 @@ const SHOTS = [
   // ── app administration
   { id: 'admin-general', path: '/admin?tab=general', w: 1100, h: 1100, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="admin-tabs"]', 1], ['[data-hint="admin-modules"]', 2], ['[data-hint="admin-announcement"]', 3], ['[data-hint="admin-save"]', 4]] },
   { id: 'admin-security', path: '/admin?tab=security', w: 1100, h: 900, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="admin-policy"]', 1]] },
-  { id: 'admin-system', path: '/admin?tab=system', w: 1100, h: 1400, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="admin-maintenance"]', 1]] },
+  { id: 'admin-system', path: '/admin?tab=system', w: 1100, h: 1500, opts: { update: 'available' }, clip: ['.cl-page'], pad: 8, padTop: 0, marks: [['[data-hint="admin-maintenance"]', 1], ['.cl-admin-section:has([data-hint="admin-update-frequency"])', 2]] },
   { id: 'admin-server', path: '/admin?tab=server', w: 1100, h: 1300, clip: ['.cl-page'], pad: 8 },
   { id: 'admin-users', path: '/admin?tab=users', w: 1100, h: 900, clip: ['.cl-page'], pad: 8 },
   { id: 'admin-user-dialog', path: '/admin?tab=users&dialog=create', h: 1100, clip: [DIALOG], pad: 8 },
@@ -114,11 +126,53 @@ const SHOTS = [
   { id: 'stepup', path: '/admin?tab=general', h: 900, opts: { stepUp: true }, act: async (p) => { await p.locator('[data-hint="admin-save"]').click(); await p.waitForTimeout(900) }, clip: [DIALOG], pad: 8 },
 
   // ── about
-  { id: 'about', path: '/profile?tab=help', w: 1100, h: 900, clip: ['.cl-page'], pad: 8 },
+  { id: 'about', path: '/profile?tab=help', w: 1100, h: 1300, clip: ['.cl-page'], pad: 8, padTop: 0 },
 ]
 
 const browser = await chromium.launch()
 const results = []
+
+/** One fresh page of a shot: fixed clock, signed-in (or guest) storage, the mocked API, then the page itself. Returns the page. */
+async function newShotPage(ctx, lang, shot) {
+  const page = await ctx.newPage()
+  await page.clock.setFixedTime(new Date(NOW))
+  const seen = { intro: true, screens: ALL_SEEN, ...(shot.session ?? {}) }
+  await page.addInitScript(([lang, guest, seen]) => {
+    localStorage.setItem('klarix_theme', 'light'); localStorage.setItem('klarix_design', 'klassisch'); localStorage.setItem('klarix_lang', lang)
+    if (!guest) {
+      localStorage.setItem('klarix_token', 'demo-' + Math.random().toString(36).slice(2))
+      localStorage.setItem('klarix_user', JSON.stringify({ userId: 1, username: 'mia', displayName: 'Mia Berger', role: 'Administrator', mustChangePassword: false, mustSetup2FA: false, showCountdown: false }))
+    }
+    localStorage.setItem('klarix_helper_seen', JSON.stringify(seen))
+  }, [lang, !!shot.guest, seen])
+  const opts = shot.opts ?? {}
+  await mockApi(page, lang, opts)
+  if (opts.noAccount) await page.route('**/api/accounts', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
+  if (opts.stepUp) await page.route('**/api/app-settings', (r) => r.request().method() === 'PUT'
+    ? r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'auth.step_up_required', message: 'x', errorId: 'x' }) }) : r.fallback())
+  await page.goto(`http://127.0.0.1:${PORT}${shot.path}`)
+  return page
+}
+
+/** The info icon of the top bar in three states, side by side: the real markup of each state is copied into the first page. */
+async function infoMarkStates(page, _t, { ctx, lang }) {
+  const INFO = '[data-hint="info"]'
+  const parts = [await page.locator(INFO).evaluate((e) => e.outerHTML)]
+  for (const key of ['installing', 'rolled-back']) {
+    const other = await newShotPage(ctx, lang, { path: '/', opts: { update: key } })
+    await other.waitForTimeout(1300)
+    parts.push(await other.locator(INFO).evaluate((e) => e.outerHTML))
+    await other.close()
+  }
+  await page.evaluate((html) => { document.querySelector('.cl-topbar-actions').innerHTML = html.join('') }, parts)
+}
+
+/** Clicks "Aktualisieren" in the update window; the confirmation dialog on top is the one that gets cut out. */
+async function confirmDialog(page) {
+  await page.locator('[data-act="install"]').click()
+  await page.waitForTimeout(700)
+  await page.evaluate(() => { [...document.querySelectorAll('.cl-dialog')].at(-1)?.setAttribute('data-doc-clip', '') })
+}
 
 /** Union of the first element of each selector, in viewport coordinates. */
 async function unionRect(page, selectors) {
@@ -147,11 +201,11 @@ async function drawMarks(page, marks) {
       frame.style.cssText = `position:fixed;left:${b.left - 3}px;top:${b.top - 3}px;width:${b.width + 6}px;height:${b.height + 6}px;border:2px solid ${color};border-radius:8px;pointer-events:none;z-index:2147483000;box-sizing:border-box;`
       const badge = document.createElement('div')
       badge.setAttribute('data-doc-mark', '')
-      const inside = o.inside
+      const inside = o.inside // o.right: inside the frame at its right end, centred (for wide text blocks whose right part is empty)
       badge.textContent = String(n)
       const [ox, oy] = o.offset ?? [0, 0] // optional nudge of an inside badge (e.g. to sit beside the wordmark)
-      const bl = o.below ? b.left + b.width / 2 - 13 : inside ? b.left + 8 + ox : b.left - 14
-      const bt = o.below ? b.bottom - 8 : inside ? b.top + 8 + oy : b.top - 14
+      const bl = o.right ? b.right - 22 : o.below ? b.left + b.width / 2 - 13 : inside ? b.left + 8 + ox : b.left - 14
+      const bt = o.right ? (o.bottom ? b.bottom - 24 : b.top + b.height / 2 - 13) : o.below ? b.bottom - 8 : inside ? b.top + 8 + oy : b.top - 14
       badge.style.cssText = `position:fixed;left:${bl}px;top:${bt}px;width:26px;height:26px;border-radius:50%;background:${color};color:#fff;font:700 14px/26px Inter,system-ui,sans-serif;text-align:center;pointer-events:none;z-index:2147483001;box-shadow:0 1px 4px rgba(0,0,0,.35);`
       document.body.append(frame, badge)
       found.push([sel, true])
@@ -167,31 +221,18 @@ for (const lang of LANGS) {
     if (ONLY && !ONLY.has(shot.id)) continue
     const W = shot.w ?? 1440
     const ctx = await browser.newContext({ viewport: { width: W, height: shot.h ?? 900 }, deviceScaleFactor: 2, reducedMotion: 'reduce', colorScheme: 'light', locale: lang === 'de' ? 'de-DE' : 'en-GB', timezoneId: 'Europe/Berlin' })
-    const page = await ctx.newPage()
     const errs = []
-    page.on('pageerror', (e) => errs.push('pageerror: ' + e.message))
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()) })
+    ctx.on('page', (pg) => {
+      pg.on('pageerror', (e) => errs.push('pageerror: ' + e.message))
+      pg.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()) })
+    })
+    let page
     try {
-      await page.clock.setFixedTime(new Date(NOW))
-      const seen = { intro: true, screens: ALL_SEEN, ...(shot.session ?? {}) }
-      await page.addInitScript(([lang, guest, seen]) => {
-        localStorage.setItem('klarix_theme', 'light'); localStorage.setItem('klarix_design', 'klassisch'); localStorage.setItem('klarix_lang', lang)
-        if (!guest) {
-          localStorage.setItem('klarix_token', 'demo-' + Math.random().toString(36).slice(2))
-          localStorage.setItem('klarix_user', JSON.stringify({ userId: 1, username: 'mia', displayName: 'Mia Berger', role: 'Administrator', mustChangePassword: false, mustSetup2FA: false, showCountdown: false }))
-        }
-        localStorage.setItem('klarix_helper_seen', JSON.stringify(seen))
-      }, [lang, !!shot.guest, seen])
-      const opts = shot.opts ?? {}
-      await mockApi(page, lang, opts)
-      if (opts.noAccount) await page.route('**/api/accounts', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
-      if (opts.stepUp) await page.route('**/api/app-settings', (r) => r.request().method() === 'PUT'
-        ? r.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'auth.step_up_required', message: 'x', errorId: 'x' }) }) : r.fallback())
-      await page.goto(`http://127.0.0.1:${PORT}${shot.path}`)
+      page = await newShotPage(ctx, lang, shot)
       // Dialog pictures: a calm, opaque backdrop instead of the dimmed page behind
-      if (shot.clip?.includes(DIALOG)) await page.addStyleTag({ content: '.cl-modal-overlay, .cl-dialog-overlay { background: #e8ecf4 !important; backdrop-filter: none !important; }' })
+      if (shot.backdrop ?? shot.clip?.includes(DIALOG)) await page.addStyleTag({ content: '.cl-modal-overlay, .cl-dialog-overlay { background: #e8ecf4 !important; backdrop-filter: none !important; }' })
       await page.waitForTimeout(shot.wait ?? 1100)
-      if (shot.act) await shot.act(page, TXT[lang])
+      if (shot.act) await shot.act(page, TXT[lang], { ctx, lang })
       await page.waitForTimeout(250)
 
       let markResult = []
@@ -206,7 +247,7 @@ for (const lang of LANGS) {
         const m = await page.evaluate(() => [...document.querySelectorAll('[data-doc-mark]')].map((e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom] }))
         let [x1, y1, x2, y2] = [r.x1, r.y1, r.x2, r.y2]
         const pad = shot.pad ?? 8
-        x1 -= pad; y1 -= pad; x2 += pad; y2 += pad
+        x1 -= pad; y1 -= shot.padTop ?? pad; x2 += pad; y2 += pad // padTop 0: a page picture starts at the page itself, not inside the top bar above it
         for (const [a, b2, c, d] of m) {
           if (a >= x1 - 24 && c <= x2 + 24 && b2 >= y1 - 24 && d <= y2 + 24) { x1 = Math.min(x1, a - 4); y1 = Math.min(y1, b2 - 4); x2 = Math.max(x2, c + 4); y2 = Math.max(y2, d + 4) }
         }

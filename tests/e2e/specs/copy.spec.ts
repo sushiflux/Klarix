@@ -14,7 +14,8 @@ async function failedSignIn(page: import('@playwright/test').Page, username: str
   return notice
 }
 
-test.describe('error notice: copy button', () => {
+// @headless: the copy button writes the real clipboard, which a visible run never touches (see playwright.config.ts)
+test.describe('error notice: copy button', { tag: '@headless' }, () => {
   test('copies the complete report while the details are folded; the details show the same facts', async ({ page, newUser }) => {
     const user = await newUser()
     const notice = await failedSignIn(page, user.username, { user: 'Benutzername', password: 'Passwort', submit: 'Anmelden' })

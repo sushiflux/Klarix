@@ -91,31 +91,4 @@ public static partial class Messages
             "Unerwarteter Fehler beim Bank-Abruf (Fehler-ID {0}). Details stehen im Server-Log.",
             "Unexpected error while fetching from the bank (error ID {0}). Details are in the server log.");
     }
-
-    // The update check for administrators.
-    public static class Update
-    {
-        public static readonly Msg NetworkFailed = new(
-            "Die Update-Prüfung ist fehlgeschlagen: api.github.com ist nicht erreichbar oder antwortet unerwartet ({0}).",
-            "The update check failed: api.github.com is not reachable or answers unexpectedly ({0}).");
-        public static readonly Msg ResponseTooLarge = new(
-            "Die Release-Quelle hat eine unerwartet große Antwort geliefert. Die Update-Prüfung wurde abgebrochen.",
-            "The release source returned an unexpectedly large response. The update check was aborted.");
-        public static readonly Msg ResponseNotAList = new(
-            "Die Release-Quelle hat eine unerwartete Antwort geliefert (keine Liste von Releases).",
-            "The release source returned an unexpected response (not a list of releases).");
-        public static readonly Msg SourceNotFound = new(
-            "Die Release-Quelle antwortet mit 404: Das Repository {0} ist nicht öffentlich erreichbar oder existiert nicht. Nach Updates kann erst gesucht werden, wenn die Releases öffentlich einsehbar sind.",
-            "The release source answers with 404: the repository {0} is not publicly reachable or does not exist. Updates can only be checked once the releases are publicly visible.");
-        // {1} is empty or RateLimitedUntil.
-        public static readonly Msg RateLimited = new(
-            "GitHub begrenzt die Anfragen von dieser Adresse (HTTP {0}).{1}",
-            "GitHub is limiting requests from this address (HTTP {0}).{1}");
-        public static readonly Msg RateLimitedUntil = new(
-            " Nächster Versuch möglich ab {0:yyyy-MM-dd HH:mm} UTC.",
-            " Next attempt possible from {0:yyyy-MM-dd HH:mm} UTC.");
-        public static readonly Msg HttpFailed = new(
-            "Die Release-Quelle antwortet mit HTTP {0}. Die Update-Prüfung ist fehlgeschlagen.",
-            "The release source answers with HTTP {0}. The update check failed.");
-    }
 }

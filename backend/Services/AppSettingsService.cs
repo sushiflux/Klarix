@@ -20,8 +20,10 @@ public record AppSettingsDto(
     // and null then means "keep the stored value" instead of silently switching things off.
     bool?   MaintenanceEnabled = null,
     string? MaintenanceMessage = null,
-    bool?   UpdateCheckEnabled = null,
-    string? UpdateChannel      = null   // auto | release | beta | nightly
+    // How often the server looks for a new version by itself: start | daily | weekly | manual (see
+    // AppSettingsService.UpdateCheckFrequencies). The offered channel is no setting any more: it is the
+    // channel of the installation (image tag), read only.
+    string? UpdateCheckFrequency = null
 );
 
 // Body of PUT /api/app-settings. Every field is optional: a missing or null field keeps the stored
@@ -40,8 +42,9 @@ public record AppSettingsUpdateRequest(
     bool?   SecurityRequire2FA        = null,
     bool?   MaintenanceEnabled        = null,
     string? MaintenanceMessage        = null,
-    bool?   UpdateCheckEnabled        = null,
-    string? UpdateChannel             = null)
+    // updateCheckEnabled and updateChannel (the old settings) are not read any more: an older cached tab that
+    // still sends them is ignored without an error.
+    string? UpdateCheckFrequency      = null)
 {
     public AppSettingsDto Merge(AppSettingsDto current) => new(
         FeatureGoals:              FeatureGoals              ?? current.FeatureGoals,
@@ -56,8 +59,7 @@ public record AppSettingsUpdateRequest(
         SecurityRequire2FA:        SecurityRequire2FA        ?? current.SecurityRequire2FA,
         MaintenanceEnabled:        MaintenanceEnabled        ?? current.MaintenanceEnabled,
         MaintenanceMessage:        MaintenanceMessage        ?? current.MaintenanceMessage,
-        UpdateCheckEnabled:        UpdateCheckEnabled        ?? current.UpdateCheckEnabled,
-        UpdateChannel:             UpdateChannel             ?? current.UpdateChannel);
+        UpdateCheckFrequency:      UpdateCheckFrequency      ?? current.UpdateCheckFrequency);
 }
 
 // What a signed-in non-admin may read: module switches, the banner and the maintenance notice.
@@ -91,12 +93,14 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
         public const string SecurityRequire2FA        = "security.require2FA";
         public const string MaintenanceEnabled        = "maintenance.enabled";
         public const string MaintenanceMessage        = "maintenance.message";
-        public const string UpdateCheckEnabled        = "update.checkEnabled";
-        public const string UpdateChannel             = "update.channel";
+        public const string UpdateCheckFrequency      = "update.checkFrequency";
+        // The old on/off switch. Only read, once, to turn "off" into the frequency "manual"; never written again.
+        public const string LegacyUpdateCheckEnabled  = "update.checkEnabled";
     }
 
     public static readonly string[] AnnouncementTypes = ["info", "warning", "error"];
-    public static readonly string[] UpdateChannels    = ["auto", "release", "beta", "nightly"];
+    public const string FrequencyStart = "start", FrequencyDaily = "daily", FrequencyWeekly = "weekly", FrequencyManual = "manual";
+    public static readonly string[] UpdateCheckFrequencies = [FrequencyStart, FrequencyDaily, FrequencyWeekly, FrequencyManual];
     public const int MinPasswordLengthFloor = 8;
     public const int AnnouncementTextMax    = 500;
     public const int MaintenanceMessageMax  = 500;
@@ -129,9 +133,19 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
             SecurityRequire2FA:        GetBool(Keys.SecurityRequire2FA, false),
             MaintenanceEnabled:        GetBool(Keys.MaintenanceEnabled, false),
             MaintenanceMessage:        Get(Keys.MaintenanceMessage),
-            UpdateCheckEnabled:        GetBool(Keys.UpdateCheckEnabled, true),
-            UpdateChannel:             Get(Keys.UpdateChannel, "auto")
+            UpdateCheckFrequency:      ResolveUpdateCheckFrequency(
+                settings.FirstOrDefault(s => s.Key == Keys.UpdateCheckFrequency)?.Value,
+                settings.FirstOrDefault(s => s.Key == Keys.LegacyUpdateCheckEnabled)?.Value)
         );
+    }
+
+    // The frequency from the stored values. A stored frequency wins; without one, an old installation that had
+    // switched the check off (update.checkEnabled = false) now means "manual", everything else the default "start".
+    // A stored value this version does not know is treated like a missing one. Read time only, no data is changed.
+    public static string ResolveUpdateCheckFrequency(string? storedFrequency, string? legacyEnabled)
+    {
+        if (storedFrequency is not null && UpdateCheckFrequencies.Contains(storedFrequency)) return storedFrequency;
+        return string.Equals(legacyEnabled, "false", StringComparison.Ordinal) ? FrequencyManual : FrequencyStart;
     }
 
     public static UserAppSettingsDto ForUsers(AppSettingsDto s) => new(
@@ -156,8 +170,8 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
             errors["announcementText"] = Messages.Settings.BannerTextRequired;
         if ((dto.MaintenanceMessage ?? "").Length > MaintenanceMessageMax)
             errors["maintenanceMessage"] = Messages.Validation.MaxLength.With(MaintenanceMessageMax);
-        if (dto.UpdateChannel is not null && !UpdateChannels.Contains(dto.UpdateChannel))
-            errors["updateChannel"] = Messages.Settings.AllowedValues.With(string.Join(", ", UpdateChannels));
+        if (dto.UpdateCheckFrequency is not null && !UpdateCheckFrequencies.Contains(dto.UpdateCheckFrequency))
+            errors["updateCheckFrequency"] = Messages.Update.FrequencyInvalid;
         return errors;
     }
 
@@ -205,8 +219,7 @@ public class AppSettingsService(IDbContextFactory<AppDbContext> factory)
         // Optional (newer) settings: null keeps whatever is stored.
         if (dto.MaintenanceEnabled is { } maintenance) updates[Keys.MaintenanceEnabled] = maintenance ? "true" : "false";
         if (dto.MaintenanceMessage is { } maintenanceMessage) updates[Keys.MaintenanceMessage] = maintenanceMessage.Trim();
-        if (dto.UpdateCheckEnabled is { } updateCheck) updates[Keys.UpdateCheckEnabled] = updateCheck ? "true" : "false";
-        if (dto.UpdateChannel is { } updateChannel) updates[Keys.UpdateChannel] = updateChannel;
+        if (dto.UpdateCheckFrequency is { } frequency) updates[Keys.UpdateCheckFrequency] = frequency;
 
         var existing = await db.SystemSettings
             .Where(s => updates.Keys.Contains(s.Key))

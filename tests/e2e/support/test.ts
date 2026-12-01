@@ -1,7 +1,9 @@
 // The test base of the suite: every test gets its own client address (own rate-limit bucket), a guard that fails on browser dialogs
 // and on uncaught page errors, and helpers to create users and to sign a browser session in without the UI.
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test'
-import { ADMIN, BROWSER_URL } from '../scripts/config.ts'
+import { ADMIN, BROWSER_URL, VISIBLE } from '../scripts/config.ts'
+import { requireProtectedWindow } from '../scripts/visible/visible.ts'
+import { assertFocusUntouched } from './focus.ts'
 import { ApiClient, USER_PASSWORD, createUser, nextClientIp, type NewUser, type Session } from './api.ts'
 
 export { expect }
@@ -30,6 +32,8 @@ interface Fixtures {
   helperSeen: boolean
   /** Opt-out for the one test that makes the app crash on purpose. */
   allowPageErrors: boolean
+  /** Visible mode only: before and after every test, the foreground must be untouched by the run (see support/focus.ts). */
+  focusGuard: void
 }
 
 /** Every screen key of the live helper (ScreenHints.screen): all marked as seen so that no tour covers a test. */
@@ -37,9 +41,18 @@ export const HELPER_SCREENS = ['account', 'accounts', 'admin', 'anomalies', 'ban
 
 let userCounter = 0
 
-export const test = base.extend<Fixtures>({
+const plain = base.extend<Fixtures>({
   helperSeen: [true, { option: true }],
   allowPageErrors: [false, { option: true }],
+
+  focusGuard: [
+    async ({}, use) => {
+      assertFocusUntouched('before the test')
+      await use()
+      assertFocusUntouched('after the test')
+    },
+    { auto: true },
+  ],
 
   clientIp: async ({}, use, testInfo) => {
     await use(nextClientIp(testInfo.parallelIndex))
@@ -115,6 +128,63 @@ export const test = base.extend<Fixtures>({
     })
   },
 })
+
+// ── Visible mode: one shared browser context and page ───────────────────────────────────────────────────────────────
+
+/**
+ * In the visible mode (scripts/visible/visible.ts) every test of every worker runs in ONE browser context and ONE window: Playwright resets the context
+ * between tests ("context reuse": cookies, storage, routes, init scripts, clock, viewport, colour scheme, motion preference). What it cannot reset is
+ * decided by the context's creation options, and a different value there would mean a NEW context, which is a new window. Two such options differ
+ * between the specs: the language and the base URL. The base URL is the same in every visible spec (the specs on another origin run in the container,
+ * see playwright.config.ts). The language is taken out of the creation options and applied to the page of each test through the DevTools protocol, with
+ * the same two commands Playwright itself uses for a context locale; detaching the session at the end of the test takes the override away again.
+ */
+const withoutLocale = plain.extend({
+  // Internal Playwright fixture (the creation options of the context), pinned by the version of @playwright/test: the locale is not part of it here.
+  _combinedContextOptions: [
+    async ({ _combinedContextOptions }: { _combinedContextOptions: Record<string, unknown> }, use: (value: Record<string, unknown>) => Promise<void>) => {
+      const { locale: _locale, ...rest } = _combinedContextOptions
+      await use(rest)
+    },
+    { scope: 'test', box: true },
+  ] as never,
+} as never)
+
+const visibleExtension = withoutLocale.extend<{ visibleEmulation: void }>({
+  visibleEmulation: [
+    async ({ page, context, locale }, use) => {
+      // The window of the page exists now: no step of this test runs before the guard has confirmed it as unactivatable and without taskbar button
+      // (otherwise the run is stopped through the stop file and this test fails with the reason)
+      await requireProtectedWindow()
+      // Never touch the real clipboard of the person at the machine: a visible run must not write it. Specs that copy are tagged @headless and run
+      // in the container; one that is not tagged fails here with the reason instead of overwriting the clipboard.
+      await context.addInitScript(() => {
+        const refuse = () => {
+          throw new Error('The real clipboard is off limits in a visible run: tag this spec @headless (it runs in the container).')
+        }
+        document.execCommand = new Proxy(document.execCommand, {
+          apply(target, thisArg, args: [string, ...unknown[]]) {
+            if (/^(copy|cut)$/i.test(args[0])) return refuse()
+            return Reflect.apply(target, thisArg, args)
+          },
+        })
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText = () => Promise.reject(new Error('The real clipboard is off limits in a visible run: tag this spec @headless.'))
+          navigator.clipboard.write = navigator.clipboard.writeText as never
+        }
+      })
+      const session = await context.newCDPSession(page)
+      await session.send('Emulation.setLocaleOverride', { locale })
+      const userAgent = await page.evaluate(() => navigator.userAgent)
+      await session.send('Emulation.setUserAgentOverride', { userAgent, acceptLanguage: locale })
+      await use()
+      await session.detach().catch(() => {})
+    },
+    { auto: true },
+  ],
+})
+
+export const test: typeof plain = VISIBLE ? (visibleExtension as unknown as typeof plain) : plain
 
 /** Writes the session where the app reads it (localStorage) and the refresh cookie into the browser context. */
 async function seedSession(page: Page, context: BrowserContext, session: Session, cookieHost: string) {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Save, Boxes, Megaphone, Lock, Wrench, RefreshCw, Database, Eraser, CheckCircle } from 'lucide-react'
 import i18n from '../../i18n'
 import client from '../../api/client'
-import { getAppSettings, saveAppSettings, flushCache, type AppSettings, type UpdateChannelSetting } from '../../api/appSettings'
+import { getAppSettings, saveAppSettings, flushCache, type AppSettings } from '../../api/appSettings'
 import { extractApiError } from '../../api/errors'
 import { useStepUp, isStepUpCancelled } from '../../components/dialogs/useStepUp'
 import { useAppSettings } from '../../context/AppSettingsContext'
@@ -15,6 +15,7 @@ import Segmented from '../../components/controls/Segmented'
 import LoadingButton from '../../components/controls/LoadingButton'
 import ReservedMessage from '../../components/feedback/ReservedMessage'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
+import AdminUpdatesSection from './AdminUpdatesSection'
 import { FIELD, HINT, LABEL } from './classes'
 
 export type SettingsSection = 'general' | 'security' | 'system'
@@ -32,8 +33,7 @@ const DEFAULTS: AppSettings = {
   securityRequireUppercase: false,
   securityRequireNumber: false,
   securityRequire2FA: false,
-  updateCheckEnabled: true,
-  updateChannel: 'auto',
+  updateCheckFrequency: 'start',
 }
 
 type ConnectionInfo = { provider: string; host: string; port: string; database: string; username: string; readOnly: boolean }
@@ -136,8 +136,6 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
     try { await flushCache(); setFlushed(true) } catch (err) { setFlushError(err) } finally { setFlushing(false) }
   }
 
-  const channels: UpdateChannelSetting[] = ['auto', 'release', 'beta', 'nightly']
-
   return (
     <div className="cl-admin-sections flex flex-col gap-5">
       {loadError != null && <ErrorNotice error={loadError} title={t('admin.loadFailed')} />}
@@ -198,17 +196,8 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
           </Section>
 
           <Section icon={<RefreshCw size={15} aria-hidden="true" />} title={t('admin.updates')} sub={t('admin.updatesSub')}>
-            <SwitchRow label={t('admin.updateCheck')} sub={t('admin.updateCheckSub')} value={settings.updateCheckEnabled !== false} onChange={v => set('updateCheckEnabled', v)} />
-            <div className={FIELD}>
-              <span className={LABEL}>{t('admin.updateChannel')}</span>
-              <Segmented<UpdateChannelSetting>
-                ariaLabel={t('admin.updateChannel')}
-                value={settings.updateChannel ?? 'auto'}
-                onChange={v => set('updateChannel', v)}
-                options={channels.map(c => ({ value: c, label: t(`admin.channel.${c}`) }))}
-              />
-              {fieldErrors.updateChannel && <div className="cl-field-message-text cl-admin-field-error text-expense">{fieldErrors.updateChannel}</div>}
-            </div>
+            <AdminUpdatesSection frequency={settings.updateCheckFrequency ?? 'start'} onFrequency={v => set('updateCheckFrequency', v)} />
+            {fieldErrors.updateCheckFrequency && <div className="cl-field-message-text cl-admin-field-error text-expense">{fieldErrors.updateCheckFrequency}</div>}
           </Section>
 
           <Section icon={<Database size={15} aria-hidden="true" />} title={t('admin.database')} sub={t('admin.databaseSub')}>

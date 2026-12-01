@@ -9,6 +9,43 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.12.0.46071 (α) · Docker
+
+### Categories
+- 🔧 **Fix:** If you deleted all payment methods or all lenders, they no longer come back after a restart of Klarix either. Each user gets the default lists only once, when the user is created.
+
+### Budget, goals and debts
+- ✨ **New:** You can now optionally assign savings goals and loans to an account. The account selection at the top applies there too: it shows the entries of the chosen account and those without an account. A loan you create from a transaction takes over its account.
+
+### Interface
+- ✨ **New:** The "Budget planner" entry in the sidebar shows a number when budgets of the current month are over their plan (for the chosen account). In the narrow sidebar there is a dot on the icon instead.
+- 🔧 **Fix:** Messages from the server, for example on form fields or for bank errors, now appear in the language of the interface. Before, they came in German even in the English interface.
+
+### Sign-in and account
+- 🔧 **Fix:** The "Security" tab in the settings no longer jumps when it opens while two-factor protection and passkeys are loading. For this, Klarix remembers which sections appear for you.
+
+### Help and information
+- ✨ **New:** The top bar now has an i symbol next to the question mark and the manual. It opens the "Help and info" tab in the settings with version, help and licences. The three buttons stand apart side by side.
+- ✨ **New:** Every release now also includes the source code of the components under GPL, LGPL and MPL that are in the Docker images (for example Linux packages and the bank library libfintx). You find these source code archives (…-sources.tar.gz) among the files of the release on GitHub.
+- 🔄 **Change:** "What's new" now shows only the news of the version that is running. If you skipped versions, you find the older entries behind "Show all changes".
+
+### 🛠️ For admins
+
+**Setup**
+- ✨ **New:** Docker Compose: the release page now has a ready-made Compose file and a settings file (klarix-compose.yaml and klarix.env.example). Together they start Klarix, the PostgreSQL database and an automatic database backup every 6 hours. You only enter a database password.
+- ✨ **New:** Updates by one click with Docker Compose: if you switch on the optional updater, you install a new version in the update window with one click, after your password and, if active, a two-factor code. The updater makes a verified backup of the database, starts the new version and checks that it runs. This takes about 1 to 3 minutes, during which Klarix cannot be reached; the window shows every step, also after reloading the page. If a bank fetch is running, Klarix warns you first. The updater may control Docker on your computer and is therefore off by default.
+- ✨ **New:** If the new version does not start, Klarix goes back to the old version by itself, with the data from the verified backup taken before the update. The update window and the "Updates" card say what happened; the message can be copied. Whatever you entered with the new version in that short time is then lost.
+- ✨ **New:** Klarix and the updater must run with the same PUID and PGID. If they don't, the updater does not start and names the reason in its log. The update window then shows the manual steps with a pointer to that log or, if Klarix cannot read the shared folder, a hint of its own with a command to copy. If you change PUID and PGID the same way for both, Klarix hands the shared folder over to the new user by itself at the next start.
+
+**Administration**
+- ✨ **New:** At the top of Settings → "Help and info", administrators find the "Updates" card: it shows the status, checks for updates at the push of a button and opens the update window with the installed and the new version, the news and "Show all changes". If Klarix cannot update itself, the window shows the manual steps for your installation, with copy buttons.
+- ✨ **New:** The activity log records updates: update requested (with user, version and channel), installed (with duration and backup), not installed, failed with the old version restored, and failed with the restore failed.
+- 🔄 **Change:** The "Updates" button in the top bar is gone. Instead, a dot on the i symbol shows that an update is available. A ring shows the installation in progress, a warning triangle an error. If only the automatic check fails, the symbol stays calm. Other users always see the plain symbol.
+- 🔄 **Change:** You set the update check in the app administration under "System" → "Updates" by frequency: at start and every 12 hours, daily, weekly or manual only. "Check for updates now" always works, also with "Manual only". You no longer choose the channel there; it is fixed by the image tag and only shown. If you had switched the automatic check off, it is now set to "Manual only".
+
+### General
+- 🔧 Several small bugs fixed.
+
 ## v2026.12.8.0.158 (α) · Docker
 
 ### Dashboard
@@ -72,6 +109,43 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.12.0.46071 (α) · Docker
+
+### Kategorien
+- 🔧 **Behoben:** Hast du alle Zahlungsarten oder alle Kreditinstitute gelöscht, kommen sie auch nach einem Neustart von Klarix nicht zurück. Jeder Benutzer bekommt die Standardlisten nur einmal, beim Anlegen.
+
+### Budget, Ziele und Schulden
+- ✨ **Neu:** Sparziele und Kredite kannst du jetzt freiwillig einem Konto zuordnen. Die Kontoauswahl oben gilt auch dort: Sie zeigt die Einträge des gewählten Kontos und die ohne Konto. Ein Kredit, den du aus einer Buchung anlegst, übernimmt deren Konto.
+
+### Oberfläche
+- ✨ **Neu:** Der Eintrag „Budget-Planer“ in der Seitenleiste zeigt eine Zahl, wenn Budgets des laufenden Monats über ihrem Plan liegen (für das gewählte Konto). In der schmalen Leiste steht stattdessen ein Punkt am Symbol.
+- 🔧 **Behoben:** Meldungen des Servers, zum Beispiel an Formularfeldern oder bei Bankfehlern, erscheinen jetzt in der Sprache der Oberfläche. Bisher kamen sie auch in der englischen Oberfläche auf Deutsch.
+
+### Anmeldung und Konto
+- 🔧 **Behoben:** Der Reiter „Sicherheit“ in den Einstellungen springt beim Öffnen nicht mehr, wenn Zwei-Faktor-Schutz und Passkeys nachgeladen werden. Klarix merkt sich dafür, welche Abschnitte bei dir erscheinen.
+
+### Hilfe und Informationen
+- ✨ **Neu:** In der Kopfleiste gibt es neben Fragezeichen und Handbuch ein i-Symbol. Es öffnet in den Einstellungen den Reiter „Hilfe und Info“ mit Version, Hilfe und Lizenzen. Die drei Knöpfe stehen getrennt nebeneinander.
+- ✨ **Neu:** Zu jedem Release gehören jetzt auch die Quelltexte der Bestandteile unter GPL, LGPL und MPL, die in den Docker-Images stecken (zum Beispiel Linux-Pakete und die Bank-Bibliothek libfintx). Du findest diese Quellcode-Archive (…-sources.tar.gz) unter den Dateien des Releases auf GitHub.
+- 🔄 **Geändert:** „Was ist neu“ zeigt nur noch die Neuerungen der Version, die gerade läuft. Wer Versionen übersprungen hat, findet die älteren Einträge hinter „Alle Änderungen anzeigen“.
+
+### 🛠️ Für Admins
+
+**Einrichtung**
+- ✨ **Neu:** Docker Compose: Auf der Release-Seite liegen jetzt eine fertige Compose-Datei und eine Einstellungsdatei (klarix-compose.yaml und klarix.env.example). Sie starten Klarix, die PostgreSQL-Datenbank und eine automatische Datenbank-Sicherung alle 6 Stunden zusammen. Du trägst nur ein Datenbank-Passwort ein.
+- ✨ **Neu:** Updates per Klick mit Docker Compose: Schaltest du den optionalen Updater ein, installierst du eine neue Version im Update-Fenster mit einem Klick, nach Passwort und, falls aktiv, Zwei-Faktor-Code. Der Updater legt eine geprüfte Sicherung der Datenbank an, startet die neue Version und prüft, dass sie läuft. Das dauert etwa 1 bis 3 Minuten, in denen Klarix nicht erreichbar ist; das Fenster zeigt jeden Schritt, auch nach dem Neuladen der Seite. Läuft gerade eine Bankabfrage, warnt dich Klarix vorher. Der Updater darf Docker auf deinem Rechner steuern und ist deshalb standardmäßig aus.
+- ✨ **Neu:** Startet die neue Version nicht, kehrt Klarix von selbst zur alten Version zurück, mit den Daten aus der geprüften Sicherung von vor dem Update. Das Update-Fenster und die Karte „Updates“ sagen, was passiert ist; die Meldung lässt sich kopieren. Was du in der kurzen Zeit mit der neuen Version eingegeben hast, ist dann weg.
+- ✨ **Neu:** Klarix und der Updater müssen mit derselben PUID und PGID laufen. Stimmt das nicht, startet der Updater nicht und nennt den Grund in seinem Protokoll. Das Update-Fenster zeigt dann die Schritte von Hand mit einem Hinweis auf dieses Protokoll, oder, wenn Klarix den gemeinsamen Ordner nicht lesen kann, einen eigenen Hinweis samt Befehl zum Kopieren. Änderst du PUID und PGID für beide gleich, übergibt Klarix den gemeinsamen Ordner beim nächsten Start von selbst an den neuen Benutzer.
+
+**Verwaltung**
+- ✨ **Neu:** Ganz oben in Einstellungen → „Hilfe und Info“ gibt es für Administratoren die Karte „Updates“: Sie zeigt den Stand, sucht auf Knopfdruck nach Updates und öffnet das Update-Fenster mit installierter und neuer Version, den Neuigkeiten und „Alle Änderungen anzeigen“. Kann Klarix nicht selbst aktualisieren, zeigt das Fenster die Schritte von Hand für deine Installation, mit Kopieren-Knöpfen.
+- ✨ **Neu:** Das Aktivitätsprotokoll hält Updates fest: Update angefordert (mit Benutzer, Version und Kanal), installiert (mit Dauer und Sicherung), nicht installiert, fehlgeschlagen mit wiederhergestellter alter Version und fehlgeschlagen mit gescheiterter Wiederherstellung.
+- 🔄 **Geändert:** Der Knopf „Updates“ in der Kopfleiste entfällt. Stattdessen zeigt ein Punkt am i-Symbol, dass ein Update bereitsteht. Ein Ring zeigt die laufende Installation, ein Warndreieck einen Fehler. Schlägt nur die automatische Suche fehl, bleibt das Symbol ruhig. Andere Benutzer sehen immer das einfache Symbol.
+- 🔄 **Geändert:** Die Update-Suche stellst du in der App-Administration unter „System“ → „Updates“ nach Häufigkeit ein: beim Start und alle 12 Stunden, täglich, wöchentlich oder nur manuell. „Jetzt nach Updates suchen“ geht immer, auch bei „Nur manuell“. Den Kanal wählst du dort nicht mehr; er steht fest durch den Image-Tag und wird nur angezeigt. Hattest du die automatische Suche ausgeschaltet, steht sie danach auf „Nur manuell“.
+
+### Allgemein
+- 🔧 Mehrere kleine Fehler behoben.
 
 ## v2026.12.8.0.158 (α) · Docker
 

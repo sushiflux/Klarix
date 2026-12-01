@@ -95,6 +95,12 @@
   color: var(--c-text); background: var(--c-surface-2);
   @variant leicht { color: var(--c-primary-text); background: transparent; }
 }
+/* The page a top bar button opens is on display (the gear, the "i"): thin accent line on the bottom edge over the full width, as the
+   active segment of a tab bar has it. The line is a pseudo-element, so the button keeps its size. */
+.cl-topbar .cl-icon-btn[aria-current="page"] { position: relative; color: var(--c-primary-text); }
+.cl-topbar .cl-icon-btn[aria-current="page"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--accent-w); background: var(--c-primary); pointer-events: none;
+}
 .cl-topbar .cl-icon-btn[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
 .cl-topbar .cl-icon-btn[aria-disabled="true"]:hover { background: transparent; color: var(--c-text-2); }
 

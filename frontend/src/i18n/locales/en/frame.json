@@ -170,10 +170,26 @@
     "maintenanceMessage": "Message to users",
     "updates": "Updates",
     "updatesSub": "The check only asks api.github.com for new versions and sends no data of this installation.",
-    "updateCheck": "Check for updates automatically",
-    "updateCheckSub": "Every 12 hours. Development builds never check.",
-    "updateChannel": "Update channel",
-    "channel": { "auto": "Same as this build", "release": "Release", "beta": "Beta", "nightly": "Nightly" },
+    "updateFrequency": "Automatic check",
+    "updateFrequencySub": "Development builds never check. “Check for updates now” always works, also with “Manual only”.",
+    "frequency": { "start": "At start and every 12 hours", "daily": "Daily", "weekly": "Weekly", "manual": "Manual only" },
+    "updateChannel": "Channel",
+    "updateChannelBy": "set by the image tag",
+    "updateChannelByInstall": "set by the installation",
+    "updateVersion": "Installed version",
+    "updateInstall": "Installation",
+    "installMode": {
+      "oneClick": "With one click (updater {{version}})",
+      "oneClickPlain": "With one click",
+      "manual": "By hand, the steps are in the update window",
+      "manualNotReady": "By hand (the updater is not ready)",
+      "unraid": "Through the Docker tab of Unraid",
+      "windows": "With the new installer",
+      "none": "No update installation in this environment"
+    },
+    "updateCheckNow": "Check for updates now",
+    "updateWhatsNew": "What’s new",
+    "updateToSlot": "Go to the update area",
     "database": "Database",
     "databaseSub": "The connection this server is using right now. The password is never shown.",
     "databaseEnv": "Set through environment variables (DB_HOST, DB_PORT, DB_NAME, DB_USER, …) and cannot be changed here.",
@@ -321,7 +337,12 @@
         "CacheFlushed": "Cache cleared",
         "BankConnectionAdded": "Bank connection added",
         "BankConnectionDeleted": "Bank connection deleted",
-        "BankSynced": "Bank synced"
+        "BankSynced": "Bank synced",
+        "UpdateRequested": "Update requested",
+        "UpdateSucceeded": "Update installed",
+        "UpdateRolledBack": "Update failed, previous version restored",
+        "UpdateFailed": "Update not installed",
+        "UpdateRollbackFailed": "Update failed, restore failed"
       }
     }
   }

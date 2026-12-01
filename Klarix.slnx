@@ -1,4 +1,6 @@
 <Solution>
   <Project Path="backend/Klarix.Api.csproj" />
   <Project Path="tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj" />
+  <Project Path="updater/Klarix.Updater.csproj" />
+  <Project Path="updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj" />
 </Solution>

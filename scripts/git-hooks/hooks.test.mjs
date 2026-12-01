@@ -70,6 +70,34 @@ test('privacy check: a developer machine path or a private mail address in an ad
   }
 })
 
+test('privacy check: third-party authors in licence texts are no private mail addresses', () => {
+  for (const file of ['THIRD-PARTY-NOTICES.md', 'updater/licenses/go-modules.txt']) {
+    const r = makeRepo()
+    try {
+      r.write(file, 'Copyright 2013 Some Author <someone@gmail.com>\n')
+      r.git('add', file)
+      const commit = r.git('commit', '-q', '-m', 'test')
+      assert.equal(commit.status, 0, `${file}: ${commit.stderr}`)
+    } finally {
+      rmSync(r.dir, { recursive: true, force: true })
+    }
+  }
+})
+
+test('privacy check: a licenses folder does not exempt machine paths', () => {
+  const bs = String.fromCharCode(92)
+  const r = makeRepo()
+  try {
+    r.write('updater/licenses/x.txt', `see C:${bs}Users${bs}Someone${bs}x\n`)
+    r.git('add', 'updater/licenses/x.txt')
+    const commit = r.git('commit', '-q', '-m', 'test')
+    assert.notEqual(commit.status, 0)
+    assert.match(commit.stderr, /updater\/licenses\/x\.txt:\d+:/)
+  } finally {
+    rmSync(r.dir, { recursive: true, force: true })
+  }
+})
+
 test('privacy check: real user paths without a drive letter or in lower case stop the commit', () => {
   const bs = String.fromCharCode(92)
   for (const text of ['cd /c/Users/Someone/x\n', 'see /mnt/c/Users/Someone/x\n', `// c:${bs}users${bs}someone${bs}x\n`, 'home /Users/jdoe/x\n']) {

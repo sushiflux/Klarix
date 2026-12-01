@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, ExternalLink, Info, LifeBuoy, Scale, Sparkles } from 'lucide-react'
+import { BookOpen, Download, ExternalLink, Info, LifeBuoy, Scale, Sparkles } from 'lucide-react'
 import { getLicenses } from '../../api/about'
 import { useVersion } from '../../api/version'
 import { useUrlState } from '../../hooks/useUrlState'
@@ -8,6 +8,8 @@ import { useLanguage } from '../../hooks/useLanguage'
 import { useHelper } from '../../components/helper/useHelper'
 import { manualHref } from '../../components/helper/helperConfig'
 import { openWhatsNew } from '../../components/whatsnew/openWhatsNew'
+import UpdateSlot from '../../components/update/UpdateSlot'
+import { useUpdate } from '../../components/update/updateContext'
 import CreditLine from '../../components/brand/CreditLine'
 import VersionLabel from '../../components/brand/VersionLabel'
 import { Wordmark } from '../../components/brand/Logo'
@@ -25,15 +27,18 @@ const loadLicenses = () => {
   return licensesRequest
 }
 
-// Tab "Hilfe und Info": the help (restart the intro and hints, manual) and "Über Klarix" (version, what's new, project, credit,
-// third-party licences, collapsed at first with its count). No copyright notice anywhere. Whether the licence list is open lives in
-// the URL (?licenses=1), so F5 keeps it. Updates are announced in the top bar for administrators and live in the app administration.
+// Tab "Hilfe und Info" (the page of the "i" in the top bar): for administrators the update slot comes first (state, check, window; the
+// "i" carries its mark), then the help (restart the intro and hints, manual) and "Über Klarix" (version, what's new, project, credit,
+// third-party licences, collapsed at first with its count). Everybody sees the version; the slot and its dot exist for administrators
+// only. No copyright notice anywhere. Whether the licence list is open lives in the URL (?licenses=1), so F5 keeps it.
+// How often the server checks and how the update is installed is set in the app administration (System, "Updates").
 export default function HelpTab() {
   const { t } = useTranslation('frame')
   const { t: ta } = useTranslation('account')
   const { language } = useLanguage()
   const helper = useHelper()
   const version = useVersion()
+  const showSlot = useUpdate().ui.state !== 'hidden'
   const [licensesParam, setLicensesParam] = useUrlState('licenses', '0')
   const open = licensesParam === '1'
   const [text, setText] = useState<string | null>(null)
@@ -52,6 +57,15 @@ export default function HelpTab() {
 
   return (
     <>
+      {showSlot && (
+        <section className="cl-set-section min-w-0" aria-labelledby="cl-set-updates-h">
+          <h2 className="cl-set-h m-[0_0_0.625rem] flex items-center gap-[0.6rem] text-[1rem] text-heading [font-weight:600]" id="cl-set-updates-h">
+            <Download size={17} aria-hidden="true" /><span>{ta('settings.updates.title')}</span>
+          </h2>
+          <UpdateSlot />
+        </section>
+      )}
+
       <SettingsSection icon={<LifeBuoy size={17} aria-hidden="true" />} title={ta('settings.help.title')} hint="account-helper">
         <SettingsRow label={ta('settings.help.introTitle')} description={ta('settings.help.introDesc')}>
           <button type="button" className="cl-btn cl-btn-ghost" onClick={helper.restartAll}>

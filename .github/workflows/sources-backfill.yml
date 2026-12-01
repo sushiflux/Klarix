@@ -1,0 +1,133 @@
+name: Sources backfill
+
+# One-time workflow: attaches the source code archives of the container images to a GitHub release that was published before the release
+# workflow collected them (see the "sources" job in release.yml). It is started by hand for one release tag, e.g. v2026.12.9.0.6-nightly:
+#   - the images of that release are the ones with the version tag (2026.12.9.0.6) in ghcr.io/<owner>/klarix and .../klarix-updater;
+#   - scripts/notices/collect-sources.ts collects exactly the versions in those images, like the release workflow does;
+#   - the archives are uploaded to the existing release with --clobber (an existing asset of the same name is replaced).
+# The app image must exist; the updater image is optional (it was published from a later release on). Nothing is rebuilt or retagged.
+# The Go licence tables (updater/licenses/*.tsv) are those of the commit this workflow runs on; a module that is not in them fails the run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag that already exists, e.g. v2026.12.9.0.6-nightly"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sources-backfill-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "26"
+
+jobs:
+  collect:
+    name: Collect the source code
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The image version is the tag without the leading "v" and without the channel suffix; the release must exist (nothing to attach to
+      # otherwise).
+      - name: Tag, version and release
+        id: ctx
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]{4}\.[0-9]{1,2}\.[0-9]+(\.[0-9]+\.[0-9]+-(nightly|beta))?$'; then
+            echo "::error::'$TAG' is not a release tag of this repository (v<year>.<month>.<commit> or v<id>-nightly|-beta)"; exit 1
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || { echo "::error::the release $TAG does not exist"; exit 1; }
+          version="${TAG#v}"
+          version="${version%-nightly}"
+          version="${version%-beta}"
+          {
+            echo "version=$version"
+            echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/klarix"
+            echo "updater_image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/klarix-updater"
+          } >> "$GITHUB_OUTPUT"
+
+      # The digest of the version tag is fixed here, so both the collection and the log name exactly one image.
+      - name: App image
+        env:
+          IMAGE: ${{ steps.ctx.outputs.image }}
+          VERSION: ${{ steps.ctx.outputs.version }}
+        run: |
+          digest="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{.Manifest.Digest}}')"
+          test -n "$digest" || { echo "::error::the image ${IMAGE}:${VERSION} does not exist"; exit 1; }
+          echo "App image ${IMAGE}:${VERSION} is ${digest}"
+          node scripts/notices/collect-sources.ts --image "${IMAGE}@${digest}" --name klarix --tag "$TAG" --out sources \
+            --nuget /app/Klarix.Api.deps.json=libfintx.
+
+      - name: Updater image (if it was published for this version)
+        env:
+          IMAGE: ${{ steps.ctx.outputs.updater_image }}
+          VERSION: ${{ steps.ctx.outputs.version }}
+        run: |
+          if ! digest="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" --format '{{.Manifest.Digest}}' 2>/dev/null)" || [ -z "$digest" ]; then
+            echo "::notice::no updater image ${IMAGE}:${VERSION}; only the app archive is attached"
+            exit 0
+          fi
+          echo "Updater image ${IMAGE}:${VERSION} is ${digest}"
+          node scripts/notices/collect-sources.ts --image "${IMAGE}@${digest}" --name klarix-updater --tag "$TAG" --out sources \
+            --go /usr/local/bin/docker=updater/licenses/go-modules-docker-cli.tsv \
+            --go /usr/local/libexec/docker/cli-plugins/docker-compose=updater/licenses/go-modules-docker-compose.tsv
+
+      - name: Archives
+        run: |
+          ls -l sources
+          shopt -s nullglob
+          archives=(sources/klarix-*-sources.tar.gz)
+          test "${#archives[@]}" -ge 1 || { echo "::error::no source archive was created"; exit 1; }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image-sources
+          path: sources/*.tar.gz
+          if-no-files-found: error
+          # The archives are compressed already.
+          compression-level: 0
+
+  upload:
+    name: Attach to the release
+    needs: collect
+    runs-on: ubuntu-latest
+    # The only job that writes to the repository.
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image-sources
+          path: out
+
+      - name: Upload to the release of the tag
+        run: |
+          shopt -s nullglob
+          archives=(out/klarix-*-sources.tar.gz)
+          test "${#archives[@]}" -ge 1 || { echo "::error::no source archive to upload"; exit 1; }
+          gh release upload "$TAG" "${archives[@]}" --repo "$GITHUB_REPOSITORY" --clobber

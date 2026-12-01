@@ -17,12 +17,14 @@ const PAGE_SIZE = 50
 const TIME_CELL = 'whitespace-nowrap text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]'
 
 function actionKind(action: string): 'income' | 'warning' | 'expense' | 'info' | 'neutral' {
-  if (action.endsWith('Created') || action === 'AdminSetup' || action === 'TwoFactorEnabled' || action === 'PasskeyAdded' || action === 'BankConnectionAdded') return 'income'
+  if (action.endsWith('Created') || action === 'AdminSetup' || action === 'TwoFactorEnabled' || action === 'PasskeyAdded' || action === 'BankConnectionAdded'
+    || action === 'UpdateSucceeded') return 'income'
   if (action === 'LoginFailed' || action === 'LoginLockout' || action === 'RefreshTokenReuse' || action === 'StepUpFailed' || action.endsWith('Deleted')
-    || action === 'TwoFactorDisabled' || action === 'PasskeyRemoved') return 'expense'
+    || action === 'TwoFactorDisabled' || action === 'PasskeyRemoved'
+    || action === 'UpdateFailed' || action === 'UpdateRolledBack' || action === 'UpdateRollbackFailed') return 'expense'
   if (action.endsWith('Updated') || action === 'PasswordReset' || action === 'TwoFactorReset' || action === 'SettingsSaved' || action === 'RoleChanged'
     || action === 'PasswordChanged' || action === 'CacheFlushed') return 'warning'
-  if (action === 'LoginSuccess' || action === 'BankSynced') return 'info'
+  if (action === 'LoginSuccess' || action === 'BankSynced' || action === 'UpdateRequested') return 'info'
   return 'neutral'
 }
 

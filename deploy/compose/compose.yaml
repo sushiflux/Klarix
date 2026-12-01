@@ -1,0 +1,331 @@
+# Klarix with Docker Compose: the app, its PostgreSQL database with an automatic backup, and, optionally, the updater that installs new
+# versions on a click.
+#
+#   1. In an empty folder save this file as "compose.yaml" and the settings file as ".env" (the release assets are called
+#      klarix-compose.yaml and klarix.env.example), then set POSTGRES_PASSWORD in ".env".
+#   2. docker compose up -d
+#   3. Open http://127.0.0.1:8080 (the port is KLARIX_PORT). The first administrator needs the setup code from the app's log:
+#      docker compose logs klarix   (the line starts with "Ersteinrichtung offen").
+#
+# Updates: without the updater the app tells you a new version exists and shows the two commands
+# (docker compose pull && docker compose up -d). With the updater (docker compose --profile updater up -d, or
+# COMPOSE_PROFILES=updater in ".env") an administrator installs it with one click. READ THE NOTE AT THE "updater" SERVICE FIRST:
+# the updater container controls Docker on this machine.
+#
+# Everything the app stores lives in NAMED VOLUMES on purpose: the updater recreates the app container from inside its own
+# container, and a relative bind mount (./data:/data) would then point at the wrong folder and start the app with empty data.
+# Do not add relative paths to the "klarix" service.
+
+name: klarix
+
+services:
+  klarix:
+    # The tag is the update channel of this installation: latest = releases, beta = betas and releases, nightly = everything.
+    image: ghcr.io/sushiflux/klarix:${KLARIX_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_NAME: klarix
+      DB_USER: klarix
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set - save the settings file as .env and set a long random password}
+      # The entrypoint starts as root only to hand /data to this user, then drops privileges (0 is refused).
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      # Behind a reverse proxy: the host names users reach Klarix under, and the proxy addresses allowed to set X-Forwarded-*.
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # The folder shared with the updater (requests and status). Without the updater it stays empty.
+      KLARIX_UPDATE_DIR: /update
+    # The port inside the container is fixed (80); the host side is yours. Loopback only by default: put a reverse proxy with
+    # HTTPS in front, or set KLARIX_BIND=0.0.0.0 for a trusted LAN.
+    ports:
+      - "${KLARIX_BIND:-127.0.0.1}:${KLARIX_PORT:-8080}:80"
+    volumes:
+      - data:/data
+      - update:/update
+    # Hardening: the entrypoint needs CHOWN, SETUID and SETGID only (hand over /data, drop root); everything writable is /data or /tmp.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 30s
+      timeout: 6s
+      # Database migrations run inside the app's start.
+      start_period: 60s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    # The major version is part of the data format: a new major needs a dump and restore into a new volume, never a plain tag change.
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: klarix
+      POSTGRES_USER: klarix
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set - save the settings file as .env and set a long random password}
+    # No published port: only the app and the updater reach the database, through the Compose network.
+    volumes:
+      # postgres:18+ keeps its data in a version-specific sub-folder of /var/lib/postgresql, so the mount sits one level above.
+      - postgres_data:/var/lib/postgresql
+    # The entrypoint starts as root only to hand the data folder to the postgres user, hence these five capabilities.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U klarix -d klarix"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Automatic database backups. It needs nothing but this file: the PostgreSQL image already contains pg_dump and pg_restore, in exactly the
+  # version of the server (the sidecar uses the same image as "postgres", so there is nothing extra to download and tool and server cannot
+  # drift apart), and the few lines of the loop are inline below. It dumps once as soon as the database answers (every start of the stack),
+  # then every KLARIX_BACKUP_INTERVAL_HOURS (default 6). A dump is kept only when the content changed since the last one, and only after
+  # "pg_restore --list" could read it; a broken or unchanged dump is dropped, so an empty database after data loss never pushes the last good
+  # backups out. Layout in KLARIX_BACKUP_DIR (a folder on the host, default ./backups, never a Docker volume: removing volumes must not take the
+  # backups with it; the updater writes its pre-update dumps into the same folder):
+  #   auto/recent/  the newest KLARIX_BACKUP_KEEP_RECENT dumps (default 20)
+  #   auto/daily/   the first dump of each day, kept KLARIX_BACKUP_KEEP_DAILY_DAYS days (default 60)
+  # Files you put next to "auto" yourself are never touched. "docker compose ps" shows whether the last attempt worked (healthy);
+  # one dump right now:  docker compose kill -s USR1 postgres-backup
+  #
+  # RESTORE (from the folder of this file; replace FILE by a file in backups/auto/recent or backups/auto/daily). The restore replaces the
+  # whole database, so first take a safety copy of what is there now:
+  #   docker compose kill -s USR1 postgres-backup                   # a dump of the current state, if it changed since the last one
+  #   docker compose stop klarix updater                            # nothing may write while the database is replaced
+  #   docker compose exec -T postgres dropdb -U klarix --force klarix
+  #   docker compose exec -T postgres createdb -U klarix klarix
+  #   docker compose exec -T postgres pg_restore -U klarix -d klarix --no-owner --exit-on-error < backups/auto/recent/FILE
+  #   docker compose start klarix                                   # the app migrates the restored database to its version if needed
+  # Then open Klarix and check your data. A dump taken by an OLDER Klarix version restores into a newer app (it migrates on start); the
+  # other way round, restore into the version that took the dump.
+  postgres-backup:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      # The database it dumps: the same login as the app. The password is read from the environment by pg_dump, never put on a command line.
+      PGHOST: postgres
+      PGDATABASE: klarix
+      PGUSER: klarix
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set - save the settings file as .env and set a long random password}
+      # The backup files belong to this user (like the updater's); the container starts as root only to hand /backups over, then drops to it.
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      BACKUP_INTERVAL_HOURS: ${KLARIX_BACKUP_INTERVAL_HOURS:-6}
+      BACKUP_KEEP_RECENT: ${KLARIX_BACKUP_KEEP_RECENT:-20}
+      BACKUP_KEEP_DAILY_DAYS: ${KLARIX_BACKUP_KEEP_DAILY_DAYS:-60}
+    # A "$" in the script is written "$$" because Compose would otherwise read it as one of its own variables.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        set -u -o pipefail
+        umask 077
+        log() { echo "[Klarix-Sicherung $$(date '+%Y-%m-%d %H:%M:%S')] $$*"; }
+        die() { log "FEHLER: $$*" >&2; exit 1; }
+
+        # Stage 1 (root): hand /backups to PUID:PGID, then run this same script again as that user. PUID 0 and PGID 0 are refused.
+        if [ "$$(id -u)" = "0" ]; then
+          case "$$PUID" in ''|*[!0-9]*|0) die "PUID muss eine Zahl ungleich 0 sein (ist: '$$PUID')." ;; esac
+          case "$$PGID" in ''|*[!0-9]*|0) die "PGID muss eine Zahl ungleich 0 sein (ist: '$$PGID')." ;; esac
+          chown "$$PUID:$$PGID" /backups || die "Der Ordner /backups kann nicht an $$PUID:$$PGID übergeben werden. Auf dem Host einmal ausführen: chown -R $$PUID:$$PGID <Sicherungsordner>"
+          exec setpriv --reuid="$$PUID" --regid="$$PGID" --clear-groups --no-new-privs -- /bin/bash -c "$$BASH_EXECUTION_STRING" klarix-backup
+        fi
+
+        # Stage 2 (backup user)
+        num() { case "$$1" in ''|*[!0-9]*|0) echo "$$2" ;; *) echo "$$1" ;; esac; }
+        interval="$$(num "$${BACKUP_INTERVAL_HOURS:-}" 6)"
+        keep_recent="$$(num "$${BACKUP_KEEP_RECENT:-}" 20)"
+        keep_days="$$(num "$${BACKUP_KEEP_DAILY_DAYS:-}" 60)"
+        recent=/backups/auto/recent
+        daily=/backups/auto/daily
+        hash_file=/backups/auto/.last-hash
+        mkdir -p "$$recent" "$$daily" || die "Der Ordner /backups/auto ist nicht beschreibbar für $$(id -u):$$(id -g). Auf dem Host einmal ausführen: chown -R $$(id -u):$$(id -g) <Sicherungsordner>"
+        # The health check runs as root without DAC_OVERRIDE, so the status file (no secret in it) must be readable by everyone.
+        status() { echo "$$1 $$(date +%s)" > /tmp/backup.status; chmod 644 /tmp/backup.status; }
+        status start
+
+        wait_for_db() {
+          tries=0
+          until pg_isready -q; do
+            tries=$$((tries + 1))
+            if [ "$$tries" -ge 60 ]; then log "Datenbank nach 10 Minuten nicht erreichbar - gebe für diesen Durchlauf auf."; return 1; fi
+            sleep 10
+          done
+        }
+
+        dump_once() {
+          wait_for_db || { status fail; return 1; }
+          rm -f "$$recent"/.tmp-*.dump
+          # Change detection: a hash of the plain-SQL dump without the random "\restrict" lines that pg_dump writes into every plain dump.
+          if ! new_hash="$$(pg_dump --no-owner --format=plain | grep -v -e '^\\restrict ' -e '^\\unrestrict ' | sha256sum | cut -d' ' -f1)"; then
+            log "FEHLER: pg_dump (plain) fehlgeschlagen - keine Sicherung angelegt."; status fail; return 1
+          fi
+          if [ -f "$$hash_file" ] && [ "$$(cat "$$hash_file")" = "$$new_hash" ]; then
+            log "Keine Änderung seit der letzten Sicherung - übersprungen."; status ok; return 0
+          fi
+          ts="$$(date '+%Y%m%d-%H%M%S')"
+          tmp="$$recent/.tmp-$$ts.dump"
+          if ! pg_dump --no-owner --format=custom --file="$$tmp"; then
+            rm -f "$$tmp"; log "FEHLER: pg_dump (custom) fehlgeschlagen - keine Sicherung angelegt."; status fail; return 1
+          fi
+          # A file that pg_restore cannot even read the table of contents of is never kept.
+          if ! pg_restore --list "$$tmp" > /dev/null 2>&1; then
+            rm -f "$$tmp"; log "FEHLER: Sicherung ist nicht lesbar - verworfen."; status fail; return 1
+          fi
+          final="$$recent/klarix-$$ts.dump"
+          mv "$$tmp" "$$final"
+          echo "$$new_hash" > "$$hash_file"
+          log "Sicherung angelegt und geprüft: $$(basename "$$final") ($$(wc -c < "$$final") Bytes)"
+          [ -f "$$daily/klarix-$$(date '+%Y%m%d').dump" ] || cp "$$final" "$$daily/klarix-$$(date '+%Y%m%d').dump"
+          # Retention: "ls -t" lists the newest first, everything past keep_recent goes; the daily copies go after keep_days days.
+          ls -1t "$$recent"/klarix-*.dump 2> /dev/null | tail -n +"$$((keep_recent + 1))" | while read -r old; do rm -f "$$old"; done
+          find "$$daily" -name 'klarix-*.dump' -mtime +"$$keep_days" -delete 2> /dev/null
+          status ok
+        }
+
+        log "Backup-Dienst gestartet (Intervall: $${interval} h, behalte $${keep_recent} aktuelle und $${keep_days} Tage täglich)."
+        # PID 1 ignores a signal without a handler, and a foreground sleep would delay even a trapped one: sleep in the background and wait.
+        # TERM and INT end the service at once; USR1 cuts the sleep short, which means "dump now".
+        sleep_pid=""
+        want_now=0
+        trap 'log "Beende."; exit 0' TERM INT
+        trap 'want_now=1; [ -z "$$sleep_pid" ] || kill "$$sleep_pid" 2> /dev/null' USR1
+        while true; do
+          want_now=0
+          dump_once || true
+          if [ "$$want_now" = "0" ]; then
+            sleep "$$((interval * 3600))" &
+            sleep_pid=$$!
+            wait "$$sleep_pid"
+          fi
+        done
+      - klarix-backup
+    command: []
+    volumes:
+      - ${KLARIX_BACKUP_DIR:-./backups}:/backups
+    # Hardening: CHOWN, SETUID and SETGID only, to hand over /backups and drop root; everything else it writes is /backups or /tmp.
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp
+      # The postgres image declares /var/lib/postgresql as a VOLUME; this service never uses it, and without this line Docker would
+      # create an anonymous volume there on every "up" (one more orphan per recreation). A small tmpfs takes its place.
+      - /var/lib/postgresql:size=1m
+    # Limits: pg_dump streams the data (its memory follows the number of tables, not the size of the data), so 512 MB is far more than a
+    # large database needs; the pipeline is a handful of processes (bash, pg_dump, grep, sha256sum, sleep), so 128 is generous.
+    mem_limit: 512m
+    pids_limit: 128
+    # Healthy = the last attempt (a dump, or "nothing changed") worked. Unhealthy = the last attempt failed: see "docker compose logs postgres-backup".
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q '^ok ' /tmp/backup.status"]
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # No "ports": nothing can connect to the sidecar.
+
+  # Optional, off by default (profile "updater").
+  #
+  # WHAT THIS GRANTS: the updater talks to the Docker socket, and whoever can create containers through that socket is root on this
+  # machine. The container therefore has no listener and no published port, runs as an unprivileged user with a read-only root file
+  # system, takes its single input (a target version) from a request file the app writes, and accepts only a newer Klarix version
+  # that it has looked up itself in the official release list. Do not enable it on a host where that trade-off is not acceptable;
+  # without the profile nothing changes and updates stay manual.
+  updater:
+    profiles: ["updater"]
+    image: ghcr.io/sushiflux/klarix-updater:${KLARIX_TAG:-latest}
+    restart: unless-stopped
+    # The updater runs several child processes (docker, pg_dump); a real init reaps them.
+    init: true
+    stop_grace_period: 30s
+    environment:
+      # The same user as the app (both from the same variables): both containers read and write /update. The updater only prepares a
+      # fresh (root-owned) /update and never takes the folder over from the app: with different values it cannot start and says so.
+      PUID: ${PUID:-1000}
+      PGID: ${PGID:-1000}
+      # The database the updater dumps and verifies (same login as the app; the password never appears on a command line).
+      PGHOST: postgres
+      PGDATABASE: klarix
+      PGUSER: klarix
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is not set - save the settings file as .env and set a long random password}
+      # The app service this updater replaces (the project and the compose file are read from the running container).
+      KLARIX_SERVICE: klarix
+      # Seconds the new version gets to become healthy (migrations run in its start) before everything is rolled back.
+      UPDATER_HEALTH_TIMEOUT: ${UPDATER_HEALTH_TIMEOUT:-300}
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      # This folder (compose file and ".env"), read-only: the updater recreates the app from the same definition you use.
+      - .:/project:ro
+      - update:/update
+      # Private to the updater: lock, rollback data, run logs.
+      - updater_state:/state
+      # Database dumps made before every update: a folder on the host, never a Docker volume, so removing volumes cannot take
+      # the backups with it.
+      - ${KLARIX_BACKUP_DIR:-./backups}:/backups
+    # Hardening: CHOWN, SETUID and SETGID for the entrypoint (hand over its folders, add the socket's group, drop root), and KILL for
+    # the init process only. "init: true" makes Docker's tini the root PID 1 and the program runs as PUID; root may signal a process of
+    # another user only with CAP_KILL, which tini needs to pass "docker stop" (SIGTERM) on, so that the program shuts down in an orderly
+    # way instead of being killed. The program itself runs without any capability (non-root, no new privileges).
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - KILL
+      - SETUID
+      - SETGID
+    read_only: true
+    tmpfs:
+      - /tmp
+    # Limits: the self-contained .NET program (about 100 MB), the docker CLI and Compose plugin (Go, about 150 MB while it recreates the
+    # app) and pg_dump / pg_restore, which stream through files in /backups, add up to well below 1 GB; the process count includes threads
+    # (Go and .NET start dozens), so 256 leaves room for several children at once.
+    mem_limit: 1g
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "/app/entrypoint.sh", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+    # No "ports": nothing can connect to the updater.
+
+volumes:
+  data:
+  update:
+  updater_state:
+  postgres_data:

@@ -1,5 +1,8 @@
-// Extracts one version's entry from a bilingual customer changelog (format: see CHANGELOG.md).
-// The GitHub release body is only that version's entry, English and German, never the whole file.
+// Builds the GitHub release body from a bilingual customer changelog (format: see CHANGELOG.md): the entry of the released version
+// followed by the newest older entries of the same channel, whole entries only, English and German, in the changelog layout (language
+// anchors, one `## v<version>` heading per entry), so the app's own changelog parser reads it back. The update window of the app shows
+// these entries ("what is new since the installed version"), and the app cuts release notes at 20 000 characters, so the body stays
+// below RELEASE_NOTES_LIMIT and never ends in the middle of an entry.
 // Shared by the release workflow and by release-notes.test.ts.
 //
 // File layout (see CHANGELOG.md): title, language links, then
@@ -13,6 +16,9 @@ import { pathToFileURL } from 'node:url'
 
 export const NEUTRAL_EN = 'No user-visible changes.'
 export const NEUTRAL_DE = 'Keine sichtbaren Änderungen.'
+
+/** The app cuts release notes at 20 000 characters (UpdateCheckService.MaxNotesChars); the body keeps a margin below that. */
+export const RELEASE_NOTES_LIMIT = 19_000
 
 const RE_ENTRY_HEADING = /^## v(\d[\d.]*)(?: \([αβ]\))?(?: · .*)?\s*$/
 const RE_LANG_EN = /<a id="english"><\/a>/
@@ -70,13 +76,62 @@ export function findEntry(entries: Entry[], version: string): Entry | undefined 
   return entries.find((e) => e.id === version) ?? entries.find((e) => e.id.startsWith(`${version}.`))
 }
 
-export function buildReleaseNotes(markdown: string, version: string): string {
+/** One entry in both languages: the stamped heading and the trimmed body of each language block. */
+interface EntryPair {
+  en: { heading: string; text: string }
+  de: { heading: string; text: string }
+}
+
+function renderLanguage(anchor: string, title: string, parts: { heading: string; text: string }[]): string {
+  const entries = parts.map((p) => `${p.heading}\n\n${p.text}`).join('\n\n')
+  return `<a id="${anchor}"></a>\n## ${title}\n\n${entries}`
+}
+
+function render(pairs: EntryPair[]): string {
+  return (
+    renderLanguage('english', 'English', pairs.map((p) => p.en)) +
+    '\n\n---\n\n' +
+    renderLanguage('deutsch', 'Deutsch', pairs.map((p) => p.de)) +
+    '\n'
+  )
+}
+
+/**
+ * The release notes of one version: its own entry first, then the entries that follow it in the file (older ones, newest first)
+ * for as long as the whole text stays within `limit` characters. An entry is added whole in both languages or not at all, and the
+ * first one that does not fit ends the list, so the entries stay one unbroken run. The version's own entry is always included, even
+ * when it alone exceeds the limit: the notes must say what this version brings. Without an entry for the version the notes carry
+ * the neutral text in both languages and nothing else (there is no point to attach older entries to).
+ */
+export function buildReleaseNotes(markdown: string, version: string, limit: number = RELEASE_NOTES_LIMIT): string {
   const { en, de } = splitLanguages(markdown)
-  const enEntry = findEntry(parseEntries(en), version)
-  const deEntry = findEntry(parseEntries(de), version)
-  const enText = enEntry && enEntry.body ? enEntry.body : NEUTRAL_EN
-  const deText = deEntry && deEntry.body ? deEntry.body : NEUTRAL_DE
-  return `## English\n\n${enText}\n\n---\n\n## Deutsch\n\n${deText}\n`
+  const enEntries = parseEntries(en)
+  const deEntries = parseEntries(de)
+  const own = findEntry(enEntries, version) ?? findEntry(deEntries, version)
+  if (!own) {
+    return `## English\n\n${NEUTRAL_EN}\n\n---\n\n## Deutsch\n\n${NEUTRAL_DE}\n`
+  }
+
+  // An entry missing in one language, or without lines, shows the neutral text there under the heading of the other language.
+  const pairOf = (e: Entry): EntryPair => {
+    const enE = enEntries.find((x) => x.id === e.id)
+    const deE = deEntries.find((x) => x.id === e.id)
+    return {
+      en: { heading: (enE ?? e).heading, text: enE && enE.body ? enE.body : NEUTRAL_EN },
+      de: { heading: (deE ?? e).heading, text: deE && deE.body ? deE.body : NEUTRAL_DE },
+    }
+  }
+
+  // The older entries are the ones after the version's own in the English block; the German block is matched by id.
+  const ownIndex = enEntries.findIndex((x) => x.id === own.id)
+  const older = ownIndex >= 0 ? enEntries.slice(ownIndex + 1) : []
+  const pairs: EntryPair[] = [pairOf(own)]
+  for (const e of older) {
+    const candidate = [...pairs, pairOf(e)]
+    if (render(candidate).length > limit) break
+    pairs.push(pairOf(e))
+  }
+  return render(pairs)
 }
 
 function main(argv: string[]): number {
@@ -99,6 +154,10 @@ function main(argv: string[]): number {
   } catch (e) {
     console.error(`::error::${(e as Error).message}`)
     return 1
+  }
+  if (notes.length > RELEASE_NOTES_LIMIT) {
+    // Only the version's own entry can exceed the limit; it is shipped whole and the app will cut the text at its own limit.
+    console.error(`::warning::The release notes have ${notes.length} characters (limit ${RELEASE_NOTES_LIMIT}): the entry of ${version} alone is longer.`)
   }
   if (out) writeFileSync(out, notes)
   else process.stdout.write(notes)

@@ -1,0 +1,14 @@
+# Accepted findings of the updater image only (Trivy ignore file). The updater scan of the release workflow reads this file after
+# trivy.ignore; the scan of the app image never sees it, so an exception for a program of the updater image cannot hide the same CVE in the app.
+# Format and rules as in trivy.ignore: one finding per line, the CVE id and an expiry date, a comment with the reason above it.
+
+# docker-compose 5.8.0 (copied into the updater image from docker:29-cli) is built with golang.org/x/net 0.60.0; the fix is in 0.62.0 and no
+# Compose release carries it yet. The flaw (GO-2026-6860, quadratic-time HTML parse) is in the package golang.org/x/net/html only. Checked
+# 2026-12-01 with govulncheck 1.10.0 in binary mode (golang:alpine, Go 1.27.4, vulnerability database of 2026-11-24) on the docker-compose
+# binary of docker:29-cli@sha256:4e60c316...: x/net is a required module, but the scan reports GO-2026-6860 and GO-2026-6866 only under "Module
+# Results" ("your code doesn't appear to call these vulnerabilities", 0 findings in "Package Results"), and "go tool nm" finds 0 symbols of
+# golang.org/x/net/html in the binary (x/net/http2, hpack, idna, httpproxy, dnsmessage, trace only), so the vulnerable code is not in the
+# binary and cannot be reached. The same holds for the docker CLI binary. CVE-2026-97045 (GO-2026-6866, same package, fixed in 0.62.0) is
+# MEDIUM and does not fail the scan. Accepted by the owner on 2026-12-01 with the expiry below (2026-12-22); remove as soon as a
+# docker:29-cli with a fixed Compose is pinned in updater/Dockerfile.
+CVE-2026-78661 exp:2026-12-22

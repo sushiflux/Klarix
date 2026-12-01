@@ -85,10 +85,11 @@ public class UpdatePlatformTests
         public HttpClient CreateClient(string name) => new(new FixedResponse(json));
     }
 
-    private static UpdateCheckService Service(SqliteDb db, string runningChannel, string releasesJson, string? configuredChannel = null, string? repository = null)
+    private static UpdateCheckService Service(SqliteDb db, string runningChannel, string releasesJson, string? storedChannel = null, string? repository = null)
     {
-        if (configuredChannel is not null)
-            db.Add(new SystemSetting { Key = AppSettingsService.Keys.UpdateChannel, Value = configuredChannel });
+        // An old installation may still have the removed setting "update.channel" in its database: it must have no effect.
+        if (storedChannel is not null)
+            db.Add(new SystemSetting { Key = "update.channel", Value = storedChannel });
         var settings = new Dictionary<string, string?> { ["KLARIX_CHANNEL"] = runningChannel, ["UPDATE_REPOSITORY"] = repository };
         var config = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
         var version = new VersionService(new StubHostEnvironment(), config, NullLogger<VersionService>.Instance);
@@ -138,14 +139,14 @@ public class UpdatePlatformTests
     }
 
     [Fact]
-    public async Task The_chosen_update_channel_decides_the_tag_before_anything_was_checked()
+    public async Task The_channel_is_the_one_of_the_build_and_a_stored_old_channel_setting_is_ignored()
     {
         using var db = new SqliteDb();
-        var status = await Service(db, "release", AllOffers, configuredChannel: "nightly").GetStatusAsync();
+        var status = await Service(db, "release", AllOffers, storedChannel: "nightly").GetStatusAsync();
 
         Assert.Equal("never", status.Status);
-        Assert.Equal("nightly", status.CheckChannel);
-        Assert.Equal("nightly", status.ImageTag);
+        Assert.Equal("release", status.CheckChannel);
+        Assert.Equal("latest", status.ImageTag);
     }
 
     [Fact]

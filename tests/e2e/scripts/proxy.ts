@@ -3,12 +3,29 @@
 // loopback. A test sets the header x-e2e-client-ip, the proxy turns it into X-Forwarded-For, so every test has its own rate-limit bucket
 // and the limiter itself stays switched on and untouched. Everything else is passed through unchanged (Host, cookies, bodies).
 import http from 'node:http'
+import { readFileSync } from 'node:fs'
+import { FEED_PATH } from './config.ts'
 
 const listenPort = Number(process.env.E2E_PROXY_PORT)
 const targetPort = Number(process.env.E2E_TARGET_PORT)
 if (!listenPort || !targetPort) throw new Error('E2E_PROXY_PORT and E2E_TARGET_PORT are required')
 
+// The release feed of the update check (the backend is pointed at it with UPDATE_API_BASE, see stack.ts): whatever list of GitHub releases a spec wrote
+// into FEED_PATH, an empty list while there is none. Test-only, loopback-only like everything on this port.
+const FEED_PREFIX = '/__e2e/feed/'
+
 const server = http.createServer((req, res) => {
+  if (req.url?.startsWith(FEED_PREFIX)) {
+    let body = '[]'
+    try {
+      body = readFileSync(FEED_PATH, 'utf8')
+    } catch {
+      /* no feed written: no releases */
+    }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(body)
+    return
+  }
   const headers = { ...req.headers }
   const client = headers['x-e2e-client-ip']
   delete headers['x-e2e-client-ip']

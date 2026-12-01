@@ -236,6 +236,12 @@ builder.Services.AddScoped<WhatsNewService>();
 builder.Services.AddHttpClient(UpdateCheckService.ClientName, c => c.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddSingleton<UpdateCheckService>();
 builder.Services.AddHostedService<UpdateCheckBackgroundService>();
+// One-click update: the folder shared with the updater, the app's view of the
+// run (and the activity-log entries after it), and the install request itself.
+builder.Services.AddSingleton<UpdateExchange>();
+builder.Services.AddSingleton<UpdateRunLogService>();
+builder.Services.AddHostedService<UpdateRunLogBackgroundService>();
+builder.Services.AddScoped<UpdateInstallService>();
 
 // ── App Services ──────────────────────────────────────────
 builder.Services.AddScoped<AuthService>();

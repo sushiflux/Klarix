@@ -5,7 +5,7 @@ import { canonicalUsername, email, maxLength, minLength, oneTimeCode, passwordRu
 
 const authRules: AuthRules = {
   password: { minLength: 8, maxLength: 128, requireUppercase: true, requireNumber: true },
-  username: { minLength: 1, maxLength: 64, pattern: '^[\\p{L}\\p{N}._@-]{1,64}$', patternFlags: 'u', patternMessage: 'Benutzername darf nur Buchstaben enthalten.' },
+  username: { minLength: 1, maxLength: 64, pattern: '^(?!.*[\\u115F\\u1160\\u3164\\uFFA0])[\\p{L}\\p{N}._@-]{1,64}$', patternFlags: 'u', patternMessage: 'Benutzername darf nur Buchstaben enthalten.' },
   displayName: { maxLength: 100 }, email: { maxLength: 254 }, name: { maxLength: 200 }, text: { maxLength: 2000 }, maxIdsPerRequest: 1000,
 }
 
@@ -56,6 +56,21 @@ describe('rules (German UI)', () => {
     // still refused after normalizing: a space inside, a hyphen look-alike (U+2010)
     expect(validate('max muster', rules).ruleId).toBe('usernamePattern')
     expect(validate('max‐muster', rules).ruleId).toBe('usernamePattern')
+  })
+
+  it('username pattern refuses the invisible Hangul filler letters, also after NFKC (pentest N1)', () => {
+    const rules = usernameRules({ ...authRules, username: { ...authRules.username, normalization: 'NFKC' } })
+    // U+115F, U+1160, U+3164 and U+FFA0 are letters that render as nothing; U+3164 and U+FFA0 fold to U+1160 under NFKC
+    for (const code of [0x115f, 0x1160, 0x3164, 0xffa0]) {
+      const filler = String.fromCodePoint(code)
+      expect(validate(filler, rules).ruleId).toBe('usernamePattern')
+      expect(validate('0815' + filler, rules).ruleId).toBe('usernamePattern')
+      expect(validate(filler + 'pt-anna', rules).ruleId).toBe('usernamePattern')
+    }
+    // ordinary names, also with foreign digits, are not the client's business (the server judges scripts)
+    expect(validate('0815', rules).error).toBeNull()
+    expect(validate('pt-anna', rules).error).toBeNull()
+    expect(validate(String.fromCodePoint(0x627, 0x62d, 0x645, 0x62f, 0x661), rules).error).toBeNull()
   })
 
   it('username length counts the canonical form', () => {

@@ -26,8 +26,10 @@ const SCREEN_HINTS: ScreenHints = {
     { id: 'password', target: 'account-password', titleKey: 'account:hints.password.title', bodyKey: 'account:hints.password.body' },
     { id: 'twofa', target: 'account-twofa', titleKey: 'account:hints.twofa.title', bodyKey: 'account:hints.twofa.body' },
     { id: 'passkeys', target: 'account-passkeys', titleKey: 'account:hints.passkeys.title', bodyKey: 'account:hints.passkeys.body' },
+    { id: 'updateSlot', target: 'update-slot', titleKey: 'account:hints.updateSlot.title', bodyKey: 'account:hints.updateSlot.body' },
     { id: 'restart', target: 'account-helper', titleKey: 'account:hints.restart.title', bodyKey: 'account:hints.restart.body' },
     { id: 'helper', target: 'helper', titleKey: 'account:hints.helper.title', bodyKey: 'account:hints.helper.body' },
+    { id: 'info', target: 'info', titleKey: 'account:hints.info.title', bodyKey: 'account:hints.info.body' },
   ],
 }
 

@@ -4,15 +4,27 @@
 
     .\scripts\test-e2e.ps1                       # the whole suite
     .\scripts\test-e2e.ps1 -SkipBuild            # reuse the build of the last run
-    .\scripts\test-e2e.ps1 -- --grep "layout"    # arguments after -- go to Playwright
+    .\scripts\test-e2e.ps1 update-demo.spec.ts   # one spec: whatever is no parameter of this script goes to Playwright
+    .\scripts\test-e2e.ps1 -- --grep "layout"    # the same with "--" in front (a narrowed run: main phase, in visible mode then the container phase for the specs that need it)
+    .\scripts\test-e2e.ps1 -SkipBuild update-demo.spec.ts --grep "hint"
     .\scripts\test-e2e.ps1 -Workers 2
+    .\scripts\test-e2e.ps1 -Headless             # browser headless in the Playwright container (what CI does)
+    .\scripts\test-e2e.ps1 -SlowMo 300           # visible browser, 300 ms after every action so steps can be followed
+
+  Browser: on a Windows desktop with a second monitor all tests run one after another in ONE real Chromium window on that monitor (it never takes
+  the focus; a guard watches the foreground and stops the run if the run would change it; specs that cannot share the window run headless at the end). With only one monitor, or with -Headless, the headless browser of the
+  Playwright container runs. -Visible insists on the visible browser and refuses to start where that is not safe. Details: tests\e2e\README.md.
 
   Needs: Docker, Node.js 24 or newer and the .NET SDK. Ports (127.0.0.1 only): 5326 backend, 5327 reverse proxy / frontend, 5328 Playwright server.
   Windows PowerShell 5.1 compatible. Console output is German and ASCII-only.
 #>
-[CmdletBinding()]
+# PositionalBinding off: otherwise the first free argument (a spec file, or "--") is taken for the first parameter ($Workers) in Windows PowerShell 5.1
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [switch]$SkipBuild,
+    [switch]$Headless,
+    [switch]$Visible,
+    [int]$SlowMo = 0,
     [int]$Workers = 0,
     [Parameter(ValueFromRemainingArguments = $true)]
     [string[]]$PlaywrightArgs
@@ -45,8 +57,12 @@ if (-not (Test-Path (Join-Path $e2e 'node_modules'))) {
 
 if ($SkipBuild) { $env:E2E_SKIP_BUILD = '1' } else { Remove-Item Env:\E2E_SKIP_BUILD -ErrorAction SilentlyContinue }
 if ($Workers -gt 0) { $env:E2E_WORKERS = "$Workers" }
+if ($Headless -and $Visible) { Fail '-Headless und -Visible schliessen sich aus.' }
+if ($Headless) { $env:E2E_HEADLESS = '1' } else { Remove-Item Env:E2E_HEADLESS -ErrorAction SilentlyContinue }
+if ($Visible) { $env:E2E_VISIBLE = '1' } else { Remove-Item Env:E2E_VISIBLE -ErrorAction SilentlyContinue }
+if ($SlowMo -gt 0) { $env:E2E_SLOWMO = "$SlowMo" } else { Remove-Item Env:E2E_SLOWMO -ErrorAction SilentlyContinue }
 
-Write-Host '-> E2E-Suite startet (Build, frischer Stack, Tests, Aufraeumen)' -ForegroundColor Cyan
+Write-Host '-> E2E-Suite startet (Build, frischer Stack, Browser, Tests, Aufraeumen)' -ForegroundColor Cyan
 Push-Location $e2e
 try {
     $argsList = @('scripts/run.ts')

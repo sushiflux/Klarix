@@ -44,7 +44,7 @@ wait_for_db() {
   tries=0
   until pg_isready -q; do
     tries=$((tries + 1))
-    if [ "$tries" -ge 60 ]; then log "Datenbank nach 10 Minuten nicht erreichbar - gebe fuer diesen Durchlauf auf."; return 1; fi
+    if [ "$tries" -ge 60 ]; then log "Datenbank nach 10 Minuten nicht erreichbar - gebe für diesen Durchlauf auf."; return 1; fi
     sleep 10
   done
 }
@@ -59,7 +59,7 @@ dump_once() {
   new_hash="$(pg_dump --no-owner --format=plain 2>/dev/null | grep -v -e '^\\restrict ' -e '^\\unrestrict ' | sha256sum | cut -d' ' -f1)"
   if [ -z "$new_hash" ]; then log "FEHLER: pg_dump (plain) lieferte nichts."; return 1; fi
   if [ -f "$HASH_FILE" ] && [ "$(cat "$HASH_FILE")" = "$new_hash" ]; then
-    log "Keine Aenderung seit der letzten Sicherung - uebersprungen."
+    log "Keine Änderung seit der letzten Sicherung - übersprungen."
     return 0
   fi
 
@@ -80,7 +80,7 @@ dump_once() {
   final="$RECENT/$PREFIX-$ts.dump"
   mv "$tmp" "$final"
   echo "$new_hash" > "$HASH_FILE"
-  log "Sicherung angelegt und geprueft: $(basename "$final") ($(wc -c < "$final") Bytes)"
+  log "Sicherung angelegt und geprüft: $(basename "$final") ($(wc -c < "$final") Bytes)"
 
   today_file="$DAILY/$PREFIX-$(date '+%Y%m%d').dump"
   if [ ! -f "$today_file" ]; then cp "$final" "$today_file"; fi
@@ -96,7 +96,7 @@ if [ "${1:-}" = "once" ]; then
   exit $?
 fi
 
-log "Backup-Dienst gestartet (Intervall: ${INTERVAL_HOURS}h, behalte ${KEEP_RECENT} aktuelle + ${KEEP_DAILY_DAYS} Tage taeglich)."
+log "Backup-Dienst gestartet (Intervall: ${INTERVAL_HOURS}h, behalte ${KEEP_RECENT} aktuelle + ${KEEP_DAILY_DAYS} Tage täglich)."
 # As the container's PID 1, sh ignores SIGTERM unless trapped, and a foreground sleep would delay even a trapped signal until it
 # finishes - so sleep in the background and wait on it, which IS interruptible. Without this "docker compose down" stalls for the
 # full 10 s kill timeout.

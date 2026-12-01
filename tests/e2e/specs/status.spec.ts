@@ -51,10 +51,47 @@ test.describe('offline', () => {
   })
 })
 
+test.describe('offline during an update restart', () => {
+  // While an update restarts the app every request fails on purpose; the update display (slot, "i") owns that state, so the full-page notice stays out
+  // of the way. The same cut-off in any other state raises the notice (the control case below), so the quiet one is the update's doing.
+  const cutOff = async (page: import('@playwright/test').Page, demo: string) => {
+    await page.goto(`/profile?tab=help&updateDemo=${demo}`)
+    await expect(page.locator('html')).toHaveAttribute('klarix-update-demo', demo)
+    await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
+    await page.route('**/api/**', (route) => route.abort('connectionrefused'))
+    // the next thing the app asks for fails. It must be something this page does itself: a link to another page would drop the demo switch from the
+    // address, and with it the demo state. "Was ist neu anzeigen" asks the server for the changelog.
+    await page.getByRole('button', { name: 'Was ist neu anzeigen' }).click()
+  }
+
+  test('control: with no update running the same cut-off raises the full-page notice', async ({ page, asNewUser }) => {
+    await asNewUser({ role: 'Administrator', path: '/' })
+    await cutOff(page, 'available')
+    await expect(page.getByRole('heading', { name: 'Server not reachable' })).toBeVisible()
+  })
+
+  test('while the update display says "Klarix is restarting" the notice does not cover the page', async ({ page, asNewUser }) => {
+    await asNewUser({ role: 'Administrator', path: '/' })
+    const probes: string[] = []
+    // the health probe is what the notice would be built on; none may be made
+    page.on('requestfailed', (request) => {
+      if (new URL(request.url()).pathname === '/api/health') probes.push(request.url())
+    })
+    await cutOff(page, 'restarting')
+    // the request failed: the window shows its own error, in the frame that stays
+    await expect(page.getByRole('dialog').locator('.cl-notice--error')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Server not reachable' })).toHaveCount(0)
+    await expect(page.locator('.cl-update-slot, [data-hint="info"]').first()).toBeVisible()
+    await expect(page.locator('[data-hint="info"]')).toHaveAttribute('data-state', 'restarting')
+    expect(probes, 'no health probe while the update restarts the app').toEqual([])
+  })
+})
+
 test.describe('crash page (release build)', () => {
   test.use({ allowPageErrors: true })
 
-  test('a render error shows the calm English page, copies the complete report and recovers on reload', async ({ page, asNewUser, api }) => {
+  // @headless: the copy button writes the real clipboard, which a visible run never touches (see playwright.config.ts)
+  test('a render error shows the calm English page, copies the complete report and recovers on reload', { tag: '@headless' }, async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
     await createAccount(api)
     // the answer of the server has the wrong shape: the page cannot be drawn. The list request carries the selected account (?accountId=), so the

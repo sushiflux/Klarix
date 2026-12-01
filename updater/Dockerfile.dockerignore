@@ -1,0 +1,24 @@
+# Build context of the updater image (docker build -f updater/Dockerfile .). BuildKit reads "<Dockerfile name>.dockerignore" next to the
+# Dockerfile before the root .dockerignore, so this file decides what the updater build can see. It is an allow list: the context is the
+# repository root, and nothing but the files the updater is built from may enter it.
+*
+
+# The program and its project file (tests and build output stay out)
+!updater/Klarix.Updater.csproj
+!updater/src/
+!updater/entrypoint.sh
+!updater/Dockerfile
+!updater/licenses/
+
+# The app's version order and update protocol, which the updater compiles in as one source of truth
+!backend/Versioning/
+
+# Version and licence files the image ships
+!version.txt
+!LICENSE
+!NOTICE
+!THIRD-PARTY-NOTICES.md
+
+# Host build output must never overwrite what the image builds itself
+**/bin
+**/obj

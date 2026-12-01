@@ -102,14 +102,56 @@ test.describe('live helper', () => {
     await expect(page.getByText(/Schritt 1 von \d+/)).toBeVisible()
   })
 
-  test('the hints of the settings only point at controls of the tab on display: the tab bar, the controls of that tab, the question mark', async ({ page, asNewUser }) => {
+  test('the hints of the settings only point at controls of the tab on display: the tab bar, the controls of that tab, the question mark and the "i"', async ({ page, asNewUser }) => {
     await asNewUser({ path: '/' })
-    for (const [tab, steps] of [['profile', 3], ['appearance', 3], ['security', 5], ['help', 3]] as const) {
+    // the last two steps of every tab are the question mark and the "i" of the top bar (the update slot step exists for administrators only)
+    for (const [tab, steps] of [['profile', 4], ['appearance', 4], ['security', 6], ['help', 4]] as const) {
       await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
       await page.goto(`/profile?tab=${tab}`)
       await expect(page.locator('[data-helper="true"]').getByText(`Schritt 1 von ${steps}`), `tab ${tab}`).toBeVisible()
       await page.getByRole('button', { name: 'Überspringen', exact: true }).click()
     }
+  })
+
+  test('the last hint of the settings points at the "i" of the top bar and says what it is', async ({ page, asNewUser }) => {
+    await asNewUser({ path: '/' })
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
+    await page.goto('/profile?tab=profile')
+    await expect(page.locator('[data-helper="true"]').getByText('Schritt 1 von 4')).toBeVisible()
+    for (let i = 1; i < 4; i += 1) await page.getByRole('button', { name: 'Weiter' }).click()
+    await expect(page.getByText('Schritt 4 von 4')).toBeVisible()
+    await expect(page.locator('.cl-helper-title')).toHaveText('Hilfe und Info')
+    await expect(page.locator('.cl-helper-card')).toContainText('Der Knopf mit dem i führt zu Version, Hilfe und Lizenzen.')
+    // the spotlight sits on the button: its box contains the button and is centred on it (it glides there, so wait until it has arrived).
+    // It keeps 4 px from the window edge and the top bar buttons start 3.5 px below it, so the top edge is compared with that margin.
+    await expect.poll(async () => {
+      const spot = await page.locator('.cl-helper-spot').boundingBox()
+      const button = await page.locator('[data-hint="info"]').boundingBox()
+      if (!spot || !button) return 'missing'
+      const inside = spot.x <= button.x && spot.y <= Math.max(button.y, 4) && spot.x + spot.width >= button.x + button.width && spot.y + spot.height >= button.y + button.height
+      const centred = Math.abs(spot.x + spot.width / 2 - (button.x + button.width / 2)) < 1
+      return inside && centred ? 'on the button' : JSON.stringify({ spot, button })
+    }).toBe('on the button')
+    await page.getByRole('button', { name: 'Fertig' }).click()
+    await expect(page.locator('[data-helper="true"]')).toHaveCount(0)
+  })
+
+  test('an administrator gets one more hint on "Hilfe und Info": the update area; a normal user does not', async ({ page, asNewUser }) => {
+    await asNewUser({ role: 'Administrator', path: '/' })
+    await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: [] })))
+    await page.goto('/profile?tab=help')
+    await expect(page.locator('[data-helper="true"]').getByText('Schritt 1 von 5')).toBeVisible()
+    // tabs, update area, help and manual, question mark, "i"
+    await page.getByRole('button', { name: 'Weiter' }).click()
+    await expect(page.locator('.cl-helper-title')).toHaveText('Updates')
+    await expect(page.locator('.cl-helper-card')).toContainText('Nur Administratoren sehen diesen Bereich.')
+    // the spotlight glides to the slot and then covers it
+    await expect.poll(async () => {
+      const spot = await page.locator('.cl-helper-spot').boundingBox()
+      const slot = await page.locator('[data-hint="update-slot"]').boundingBox()
+      if (!spot || !slot) return 'missing'
+      return spot.x <= slot.x && spot.y <= slot.y && spot.x + spot.width >= slot.x + slot.width ? 'on the slot' : JSON.stringify({ spot, slot })
+    }).toBe('on the slot')
   })
 
   test('"Neu starten" under Help and info in the settings forgets everything and shows the intro again', async ({ page, asNewUser }) => {

@@ -16,8 +16,11 @@ export interface ElementCheck {
   name: string
   selector: string
   min: number
-  /** "text" compares the text colour with the effective background, "border" compares the border colour (inputs), "background" the own fill. */
-  kind: 'text' | 'border'
+  /**
+   * "text" compares the text colour with the effective background, "border" compares the border colour (inputs), "fill" the own fill (the background of
+   * an HTML element, the SVG fill of a shape) and "stroke" the SVG stroke, each against what is behind the element.
+   */
+  kind: 'text' | 'border' | 'fill' | 'stroke'
 }
 
 export interface Measured {
@@ -151,7 +154,11 @@ export async function measureElements(page: Page, checks: ElementCheck[]): Promi
         const style = getComputedStyle(el)
         const back = backdrop(el, check.kind === 'text' ? true : false)
         if (back.image) continue
-        const raw = check.kind === 'text' ? parse(style.color) : parse(style.borderTopColor)
+        const raw =
+          check.kind === 'text' ? parse(style.color)
+          : check.kind === 'stroke' ? parse(style.stroke)
+          : check.kind === 'fill' ? parse(el instanceof SVGElement ? style.fill : style.backgroundColor)
+          : parse(style.borderTopColor)
         const fg = raw[3] < 1 ? over(raw, back.colour) : raw
         const r = ratio(fg, back.colour)
         if (r < worst) {

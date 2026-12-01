@@ -89,7 +89,7 @@ Wenn du 8 Minuten lang nichts tust, warnt dich ein Fenster („Sitzung läuft ab
 Klarix besteht auf jeder Seite aus drei Teilen ({{fig:layout}}):
 
 1. Die **Seitenleiste** links: Von hier gehst du zu allen Seiten.
-2. Die **Kopfleiste** oben: Sie hat Hilfe, Handbuch, Hinweis auf Updates und dein Benutzermenü.
+2. Die **Kopfleiste** oben: Sie hat Hilfe, Handbuch, Info und dein Benutzermenü.
 3. Der **Inhalt**: Hier siehst und bearbeitest du deine Daten.
 
 ![Der Aufbau von Klarix](bilder/layout.png "Das Dashboard mit der Seitenleiste links, der Kopfleiste oben und dem Inhalt")
@@ -128,9 +128,21 @@ Von links nach rechts ({{fig:topbar}}):
 
 1. **Fragezeichen (Live-Hilfe):** Zeigt dir die Hinweise der aktuellen Seite (Abschnitt 3.3).
 2. **Buch:** Öffnet dieses Handbuch in einem neuen Tab, direkt am Kapitel der aktuellen Seite.
-3. **Update-Hinweis:** Nur für Administratoren. Er zeigt, ob eine neue Klarix-Version verfügbar ist (Abschnitt 14.5).
+3. **Info (i):** Öffnet in den Einstellungen den Reiter „Hilfe und Info“ (Abschnitt 13.6). Dort stehen Version, Hilfe und Lizenzen. Bei Administratoren zeigt das Symbol zusätzlich den Stand der Updates (siehe unten).
 4. **Zahnrad:** Nur für Administratoren. Führt zur App-Administration.
 5. **Dein Name:** Öffnet das Benutzermenü. Daneben meldest du dich mit dem Pfeil-Symbol ab. Das Abmelden beendet deine Sitzung immer, auch wenn du lange nichts getan hast.
+
+Auf kleinen Bildschirmen blendet Klarix das Buch-Symbol aus, damit alles in die Leiste passt. Das Info-Symbol bleibt neben dem Fragezeichen.
+
+Bei Administratoren trägt das Info-Symbol eine kleine **Markierung**, wenn es etwas zu Updates zu sehen gibt ({{fig:topbar-info-mark}}):
+
+1. Ein **Punkt**: Ein Update ist verfügbar.
+2. Ein **Ring** mit Punkt: Klarix installiert gerade ein Update. Der Ring füllt sich mit dem Fortschritt. Er dreht sich, während Klarix neu startet.
+3. Ein **Warndreieck**: Die Suche oder die Installation ist fehlgeschlagen.
+
+![Die Markierungen am Info-Symbol](bilder/topbar-info-mark.png "Das Info-Symbol mit Punkt, mit Ring und Punkt und mit Warndreieck, nummeriert von 1 bis 3")
+
+Bleibt der Mauszeiger auf dem Symbol, nennt ein Hinweistext den Zustand, zum Beispiel „Info · Update verfügbar“. Schlägt nur die automatische Suche fehl, zeigt das Symbol nichts an. Wer kein Administrator ist, sieht immer das einfache Symbol ohne Markierung.
 
 ## 3.3 Live-Hilfe und Handbuch
 
@@ -573,7 +585,7 @@ Wie der Administrator die Seite einschaltet und Einträge anlegt, steht in Absch
 
 # 13 Einstellungen {#account}
 
-Unter **Einstellungen** stellst du alles ein, was nur dich betrifft. Du öffnest die Seite über das Benutzermenü: Klicke oben auf deinen Namen und dann auf **Einstellungen** (Abschnitt 3.4).
+Unter **Einstellungen** stellst du alles ein, was nur dich betrifft. Du öffnest die Seite über das Benutzermenü: Klicke oben auf deinen Namen und dann auf **Einstellungen** (Abschnitt 3.4). Zum Reiter **Hilfe und Info** kommst du auch direkt mit dem **i** in der Kopfleiste.
 
 Die Seite hat vier **Reiter** ({{fig:account}}). Ein Reiter ist eine Leiste mit Karteikarten: Du klickst auf einen Namen und siehst darunter den passenden Teil der Seite.
 
@@ -584,7 +596,7 @@ Die Seite hat vier **Reiter** ({{fig:account}}). Ein Reiter ist eine Leiste mit 
 | Profil | Anzeigename und E-Mail (Abschnitt 13.1) |
 | Darstellung | Hell oder Dunkel, Sprache, Design, Dashboard-Animationen und Icon-Stil (Abschnitt 13.2) |
 | Sicherheit | Passwort, Zwei-Faktor-Authentifizierung, Sicherheitsschlüssel und Passkeys (Abschnitte 13.3 bis 13.5) |
-| Hilfe und Info | Einführung, Handbuch, Version, Neuigkeiten und Lizenzen (Abschnitt 13.6) |
+| Hilfe und Info | Updates (nur Administratoren), Einführung, Handbuch, Version, Neuigkeiten und Lizenzen (Abschnitt 13.6) |
 
 So ist jeder Reiter aufgebaut:
 
@@ -672,12 +684,44 @@ Die Passwortabfrage schützt dich: Wer nur kurz Zugriff auf eine offene Sitzung 
 
 ## 13.6 Hilfe und Info
 
-Der Reiter **Hilfe und Info** hat drei Abschnitte: **Hilfe**, **Über Klarix** und **Lizenzen von Drittanbietern**. Die beiden letzten beschreibt Kapitel {{chapter:about}}.
+Diesen Reiter erreichst du mit dem **i** in der Kopfleiste (Abschnitt 3.2) oder über das Benutzermenü und **Einstellungen**. Er hat bis zu vier Abschnitte: **Updates** (nur für Administratoren), **Hilfe**, **Über Klarix** und **Lizenzen von Drittanbietern**. Die beiden letzten beschreibt Kapitel {{chapter:about}}.
 
 Im Abschnitt **Hilfe**:
 
 - **Einführung und Hinweise:** Mit **Neu starten** zeigt Klarix die Einführung und die Hinweise aller Seiten noch einmal von vorn.
 - **Handbuch:** Mit **Handbuch öffnen** öffnest du dieses Handbuch in einem neuen Tab, an der Stelle, die zu den Einstellungen passt.
+
+### Der Abschnitt Updates (nur Administratoren)
+
+Wer kein Administrator ist, sieht diesen Abschnitt nicht. Er steht ganz oben und zeigt auf einer Karte, ob Klarix auf dem neuesten Stand ist. Wie ein Update abläuft und was du einstellen kannst, steht in Abschnitt 14.5.
+
+Die Karte hat in jedem Zustand dieselbe Größe und denselben Aufbau ({{fig:update-slot}}):
+
+1. Oben steht der **Zustand**, zum Beispiel „Klarix ist auf dem neuesten Stand“ oder „Update verfügbar · v2026.11.13“.
+2. Rechts davon steht der Hauptknopf, falls es etwas zu tun gibt: **Details** oder **Fortschritt anzeigen**.
+3. Darunter steht eine Zeile mit Einzelheiten, zum Beispiel wann zuletzt geprüft wurde, wann die neue Version erschienen ist oder wie die Installation abläuft.
+4. Unten stehen der Fortschrittsbalken (leer, wenn nichts läuft) und der Knopf **Nach Updates suchen**. Er sucht sofort, auch wenn die automatische Suche auf „Nur manuell“ steht.
+5. Unter der Karte stehen zwei Links: **Was ist neu anzeigen** öffnet die Neuigkeiten (Abschnitt 15.1). **Einstellungen für Updates** führt zur App-Administration (Abschnitt 14.5).
+
+![Der Abschnitt Updates](bilder/update-slot.png "Die Karte Updates mit dem Zustand Update verfügbar, dem Knopf Details, dem Knopf Nach Updates suchen und den zwei Links darunter, nummeriert von 1 bis 5")
+
+Das bedeuten die Zustände:
+
+| Zustand auf der Karte | Bedeutung |
+|---|---|
+| Noch nicht nach Updates gesucht | Klarix hat noch nicht geprüft. Klicke auf **Nach Updates suchen**. |
+| Klarix ist auf dem neuesten Stand | Es gibt keine neuere Version in deinem Kanal. |
+| Update verfügbar · {Version} | Eine neuere Version ist da. Mit **Details** siehst du, was neu ist, und kannst sie installieren. |
+| Update wird installiert · Schritt 2 von 5: Sicherung | Ein Update läuft. Mit **Fortschritt anzeigen** siehst du die Schritte. |
+| Klarix wird neu gestartet … | Das Update startet die neue Version. Die Seite verbindet sich von selbst wieder. |
+| Aktualisiert auf {Version} | Das Update ist fertig. |
+| Update-Suche fehlgeschlagen · {Code} | Klarix konnte die Liste der Versionen nicht laden (Abschnitt 19.4). |
+| Update nicht installiert · {Code} | Das Update wurde abgebrochen. Die alte Version läuft weiter, ihre Daten sind unverändert. |
+| Update fehlgeschlagen · {Version} läuft wieder | Das Update ist gescheitert. Die alte Version und ihre Daten sind zurück. |
+| Update fehlgeschlagen · Eingriff nötig | Auch die Rückkehr zur alten Version ist gescheitert. Du musst selbst eingreifen (Abschnitt 19.4). |
+| Update unterbrochen · nichts zurückgesetzt | Der Updater wurde mitten im Update angehalten und hat beim Neustart bewusst nichts zurückgesetzt, weil Klarix inzwischen von Hand geändert wurde (Abschnitt 14.5). |
+
+Installierst du Updates von Hand (Unraid, Windows Server oder Docker Compose ohne Updater), öffnet **Details** ein Fenster mit den Schritten für deine Plattform. Einen Knopf **Aktualisieren** gibt es dort nicht.
 
 # 14 App-Administration {#admin}
 
@@ -720,8 +764,8 @@ Auf dem Reiter **Sicherheit** ({{fig:admin-security}}):
 
 Auf dem Reiter **System** ({{fig:admin-system}}):
 
-- **Wartungsmodus:** Solange er aktiv ist, können nur Administratoren Klarix benutzen. Alle anderen sehen deine **Nachricht**. Die Anmeldung bleibt offen, damit du dich als Administrator einloggen und den Modus wieder ausschalten kannst.
-- **Updates:** Hier schaltest du die automatische Suche nach neuen Versionen ein oder aus und wählst den **Update-Kanal** (Abschnitt 14.5).
+- **Wartungsmodus** (Nummer 1): Solange er aktiv ist, können nur Administratoren Klarix benutzen. Alle anderen sehen deine **Nachricht**. Die Anmeldung bleibt offen, damit du dich als Administrator einloggen und den Modus wieder ausschalten kannst.
+- **Updates** (Nummer 2): Hier legst du fest, wie oft Klarix nach neuen Versionen sucht. Außerdem siehst du den **Kanal**, die installierte Version und die Art der Installation (Abschnitt 14.5).
 - **Datenbank:** zeigt, mit welcher Datenbank Klarix gerade verbunden ist. Das Passwort zeigt Klarix nie. Du kannst die Verbindung hier nicht ändern. Sie wird beim Start über Einstellungen des Servers festgelegt (Kapitel {{chapter:install}}).
 - **Zwischenspeicher leeren:** leert gemerkte Sicherheitsdaten, den Wartungsstatus, das Ergebnis der Update-Prüfung und die gelesenen Neuigkeiten.
 
@@ -729,21 +773,129 @@ Auf dem Reiter **System** ({{fig:admin-system}}):
 
 ## 14.5 Updates
 
-Klarix prüft regelmäßig, ob eine neue Version erschienen ist: 30 Sekunden nach dem Start und danach alle 12 Stunden. Dafür fragt es nur `api.github.com` ab. Es sendet keine Daten deiner Installation.
+Klarix sucht selbst nach neuen Versionen und zeigt dir, wenn es eine gibt. Wie du sie installierst, hängt davon ab, wie du Klarix betreibst. Mit Docker Compose und dem Updater genügt ein Klick (Abschnitt 16.8). Sonst führst du die Schritte von Hand aus.
 
-Ist eine neue Version da, erscheint in der Kopfleiste ein Hinweis mit der Versionsnummer ({{fig:update-dialog}}). Ein Klick öffnet das Fenster **Updates**. Es zeigt die Neuigkeiten der neuen Version, einen Link zur Release-Seite und die Schritte zum Aktualisieren. Mit **Nach Updates suchen** fragst du sofort nach.
+Für die Suche fragt Klarix nur `api.github.com` ab. Es sendet keine Daten deiner Installation.
 
-![Das Fenster Updates](bilder/update-dialog.png "Das Fenster Updates mit installierter Version, neuer Version, Neuigkeiten, dem Befehl zum Aktualisieren und der Image-Zeile")
+### Einstellungen für Updates
 
-Der **Update-Kanal** bestimmt, welche Versionen du siehst: **Wie dieser Build**, **Release**, **Beta** oder **Nightly**. Ein Release sieht nur Releases. Eine Beta sieht Releases und Betas. Eine Nightly sieht alle. Auf eine ältere Version weist Klarix dich nie hin.
+Du findest sie in der App-Administration auf dem Reiter **System**, in der Karte **Updates** ({{fig:admin-system}}, Nummer 2).
 
-Klarix installiert Updates nicht selbst. Das Fenster zeigt die Schritte für deine Plattform. Klarix erkennt sie selbst:
+- **Automatische Suche:** Hier wählst du, wann Klarix von selbst nach neuen Versionen sucht.
+    - **Beim Start und alle 12 Stunden:** Klarix sucht 30 Sekunden nach dem Start und danach alle 12 Stunden.
+    - **Täglich** und **Wöchentlich:** Klarix sucht kurz nach dem Start und danach, wenn seit der letzten erfolgreichen Suche 24 Stunden oder 7 Tage vergangen sind.
+    - **Nur manuell:** Klarix sucht nie von selbst.
+
+  Mit **Speichern** übernimmst du die Wahl (Abschnitt 14.8). Der Knopf **Jetzt nach Updates suchen** funktioniert immer, auch bei **Nur manuell**.
+- **Kanal:** Der Kanal bestimmt, welche Versionen du siehst. Du kannst ihn hier nicht ändern, denn der **Image-Tag** gibt ihn vor. Die Karte sagt zum Beispiel „festgelegt durch den Image-Tag `latest`“. Der Kanal Release sieht nur Releases. Beta sieht Betas und Releases. Nightly sieht alles. Auf eine ältere Version weist Klarix dich nie hin. Den Kanal wechselst du, indem du den Tag änderst (Abschnitt 16.2). Wechselst du zu einem stabileren Kanal, bleibt die laufende Version, bis dort eine neuere erscheint.
+- **Installierte Version:** die Version, die gerade läuft.
+- **Installation:** wie Updates bei dir installiert werden. Hier steht „Mit einem Klick (Updater …)“, „Von Hand, die Schritte stehen im Update-Fenster“, „Über den Docker-Reiter von Unraid“ oder „Mit dem neuen Installer“. Steht dort „Von Hand (der Updater ist nicht bereit)“, läuft der Updater, meldet sich aber nicht bereit (Abschnitt 19.4). Steht dort „Von Hand: Klarix darf den Austauschordner des Updaters nicht lesen …“, haben Klarix und der Updater verschiedene `PUID` oder `PGID` (Abschnitte 16.8 und 19.4).
+- **Was ist neu** öffnet die Neuigkeiten. **Zum Update-Bereich** führt zur Karte in „Hilfe und Info“ (Abschnitt 13.6).
+
+In einem abgeschotteten Netz stellst du die Suche auf **Nur manuell** und klickst nicht auf **Nach Updates suchen**. Dann baut Klarix keine Verbindung zu GitHub auf. Ein Update per Klick braucht trotzdem Zugang zu GitHub und zur Image-Registry.
+
+### Ein Update installieren
+
+So gehst du vor, wenn eine neue Version da ist:
+
+1. Öffne **Einstellungen** und den Reiter **Hilfe und Info**, zum Beispiel mit dem **i** in der Kopfleiste.
+2. Klicke auf der Karte **Updates** auf **Details**. Es öffnet sich das Fenster **Update verfügbar** ({{fig:update-window}}).
+3. Lies, was neu ist. Das Fenster zeigt die installierte und die neue Version nebeneinander. Mit **Alle Änderungen anzeigen** siehst du auch, was bei übersprungenen Versionen dazukam.
+4. Je nach Installation geht es weiter:
+    - **Mit dem Updater (Docker Compose):** Klicke auf **Aktualisieren** (siehe unten).
+    - **Von Hand:** Das Fenster zeigt unter **So aktualisierst du** die Schritte für deine Plattform. Jeder Befehl hat einen Knopf zum Kopieren.
+
+Mit **Später** schließt du das Fenster, ohne etwas zu ändern. Das Fenster bleibt offen, wenn du die Seite neu lädst.
+
+![Das Update-Fenster](bilder/update-window.png "Das Fenster Update verfügbar mit installierter und neuer Version, den Neuigkeiten und den Knöpfen Später und Aktualisieren")
+
+Die Schritte von Hand:
 
 - **Unraid:** Öffne den Reiter **Docker**, wähle **Check for Updates** und klicke beim Container auf **Update**. Das Feld **Repository** des Containers muss `ghcr.io/sushiflux/klarix:<Tag>` heißen. Der Tag legt den Kanal fest: `nightly`, `beta` oder `latest` (Release).
-- **Docker Compose:** Führe `docker compose pull && docker compose up -d` aus. Die Zeile `image:` in der Compose-Datei muss dasselbe Image mit dem passenden Tag nennen.
-- **Windows:** Führe den neuen Installer aus.
+- **Docker Compose ohne Updater:** Führe `docker compose pull && docker compose up -d` aus. Die Zeile `image:` in der Compose-Datei muss dasselbe Image mit dem passenden Tag nennen. Mach vorher eine Sicherung (Kapitel {{chapter:backup}}).
+- **Windows:** Führe den neuen Installer aus (Abschnitt 16.4).
 
-Den Kanal stellst du in der App-Verwaltung ein (siehe oben). Mehr zu den Plattformen steht in Kapitel {{chapter:install}}. In abgeschotteten Netzen schaltest du die Suche aus. Dann baut Klarix gar keine Verbindung auf.
+Bei Docker Compose ohne Updater sieht das Fenster so aus ({{fig:update-manual}}). Es zeigt die Befehle zum Kopieren und hat keinen Knopf **Aktualisieren**:
+
+![Das Update-Fenster ohne Updater](bilder/update-manual.png "Das Fenster mit den Versionen, den Neuigkeiten und unter So aktualisierst du dem Befehl docker compose pull und up sowie der Zeile image, jeweils mit Kopieren-Knopf")
+
+### Update per Klick (nur Docker Compose)
+
+Voraussetzung ist der **Updater**, ein zusätzlicher, optionaler Dienst. Du schaltest ihn selbst ein und solltest vorher lesen, was du ihm erlaubst (Abschnitt 16.8). Läuft er, steht unter **Installation** „Mit einem Klick“, und das Fenster hat den Knopf **Aktualisieren**.
+
+1. Klicke im Fenster auf **Aktualisieren**.
+2. Klarix fragt **Klarix jetzt aktualisieren?** ({{fig:update-confirm}}) und beschreibt, was passiert. Klicke auf **Aktualisieren**, oder auf **Abbrechen**, wenn du es dir anders überlegt hast.
+3. Läuft gerade eine Bankabfrage, warnt dich Klarix mit dem Fenster **Es läuft gerade etwas**. Ein Update bricht die Abfrage ab. Klicke auf **Abbrechen** und warte, oder auf **Trotzdem aktualisieren**.
+4. Klarix verlangt **dein Passwort** und, wenn du die Zwei-Faktor-Anmeldung nutzt, einen Code (Abschnitt 14.8).
+5. Das Fenster zeigt jetzt den Fortschritt ({{fig:update-progress}}). Du kannst es schließen, die Installation läuft weiter. Den Stand siehst du dann auf der Karte.
+6. Während der Sicherung und des Neustarts ist Klarix für alle Benutzer nicht erreichbar. Die Seite verbindet sich von selbst wieder und lädt sich mit der neuen Version neu.
+7. Danach zeigt das Fenster **Update abgeschlossen** und „Klarix ist jetzt auf {Version}“. Gibt es Neuigkeiten zur neuen Version, öffnen sie sich einmal von selbst (Abschnitt 15.1).
+
+![Die Rückfrage vor dem Update](bilder/update-confirm.png "Das Fenster Klarix jetzt aktualisieren mit dem Hinweis auf Sicherung und Rückkehr und den Knöpfen Abbrechen und Aktualisieren")
+
+![Das Update läuft](bilder/update-progress.png "Das Fenster Update wird installiert mit Fortschrittsbalken und den fünf Schritten, der erste läuft")
+
+Das ganze Update dauert etwa 1 bis 3 Minuten. Bei einer sehr großen Datenbank dauert es länger.
+
+Diese fünf Schritte zeigt das Fenster:
+
+| Schritt | Was geschieht |
+|---|---|
+| Image laden | Der Updater prüft zuerst, ob alles in Ordnung ist (siehe unten). Dann lädt er die neue Version herunter. Klarix läuft dabei noch. |
+| Sicherung | Klarix wird angehalten, damit nichts mehr geschrieben wird. Der Updater sichert die Datenbank in eine Datei. |
+| Sicherung prüfen | Der Updater spielt die Sicherung zur Probe in eine zweite Datenbank ein. Nur eine Sicherung, die sich zurückspielen lässt, zählt. |
+| Neustart | Die neue Version startet. Sie baut die Datenbank bei Bedarf um. |
+| Funktionsprüfung | Der Updater wartet, bis die neue Version gesund meldet und die richtige Versionsnummer nennt. Danach räumt er auf. |
+
+**Was der Updater vor jeder Änderung prüft.** Findet er ein Problem, bricht er ab und ändert nichts. Das Fenster zeigt dann **Update nicht installiert** mit einer Erklärung. Er prüft unter anderem:
+
+- Docker und die Datenbank sind erreichbar.
+- Die gewünschte Version steht in der Liste der veröffentlichten Versionen, gehört zu deinem Kanal und ist **neuer** als die laufende. Klarix wechselt nie auf eine ältere Version.
+- Im Sicherungsordner ist Platz für das Dreifache der Datenbankgröße. Im Datenspeicher der Datenbank (PostgreSQL) ist Platz für das Doppelte.
+- Die Compose-Datei nennt für Klarix einen Kanal-Tag (`latest`, `beta` oder `nightly`) und keine feste Versionsnummer.
+- Die Compose-Datei benutzt für die Daten von Klarix benannte Volumes oder absolute Pfade, keine relativen Ordner wie `./data`. Sonst bekäme die neue Version leere Daten.
+- Auf einem Debian- oder Ubuntu-Rechner steht kein Neustart des Rechners aus.
+
+**Wenn die neue Version nicht startet.** Klarix kehrt dann von selbst zur alten Version zurück:
+
+1. Der Updater hält die neue Version an und startet das alte Image wieder.
+2. Er stellt die Datenbank auf den Stand vor dem Update zurück, aus der geprüften Kopie. Das geschieht immer, sobald die neue Version einmal gestartet war, auch wenn sie keine Umbauten an der Datenbank gemacht hat. Denn Klarix ändert beim Start auch ohne Umbau einzelne Daten.
+3. Er wartet, bis die alte Version wieder gesund ist.
+
+Das Fenster zeigt dann **Update fehlgeschlagen** ({{fig:update-failed}}) und auf der Karte „{Version} läuft wieder“. Die Daten sind auf dem Stand vor dem Update. **Was du in der kurzen Zeit eingegeben hast, in der die neue Version lief, ist weg.** Diese Zeit ist kurz: Sie reicht vom Start der neuen Version bis zum Erkennen des Fehlers, höchstens so lange wie die Wartezeit der Funktionsprüfung (Standard 300 Sekunden). Der Datenbankstand der fehlgeschlagenen Version bleibt zur Fehlersuche als zusätzliche Datenbank erhalten, bis das nächste Update gelingt.
+
+![Das Fenster nach einem fehlgeschlagenen Update](bilder/update-failed.png "Das Fenster Update fehlgeschlagen mit der Fehlermeldung, den fünf Schritten und den zwei Zeilen der Rückkehr")
+
+Misslingt auch die Rückkehr, zeigt Klarix **Update fehlgeschlagen: Eingriff nötig**. Was du dann tust, steht in Abschnitt 19.4.
+
+**Wenn der Updater während des Updates angehalten wird.** Das geschieht zum Beispiel bei `docker compose stop updater` oder wenn der Rechner neu startet. Das Update bleibt dann stehen. Beim nächsten Start des Updaters bringt er den Lauf selbst in Ordnung. Was er tut, hängt davon ab, wie weit das Update war:
+
+| Der Updater wurde angehalten … | Was beim nächsten Start geschieht |
+|---|---|
+| bei der Vorbereitung oder beim Laden des Images | Klarix und die Daten waren nicht verändert. Das Update endet als **Update fehlgeschlagen** mit dem Code `updater.interrupted`. |
+| beim Anhalten von Klarix, bei der Sicherung oder beim Prüfen der Sicherung | Der Updater startet die alte Version wieder. Die Datenbank wurde nicht angetastet. Übrig gebliebene Sicherungsdateien räumt er auf (Abschnitt 17.1). Das Update endet als **Update fehlgeschlagen** mit dem Code `updater.interrupted`. Bis der Updater wieder läuft, ist Klarix nicht erreichbar. |
+| nachdem die neue Version gestartet war (Funktionsprüfung) | Läuft die neue Version gesund, behält der Updater sie und schließt das Update mit dem normalen Aufräumen ab. Es zählt als erfolgreiches Update. Läuft sie nicht gesund, kehrt er vollständig zur alten Version und ihren Daten zurück, wie oben beschrieben. Das Update endet als **Update fehlgeschlagen** mit dem Code `updater.interrupted`. Misslingt die Rückkehr, zeigt Klarix **Update fehlgeschlagen: Eingriff nötig** (Abschnitt 19.4). |
+
+**Hast du Klarix in der Zwischenzeit von Hand geändert**, ändert der Updater beim nächsten Start **nichts**. Das betrifft zum Beispiel `docker compose pull && docker compose up -d` auf eine andere Version oder eine Rückkehr zur alten Version mit neu erstelltem Container. Der Updater erkennt, dass Klarix nicht mehr so eingerichtet ist, wie das Update es verlassen hat. Er tauscht und löscht dann keine Datenbank. Er startet, stoppt und erstellt keinen Container. Er ändert kein Image und keinen Tag und löscht keine Sicherung. Klarix läuft so weiter, wie du es jetzt eingerichtet hast. Das Update endet als **Update unterbrochen · nichts zurückgesetzt**, das Fenster heißt „Update auf {Version} unterbrochen, der Updater hat nichts zurückgesetzt“, der Code ist `updater.recovery_skipped`. Dasselbe passiert, wenn die neue Version nicht gesund läuft und der letzte Schritt des Updates mehr als eine Stunde zurückliegt. Die Datenbank wird dann nicht zurückgetauscht, weil seitdem Daten hinzugekommen sein können. Ein Neustart des Rechners oder von Docker zählt nicht als Änderung von Hand: Er startet die Container nur neu, und der Updater stellt wie oben wieder her.
+
+Was übrig bleibt und was du tust, steht im Protokoll des Updaters (`docker compose logs updater`). Dort sind die Reste des Updates aufgelistet, zum Beispiel die Kopie der Datenbank von vor dem Update, eine Datenbank mit `_failed_` im Namen, der Image-Tag `klarix-rollback` und Sicherungen. Zu jedem Rest steht der Befehl, der ihn entfernt. Du musst nichts davon entfernen. Danach kann ein neues Update laufen.
+
+Wird der Updater während dieser Wiederherstellung noch einmal angehalten, beginnt sie beim nächsten Start von vorn. Ein neuerer Updater übernimmt auch ein Update, das ein älterer Updater unfertig hinterlassen hat.
+
+Im Aktivitätslog stehen dazu die Einträge **Update angefordert**, **Update installiert**, **Update nicht installiert**, **Update fehlgeschlagen, alte Version wiederhergestellt** und **Update fehlgeschlagen, Wiederherstellung fehlgeschlagen** (Abschnitt 14.7).
+
+**Die Sicherung vor dem Update.** Der Updater legt sie im Sicherungsordner ab (Standard: der Ordner `backups` neben der Compose-Datei). Die Datei heißt `klarix-<alte Version>-to-<neue Version>-<Datum>-<Uhrzeit>.dump`. Er behält die Sicherungen der letzten drei erfolgreichen Updates und die Sicherung eines gescheiterten Updates bis zum nächsten Erfolg. Andere Dateien in diesem Ordner fasst er nie an. Wie du eine Sicherung zurückspielst, steht in Abschnitt 17.2.
+
+Nach einem erfolgreichen Update löscht der Updater die Probe-Datenbank und das alte Image. Ist er selbst älter als die neue Version, ersetzt er sich durch die neue. Das klappt nicht überall (Abschnitt 16.8).
+
+> [!WARNUNG] **Grenzen des Updates per Klick.** Lies das, bevor du dich darauf verlässt:
+>
+> - **Platz:** Ist im Sicherungsordner oder im Datenspeicher der Datenbank zu wenig Platz, bricht der Updater ab. Die Meldung nennt den Ort („Zu wenig Platz im Sicherungsordner“ oder „Zu wenig Platz im Datenspeicher der Datenbank (PostgreSQL)“) und die nötigen und freien Megabyte. Schaffe dort Platz und versuche es erneut. Es wurde nichts verändert.
+> - **Lange Umbauten:** Braucht die neue Version beim Start länger als die Wartezeit (Standard 300 Sekunden), wertet der Updater das als Fehler und kehrt zurück. Bei einer sehr großen Datenbank stellst du `UPDATER_HEALTH_TIMEOUT` höher ein (Abschnitt 16.6).
+> - **Besondere Datenbank-Einstellungen:** Die Probe-Kopie, auf die ein Zurücksetzen zurückgreift, enthält die Daten, aber keine Einstellungen und Rechte, die du auf der **Datenbank** selbst gesetzt hast. Bei der Standard-Installation mit einem Datenbankbenutzer spielt das keine Rolle.
+> - **Selbstaktualisierung des Updaters:** Sie ist für Docker Engine unter Linux gedacht. Unter Docker Desktop und bei einem Projektordner auf einem Windows-Laufwerk bleibt der Updater alt, wenn du nichts einstellst (Abschnitt 16.8). Führe dann nach einem Update `docker compose pull updater && docker compose up -d updater` aus.
+> - **Podman:** ist nicht getestet.
+> - **Neustart des Rechners:** Die Prüfung auf einen ausstehenden Neustart gibt es nur auf Debian- und Ubuntu-ähnlichen Rechnern.
 
 ## 14.6 Benutzer verwalten
 
@@ -763,7 +915,14 @@ Auf dem Reiter **Benutzer** ({{fig:admin-users}}) siehst du alle Konten mit Roll
 
 Der Benutzername darf Buchstaben, Ziffern und die Zeichen `.` `_` `-` `@` enthalten. Groß- und Kleinschreibung zählt dabei nicht: „Max“ und „max“ sind derselbe Name.
 
-Auch Namen, die nur wie ein vorhandener Name aussehen, zählen als derselbe Name. Ein Beispiel sind Buchstaben in Vollbreite („ｍａｘ“ statt „max“). Klarix lehnt einen solchen Namen als bereits vergeben ab. Klarix speichert den Namen in seiner normalen Form, also „max“. Namen, die Buchstaben verschiedener Schriften mischen, lehnt Klarix mit einer Erklärung ab, zum Beispiel lateinische und kyrillische Buchstaben in einem Namen. Solche Namen können zum Verwechseln ähnlich aussehen. Ein Name in nur einer Schrift ist erlaubt, auch ein rein kyrillischer.
+Auch Namen, die nur wie ein vorhandener Name aussehen, zählen als derselbe Name. Ein Beispiel sind Buchstaben in Vollbreite („ｍａｘ“ statt „max“). Klarix lehnt einen solchen Namen als bereits vergeben ab. Klarix speichert den Namen in seiner normalen Form, also „max“. Das gilt auch für einige Buchstaben, die Klarix beim Vergleich gleich behandelt: das i ohne Punkt („ı“) und das große İ gelten als i und I, das große scharfe S („ẞ“) gilt als „ß“.
+
+Namen, die Buchstaben verschiedener Schriften mischen, lehnt Klarix mit einer Erklärung ab, zum Beispiel lateinische und kyrillische Buchstaben in einem Namen. Solche Namen können zum Verwechseln ähnlich aussehen. Ein Name in nur einer Schrift ist erlaubt, auch ein rein kyrillischer. Zwei Feinheiten gelten dabei:
+
+- Ziffern anderer Schriften (zum Beispiel arabisch-indische Ziffern) zählen zur Schrift, aus der sie stammen. Die Ziffern 0 bis 9 passen zu jeder Schrift.
+- Seltene lateinische Sonderbuchstaben, die wie gewöhnliche Buchstaben aussehen (zum Beispiel „ɑ“), zählen als eigene Gruppe. Du kannst sie nicht mit gewöhnlichen lateinischen Buchstaben mischen.
+
+Unsichtbare Füllzeichen, die aus Buchstaben der koreanischen Schrift bestehen, aber nichts anzeigen, sind in Namen nicht erlaubt. Klarix meldet dann, dass der Name nur Buchstaben, Ziffern und `.` `_` `-` `@` enthalten darf.
 
 An jedem Benutzer kannst du:
 
@@ -787,7 +946,7 @@ Der Reiter **Aktivitätslog** ({{fig:admin-log}}) ist das Protokoll der Installa
 
 ![Das Aktivitätslog](bilder/admin-log.png "Die Tabelle mit Zeitpunkt, Benutzer, Aktion, Ziel, Details und IP")
 
-Das Protokoll hält unter anderem fest: Anmeldungen und Fehlversuche, Sperren, Rollenänderungen, Passwort- und Benutzeraktionen, Passkeys, geänderte Einstellungen (nur die Namen, nicht die Werte) und das Leeren des Zwischenspeichers. Klarix bietet keine Möglichkeit, Einträge zu ändern oder zu löschen: Das Protokoll wird nur ergänzt.
+Das Protokoll hält unter anderem fest: Anmeldungen und Fehlversuche, Sperren, Rollenänderungen, Passwort- und Benutzeraktionen, Passkeys, geänderte Einstellungen (nur die Namen, nicht die Werte), das Leeren des Zwischenspeichers und jedes Update per Klick mit seinem Ergebnis (Abschnitt 14.5). Klarix bietet keine Möglichkeit, Einträge zu ändern oder zu löschen: Das Protokoll wird nur ergänzt.
 
 ## 14.8 Passwort erneut bestätigen
 
@@ -803,9 +962,9 @@ Die Bestätigung gilt danach 5 Minuten. Du musst deine Änderung nicht noch einm
 
 # 15 Version, Neuigkeiten und Lizenzen {#about}
 
-Diese Angaben stehen unter **Einstellungen** im Reiter **Hilfe und Info** (Abschnitt 13.6, {{fig:about}}). Du erreichst sie über das Benutzermenü. Sie sieht jeder Benutzer.
+Diese Angaben stehen unter **Einstellungen** im Reiter **Hilfe und Info** (Abschnitt 13.6, {{fig:about}}). Du erreichst sie mit dem **i** in der Kopfleiste oder über das Benutzermenü. Die Version, die Neuigkeiten und die Lizenzen sieht jeder Benutzer.
 
-![Der Reiter Hilfe und Info](bilder/about.png "Der Reiter mit den Abschnitten Hilfe, Über Klarix und Lizenzen von Drittanbietern")
+![Der Reiter Hilfe und Info](bilder/about.png "Der Reiter mit den Abschnitten Updates, Hilfe, Über Klarix und Lizenzen von Drittanbietern")
 
 Du findest dort:
 
@@ -814,11 +973,13 @@ Du findest dort:
 
 ## 15.1 Was ist neu
 
-Nach einem Update öffnet Klarix einmal das Fenster **Was ist neu** ({{fig:whatsnew}}). Es zeigt die Änderungen seit deinem letzten Besuch, nach Bereichen geordnet, jede Zeile mit einem Etikett: **Neu**, **Geändert**, **Behoben**, **Sicherheit**, **Entfernt** oder **Veraltet**. Administratoren sehen zusätzlich den Block **Für Admins** mit Änderungen, die nur die Installation betreffen.
+Nach einem Update öffnet Klarix einmal das Fenster **Was ist neu** ({{fig:whatsnew}}), wenn die neue Version Neuigkeiten für dich hat. Es zeigt die Änderungen der Version, die jetzt läuft, nach Bereichen geordnet, jede Zeile mit einem Etikett: **Neu**, **Geändert**, **Behoben**, **Sicherheit**, **Entfernt** oder **Veraltet**. Administratoren sehen zusätzlich den Block **Für Admins** mit Änderungen, die nur die Installation betreffen.
 
 ![Was ist neu](bilder/whatsnew.png "Das Fenster Was ist neu mit einer Version, den Bereichen und dem Block Für Admins")
 
 Du schließt das Fenster mit **Schließen**. Danach öffnet es sich nicht von selbst wieder. Mit **Neuigkeiten anzeigen** unter **Einstellungen** im Reiter **Hilfe und Info** rufst du es jederzeit auf.
+
+Das Fenster zeigt nur die laufende Version. Hast du Versionen übersprungen, klicke auf **Alle Änderungen anzeigen**. Dann siehst du den Verlauf aller Versionen deines Kanals, die neueste zuerst. Administratoren öffnen die Neuigkeiten auch mit **Was ist neu anzeigen** auf der Karte **Updates** (Abschnitt 13.6).
 
 # 16 Installation und Betrieb {#install}
 
@@ -828,83 +989,72 @@ Dieses Kapitel ist für Personen, die Klarix auf einem Server einrichten.
 
 Klarix besteht aus zwei Teilen:
 
-- **Klarix selbst:** ein Programm (als Docker-Container oder als Windows-Installer), das die Webseite ausliefert.
-- **Eine PostgreSQL-Datenbank:** Darin speichert Klarix alle Daten. PostgreSQL ist ein freies Datenbankprogramm. Empfohlen ist **PostgreSQL 19**; **PostgreSQL 18** funktioniert ebenfalls. Die Datenbank und ihr Benutzer müssen **vor dem ersten Start** existieren. Klarix legt die Tabellen beim Start selbst an.
+- **Klarix selbst:** ein Programm (als Docker-Container, mit Docker Compose oder als Windows-Installer), das die Webseite ausliefert.
+- **Eine PostgreSQL-Datenbank:** Darin speichert Klarix alle Daten. PostgreSQL ist ein freies Datenbankprogramm. Empfohlen ist **PostgreSQL 19**; **PostgreSQL 18** funktioniert ebenfalls. Die Datenbank und ihr Benutzer müssen **vor dem ersten Start** existieren, außer du nutzt die mitgelieferte Compose-Datei (Abschnitt 16.2): Sie startet die Datenbank gleich mit. Klarix legt die Tabellen beim Start selbst an.
 
 > [!WARNUNG] **Hinweis für Administratoren, die bisher SQL Server genutzt haben:** SQL Server wird nicht mehr unterstützt, Klarix läuft nur mit **PostgreSQL**. Übertrage deine Daten **vor dem Update** nach PostgreSQL; eine automatische Umwandlung gibt es nicht. Ist in deiner Einrichtung noch `DB_PROVIDER=mssql` oder `DB_PROVIDER=sqlserver` gesetzt (oder ein anderer unbekannter Wert), bricht Klarix beim Start mit einer klaren Meldung ab und läuft nicht mit etwas anderem weiter. Entferne die Einstellung `DB_PROVIDER` oder setze sie auf `postgres` und trage `DB_HOST`, `DB_USER` und `DB_PASSWORD` ein.
 
 Sobald Klarix läuft, erreichst du es im Browser über die Adresse des Servers und einen Port, zum Beispiel `http://192.0.2.10:8080`. Die Voreinstellung für den Port ist **8080**. Im Container hört Klarix immer auf Port 80, den Port auf dem Server legst du selbst fest.
 
-## 16.2 Docker
+## 16.2 Docker Compose
 
-Das fertige Image heißt `ghcr.io/sushiflux/klarix`. Es gibt drei **Kanäle** als Tags:
+**Docker** führt Programme in abgeschlossenen „Containern“ aus. **Docker Compose** startet mehrere Container nach einer gemeinsamen Datei. Das ist der empfohlene Weg, Klarix mit Docker zu betreiben. Das fertige Image heißt `ghcr.io/sushiflux/klarix`.
+
+Die mitgelieferte Compose-Datei startet:
+
+- **klarix:** die App.
+- **postgres:** die Datenbank (PostgreSQL 19). Sie hat keinen Port nach außen. Nur die App, der Sicherungsdienst und der Updater erreichen sie.
+- **postgres-backup:** ein Dienst, der die Datenbank alle 6 Stunden sichert (Abschnitt 17.1).
+- **updater:** der Dienst für Updates per Klick. Er ist **ausgeschaltet**, bis du ihn einschaltest (Abschnitt 16.8).
+
+Es gibt drei **Kanäle** als Tags:
 
 | Tag | Inhalt |
 |---|---|
 | `latest` | nur vollständige Releases (Standard) |
 | `beta` | Betas und Releases |
 | `nightly` | Nightlies und Releases |
-| Versionsnummer, zum Beispiel `2026.11.12` | genau diese Version |
+| Versionsnummer, zum Beispiel `2026.11.12` | genau diese Version (kein Update per Klick, siehe Abschnitt 16.8) |
 
-Ein Beispiel mit Docker Compose, das auch die Datenbank startet. Ersetze `<eigenes-langes-passwort>` an beiden Stellen durch dasselbe, zufällig erzeugte Passwort (zum Beispiel mit `openssl rand -hex 24`); Beispielwerte gibt es hier bewusst nicht:
+**Einrichten:**
 
-```yaml
-services:
-  db:
-    image: postgres:19
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: klarix
-      POSTGRES_USER: klarix_user
-      POSTGRES_PASSWORD: <eigenes-langes-passwort>
-    volumes:
-      - db-data:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U klarix_user -d klarix"]
-      interval: 5s
-      retries: 10
+1. Lade von der Release-Seite des Projekts die Dateien `klarix-compose.yaml` und `klarix.env.example`. Die Datei zu einer Nightly-Version startet schon im Kanal `nightly`, die zu einem Release im Kanal `latest`.
+2. Lege einen leeren Ordner an. Speichere die erste Datei darin als `compose.yaml` und die zweite als `.env` (mit dem Punkt am Anfang).
+3. Öffne `.env` und trage hinter `POSTGRES_PASSWORD=` ein langes, zufälliges Passwort ein, zum Beispiel erzeugt mit `openssl rand -hex 24`. Beispielwerte gibt es hier bewusst nicht. Halte die Datei geheim, sie enthält ein Passwort.
+4. Starte mit `docker compose up -d` im Ordner mit den beiden Dateien.
+5. Öffne `http://127.0.0.1:8080` auf dem Server und richte das erste Konto mit dem Setup-Code ein (Abschnitt 2.1). Den Code zeigt dir `docker compose logs klarix`. Suche die Zeile „Ersteinrichtung offen“. Klarix schreibt sie bei jedem Start erneut, solange die Einrichtung offen ist. Findest du sie nicht, zum Beispiel weil das Protokoll abgeschnitten ist, lies die Datei: `docker compose exec -u 1000:1000 klarix cat /data/setup-code.txt` (mit deinen Werten für `PUID` und `PGID`, falls du sie geändert hast).
 
-  klarix:
-    image: ghcr.io/sushiflux/klarix:latest
-    restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
-    ports:
-      - "8080:80"
-    volumes:
-      - klarix-data:/data
-    environment:
-      DB_HOST: db
-      DB_PORT: "5432"
-      DB_NAME: klarix
-      DB_USER: klarix_user
-      DB_PASSWORD: <eigenes-langes-passwort>
-      ALLOWED_HOSTS: klarix.example.com
-      PUID: "1000"
-      PGID: "1000"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop: [ALL]
-    cap_add: [CHOWN, SETUID, SETGID]
-    read_only: true
-    tmpfs:
-      - /tmp
+Setze das Passwort **vor dem ersten Start**. Die Datenbank speichert es in ihrem Volume. Eine spätere Änderung in `.env` ändert das gespeicherte Passwort nicht. Ändere es dann zuerst in der Datenbank (`ALTER USER klarix PASSWORD '…'`).
 
-volumes:
-  db-data:
-  klarix-data:
-```
+Das sind die Einstellungen in `.env`:
 
-1. Speichere die Datei als `docker-compose.yml` und passe die Werte an.
-2. Starte mit `docker compose up -d`.
-3. Öffne `http://<Server>:8080` und richte das erste Konto mit dem Setup-Code ein (Abschnitt 2.1). Den Code zeigt dir `docker compose logs klarix`. Suche die Zeile „Ersteinrichtung offen“. Das Log bleibt bei einem Neustart erhalten. Legst du den Container neu an, ist es leer. Dann hilft die Datei: `docker compose exec -u 99:100 klarix cat /data/setup-code.txt` (mit deinen Werten für `PUID` und `PGID`, falls du sie geändert hast).
+| Einstellung | Bedeutung |
+|---|---|
+| `POSTGRES_PASSWORD` | Pflicht. Das Passwort der Datenbank (für die Datenbank, die App, den Sicherungsdienst und den Updater). |
+| `KLARIX_TAG` | Der Kanal: `latest`, `beta` oder `nightly` (Standard `latest`). Der Tag legt auch fest, welche Updates Klarix anbietet. |
+| `KLARIX_BIND` | Adresse, auf der Klarix lauscht. Standard `127.0.0.1`: nur dieser Rechner. Dann gehört ein Reverse Proxy mit HTTPS davor (Abschnitt 16.5). `0.0.0.0` öffnet Klarix für das ganze Netz, zum Beispiel für ein vertrauenswürdiges Heimnetz. |
+| `KLARIX_PORT` | Port auf dem Rechner (Standard 8080). Wähle einen anderen, wenn er belegt ist. Im Container ist es immer 80. |
+| `PUID`, `PGID` | Benutzer und Gruppe, unter denen die App, der Sicherungsdienst und der Updater laufen (Standard 1000). Deine eigenen Werte zeigen `id -u` und `id -g`. `0` wird abgelehnt. **App und Updater müssen dieselben Werte haben**, denn sie teilen sich den Ordner `/update`. Trage sie nur hier ein, nicht bei einem einzelnen Dienst in `compose.yaml`. Was bei verschiedenen Werten geschieht, steht in Abschnitt 16.8. |
+| `ALLOWED_HOSTS`, `TRUSTED_PROXIES` | Erlaubte Namen und Reverse Proxys (Abschnitt 16.5). |
+| `KLARIX_BACKUP_DIR` | Ordner für die Sicherungen (Standard `./backups`, also neben der Compose-Datei). Es soll ein Ordner auf dem Rechner sein, kein Docker-Volume (Abschnitt 17.1). |
+| `KLARIX_BACKUP_INTERVAL_HOURS`, `KLARIX_BACKUP_KEEP_RECENT`, `KLARIX_BACKUP_KEEP_DAILY_DAYS` | Abstand der Sicherungen in Stunden (6), Zahl der neuesten Sicherungen (20) und Tage, für die die erste Sicherung eines Tages bleibt (60). |
+| `COMPOSE_PROFILES` | Schaltet den Updater ein: `COMPOSE_PROFILES=updater` (Abschnitt 16.8). |
+| `DOCKER_SOCKET` | Pfad zum Docker-Socket für den Updater (Standard `/var/run/docker.sock`). Bei Docker ohne Root-Rechte (Rootless) ist es `/run/user/<Benutzer-ID>/docker.sock`, bei Docker Desktop `/run/host-services/docker.proxy.sock` (Abschnitt 16.8). |
+| `UPDATER_HEALTH_TIMEOUT` | Sekunden, die die neue Version nach einem Update zum Starten hat (Standard 300). |
+
+Die Datei `.env` ist die **einzige** Quelle für diese Einstellungen. Compose liest sie beim Start und der Updater später noch einmal. Der Updater sieht keine Variablen aus der Shell, in der du `docker compose up` eingegeben hast. Trage deshalb jede Einstellung in `.env` ein.
+
+Weitere Einstellungen aus Abschnitt 16.6 (zum Beispiel `FINTS_ALLOW_PRIVATE_HOSTS`) trägst du in `compose.yaml` beim Dienst `klarix` unter `environment:` ein.
 
 Gut zu wissen:
 
 - Der Container läuft **nie als root**. Mit `PUID` und `PGID` legst du den Benutzer fest. Der Wert `0` wird abgelehnt.
-- Alles, was Klarix schreibt, liegt im Volume `/data`: die erzeugten Schlüssel (Datei `klarix_secrets.env`, bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`), und der Setup-Code. Das Protokoll schreibt Klarix nicht in eine Datei, sondern auf die Konsole des Containers (`docker compose logs klarix`). Die Schlüssel erzeugt Klarix beim ersten Start selbst. Du musst sie nirgends eintragen.
+- Alles, was Klarix schreibt, liegt im Volume `data`, das Docker `klarix_data` nennt: die erzeugten Schlüssel (Datei `klarix_secrets.env`, bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`) und der Setup-Code. Das Protokoll schreibt Klarix nicht in eine Datei, sondern auf die Konsole des Containers (`docker compose logs klarix`). Die Schlüssel erzeugt Klarix beim ersten Start selbst. Du musst sie nirgends eintragen.
 - Das Wurzel-Dateisystem des Containers ist schreibgeschützt. Das ist beabsichtigt.
+- Die Daten liegen absichtlich in **benannten Volumes** und nicht in Ordnern wie `./data`. Der Updater erstellt den Container aus seinem eigenen Container heraus neu. Ein relativer Ordner würde dort auf den falschen Pfad zeigen, und Klarix startete mit leeren Daten. Füge dem Dienst `klarix` deshalb keine relativen Pfade hinzu.
+- Ein Update der PostgreSQL-Hauptversion (zum Beispiel von 19 auf 20) ist kein reiner Tag-Wechsel. Das Datenformat ändert sich, du brauchst eine Sicherung und eine Wiederherstellung in ein neues Volume.
+
+Hast du schon einen PostgreSQL-Server, startest du nur das Image `ghcr.io/sushiflux/klarix` mit den Einstellungen `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` und `DB_PASSWORD` (Abschnitt 16.6). Die Datenbank und ihr Benutzer müssen dann schon existieren. Die automatische Sicherung und das Update per Klick gibt es in diesem Fall nicht.
 
 ## 16.3 Unraid
 
@@ -967,7 +1117,7 @@ Ein **Reverse Proxy** ist ein Programm vor Klarix (zum Beispiel Nginx Proxy Mana
 
 ## 16.6 Weitere Einstellungen
 
-Du setzt sie als Umgebungsvariablen des Containers oder, beim Windows-Installer, in der Datei `appsettings.Production.json` im Ordner `klarix-backend` (danach startest du die Website im IIS-Manager neu).
+Du setzt sie als Umgebungsvariablen des Containers (bei Docker Compose in `compose.yaml` beim Dienst `klarix` unter `environment:`, Abschnitt 16.2) oder, beim Windows-Installer, in der Datei `appsettings.Production.json` im Ordner `klarix-backend` (danach startest du die Website im IIS-Manager neu).
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -975,20 +1125,111 @@ Du setzt sie als Umgebungsvariablen des Containers oder, beim Windows-Installer,
 | `ALLOWED_HOSTS` | erlaubte Hostnamen (Abschnitt 16.5) |
 | `TRUSTED_PROXIES` | vertrauenswürdige Reverse Proxys (Abschnitt 16.5) |
 | `FINTS_ALLOW_PRIVATE_HOSTS` | Standard `false`. Mit `true` erlaubt Klarix auch FinTS-Adressen im eigenen Netz, nur für einen Bank-Testserver oder ein FinTS-Gateway bei dir zu Hause. Unbestimmte, Multicast-, reservierte und Cloud-Metadaten-Adressen bleiben immer gesperrt. Ein ausgehender Proxy (`HTTPS_PROXY`) wird für FinTS nicht benutzt: Klarix braucht direkten Zugang zu den Banken im Internet. |
-| `PUID`, `PGID` | Benutzer und Gruppe, unter denen der Container läuft (Standard 99 und 100) |
+| `PUID`, `PGID` | Benutzer und Gruppe, unter denen der Container läuft (Standard 99 und 100, in der Compose-Datei 1000) |
 | `Encryption__PreviousKey` | nur für einen Schlüsselwechsel: der bisherige Schlüssel, damit gespeicherte Bankzugangsdaten beim nächsten Start umgeschlüsselt werden |
 | `UPDATE_REPOSITORY`, `UPDATE_API_BASE` | selten nötig: ein anderes Projekt oder ein Spiegel für die Update-Suche |
+| `UPDATER_HEALTH_TIMEOUT` | nur mit dem Updater, in `.env`: Sekunden, die die neue Version nach einem Update zum Starten hat (Standard 300). Erhöhe sie bei einer sehr großen Datenbank (Abschnitt 14.5). |
+| `KLARIX_UPDATE_SOURCE_ALLOW_HTTP` | nur für Tests des Projekts. Setze sie nie: Sie erlaubt eine ungesicherte Quelle für Updates. |
 
 Die beiden Schlüssel von Klarix (für die Anmeldung und für die Verschlüsselung der Bankdaten) erzeugt Klarix beim ersten Start selbst. Sie müssen mindestens 32 Zeichen lang sein und dürfen kein bekannter Platzhalter sein. Sonst verweigert Klarix den Start.
 
 ## 16.7 Aktualisieren
 
-1. Sichere die Datenbank und den Datenordner (Kapitel {{chapter:backup}}).
-2. **Docker:** `docker compose pull && docker compose up -d`. **Unraid:** im Docker-Reiter **Check for Updates**, dann **Update**. **Windows:** den neuen Installer ausführen.
-3. Öffne Klarix. Es legt neue Datenbank-Tabellen von selbst an. Beim ersten Start nach einem Update schlüsselt Klarix gespeicherte Bankzugangsdaten auf das aktuelle, stärkere Verfahren um.
-4. Als Administrator siehst du unter **Was ist neu** den Block **Für Admins**. Lies ihn, wenn eine Einstellung nötig ist.
+Wie Klarix neue Versionen findet und anzeigt, steht in Abschnitt 14.5. So installierst du sie:
 
-## 16.8 Umstieg von Fluxo {#from-fluxo}
+| Installation | Wie du aktualisierst |
+|---|---|
+| Docker Compose **mit Updater** | Ein Klick auf **Aktualisieren** im Update-Fenster. Klarix sichert vorher die Datenbank und kehrt bei einem Fehler von selbst zurück (Abschnitt 14.5). |
+| Docker Compose **ohne Updater** | Sichere die Datenbank (Kapitel {{chapter:backup}}), dann `docker compose pull && docker compose up -d`. |
+| Unraid | Im Docker-Reiter **Check for Updates**, dann **Update**. |
+| Windows Server | Den neuen Installer über die bestehende Installation ausführen (Abschnitt 16.4). |
+
+Nach jedem Update:
+
+1. Öffne Klarix. Es legt neue Datenbank-Tabellen von selbst an. Beim ersten Start nach einem Update schlüsselt Klarix gespeicherte Bankzugangsdaten auf das aktuelle, stärkere Verfahren um.
+2. Als Administrator siehst du unter **Was ist neu** den Block **Für Admins**. Lies ihn, wenn eine Einstellung nötig ist.
+
+Bei Unraid und Windows Server hat sich nichts geändert: Klarix zeigt dir dort die Schritte, installiert aber nichts selbst.
+
+## 16.8 Updates per Klick einrichten (Docker Compose) {#updater}
+
+Mit dem **Updater** installierst du neue Versionen mit einem Klick in Klarix. Er ist ein eigener Container neben Klarix und **optional**. Ohne ihn bleibt alles beim Alten: Klarix zeigt, dass eine neue Version da ist, und die Befehle zum Aktualisieren.
+
+> [!WARNUNG] **Was du dem Updater erlaubst.** Der Updater steuert Docker auf deinem Rechner. Dafür bekommt er den **Docker-Socket**, die Schnittstelle, über die Programme Docker Befehle geben. Wer darüber Container anlegen kann, hat auf dem Rechner Root-Rechte, also alle Rechte. Schalte den Updater deshalb nur auf einem Rechner ein, bei dem du das in Kauf nimmst. Updates von Hand bleiben immer möglich.
+
+Das tut der Updater, und das tut er nie:
+
+- Er hat **keinen Port** und ist aus dem Netz nicht erreichbar. Er nimmt eine einzige Eingabe an: eine Datei, die Klarix im gemeinsamen Ordner `/update` ablegt. Darin steht eine Versionsnummer.
+- Er glaubt dieser Datei nicht blind. Er sucht die Version selbst in der offiziellen Liste der Veröffentlichungen. Er installiert nur eine **neuere** Version deines Kanals, **nie eine ältere**.
+- Klarix selbst bekommt **keine** Docker-Rechte. Ein Benutzer kann dem Updater keine Befehle geben, sondern nur dieses eine Update anstoßen.
+- Der Updater läuft nicht als root, mit schreibgeschütztem Dateisystem und nur vier Rechten (CHOWN, SETUID, SETGID und KILL). Das Recht KILL braucht nur der kleine Startprozess des Containers, damit der Updater beim Anhalten des Containers geordnet beendet wird. Das Programm des Updaters selbst läuft ohne besondere Rechte.
+- Nur ein Administrator kann ein Update anstoßen, und er muss sein Passwort bestätigen (Abschnitt 14.5).
+
+**Einschalten:**
+
+1. Öffne `.env` im Ordner mit der Compose-Datei.
+2. Entferne in der Zeile `# COMPOSE_PROFILES=updater` das `#` am Anfang.
+3. Starte mit `docker compose up -d`. Compose lädt dabei das Image `ghcr.io/sushiflux/klarix-updater` und startet den Dienst `updater`.
+4. Prüfe mit `docker compose ps`, dass der Dienst `updater` läuft und „healthy“ ist.
+5. Öffne in Klarix **App-Administration**, **System**, Karte **Updates**. Unter **Installation** muss „Mit einem Klick (Updater …)“ stehen. Das dauert nach dem Start bis zu 90 Sekunden.
+
+Das Image des Updaters muss ohne Anmeldung abrufbar sein. Meldet Docker beim Laden eine fehlende Berechtigung, bleibt es bei Updates von Hand.
+
+**Ausschalten:** Setze das `#` in `.env` wieder davor und führe `docker compose stop updater` aus. Halte den Updater nicht an, solange ein Update läuft: Das Update bleibt dann stehen, und der Updater bringt es beim nächsten Start in Ordnung (Abschnitt 14.5); war Klarix gerade angehalten, ist es bis dahin nicht erreichbar.
+
+Wichtig für den Betrieb:
+
+- **Alles in `.env`:** Der Updater ruft Compose selbst auf. Er sieht nur die Einstellungen in `.env` und in `compose.yaml`, keine Variablen aus deiner Shell. Trage deshalb auch `COMPOSE_PROFILES=updater` und jede andere Einstellung dort ein.
+- **Platz:** Die Sicherung vor dem Update braucht im Sicherungsordner das Dreifache der Datenbankgröße. Die Probe-Kopie braucht im Datenspeicher der Datenbank (PostgreSQL) das Doppelte. Reicht der Platz nicht, bricht der Updater ab, ohne etwas zu ändern.
+- **Feste Versionsnummer:** Steht beim Dienst `klarix` ein Tag mit einer Versionsnummer, verweigert der Updater das Update. Nutze `latest`, `beta` oder `nightly` (`KLARIX_TAG` in `.env`).
+- **Gleiche PUID und PGID:** Klarix und der Updater müssen mit denselben Werten laufen. Die mitgelieferte Compose-Datei sorgt dafür von selbst. Mehr dazu unten.
+- **Alter Updater:** Meldet Klarix, der Updater spreche ein anderes Protokoll, aktualisiere ihn von Hand mit `docker compose pull updater && docker compose up -d updater`.
+- **Selbstaktualisierung:** Ein älterer Updater ersetzt sich nach einem Update selbst. Das klappt nicht überall. Mehr dazu unten.
+- **Docker ohne Root-Rechte (Rootless):** Trage den Pfad des Sockets bei `DOCKER_SOCKET` ein (Abschnitt 16.2).
+- **Test-Schalter:** Die Einstellung `KLARIX_UPDATE_SOURCE_ALLOW_HTTP` ist nur für Tests des Projekts. Setze sie nie. Sie erlaubt eine ungesicherte Quelle für Updates.
+- **Nicht getestet:** Podman.
+
+### Gleiche PUID und PGID
+
+Klarix und der Updater lesen und schreiben beide den Ordner `/update`. Deshalb müssen für beide dieselben Werte für `PUID` und `PGID` gelten. Mit der mitgelieferten Compose-Datei ist das so, denn beide Dienste lesen die Werte aus `.env`. Es geht nur schief, wenn du bei einem Dienst in `compose.yaml` eigene Werte einträgst.
+
+So erkennst du verschiedene Werte:
+
+- Der Updater startet nicht. Klarix übergibt den Ordner bei jedem Start an seinen Benutzer, und der Updater übernimmt ihn nie von Klarix. Im Protokoll des Updaters (`docker compose logs updater`) steht: „Der Ordner '/update' gehört …, der Updater läuft aber als …“. Docker startet den Dienst immer wieder neu.
+- In der App-Administration steht unter **Installation** „Von Hand, die Schritte stehen im Update-Fenster“.
+- Kann Klarix den Ordner selbst nicht lesen, weil er einem anderen Benutzer gehört, steht dort stattdessen „Von Hand: Klarix darf den Austauschordner des Updaters nicht lesen (PUID und PGID in der .env prüfen, siehe Update-Fenster)“. Das Update-Fenster zeigt dann einen Hinweis mit dem Befehl `docker compose up -d` zum Kopieren ({{fig:update-denied}}). Im Protokoll von Klarix steht die Warnung „Klarix und der Updater müssen mit derselben PUID und PGID laufen“.
+
+![Hinweis bei verschiedener PUID oder PGID](bilder/update-denied.png "Der Abschnitt So aktualisierst du im Update-Fenster mit den Befehlen zum Kopieren und dem Hinweis, dass Klarix den Austauschordner des Updaters nicht lesen darf")
+
+So behebst du es:
+
+1. Trage `PUID` und `PGID` nur in `.env` ein, bei keinem einzelnen Dienst in `compose.yaml`.
+2. Führe `docker compose up -d` aus. Das legt beide Dienste neu an. Klarix übergibt den Ordner beim Start an seinen Benutzer, und der Updater startet danach von selbst.
+3. Hilft das nicht, übergib den Ordner einmal von Hand. Den Namen des Volumes zeigt `docker volume ls`. Bei der mitgelieferten Compose-Datei heißt es `klarix_update`. Setze deine Werte für `PUID` und `PGID` ein:
+
+    ```bash
+    docker run --rm -v klarix_update:/update alpine chown -R 1000:1000 /update
+    ```
+
+### Der Updater ersetzt sich selbst
+
+Nach einem erfolgreichen Update ersetzt sich ein älterer Updater durch die neue Version. Dafür startet er kurz einen Hilfscontainer. Dessen Ergebnis steht danach im Protokoll des Updaters (`docker compose logs updater`). Ein Fehler dabei lässt das Update von Klarix unberührt.
+
+Das ist für Docker Engine unter Linux gedacht. In diesen Fällen überspringt der Updater die Selbstaktualisierung und bleibt alt:
+
+- **Docker Desktop:** `DOCKER_SOCKET` in `.env` muss `/run/host-services/docker.proxy.sock` sein (Abschnitt 16.2). Mit dem Standardwert überspringt der Updater die Selbstaktualisierung.
+- **Projektordner auf einem Windows-Laufwerk:** Liegt der Ordner mit der Compose-Datei unter Windows auf einem Laufwerk mit Buchstaben, zum Beispiel `C:`, überspringt der Updater die Selbstaktualisierung.
+- **Sonderzeichen im Pfad:** Der Pfad des Projektordners darf nur Buchstaben, Ziffern und die Zeichen `.` `_` `@` `+` `-` enthalten, keine Leerzeichen.
+
+Im Protokoll steht dann „Selbstaktualisierung übersprungen“ mit dem Grund. Aktualisiere den Updater in diesem Fall von Hand:
+
+```bash
+docker compose pull updater && docker compose up -d updater
+```
+
+Was beim Update geschieht und welche Grenzen es gibt, steht in Abschnitt 14.5. Was du bei einem Fehler tust, steht in Abschnitt 19.4.
+
+## 16.9 Umstieg von Fluxo {#from-fluxo}
 
 Klarix hieß früher **Fluxo**. Nur der Name hat sich geändert. Deine Daten, Konten, Anmeldungen und Einstellungen bleiben, wie sie sind. Dieser Abschnitt sagt dir, was du bei einer bestehenden Installation tun musst und was nicht.
 
@@ -1022,18 +1263,104 @@ Klarix speichert Daten an **zwei Orten**. Sichere **beide**, und zwar möglichst
 | Was | Wo | Wozu |
 |---|---|---|
 | Die **Datenbank** | in PostgreSQL | Konten, Buchungen, Budgets, Benutzer, Einstellungen |
-| Der **Datenordner** | bei Docker `/data`, bei Unraid `/mnt/user/appdata/klarix`, bei Windows `klarix-data` (bei Installationen aus der Fluxo-Zeit `/mnt/user/appdata/fluxo` und `fluxo-data`) | Schlüssel und Signaturschlüssel |
+| Der **Datenordner** | bei Docker Compose das Volume `klarix_data` (im Container `/data`), bei Unraid `/mnt/user/appdata/klarix`, bei Windows `klarix-data` (bei Installationen aus der Fluxo-Zeit `/mnt/user/appdata/fluxo` und `fluxo-data`) | Schlüssel und Signaturschlüssel |
 
 > [!WARNUNG] Ohne den Verschlüsselungsschlüssel im Datenordner kann Klarix die gespeicherten Bankzugangsdaten nicht mehr lesen. Die Bankverbindungen müsstest du dann neu anlegen. Sichere den Ordner deshalb zusammen mit der Datenbank.
 
 ## 17.1 Sichern
 
+### Automatisch mit Docker Compose
+
+Die mitgelieferte Compose-Datei (Abschnitt 16.2) enthält den Dienst **postgres-backup**. Er sichert die **Datenbank** von selbst:
+
+- Er macht eine Sicherung bei jedem Start der Dienste und danach alle 6 Stunden (`KLARIX_BACKUP_INTERVAL_HOURS`).
+- Eine Sicherung bleibt nur, wenn sich die Daten seit der letzten geändert haben. Außerdem prüft der Dienst, ob er sie wieder lesen kann. Eine kaputte oder unveränderte Sicherung wirft er weg. So verdrängt eine leere Datenbank nach einem Datenverlust nie die letzten guten Sicherungen.
+- Die Dateien liegen im Sicherungsordner (`KLARIX_BACKUP_DIR`, Standard `backups` neben der Compose-Datei). Der Ordner liegt bewusst auf dem Rechner und nicht in einem Docker-Volume. Entfernst du die Volumes, bleiben die Sicherungen erhalten.
+  - `backups/auto/recent`: die 20 neuesten Sicherungen (`KLARIX_BACKUP_KEEP_RECENT`).
+  - `backups/auto/daily`: die erste Sicherung jedes Tages, 60 Tage lang (`KLARIX_BACKUP_KEEP_DAILY_DAYS`).
+  - Dateien, die du selbst neben den Ordner `auto` legst, fasst der Dienst nie an.
+  - Dazu kommen die Sicherungen des Updaters vor jedem Update (Abschnitt 14.5), direkt im Ordner `backups`.
+- Die Dateien sind nur für den Benutzer lesbar, unter dem sie angelegt werden (`PUID`). Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten. Schütze den Ordner wie die Datenbank selbst.
+- `docker compose ps` zeigt, ob die letzte Sicherung geklappt hat: Der Dienst `postgres-backup` ist dann „healthy“. Warum nicht, steht in `docker compose logs postgres-backup`.
+- Eine Sicherung sofort: `docker compose kill -s USR1 postgres-backup`.
+
+Die automatische Sicherung deckt **nur die Datenbank** ab. Den **Datenordner** mit den Schlüsseln sicherst du selbst. Bei Docker Compose liegt er im Volume `klarix_data`. Ein Beispiel, das ihn in eine Datei im aktuellen Ordner packt:
+
+```bash
+docker run --rm -v klarix_data:/data -v "$PWD":/out alpine tar czf /out/klarix-data.tar.gz -C /data .
+```
+
+Die Sicherungen liegen auf demselben Rechner wie Klarix. Kopiere sie zusätzlich auf einen **anderen** Datenträger oder Rechner, sonst gehen sie mit dem Rechner verloren.
+
+### Sicherungen eines unterbrochenen Updates (Docker Compose)
+
+Wird der Updater mitten in der Sicherung beendet, zum Beispiel weil der Rechner neu startet, startet er beim nächsten Start die alte Version wieder (Abschnitt 14.5). Außerdem räumt er im Ordner `backups` die Dateien dieses einen Updates auf. Neben einer Sicherung `klarix-….dump` liegt normalerweise eine Datei `klarix-….dump.sha256` mit der Prüfsumme. Das kann der Updater aufräumen:
+
+- Eine Datei mit der Endung `.tmp` ist unvollständig. Der Updater löscht sie, ebenso eine versteckte `.tmp`-Datei, deren Name mit einem Punkt beginnt.
+- Fehlt nur die Datei `.sha256` und lässt sich die Sicherung lesen, trägt der Updater die Prüfsumme nach. Die Sicherung ist dann wie nach einem normalen Update.
+- Fehlt die Datei `.sha256` und lässt sich die Sicherung nicht lesen, benennt der Updater sie in `klarix-….dump.unverified` um. Im Protokoll (`docker compose logs updater`) steht dann „… ist nicht vollständig lesbar und hat keine Prüfsumme“.
+
+Eine Datei mit der Endung `.unverified` gilt **nicht als geprüfte Sicherung**. Verlass dich nicht darauf. Die Datenbank ist ohnehin auf den Stand vor dem Update zurückgesetzt, du brauchst die Datei also nicht. So prüfst du sie trotzdem. Ersetze `DATEI` durch den Namen der Datei:
+
+```bash
+docker compose exec -T postgres pg_restore --list < backups/DATEI.unverified
+```
+
+Zeigt der Befehl einen Fehler, ist die Datei unbrauchbar, und du kannst sie löschen. Zeigt er eine Liste, lässt sich die Datei lesen. Ob sie vollständig ist, zeigt aber nur ein Zurückspielen auf einem Testrechner. Nimm sie für ein echtes Zurückspielen (Abschnitt 17.2) nur, wenn du keine andere Sicherung hast. Der Updater löscht die Datei selbst beim Aufräumen nach dem nächsten erfolgreichen Update.
+
+### Von Hand (alle anderen Installationen)
+
 1. **Datenbank:** Erzeuge eine Sicherungsdatei mit dem Werkzeug von PostgreSQL, zum Beispiel `pg_dump -h <Host> -U <Benutzer> -d klarix -Fc -f klarix-2026-11-26.dump`.
-2. **Datenordner:** Kopiere den ganzen Ordner (bei Docker das Volume `klarix-data`).
+2. **Datenordner:** Kopiere den ganzen Ordner (bei Docker das Volume `klarix_data`).
 3. Lege beide Sicherungen auf einem **anderen** Datenträger oder Rechner ab.
 4. Wiederhole das regelmäßig, zum Beispiel automatisch jede Nacht.
 
 ## 17.2 Wiederherstellen
+
+### Docker Compose
+
+Das Zurückspielen ersetzt die **ganze** Datenbank. Führe die Befehle im Ordner mit der Compose-Datei aus. Ersetze `DATEI` durch eine Datei aus `backups/auto/recent`, `backups/auto/daily` oder, für den Stand vor einem Update, aus `backups`. Passe dann auch den Ordner im letzten Befehl an.
+
+1. Sichere zuerst den jetzigen Stand, damit du einen Weg zurück hast:
+
+    ```bash
+    docker compose kill -s USR1 postgres-backup
+    ```
+
+    Prüfe in `docker compose logs postgres-backup`, dass die Zeile „Sicherung angelegt und geprüft: …“ oder „Keine Änderung seit der letzten Sicherung - übersprungen.“ erscheint. Jede Zeile beginnt mit `[Klarix-Sicherung`, Datum und Uhrzeit.
+2. Halte die App und den Updater an, damit niemand schreibt:
+
+    ```bash
+    docker compose stop klarix updater
+    ```
+
+3. Ersetze die Datenbank:
+
+    ```bash
+    docker compose exec -T postgres dropdb -U klarix --force klarix
+    docker compose exec -T postgres createdb -U klarix klarix
+    docker compose exec -T postgres pg_restore -U klarix -d klarix --no-owner --exit-on-error < backups/auto/recent/DATEI
+    ```
+
+4. Starte die App wieder: `docker compose start klarix`. Sie baut die Datenbank beim Start auf ihre Version um, falls nötig.
+5. Öffne Klarix und prüfe deine Daten.
+
+Eine Sicherung einer **älteren** Klarix-Version kannst du in eine neuere App zurückspielen. Umgekehrt nicht: Eine Sicherung einer neueren Version spielst du nur in die Version zurück, die sie angelegt hat.
+
+Den Datenordner stellst du aus dem Archiv `klarix-data.tar.gz` wieder her, das du in Abschnitt 17.1 gemacht hast. Klarix muss dabei angehalten sein. Führe die Befehle im Ordner aus, in dem das Archiv liegt:
+
+1. Halte die App an: `docker compose stop klarix`.
+2. Packe das Archiv in das Volume aus:
+
+    ```bash
+    docker run --rm -v klarix_data:/data -v "$PWD":/in:ro alpine tar xzf /in/klarix-data.tar.gz -C /data
+    ```
+
+3. Starte die App wieder: `docker compose start klarix`.
+
+Der Befehl ersetzt gleichnamige Dateien im Volume `klarix_data`. Besitzer und Rechte der Dateien stammen aus dem Archiv. Spielst du auch die Datenbank zurück, mach das zuerst (Schritt 1 bis 3 oben) und lass Schritt 4 oben aus: Dann startet die App erst mit dem letzten Befehl hier.
+
+### Alle anderen Installationen
 
 1. Stoppe Klarix.
 2. Spiele die Datenbank zurück, zum Beispiel mit `pg_restore -h <Host> -U <Benutzer> -d klarix --clean --if-exists klarix-2026-11-26.dump`.
@@ -1056,12 +1383,15 @@ Klarix läuft auf deinem eigenen Server. Du entscheidest, wer darauf zugreift.
 
 **Im Datenordner auf dem Server:** die Schlüssel von Klarix und, bis zur Einrichtung, der Setup-Code.
 
+**Im Sicherungsordner auf dem Server (Docker Compose):** die automatischen Sicherungen der Datenbank und die Sicherungen vor einem Update. Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten, aber nicht die Schlüssel. Nur der Benutzer, unter dem Klarix läuft (`PUID`), kann sie lesen.
+
 **In deinem Browser:** die Anmeldung (ein Token), die Wahl von Hell oder Dunkel, Sprache und Design, das zuletzt gewählte Konto in der Kontoauswahl, welche Hinweise der Live-Hilfe du gesehen hast, der Zustand der Seitenleiste und einige Ansichten wie der Dashboard-Zeitraum. Ein Cookie dient der Erneuerung der Anmeldung. Es ist für Skripte der Seite unsichtbar und wird nur an Klarix geschickt.
 
 **Mit wem Klarix spricht:**
 
 - mit **deiner Bank**, wenn du Umsätze abrufst (direkt, über FinTS),
-- mit **api.github.com**, um nach neuen Versionen zu suchen. Die Anfrage enthält keine Daten deiner Installation. Ein Administrator kann sie ausschalten.
+- mit **api.github.com**, um nach neuen Versionen zu suchen. Die Anfrage enthält keine Daten deiner Installation. Ein Administrator kann die automatische Suche auf „Nur manuell“ stellen.
+- mit **GitHub** und der Image-Registry **ghcr.io**, wenn der Updater ein Update installiert: Er lädt die Liste der Veröffentlichungen und das neue Image. Auch dabei gehen keine Daten deiner Installation hinaus.
 
 Klarix nutzt keine Werbe- oder Analyse-Dienste und lädt keine Schriften oder Skripte von fremden Servern. Auch die Vorschläge für Kategorien und die Auffälligkeiten werden auf deinem Server berechnet.
 
@@ -1072,7 +1402,7 @@ Jede Fehlermeldung von Klarix ist vollständig lesbar und hat eine **Fehler-ID**
 ## 19.1 Anmeldung und Konto
 
 **Ich sehe nach dem ersten Aufruf kein Konto und kenne den Setup-Code nicht.**
-Bei Docker und Unraid steht der Code im Log von Klarix (Zeile „Ersteinrichtung offen“) und in der Datei `setup-code.txt` im Datenordner (Abschnitt 2.1). Unter Windows Server gibt es nur die Datei. Fehlt die Datei, starte den Server neu: Solange noch kein Konto existiert, erzeugt er die Datei neu und schreibt den Code wieder ins Log. Ist das Log nach dem Neuanlegen des Containers leer, starte ihn einmal neu oder lies die Datei.
+Bei Docker und Unraid steht der Code im Log von Klarix (Zeile „Ersteinrichtung offen“) und in der Datei `setup-code.txt` im Datenordner (Abschnitt 2.1). Unter Windows Server gibt es nur die Datei. Fehlt die Datei, starte den Server neu: Solange noch kein Konto existiert, erzeugt er die Datei neu und schreibt den Code wieder ins Log. Das Log zeigt die Zeile bei jedem Start, solange die Einrichtung offen ist. Findest du sie nicht, zum Beispiel weil das Log abgeschnitten ist, lies die Datei (bei Docker Compose: `docker compose exec -u 1000:1000 klarix cat /data/setup-code.txt`).
 
 **Klarix meldet „Setup-Code“ ist falsch.**
 Prüfe, ob du den ganzen Code kopiert hast (8 Blöcke zu je 4 Zeichen). Striche, Leerzeichen und Großschreibung spielen keine Rolle.
@@ -1135,10 +1465,68 @@ Buchungen aus einer Bankanbindung sind gesperrt (Abschnitt 6.3).
 ## 19.4 Updates
 
 **Die Update-Suche meldet, dass die Quelle nicht gefunden wurde.**
-Die Veröffentlichungen des Projekts sind dann für die Suche nicht erreichbar. Die Meldung ist ein Hinweis, kein Fehler deiner Installation. Klarix fragt bei der nächsten Suche neu. In abgeschotteten Netzen schaltest du die Suche aus (Abschnitt 14.5).
+Die Veröffentlichungen des Projekts sind dann für die Suche nicht erreichbar. Die Meldung ist ein Hinweis, kein Fehler deiner Installation. Klarix fragt bei der nächsten Suche neu. In abgeschotteten Netzen stellst du die automatische Suche auf **Nur manuell** (Abschnitt 14.5).
 
 **Nach einem Update mit dem Windows-Installer muss ich mich neu anmelden.**
 Hat der Installer einen unsicheren alten Schlüssel durch einen neuen ersetzt, müssen sich alle Benutzer einmal neu anmelden. Das ist gewollt.
+
+**Im Update-Fenster gibt es keinen Knopf „Aktualisieren“.**
+Dann installiert Klarix das Update nicht selbst. Schau in der App-Administration, Reiter **System**, Karte **Updates** unter **Installation** nach:
+
+- „Von Hand, die Schritte stehen im Update-Fenster“: Der Updater ist nicht eingeschaltet oder läuft nicht. Schalte ihn ein (Abschnitt 16.8) oder installiere von Hand.
+- „Von Hand (der Updater ist nicht bereit)“: Der Updater läuft, meldet aber ein Problem. Prüfe `docker compose ps` und `docker compose logs updater`. Im Update-Fenster steht der Grund.
+- „Der Updater antwortet nicht: seit mehr als 90 Sekunden kein Lebenszeichen“: Der Dienst `updater` läuft nicht. Starte ihn mit `docker compose up -d` (das geht nur, wenn `COMPOSE_PROFILES=updater` in `.env` steht, Abschnitt 16.8). Startet er immer wieder neu, lies `docker compose logs updater`. Steht dort, dass der Ordner `/update` einem anderen Benutzer gehört, haben Klarix und der Updater verschiedene `PUID` oder `PGID`.
+- „Von Hand: Klarix darf den Austauschordner des Updaters nicht lesen (…)“: Klarix und der Updater haben verschiedene `PUID` oder `PGID`. Beide Werte kommen aus `.env` und müssen gleich sein. Prüfe sie dort und führe `docker compose up -d` aus. Das Update-Fenster zeigt den Befehl zum Kopieren. Mehr dazu in Abschnitt 16.8.
+- „Der Updater (…) spricht ein anderes Protokoll“: Er ist älter als Klarix. Aktualisiere ihn mit `docker compose pull updater && docker compose up -d updater`.
+
+**Das Update meldet „Update nicht installiert“.**
+Der Updater hat vor jeder Änderung etwas Ungewöhnliches gefunden und nichts verändert. Der Code in der Meldung zeigt den Grund. Behebe ihn. Klicke dann im Fenster auf **Erneut versuchen**, das sucht noch einmal nach Updates, und danach auf **Aktualisieren**:
+
+| Code | Was es heißt und was du tust |
+|---|---|
+| `updater.disk_space` | Zu wenig Platz. Die Meldung nennt den Ort: den Sicherungsordner oder den Datenspeicher der Datenbank (PostgreSQL). Schaffe dort Platz oder vergrößere das Volume. |
+| `updater.disk_unmeasurable` | Der freie Platz ließ sich nicht messen. Aus Vorsicht wurde nichts verändert. Die Ursache steht in den Einzelheiten. |
+| `updater.image_pinned` | Die Compose-Datei nennt für Klarix eine feste Versionsnummer. Nutze `latest`, `beta` oder `nightly` (`KLARIX_TAG`). |
+| `updater.mounts_differ` | Ein Ordner der App ist ein relativer Pfad und würde im Updater anders aufgelöst. Nutze benannte Volumes oder absolute Pfade. |
+| `updater.reboot_pending` | Auf dem Rechner steht ein Neustart aus. Starte ihn neu und versuche es dann erneut. |
+| `updater.docker_unreachable` | Docker ist für den Updater nicht erreichbar. Prüfe den Pfad des Sockets (`DOCKER_SOCKET`). |
+| `updater.pull_failed`, `updater.source_failed` | Das Image oder die Liste der Veröffentlichungen ließ sich nicht laden. Prüfe die Internetverbindung des Rechners. Meldet Docker eine fehlende Berechtigung für `klarix-updater`, ist das Image nicht öffentlich abrufbar. |
+| `updater.db_unreachable` | Die Datenbank ist für den Updater nicht erreichbar. Prüfe `POSTGRES_PASSWORD` und `docker compose ps`. |
+| `updater.db_privileges` | Der Datenbankbenutzer darf keine Datenbanken anlegen. Das braucht die Probe-Kopie. |
+| `updater.pg_version` | Die Datenbank ist neuer als die Sicherungswerkzeuge des Updaters. Aktualisiere den Updater. |
+| `updater.request_expired` | Die Anfrage ist zu alt oder die Uhr des Servers geht falsch. Prüfe die Uhr. |
+| `updater.target_outdated`, `updater.target_not_offered` | Es gibt inzwischen eine neuere Version, oder die gewünschte steht nicht in der Liste. Suche erneut nach Updates. |
+| `update.updater_not_responding` | Der Updater hat die Anfrage 60 Sekunden lang nicht übernommen. Prüfe `docker compose logs updater`. |
+
+**Das Update meldet „Update fehlgeschlagen“, und die alte Version läuft wieder.**
+Die neue Version war nicht gesund oder ließ sich nicht starten. Klarix ist zur alten Version und ihren Daten zurückgekehrt (Abschnitt 14.5). Mit **Kopieren** übernimmst du die vollständige Meldung samt Protokoll des Updaters. Meldet der Code `updater.health_timeout`, brauchte die neue Version zu lange zum Starten. Bei einer sehr großen Datenbank hilft ein höherer Wert für `UPDATER_HEALTH_TIMEOUT` (Abschnitt 16.6). Sonst warte auf die nächste Version oder melde den Fehler im Projekt auf GitHub, mit der **Fehler-ID** und dem kopierten Protokoll.
+
+**Das Update meldet „Update fehlgeschlagen: Eingriff nötig“.**
+Auch die Rückkehr zur alten Version ist gescheitert. Klarix läuft möglicherweise nicht. Das Fenster zeigt die genauen Schritte mit deinen Werten, und der Updater schreibt sie ins Protokoll (`docker compose logs updater`). Die Schritte haben diese Form, im Ordner der Compose-Datei:
+
+1. Halte die App an: `docker compose stop klarix`.
+2. Hole die Datenbank zurück. Existiert die geprüfte Kopie noch, benennst du sie wieder um. Die genauen Befehle stehen in den Schritten. Sonst spielst du die Sicherung vor dem Update zurück, die im Ordner `backups` liegt, mit `pg_restore` (Abschnitt 17.2).
+3. Setze das alte Image wieder als Kanal-Tag: `docker tag <altes Image> ghcr.io/sushiflux/klarix:<Kanal>`.
+4. Erstelle die App neu: `docker compose up -d --no-deps --force-recreate --pull never klarix`.
+5. Prüfe mit `docker compose ps klarix` und `docker compose logs klarix`.
+
+Verlass dich auf die Befehle aus dem Fenster oder dem Protokoll, denn sie enthalten die richtigen Namen.
+
+**Auf der Karte steht „Klarix ist nicht wieder erreichbar“.**
+Nach einem Update war Klarix 15 Minuten nicht erreichbar. Prüfe auf dem Server `docker compose ps`, `docker compose logs updater` und `docker compose logs klarix`. Die Seite versucht es weiter.
+
+**Ich habe das Update begonnen, aber Klarix sagt „wartet auf den Updater“.**
+Der Updater hat die Anfrage noch nicht übernommen. Nach 60 Sekunden bricht Klarix ab und meldet `update.updater_not_responding`. Prüfe, ob der Dienst `updater` läuft.
+
+**Das Update meldet „Update unterbrochen · nichts zurückgesetzt“ (`updater.recovery_skipped`).**
+Der Updater wurde mitten im Update angehalten und hat beim nächsten Start bewusst nichts zurückgesetzt. Die Meldung lautet: „Der Updater wurde mitten im Update gestoppt und hat beim Neustart nichts zurückgesetzt, weil Klarix inzwischen von Hand geändert wurde oder zu lange weiterlief (installation_changed). Klarix läuft so, wie es jetzt eingerichtet ist. Was vom Update übrig ist und wie du es entfernst, steht im Protokoll des Updaters.“ In Klammern steht der Grund. `installation_changed` heißt: Du hast Klarix inzwischen von Hand geändert. `stale_run` heißt: Der letzte Schritt des Updates liegt mehr als eine Stunde zurück, und die neue Version läuft nicht gesund. Die Datenbank wurde dann nicht zurückgetauscht, weil seitdem Daten hinzugekommen sein können. So gehst du vor:
+
+1. Prüfe, ob Klarix so läuft, wie du es willst: `docker compose ps` und die Version unter **Einstellungen**, Reiter **Hilfe und Info**.
+2. Lies `docker compose logs updater`. Unter „Reste dieses Laufs“ steht, was vom Update übrig ist, jeweils mit dem Befehl, der es entfernt. Du musst nichts davon entfernen: Das nächste erfolgreiche Update räumt diese Reste auf. Willst du die Sicherung von vor dem Update behalten, kopiere sie vorher woanders hin.
+3. Danach kann ein neues Update laufen.
+
+**Nach einem Update steht „Der Updater wurde mitten im Update neu gestartet“, oder im Ordner `backups` liegt eine Datei mit `.unverified`.**
+Der Updater wurde während des Updates angehalten oder beendet, zum Beispiel durch `docker compose stop updater` oder einen Neustart des Rechners. Beim nächsten Start hat er den Lauf in Ordnung gebracht. Klarix zeigt dann „Update fehlgeschlagen“ mit dem Code `updater.interrupted` und der Meldung „Der Updater wurde mitten im Update neu gestartet. Er hat den Zustand vor dem Update wiederhergestellt.“ Die alte Version läuft. Es kann auch anders ausgehen (Abschnitt 14.5): War die neue Version schon gestartet und läuft gesund, bleibt sie, und das Update zählt als erfolgreich. Misslingt die Rückkehr zur alten Version, zeigt Klarix „Update fehlgeschlagen: Eingriff nötig“ (siehe oben). Eine Datei mit `.unverified` ist eine Sicherung dieses Updates, die sich nicht lesen ließ. Was du damit tust, steht in Abschnitt 17.1. Versuche das Update danach erneut, wenn die alte Version läuft.
 
 # 20 Lizenz {#license}
 
@@ -1162,14 +1550,20 @@ Die Pflichthinweise und eine Zusatzerlaubnis für die mitgelieferte Bibliothek l
 | BIC | Internationaler Code einer Bank (Bank Identifier Code), 8 oder 11 Zeichen |
 | BLZ | Bankleitzahl, 8 Ziffern |
 | Docker | Programm, mit dem Anwendungen in abgeschlossenen „Containern“ laufen |
+| Docker Compose | Werkzeug, das mehrere Container nach einer gemeinsamen Datei startet (Klarix, Datenbank, Sicherungsdienst, Updater) |
+| Docker-Socket | Schnittstelle, über die ein Programm Docker steuert. Wer sie hat, hat auf dem Rechner Root-Rechte. Nur der Updater bekommt sie |
 | FinTS | Schnittstelle, über die deutsche Banken Programmen den Zugriff auf Konten erlauben (früher HBCI) |
 | FinTS-URL | Internetadresse, unter der eine Bank FinTS anbietet |
 | HTTPS | verschlüsselte Verbindung zwischen Browser und Server |
 | IIS | Webserver von Windows |
+| Image | fertig verpacktes Programm, aus dem Docker einen Container startet. Der Tag hinter dem Namen (`latest`, `beta`, `nightly`) wählt den Kanal |
 | Kanal | Art der Veröffentlichung: Release (stabil), Beta oder Nightly (Vorabversionen) |
 | Passkey | Schlüssel, den dein Gerät verwaltet und der Passwort und Code ersetzt |
 | PostgreSQL | freies Datenbankprogramm, in dem Klarix alle Daten speichert |
+| PUID, PGID | Nummern von Benutzer und Gruppe, unter denen ein Container läuft. Für Klarix und den Updater müssen sie gleich sein (Abschnitt 16.8) |
 | Reverse Proxy | Programm vor Klarix, das Verbindungen annimmt und weiterleitet |
 | Setup-Code | einmaliger Code für das erste Administratorkonto |
 | TAN | einmalige Zahl, mit der du einen Vorgang bei der Bank bestätigst |
+| Updater | optionaler Container, der ein Update per Klick installiert: Sicherung, neue Version, Prüfung, bei einem Fehler Rückkehr zur alten Version (Abschnitt 16.8) |
+| Volume | von Docker verwalteter Speicher für Daten, der ein Entfernen des Containers überlebt |
 | Zwei-Faktor-Authentifizierung (2FA) | Anmeldung mit Passwort und zusätzlichem Code |

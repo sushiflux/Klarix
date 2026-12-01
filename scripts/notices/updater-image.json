@@ -1,0 +1,286 @@
+{
+  "_comment": "The third-party programs and libraries that the updater image (updater/Dockerfile) bundles besides the updater itself. Read by scripts/notices/generate.ts for THIRD-PARTY-NOTICES.md and its licence check; the texts ship in the image under /app/licenses (updater/licenses/). Facts: Docker CLI and Compose from the licence files and Go build information of the binaries in the pinned docker image (collect-go-licenses.sh), PostgreSQL from the COPYRIGHT file of the source tag, Alpine packages from the installed-package database of the image (field L, SPDX id) with the upstream address of each package. A licence outside the allowed list needs a \"decision\" key that exists in policy.json \"decisions\". Refresh together with the digests in updater/Dockerfile.",
+  "components": [
+    {
+      "name": "Docker CLI (docker)",
+      "version": "29.10.1",
+      "license": "Apache-2.0",
+      "url": "https://github.com/docker/cli",
+      "copyright": "Copyright 2012-2017 Docker, Inc. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 93 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-cli.tsv, texts in /app/licenses/go-modules-docker-cli.txt.",
+      "files": [
+        "docker-cli-LICENSE.txt",
+        "docker-cli-NOTICE.txt",
+        "go-modules-docker-cli.txt",
+        "go-modules-docker-cli.tsv"
+      ]
+    },
+    {
+      "name": "Docker Compose plugin (docker-compose)",
+      "version": "5.8.0",
+      "license": "Apache-2.0 AND MPL-2.0",
+      "url": "https://github.com/docker/compose",
+      "copyright": "Copyright 2020 Docker Compose authors. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 112 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-compose.tsv, texts in /app/licenses/go-modules-docker-compose.txt. One of them (github.com/hashicorp/go-version 1.9.0) is under MPL-2.0, the others under Apache-2.0, BSD or MIT; its source is at https://github.com/hashicorp/go-version.",
+      "files": [
+        "docker-compose-LICENSE.txt",
+        "docker-compose-NOTICE.txt",
+        "go-modules-docker-compose.txt",
+        "go-modules-docker-compose.tsv"
+      ],
+      "decision": "updater-image-mpl"
+    },
+    {
+      "name": "PostgreSQL client tools (psql, pg_dump, pg_restore) and libpq",
+      "version": "19.0",
+      "license": "PostgreSQL",
+      "url": "https://www.postgresql.org",
+      "copyright": "Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group; Portions Copyright (c) 1994, The Regents of the University of California. Copied unmodified from the official postgres image (postgres:19-alpine).",
+      "files": [
+        "postgresql-COPYRIGHT.txt"
+      ]
+    },
+    {
+      "name": "Microsoft .NET runtime (inside the self-contained updater program)",
+      "version": "11.0",
+      "license": "MIT",
+      "url": "https://github.com/dotnet/runtime",
+      "copyright": "(c) Microsoft Corporation and the .NET Foundation. The licence file and the third-party notices of the runtime pack are copied from the build into /app/licenses/dotnet-runtime/.",
+      "files": [
+        "dotnet-runtime/LICENSE.TXT",
+        "dotnet-runtime/THIRD-PARTY-NOTICES.TXT"
+      ]
+    }
+  ],
+  "alpine": {
+    "release": "3.24",
+    "observed": "3.24.4",
+    "sources": "https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable (the build recipe of every package, naming its upstream source archive) and https://distfiles.alpinelinux.org/distfiles/v3.24/ (the source archives)",
+    "packages": [
+      {
+        "name": "alpine-baselayout",
+        "version": "3.7.2-r1",
+        "license": "GPL-2.0-only",
+        "url": "https://gitlab.alpinelinux.org/alpine/aports/-/tree/master/main/alpine-baselayout",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "alpine-baselayout-data",
+        "version": "3.7.2-r1",
+        "license": "GPL-2.0-only",
+        "url": "https://gitlab.alpinelinux.org/alpine/aports/-/tree/master/main/alpine-baselayout",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "alpine-keys",
+        "version": "2.6-r0",
+        "license": "MIT",
+        "url": "https://alpinelinux.org"
+      },
+      {
+        "name": "alpine-release",
+        "version": "3.24.4-r0",
+        "license": "MIT",
+        "url": "https://alpinelinux.org"
+      },
+      {
+        "name": "apk-tools",
+        "version": "3.0.11-r0",
+        "license": "GPL-2.0-only",
+        "url": "https://gitlab.alpinelinux.org/alpine/apk-tools",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "busybox",
+        "version": "1.37.0-r32",
+        "license": "GPL-2.0-only",
+        "url": "https://busybox.net/",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "busybox-binsh",
+        "version": "1.37.0-r32",
+        "license": "GPL-2.0-only",
+        "url": "https://busybox.net/",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "ca-certificates-bundle",
+        "version": "20261020-r0",
+        "license": "MPL-2.0 AND MIT",
+        "url": "https://www.mozilla.org/en-US/about/governance/policies/security-group/certs/",
+        "decision": "updater-image-mpl"
+      },
+      {
+        "name": "gdbm",
+        "version": "1.26-r0",
+        "license": "GPL-3.0-or-later",
+        "url": "https://www.gnu.org/software/gdbm/",
+        "decision": "updater-image-gnu-libraries"
+      },
+      {
+        "name": "keyutils-libs",
+        "version": "1.6.3-r4",
+        "license": "GPL-2.0-or-later AND LGPL-2.0-or-later",
+        "url": "https://people.redhat.com/~dhowells/keyutils/",
+        "decision": "updater-image-gnu-libraries"
+      },
+      {
+        "name": "krb5-conf",
+        "version": "1.0-r2",
+        "license": "MIT",
+        "url": "https://web.mit.edu/kerberos/www/"
+      },
+      {
+        "name": "krb5-libs",
+        "version": "1.22.3-r0",
+        "license": "MIT",
+        "url": "https://web.mit.edu/kerberos/www/"
+      },
+      {
+        "name": "libapk",
+        "version": "3.0.11-r0",
+        "license": "GPL-2.0-only",
+        "url": "https://gitlab.alpinelinux.org/alpine/apk-tools",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "libcap-ng",
+        "version": "0.8.5-r2",
+        "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+        "url": "https://people.redhat.com/sgrubb/libcap-ng/index.html",
+        "decision": "updater-image-gnu-libraries"
+      },
+      {
+        "name": "libcom_err",
+        "version": "1.47.4-r0",
+        "license": "GPL-2.0-or-later AND LGPL-2.0-or-later AND BSD-3-Clause AND MIT",
+        "url": "https://e2fsprogs.sourceforge.net/",
+        "decision": "updater-image-gnu-libraries"
+      },
+      {
+        "name": "libcrypto3",
+        "version": "3.5.9-r2",
+        "license": "Apache-2.0",
+        "url": "https://www.openssl.org/"
+      },
+      {
+        "name": "libeconf",
+        "version": "0.8.3-r0",
+        "license": "MIT",
+        "url": "https://github.com/openSUSE/libeconf"
+      },
+      {
+        "name": "libedit",
+        "version": "20260508.3.1-r1",
+        "license": "BSD-3-Clause",
+        "url": "https://www.thrysoee.dk/editline"
+      },
+      {
+        "name": "libgcc",
+        "version": "15.2.0-r5",
+        "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+        "url": "https://gcc.gnu.org",
+        "decision": "updater-image-gcc-runtime"
+      },
+      {
+        "name": "libldap",
+        "version": "2.6.15-r0",
+        "license": "OLDAP-2.8",
+        "url": "https://www.openldap.org/",
+        "decision": "updater-image-other-licences"
+      },
+      {
+        "name": "libncursesw",
+        "version": "6.6_p20260516-r0",
+        "license": "X11",
+        "url": "https://invisible-island.net/ncurses/",
+        "decision": "updater-image-other-licences"
+      },
+      {
+        "name": "libsasl",
+        "version": "2.1.28-r9",
+        "license": "BSD-3-Clause-Attribution AND BSD-4-Clause",
+        "url": "https://www.cyrusimap.org/sasl/",
+        "decision": "updater-image-other-licences"
+      },
+      {
+        "name": "libssl3",
+        "version": "3.5.9-r2",
+        "license": "Apache-2.0",
+        "url": "https://www.openssl.org/"
+      },
+      {
+        "name": "libstdc++",
+        "version": "15.2.0-r5",
+        "license": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+        "url": "https://gcc.gnu.org",
+        "decision": "updater-image-gcc-runtime"
+      },
+      {
+        "name": "libverto",
+        "version": "0.3.2-r2",
+        "license": "MIT",
+        "url": "https://github.com/latchset/libverto"
+      },
+      {
+        "name": "lz4-libs",
+        "version": "1.10.0-r1",
+        "license": "BSD-2-Clause AND GPL-2.0-or-later",
+        "url": "https://github.com/lz4/lz4",
+        "decision": "updater-image-gnu-libraries"
+      },
+      {
+        "name": "musl",
+        "version": "1.2.6-r3",
+        "license": "MIT",
+        "url": "https://musl.libc.org/"
+      },
+      {
+        "name": "musl-utils",
+        "version": "1.2.6-r3",
+        "license": "MIT AND BSD-2-Clause AND GPL-2.0-or-later",
+        "url": "https://musl.libc.org/",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "ncurses-terminfo-base",
+        "version": "6.6_p20260516-r0",
+        "license": "X11",
+        "url": "https://invisible-island.net/ncurses/",
+        "decision": "updater-image-other-licences"
+      },
+      {
+        "name": "scanelf",
+        "version": "1.3.9-r1",
+        "license": "GPL-2.0-only",
+        "url": "https://wiki.gentoo.org/wiki/Hardened/PaX_Utilities",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "setpriv",
+        "version": "2.42.3-r1",
+        "license": "GPL-2.0-or-later",
+        "url": "https://git.kernel.org/cgit/utils/util-linux/util-linux.git",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "ssl_client",
+        "version": "1.37.0-r32",
+        "license": "GPL-2.0-only",
+        "url": "https://busybox.net/",
+        "decision": "updater-image-gnu-system-tools"
+      },
+      {
+        "name": "zlib",
+        "version": "1.4-r0",
+        "license": "Zlib",
+        "url": "https://zlib.net/"
+      },
+      {
+        "name": "zstd-libs",
+        "version": "1.6.0-r1",
+        "license": "BSD-3-Clause OR GPL-2.0-or-later",
+        "url": "https://facebook.github.io/zstd/"
+      }
+    ]
+  }
+}

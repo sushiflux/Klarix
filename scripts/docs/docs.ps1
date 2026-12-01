@@ -5,6 +5,7 @@
     .\scripts\docs\docs.ps1 build      # manuals and concept from Markdown: the PDFs (the HTML manual is generated separately, see below)
     .\scripts\docs\docs.ps1 capture    # screenshots of the manual (German and English) from a fresh build of the app with demo data
     .\scripts\docs\docs.ps1 all        # capture, then build
+    .\scripts\docs\docs.ps1 capture -Only update-slot,update-window   # only these screenshots (ids as in capture-screenshots.mjs); -Lang de|en for one language
 
   Run "build" after every change to docs\handbuch\*\*.md or to the concept, "capture" after every change to the user interface.
   Generated and committed: docs\handbuch\<lang>\bilder\*.png and docs\handbuch\<lang>\Klarix-Handbuch.pdf / Klarix-Handbook.pdf. docs\handbuch
@@ -13,7 +14,7 @@
   without Docker: automatically before "npm run build", "npm run dev" and "npm test" in frontend\ (npm script docs:web), and at the end of
   "build" here. It copies the PDFs from docs\handbuch, it does not rebuild them.
 #>
-param([ValidateSet('build', 'capture', 'all')][string]$Action = 'build')
+param([ValidateSet('build', 'capture', 'all')][string]$Action = 'build', [string[]]$Only = @(), [ValidateSet('all', 'de', 'en')][string]$Lang = 'all')
 $ErrorActionPreference = 'Stop'
 
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -42,7 +43,8 @@ if ($Action -in 'capture', 'all') {
   try { npx vite build --outDir $dist --emptyOutDir | Out-Null; if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed' } } finally { Pop-Location }
   $distDir = $dist -replace '\\', '/'
   Write-Host 'Capturing screenshots (headless, demo data) ...'
-  Invoke-Container "$prepare && node /tools/capture-screenshots.mjs /dist /repo/docs/handbuch all" @("${repo}:/repo", "${distDir}:/dist:ro")
+  $onlyArg = $Only -join ','
+  Invoke-Container "$prepare && node /tools/capture-screenshots.mjs /dist /repo/docs/handbuch $Lang $onlyArg" @("${repo}:/repo", "${distDir}:/dist:ro")
 }
 
 if ($Action -in 'build', 'all') {

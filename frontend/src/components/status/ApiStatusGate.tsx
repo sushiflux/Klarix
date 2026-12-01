@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import StatusPage from './StatusPage'
 import { MAINTENANCE_EVENT, NETWORK_ERROR_EVENT } from '../../api/client'
+import { isUpdateRestarting } from '../../api/updates'
 
 async function probe(path: string): Promise<Response | null> {
   try {
@@ -53,7 +54,9 @@ export default function ApiStatusGate({ children }: { children: ReactNode }) {
       const msg = (e as CustomEvent<{ message?: string }>).detail?.message
       setMaintenance(msg ?? '')
     }
-    const onNetwork = () => void checkReachable()
+    // While an update restarts the app, every request fails on purpose: the update display owns that state (reconnect, counter, reload),
+    // so the full-page "server not reachable" layer stays out of the way.
+    const onNetwork = () => { if (!isUpdateRestarting()) void checkReachable() }
     window.addEventListener(MAINTENANCE_EVENT, onMaintenance)
     window.addEventListener(NETWORK_ERROR_EVENT, onNetwork)
     window.addEventListener('offline', onNetwork)

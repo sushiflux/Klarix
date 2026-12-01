@@ -26,6 +26,9 @@
 **/bin
 **/obj
 
+# The updater is its own image (updater/Dockerfile, which has its own allow list); its unit tests never belong in the app's context
+/updater/tests
+
 # Not needed to build the image (docs/handbuch and scripts/docs are: the frontend build generates the manual; version.txt, CHANGELOG*.md and THIRD-PARTY-NOTICES.md are: the backend ships them)
 /deploy
 /scripts/*

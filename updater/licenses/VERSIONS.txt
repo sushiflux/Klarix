@@ -1,0 +1,4 @@
+docker 29.10.1
+docker-compose v5.8.0
+postgresql 19.0
+alpine 3.24

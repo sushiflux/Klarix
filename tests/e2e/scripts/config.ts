@@ -9,6 +9,11 @@ export const E2E_DIR = resolve(here, '..')
 export const REPO_ROOT = resolve(E2E_DIR, '..', '..')
 export const RUN_DIR = resolve(E2E_DIR, '.run')
 export const STATE_FILE = resolve(RUN_DIR, 'stack.json')
+// The folder shared with the (absent) updater, and the release feed file the proxy serves as the GitHub releases list (specs write both)
+export const UPDATE_DIR = resolve(RUN_DIR, 'update')
+export const FEED_PATH = resolve(RUN_DIR, 'update-feed.json')
+// The published backend: a spec may drop an appsettings.Production.json next to its binaries (the host reloads it) to switch the platform
+export const APP_DIR = resolve(RUN_DIR, 'publish')
 
 // Fixed test ports of this project: backend, frontend (reverse proxy in front of the backend), Playwright server.
 export const PORTS = { backend: 5326, frontend: 5327, playwright: 5328 } as const
@@ -44,7 +49,17 @@ export const BROWSER_URL = `http://${BROWSER_HOST}:${PORTS.frontend}`
  * Linux (host network): localhost is the host itself. E2E_BROWSER_SECURE_HOST overrides the name (to reproduce the IP case).
  */
 export const BROWSER_SECURE_URL = `http://${process.env.E2E_BROWSER_SECURE_HOST || 'localhost'}:${PORTS.frontend}`
-export const PW_WS_ENDPOINT = `ws://127.0.0.1:${PORTS.playwright}/klarix`
+/**
+ * Visible mode (scripts/visible/visible.ts): the browser is ONE real Chromium window on the secondary monitor, served by a Playwright server on the host
+ * instead of the one in the container. scripts/run.ts sets these variables for the Playwright run: the flag and the server address. The browser then
+ * reaches the app under the same host names as the container does (a Chromium argument maps host.docker.internal).
+ */
+export const VISIBLE = process.env.E2E_VISIBLE === '1'
+export const VISIBLE_WS_ENDPOINT = process.env.E2E_VISIBLE_WS ?? ''
+/** Milliseconds the browser waits after every action, so a person can follow the steps (visible mode only; default 0). */
+export const SLOW_MO = Number(process.env.E2E_SLOWMO || 0)
+
+export const PW_WS_ENDPOINT = VISIBLE ? VISIBLE_WS_ENDPOINT : `ws://127.0.0.1:${PORTS.playwright}/klarix`
 
 export interface StackState {
   dataDir: string

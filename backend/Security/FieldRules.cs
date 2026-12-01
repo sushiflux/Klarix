@@ -33,10 +33,13 @@ public static partial class FieldRules
     public const int     MaxYear            = 9999;
     public const decimal MaxBudgetAmount    = 9_999_999_999_999_999.99m; // largest decimal(18,2)
 
-    // Letters (incl. umlauts), digits and . _ - @ ; anchored with \z, not $.
-    public const string UsernamePatternServer = @"\A[\p{L}\p{N}._@-]{1,64}\z";
+    // Letters (incl. umlauts), digits and . _ - @ ; anchored with \z, not $. The lookahead refuses the four
+    // Hangul filler letters (U+115F, U+1160, U+3164, U+FFA0): they are letters (category Lo) that render as
+    // nothing, so a name made of or ending in one would be invisible or look like another name. It is part of
+    // the pattern (not a second check) so the browser gets the same rule from GET /api/auth/rules.
+    public const string UsernamePatternServer = @"\A(?!.*[ᅟᅠㅤﾠ])[\p{L}\p{N}._@-]{1,64}\z";
     // Same rule for the browser (JavaScript, use with the "u" flag).
-    public const string UsernamePatternClient = @"^[\p{L}\p{N}._@-]{1,64}$";
+    public const string UsernamePatternClient = @"^(?!.*[ᅟᅠㅤﾠ])[\p{L}\p{N}._@-]{1,64}$";
 
     [GeneratedRegex(UsernamePatternServer)]
     private static partial Regex UsernameRegex();
@@ -61,8 +64,11 @@ public static partial class FieldRules
         }
     }
 
-    // The uniqueness key (Users.NormalizedUsername): canonical form, case-insensitive.
-    public static string NormalizeUsername(string username) => CanonicalUsername(username).ToUpperInvariant();
+    // The uniqueness key (Users.NormalizedUsername): canonical form, case-insensitive. ToUpperInvariant
+    // leaves three case pairs apart that readers see as the same letter, so they are folded first: dotless
+    // i (U+0131) and dotted capital I (U+0130) with the plain i, capital sharp s (U+1E9E) with ß.
+    public static string NormalizeUsername(string username) =>
+        CanonicalUsername(username).Replace('ı', 'i').Replace('İ', 'I').Replace('ẞ', 'ß').ToUpperInvariant();
 
     // The one username check (empty, length, characters, scripts), run on the canonical form. The
     // length is counted after normalization because NFKC can expand a character into several.
@@ -85,16 +91,20 @@ public static partial class FieldRules
 
     public static Msg? ValidateUsername(string? username) => CheckUsername(username)?.Message;
 
-    // True when the letters of the name come from more than one script. Digits and the allowed
-    // punctuation (. _ @ -) belong to no script. German umlauts and ß are Latin. Scripts that are
-    // normally written together form one group (Han, kana, Hangul and Bopomofo: "CJK"); every
-    // script not listed below counts as "other", so Latin next to e.g. Cherokee is refused too.
+    // True when the letters of the name come from more than one script. ASCII digits and the allowed
+    // punctuation (. _ @ -) belong to no script; every other digit (Arabic-Indic, Devanagari, Ethiopic,
+    // the ideographic zero U+3007 ...) counts with the script of its block, because some of them look
+    // like a dot or a letter. German umlauts and ß are Latin. The phonetic and rare Latin blocks (IPA,
+    // phonetic extensions, Latin Extended-C/D/E) are a group of their own, so "cɑrla" does not pass as
+    // Latin next to "carla". Scripts that are normally written together form one group (Han, kana,
+    // Hangul and Bopomofo: "CJK"); every script not listed below counts as "other", so Latin next to
+    // e.g. Cherokee is refused too.
     public static bool MixesScripts(string name)
     {
         ScriptGroup? first = null;
         foreach (var rune in name.EnumerateRunes())
         {
-            if (!Rune.IsLetter(rune)) continue;
+            if (!Rune.IsLetter(rune) && !(Rune.IsNumber(rune) && !rune.IsAscii)) continue;
             var group = ScriptOf(rune.Value);
             if (first is null) first = group;
             else if (first != group) return true;
@@ -102,18 +112,21 @@ public static partial class FieldRules
         return false;
     }
 
-    private enum ScriptGroup { Latin, Greek, Cyrillic, Armenian, Hebrew, Arabic, Cjk, Other }
+    private enum ScriptGroup { Latin, LatinPhonetic, Greek, Cyrillic, Armenian, Hebrew, Arabic, Cjk, Other }
 
     private static ScriptGroup ScriptOf(int c) => c switch
     {
         (>= 0x0041 and <= 0x005A) or (>= 0x0061 and <= 0x007A) or 0x00AA or 0x00BA
-            or (>= 0x00C0 and <= 0x02AF) or (>= 0x1D00 and <= 0x1D25) or (>= 0x1D2C and <= 0x1D5C)
-            or (>= 0x1D62 and <= 0x1D65) or (>= 0x1D6B and <= 0x1D77) or (>= 0x1D79 and <= 0x1DBE)
-            or (>= 0x1E00 and <= 0x1EFF) or 0x2071 or 0x207F or (>= 0x2090 and <= 0x209C)
-            or 0x212A or 0x212B or 0x2132 or 0x214E or (>= 0x2160 and <= 0x2188)
-            or (>= 0x2C60 and <= 0x2C7F) or (>= 0xA722 and <= 0xA787) or (>= 0xA78B and <= 0xA7FF)
-            or (>= 0xAB30 and <= 0xAB5A) or (>= 0xAB5C and <= 0xAB64) or (>= 0xFB00 and <= 0xFB06)
+            or (>= 0x00C0 and <= 0x024F) or (>= 0x1E00 and <= 0x1EFF) or 0x2071 or 0x207F
+            or (>= 0x2090 and <= 0x209C) or 0x212A or 0x212B or 0x2132 or 0x214E
+            or (>= 0x2160 and <= 0x2188) or (>= 0xFB00 and <= 0xFB06)
             or (>= 0xFF21 and <= 0xFF3A) or (>= 0xFF41 and <= 0xFF5A) => ScriptGroup.Latin,
+        // IPA Extensions, Phonetic Extensions (without the Greek and Cyrillic letters inside them), Latin
+        // Extended-C, -D and -E (without the Greek letter): many look exactly like plain Latin letters.
+        (>= 0x0250 and <= 0x02AF) or (>= 0x1D00 and <= 0x1D25) or (>= 0x1D2C and <= 0x1D5C)
+            or (>= 0x1D62 and <= 0x1D65) or (>= 0x1D6B and <= 0x1D77) or (>= 0x1D79 and <= 0x1DBE)
+            or (>= 0x2C60 and <= 0x2C7F) or (>= 0xA722 and <= 0xA787) or (>= 0xA78B and <= 0xA7FF)
+            or (>= 0xAB30 and <= 0xAB5A) or (>= 0xAB5C and <= 0xAB64) => ScriptGroup.LatinPhonetic,
         (>= 0x0370 and <= 0x03E1) or (>= 0x03F0 and <= 0x03FF) or (>= 0x1D26 and <= 0x1D2A)
             or (>= 0x1D5D and <= 0x1D61) or (>= 0x1D66 and <= 0x1D6A) or 0x1DBF
             or (>= 0x1F00 and <= 0x1FFF) or 0x2126 or 0xAB65 => ScriptGroup.Greek,

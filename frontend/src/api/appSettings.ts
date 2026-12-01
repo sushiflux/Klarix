@@ -1,7 +1,7 @@
 import client from './client'
+import type { UpdateCheckFrequency } from './updates'
 
 export type AnnouncementType = 'info' | 'warning' | 'error'
-export type UpdateChannelSetting = 'auto' | 'release' | 'beta' | 'nightly'
 
 // Administrators get everything. Everybody else only gets the module switches, the announcement and the maintenance fields
 // the optional fields are missing for them.
@@ -18,8 +18,8 @@ export interface AppSettings {
   securityRequireUppercase: boolean
   securityRequireNumber: boolean
   securityRequire2FA: boolean
-  updateCheckEnabled?: boolean
-  updateChannel?: UpdateChannelSetting
+  /** How the server looks for new versions by itself; a manual check always works. The update channel is no setting: the installation fixes it. */
+  updateCheckFrequency?: UpdateCheckFrequency
 }
 
 export interface PublicSettings {

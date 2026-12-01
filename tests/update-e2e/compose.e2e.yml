@@ -1,0 +1,72 @@
+# Override for the update end-to-end stack. Used together with deploy/compose/compose.yaml (the shipped file, unchanged):
+#   docker compose -f compose.yaml -f compose.e2e.yml ...
+# scripts/stack.sh copies both files into the project folder of the test stack and writes the ".env" next to them.
+#
+# What differs from a customer installation, and nothing else:
+#   - the images come from the local test registry (127.0.0.1:5329, started by scripts/registry.sh) instead of ghcr.io;
+#   - the release list comes from the "feed" service (a static copy of what the GitHub API returns) instead of api.github.com;
+#   - the app and the updater may read that list over plain http (KLARIX_UPDATE_SOURCE_ALLOW_HTTP), which a customer installation never does.
+# The updater recreates the app from these same two files (it passes every file named in the container's Compose labels).
+
+services:
+  klarix:
+    image: ${E2E_REGISTRY:-localhost:5329}/klarix:${KLARIX_TAG:-nightly}
+    environment:
+      UPDATE_API_BASE: http://feed
+      KLARIX_UPDATE_SOURCE_ALLOW_HTTP: "1"
+
+  updater:
+    image: ${E2E_REGISTRY:-localhost:5329}/klarix-updater:${KLARIX_TAG:-nightly}
+    environment:
+      UPDATE_API_BASE: http://feed
+      KLARIX_UPDATE_SOURCE_ALLOW_HTTP: "1"
+      # Where the updater pulls the app image from (the product default is ghcr.io/sushiflux/klarix).
+      UPDATER_IMAGE_REPOSITORY: ${E2E_REGISTRY:-localhost:5329}/klarix
+
+  # The fake GitHub: serves /repos/sushiflux/Klarix/releases from the volume "feed". scripts/feed.sh replaces that file atomically.
+  feed:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    environment:
+      # Caddy writes nothing outside /tmp (no autosave, no certificates: plain http on the Compose network only).
+      XDG_CONFIG_HOME: /tmp/config
+      XDG_DATA_HOME: /tmp/data
+    # The Caddyfile is written to the RAM disk at start (a config mount does not work with a read-only root file system).
+    entrypoint:
+      - sh
+      - -c
+      - |
+        cat > /tmp/Caddyfile <<"CADDYFILE"
+        {
+          auto_https off
+          admin off
+          persist_config off
+        }
+        :80 {
+          root * /srv
+          respond /healthz 200
+          @releases path /repos/*/*/releases
+          header @releases Content-Type "application/json; charset=utf-8"
+          file_server
+        }
+        CADDYFILE
+        exec caddy run --config /tmp/Caddyfile --adapter caddyfile
+    command: []
+    volumes:
+      - feed:/srv
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:80/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # No "ports": only the app and the updater reach it, through the Compose network.
+
+volumes:
+  feed:

@@ -140,7 +140,7 @@ public sealed class WhatsNewTests : IDisposable
     // ---------- WhatsNewService: which entries are unseen ----------
 
     [Fact]
-    public async Task A_user_without_a_stored_version_gets_only_the_newest_entry_up_to_the_running_build()
+    public async Task A_user_without_a_stored_version_gets_only_the_entry_of_the_running_build()
     {
         var dto = await Service().GetUnseenAsync(NewUser(null), isAdmin: false);
 
@@ -158,12 +158,24 @@ public sealed class WhatsNewTests : IDisposable
     }
 
     [Fact]
-    public async Task Everything_between_the_last_seen_version_and_the_running_build_is_shown_newest_first()
+    public async Task Skipped_versions_are_not_collected_only_the_running_entry_is_shown()
     {
+        // The user last saw 11.9; 11.10 (a real change) and 11.11 (maintenance only) were skipped. Only the running
+        // entry opens; whoever skipped versions finds the others through "Alle Änderungen anzeigen" (the history).
         var dto = await Service().GetUnseenAsync(NewUser("v2026.11.9.8.200"), isAdmin: false);
 
-        // 11.11.10.400 is maintenance only and 11.9 is admin-only: neither counts for a regular user.
-        Assert.Equal(["v2026.11.12.13.557", "v2026.11.10.9.300"], dto.Entries.Select(e => e.Version).ToArray());
+        Assert.Equal(["v2026.11.12.13.557"], dto.Entries.Select(e => e.Version).ToArray());
+        Assert.True(dto.AutoOpen);
+    }
+
+    [Fact]
+    public async Task A_running_version_without_an_entry_of_its_own_opens_nothing()
+    {
+        using var older = new BaseDirFile("version.txt", "v2026.11.12\nv2026.11.12.13.999\n");
+        var dto = await Service().GetUnseenAsync(NewUser("v2026.11.1.1.1"), isAdmin: true);
+
+        Assert.Empty(dto.Entries);
+        Assert.False(dto.AutoOpen);
     }
 
     [Fact]
@@ -197,10 +209,11 @@ public sealed class WhatsNewTests : IDisposable
     }
 
     [Fact]
-    public async Task An_entry_that_only_has_admin_lines_is_shown_to_administrators_only()
+    public void An_entry_that_only_has_admin_lines_is_listed_for_administrators_only()
     {
-        var user = await Service().GetUnseenAsync(NewUser("v2026.11.8.1.1"), isAdmin: false);
-        var admin = await Service().GetUnseenAsync(NewUser("v2026.11.8.1.1"), isAdmin: true);
+        // Not the running entry (that one has user lines), so this is about the full list behind "Alle Änderungen anzeigen".
+        var user = Service().GetHistory(isAdmin: false, limit: 0);
+        var admin = Service().GetHistory(isAdmin: true, limit: 0);
 
         Assert.DoesNotContain(user.Entries, e => e.Version == "v2026.11.9.8.200");
         Assert.Contains(admin.Entries, e => e.Version == "v2026.11.9.8.200");
@@ -271,11 +284,11 @@ public sealed class WhatsNewTests : IDisposable
     }
 
     [Theory]
-    [InlineData(0, 1)]        // a limit below 1 still returns one entry
-    [InlineData(-5, 1)]
+    [InlineData(0, 3)]        // 0 = every entry of the channel ("Alle Änderungen anzeigen"): the three an administrator can see
+    [InlineData(-5, 1)]       // the controller answers 400 for this; the service itself still never returns more than asked
     [InlineData(1, 1)]
     [InlineData(1000, 3)]     // clamped to 100, there are only three visible entries for an administrator
-    public void History_clamps_the_limit(int limit, int expectedCount)
+    public void History_limit_zero_returns_all_and_other_limits_are_clamped(int limit, int expectedCount)
     {
         Assert.Equal(expectedCount, Service().GetHistory(isAdmin: true, limit).Entries.Count);
     }
