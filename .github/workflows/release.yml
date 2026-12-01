@@ -276,6 +276,9 @@ jobs:
           # The build record (.dockerbuild workflow artifact) holds BuildKit's own provenance of the build even with
           # provenance: false, so it is not uploaded; the job summary stays.
           DOCKER_BUILD_RECORD_UPLOAD: "false"
+          # The action prints Buildx's metadata into the public Actions log ("Metadata" group), and Buildx puts minimal
+          # provenance there by default, including the GitHub event payload with the pusher's e-mail address. Leave it out.
+          BUILDX_METADATA_PROVENANCE: disabled
         with:
           context: .
           file: ./Dockerfile

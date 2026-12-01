@@ -33,6 +33,9 @@ export default defineConfig({
   retries: 0,
   workers: phase === 'instance' ? 1 : process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : 4,
   reporter: [['list'], ['html', { open: 'never', outputFolder: `.run/report-${phase}` }], ['json', { outputFile: `.run/results-${phase}.json` }]],
+  // The reports are uploaded as a public CI artifact; on CI Playwright would write the last commit (author, e-mail, message) and its diff
+  // into them. They are not needed there.
+  captureGitInfo: { commit: false, diff: false },
   use: {
     baseURL: BROWSER_URL,
     connectOptions: { wsEndpoint: PW_WS_ENDPOINT, timeout: 30_000 },
