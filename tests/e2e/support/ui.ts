@@ -53,6 +53,24 @@ export function dashboardData(page: Page) {
   return page.waitForResponse((response) => new URL(response.url()).pathname === '/api/dashboard')
 }
 
+const SECURITY_TAB = {
+  // the chip holds an icon and a space before its word
+  de: { twofa: 'Zwei-Faktor-Authentifizierung', twofaChip: /^\s*(Aktiv|Nicht aktiv)\s*$/, passkeys: 'Sicherheitsschlüssel und Passkeys' },
+  en: { twofa: 'Two-factor authentication', twofaChip: /^\s*(Active|Not active)\s*$/, passkeys: 'Security keys and passkeys' },
+} as const
+
+/**
+ * Resolves when the security tab (/profile?tab=security) has received its data. The password section is drawn at once, but the two-factor
+ * section gets its status chip and its footer only when /profile/2fa/status has answered, and the passkey section its rows (or the "no keys
+ * yet" row) only when /profile/webauthn has answered; both then grow and push everything below them down. A "nothing moves" snapshot taken
+ * before that compares a half-drawn page with the finished one.
+ */
+export async function securityTabLoaded(page: Page, language: 'de' | 'en' = 'de') {
+  const t = SECURITY_TAB[language]
+  await expect(page.getByRole('region', { name: t.twofa, exact: true }).getByText(t.twofaChip)).toBeVisible()
+  await expect(page.getByRole('region', { name: t.passkeys, exact: true }).locator('.cl-set-row').first()).toBeVisible()
+}
+
 /** Signs out through the visible button and waits for the sign-in page. */
 export async function signOut(page: Page, language: 'de' | 'en' = 'de') {
   await page.getByRole('button', { name: language === 'de' ? 'Abmelden' : 'Sign out' }).click()

@@ -12,7 +12,7 @@ package metadata (npm lockfile, NuGet restore result, `scripts/notices/extra.jso
 
 | Licence | Components |
 |---|---|
-| MIT | 93 |
+| MIT | 94 |
 | LGPL-3.0-or-later | 5 |
 | Apache-2.0 | 3 |
 | 0BSD | 2 |
@@ -3411,11 +3411,19 @@ Licence text: see "OFL-1.1" in the appendix.
 
 Licence text: see "OFL-1.1" in the appendix.
 
-### Microsoft .NET runtime and ASP.NET Core 10.0
+### Microsoft .NET runtime and ASP.NET Core 11.0
 
 - Licence: `MIT`
 - Source: https://github.com/dotnet/runtime
 - Copyright: (c) Microsoft Corporation and the .NET Foundation. Part of the container image; the Windows server installer downloads the ASP.NET Core Hosting Bundle from Microsoft.
+
+Licence text: see "MIT" in the appendix.
+
+### Tailwind CSS (generated utility styles in the bundled stylesheet) 4.3.5
+
+- Licence: `MIT`
+- Source: https://github.com/tailwindlabs/tailwindcss
+- Copyright: Copyright (c) Tailwind Labs, Inc. A build-time tool (npm devDependency); only the CSS it generates ships, inside the app's stylesheet under /assets/.
 
 Licence text: see "MIT" in the appendix.
 

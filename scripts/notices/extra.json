@@ -16,10 +16,17 @@
     },
     {
       "name": "Microsoft .NET runtime and ASP.NET Core",
-      "version": "10.0",
+      "version": "11.0",
       "license": "MIT",
       "url": "https://github.com/dotnet/runtime",
       "copyright": "(c) Microsoft Corporation and the .NET Foundation. Part of the container image; the Windows server installer downloads the ASP.NET Core Hosting Bundle from Microsoft."
+    },
+    {
+      "name": "Tailwind CSS (generated utility styles in the bundled stylesheet)",
+      "version": "4.3.5",
+      "license": "MIT",
+      "url": "https://github.com/tailwindlabs/tailwindcss",
+      "copyright": "Copyright (c) Tailwind Labs, Inc. A build-time tool (npm devDependency); only the CSS it generates ships, inside the app's stylesheet under /assets/."
     },
     {
       "name": "Inno Setup runtime",

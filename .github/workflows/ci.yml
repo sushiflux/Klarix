@@ -227,6 +227,8 @@ jobs:
             tests/e2e/.run/results-*.json
             tests/e2e/.run/backend.log
             tests/e2e/.run/test-results-*
+          # .run starts with a dot, and upload-artifact leaves hidden paths out unless asked
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 14
 

@@ -4,7 +4,7 @@
 // position, a password message appears without moving anything, and the licence list expands.
 import { expectNothingMoved, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
-import { fieldMessage, successMessage, typeInto } from '../support/ui.ts'
+import { fieldMessage, securityTabLoaded, successMessage, typeInto } from '../support/ui.ts'
 import { filler } from '../support/secrets.ts'
 import { CHANGED_PASSWORD, USER_PASSWORD } from '../support/api.ts'
 
@@ -261,6 +261,8 @@ test.describe('settings page: saving and messages', () => {
     await asNewUser({ path: '/profile?tab=security' })
     const panel = page.getByRole('region', { name: 'Passwort ändern' })
     await expect(panel).toBeVisible()
+    // the sections below the form grow once their data is in: measure the finished page, not a half-drawn one
+    await securityTabLoaded(page)
     const idle = await snapshot(page)
 
     await typeInto(panel.getByLabel('Neues Passwort', { exact: true }), filler(3))

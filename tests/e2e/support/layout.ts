@@ -21,7 +21,11 @@ const SELECTOR = 'h1, h2, h3, label, input, textarea, select, button, a[href], [
 export async function snapshot(page: Page, scope?: Locator): Promise<LayoutSnapshot> {
   const root = scope ? await scope.elementHandle() : null
   return page.evaluate(
-    ({ root, selector }) => {
+    async ({ root, selector }) => {
+      // Measure text in its final font: the faces load with font-display: swap, so a face still on its way would change every text box
+      // later. Reading a box first forces style and layout, which starts the load of every face the page uses; then wait for them.
+      document.body.getBoundingClientRect()
+      await document.fonts.ready
       const base: ParentNode = root ?? document
       const seen = new Map<string, number>()
       const boxes: Record<string, { x: number; y: number; w: number; h: number }> = {}

@@ -6,7 +6,7 @@ import { expiredAccessToken } from '../support/jwt.ts'
 import { totpCode, waitForStepRoom } from '../support/totp.ts'
 import { enableTotp, signInWithCode } from '../support/twofactor.ts'
 import { expect, test } from '../support/test.ts'
-import { errorNotice, fieldMessage, signOut } from '../support/ui.ts'
+import { dashboardData, errorNotice, fieldMessage, signOut } from '../support/ui.ts'
 import { randomPin, wrongPassword } from '../support/secrets.ts'
 
 const QR_NAME = 'QR-Code für die Zwei-Faktor-Authentifizierung'
@@ -124,18 +124,23 @@ test.describe('replacing the authenticator app', () => {
 test.describe('logout with an expired access token', () => {
   test('the sign-out button ends the session on the server although the access token has expired: the refresh cookie is dead afterwards', async ({ page, newUser, signIn }, testInfo) => {
     const user = await newUser()
+    // The sign-out button is drawn before the dashboard asks for its data (that request waits for the dashboard settings). A request that
+    // leaves after the token below has expired is refused and renews the token through the refresh cookie, as it should; the logout would
+    // then carry the fresh token. So the token expires only once the dashboard has its data and the page is quiet.
+    const loaded = dashboardData(page)
     const { session } = await signIn(user, '/')
     expect(session.refreshCookie).toBeTruthy()
     await expect(page.getByRole('button', { name: 'Abmelden' })).toBeVisible()
-
-    // the stored access token expires (correctly signed, its lifetime ended an hour ago)
-    const expired = expiredAccessToken({ userId: user.userId, username: user.username })
-    await page.evaluate((token) => localStorage.setItem('klarix_token', token), expired)
+    await loaded
 
     const refreshCalls: string[] = []
     page.on('request', (request) => {
       if (request.url().includes('/api/auth/refresh')) refreshCalls.push(request.url())
     })
+
+    // the stored access token expires (correctly signed, its lifetime ended an hour ago)
+    const expired = expiredAccessToken({ userId: user.userId, username: user.username })
+    await page.evaluate((token) => localStorage.setItem('klarix_token', token), expired)
     const logoutResponse = page.waitForResponse((response) => response.url().endsWith('/api/auth/logout'))
     await signOut(page)
     const response = await logoutResponse

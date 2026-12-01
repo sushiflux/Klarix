@@ -3,7 +3,7 @@
 import { createAccount, USER_PASSWORD } from '../support/api.ts'
 import { expectNothingMoved, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
-import { errorNotice, fieldMessage, typeInto } from '../support/ui.ts'
+import { errorNotice, fieldMessage, securityTabLoaded, typeInto } from '../support/ui.ts'
 import { filler, randomPassword, wrongPassword } from '../support/secrets.ts'
 
 const TEXTS = {
@@ -63,6 +63,8 @@ for (const language of ['de', 'en'] as const) {
         await asNewUser({ path: '/profile?tab=security' })
         const form = page.getByRole('region', { name: t.change })
         await expect(form).toBeVisible()
+        // the sections below the form grow once their data is in: measure the finished page, not a half-drawn one
+        await securityTabLoaded(page, language)
         const idle = await snapshot(page)
 
         await typeInto(form.getByLabel(t.next, { exact: true }), filler(3))
