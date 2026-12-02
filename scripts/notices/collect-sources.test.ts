@@ -5,6 +5,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import {
+  aportsArchiveArgs,
+  aportsFetchArgs,
+  aportsGitArgs,
   debCopyleft,
   goModuleHash,
   goProxyEscape,
@@ -282,4 +285,19 @@ test('downloads are https only, also after a redirect', async () => {
   assert.equal(after('--proto-redir'), '=https')
   assert.equal(args.at(-1), 'https://proxy.golang.org/x/@v/v1.0.0.zip')
   assert.throws(() => curlArgs('http://distfiles.example/x.tar.gz', '/tmp/data'), /only https/)
+})
+
+const COMMIT = '60a7585bbab2fa0f762504eb617dbca90216e31f'
+
+test('aports git arguments: shallow blobless fetch of one commit, no line-ending conversion', () => {
+  assert.deepEqual(aportsFetchArgs(COMMIT), ['fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', COMMIT])
+  assert.deepEqual(aportsGitArgs('/w/a.git', ['cat-file', '-e', 'x']), ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', '--git-dir', '/w/a.git', 'cat-file', '-e', 'x'])
+  assert.deepEqual(aportsArchiveArgs(COMMIT, 'main', 'alpine-baselayout', '/w/a.tar'), ['archive', '--format=tar', '-o', '/w/a.tar', COMMIT, 'main/alpine-baselayout'])
+})
+
+test('aports git arguments reject anything but a full commit id and a plain origin name', () => {
+  assert.throws(() => aportsFetchArgs('--upload-pack=x'), /not a full git commit id/)
+  assert.throws(() => aportsFetchArgs('60a7585'), /not a full git commit id/)
+  assert.throws(() => aportsArchiveArgs(COMMIT, 'main', '../x', 'f'), /not a valid aports origin/)
+  assert.throws(() => aportsArchiveArgs(COMMIT, 'main', '-x', 'f'), /not a valid aports origin/)
 })

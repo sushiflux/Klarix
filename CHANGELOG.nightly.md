@@ -9,7 +9,7 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
-## v2026.12.12.0.46071 (α) · Docker
+## v2026.12.13.0.80 (α) · Docker
 
 ### Categories
 - 🔧 **Fix:** If you deleted all payment methods or all lenders, they no longer come back after a restart of Klarix either. Each user gets the default lists only once, when the user is created.
@@ -110,7 +110,7 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
 
-## v2026.12.12.0.46071 (α) · Docker
+## v2026.12.13.0.80 (α) · Docker
 
 ### Kategorien
 - 🔧 **Behoben:** Hast du alle Zahlungsarten oder alle Kreditinstitute gelöscht, kommen sie auch nach einem Neustart von Klarix nicht zurück. Jeder Benutzer bekommt die Standardlisten nur einmal, beim Anlegen.

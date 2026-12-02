@@ -6,7 +6,7 @@
 //
 // What it does, for every platform of the image (the packages are read from the image without starting it):
 //   - Alpine images (/lib/apk/db/installed): every package whose licence names GPL, LGPL, AGPL or MPL. The build recipe (APKBUILD, patches)
-//     comes from the Alpine aports repository at the exact commit recorded in the package database; the source archives are fetched with
+//     comes from the Alpine aports repository (read-only mirror on GitHub, fetched with git) at the exact commit recorded in the package database; the source archives are fetched with
 //     Alpine's own "abuild fetch verify" (distfiles mirror, then upstream) and checked against the sha512 sums of the APKBUILD.
 //   - Debian and Ubuntu images (/var/lib/dpkg/status): every package whose /usr/share/doc/<package>/copyright names GPL, LGPL, AGPL or MPL
 //     (a package without a copyright file counts as covered). The source package comes from "apt-get source --download-only <name>=<version>"
@@ -331,7 +331,7 @@ export function curlArgs(url: string, file: string): string[] {
 }
 
 /**
- * Downloads a URL with curl (Node's own fetch is refused by gitlab.alpinelinux.org with HTTP 406). Retries transient failures; a
+ * Downloads a URL with curl (Node's own fetch is refused by some hosts, e.g. with HTTP 406). Retries transient failures; a
  * missing file (404, 410) fails at once with "HTTP 404" in the message.
  */
 async function download(url: string, attempts = 5): Promise<Buffer> {
@@ -430,6 +430,31 @@ function withContainer<T>(p: PlatformImage, fn: (cp: (src: string, dest: string)
 
 // ---------------------------------------------------------------- Alpine
 
+/** Read-only mirror of the Alpine build recipes (gitlab.alpinelinux.org refuses automated downloads from cloud runners). */
+const APORTS_MIRROR = 'https://github.com/alpinelinux/aports.git'
+
+/** git arguments for the bare recipe repository; line endings stay as stored (git archive would otherwise convert them on Windows). */
+export function aportsGitArgs(gitDir: string, args: string[]): string[] {
+  return ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', '--git-dir', gitDir, ...args]
+}
+
+function checkCommit(commit: string): void {
+  if (!/^[0-9a-f]{40}$/.test(commit)) fail(`${commit}: not a full git commit id`)
+}
+
+/** Fetches one build commit, shallow and without file contents (they are loaded on demand when the recipe folder is archived). */
+export function aportsFetchArgs(commit: string): string[] {
+  checkCommit(commit)
+  return ['fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', commit]
+}
+
+/** Packs the recipe folder <repo>/<origin> of a commit into a tar file; the paths in it start with "<repo>/<origin>/". */
+export function aportsArchiveArgs(commit: string, repo: string, origin: string, file: string): string[] {
+  checkCommit(commit)
+  if (!/^[a-z0-9][a-z0-9._+-]*$/.test(origin)) fail(`${origin}: not a valid aports origin name`)
+  return ['archive', '--format=tar', '-o', file, commit, `${repo}/${origin}`]
+}
+
 const APK_DB = '/lib/apk/db/installed'
 
 interface AlpineGroup {
@@ -456,21 +481,30 @@ async function collectAlpine(packages: ApkPackage[], image: PlatformImage, work:
   const aports = join(work, 'aports')
   const originalFiles = new Map<string, string[]>()
   const repoOf = new Map<string, string>()
+  // One bare repository for all recipes; every build commit is fetched on its own (shallow, without file contents), the recipe folder is
+  // then read from it. Git checks every object against the commit id from the package database.
+  const gitDir = join(work, 'aports.git')
+  run('git', ['init', '-q', '--bare', gitDir])
+  run('git', aportsGitArgs(gitDir, ['remote', 'add', 'origin', APORTS_MIRROR]))
+  const fetched = new Set<string>()
   for (const g of groups.values()) {
     const dir = join(aports, g.origin)
     mkdirSync(dir, { recursive: true })
+    let last = ''
+    for (let i = 1; i <= 4 && !fetched.has(g.commit); i++) {
+      const r = run('git', aportsGitArgs(gitDir, aportsFetchArgs(g.commit)), { allowFail: true })
+      if (r.code === 0) fetched.add(g.commit)
+      else {
+        last = r.err.trim().slice(-500)
+        if (i < 4) await new Promise((res) => setTimeout(res, 2000 * i))
+      }
+    }
+    if (!fetched.has(g.commit)) fail(`${g.origin}: the aports commit ${g.commit} could not be fetched from ${APORTS_MIRROR}: ${last}`)
     let found = false
     for (const repo of ['main', 'community']) {
-      const url = `https://gitlab.alpinelinux.org/alpine/aports/-/archive/${g.commit}/aports-${g.commit}.tar.gz?path=${repo}/${g.origin}`
-      let archive: Buffer
-      try {
-        archive = await download(url, 4)
-      } catch (e) {
-        if (String(e).includes('404')) continue // not in this repository
-        throw e
-      }
-      writeFileSync(join(work, 'aports.tgz'), archive)
-      run('tar', ['-xzf', 'aports.tgz', '--strip-components=3', '-C', `aports/${g.origin}`], { cwd: work })
+      if (run('git', aportsGitArgs(gitDir, ['cat-file', '-e', `${g.commit}:${repo}/${g.origin}/APKBUILD`]), { allowFail: true }).code !== 0) continue
+      run('git', aportsGitArgs(gitDir, aportsArchiveArgs(g.commit, repo, g.origin, join(work, 'aports.tar'))))
+      run('tar', ['-xf', 'aports.tar', '--strip-components=2', '-C', `aports/${g.origin}`], { cwd: work })
       found = existsSync(join(dir, 'APKBUILD'))
       if (found) {
         repoOf.set(g.origin, repo)
