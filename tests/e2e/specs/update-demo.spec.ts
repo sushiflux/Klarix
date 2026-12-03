@@ -4,7 +4,8 @@
 // that opens only from the slot and survives F5, the demo install run, a non-administrator who sees nothing, and the demo itself (gallery).
 import type { Page } from '@playwright/test'
 import { BROWSER_SECURE_URL } from '../scripts/config.ts'
-import { DEMO_NEW, DEMO_OLD, DEMO_STATES, TEXTS, demoPath, type DemoState } from '../support/update.ts'
+import { fontsLoaded } from '../support/layout.ts'
+import { DEMO_NEW, DEMO_OLD, DEMO_STATES, DESKTOP_GALLERY, TEXTS, demoPath, type DemoState } from '../support/update.ts'
 import { expect, test } from '../support/test.ts'
 import { errorNotice, pasteFromClipboard } from '../support/ui.ts'
 
@@ -16,7 +17,7 @@ const window_ = (page: Page) => page.getByRole('dialog')
 async function openDemo(page: Page, key: string, extra = '', path?: string) {
   await page.goto(path ?? demoPath(key, extra))
   await expect(page.locator('html')).toHaveAttribute('klarix-update-demo', key)
-  await page.evaluate(() => document.fonts.ready)
+  await fontsLoaded(page)
 }
 
 interface Rect { x: number; y: number; w: number; h: number }
@@ -177,6 +178,8 @@ for (const language of ['de', 'en'] as const) {
         for (const d of DEMO_STATES) {
           await openDemo(page, d.key)
           await expect(slot(page)).toHaveAttribute('data-state', d.state)
+          // the version label beside "What's new" arrives with its own request and widens that row: measure when it is there
+          await expect(page.locator('.cl-set-version')).toHaveText(/\S/)
           const geometry = await slotGeometry(page)
           // the rest of the page does not move either: headings and controls above and below the slot
           const around = await page.evaluate(() => {
@@ -211,7 +214,7 @@ for (const language of ['de', 'en'] as const) {
       test('the gallery: all states side by side have one box, one place for "' + t.check + '" and one icon size', async ({ page, asNewUser }) => {
         await asNewUser({ role: 'Administrator', path: '/' })
         await openDemo(page, 'gallery')
-        await expect(page.locator('[data-demo-state]')).toHaveCount(DEMO_STATES.length)
+        await expect(page.locator('[data-demo-state]')).toHaveCount(DEMO_STATES.length + DESKTOP_GALLERY.length)
         const geometries: { key: string; g: Geometry; icon: Rect }[] = []
         for (const cell of await page.locator('[data-demo-state]').all()) {
           const key = (await cell.getAttribute('data-demo-state'))!
@@ -355,10 +358,10 @@ test.describe('the update window', () => {
       const notice = errorNotice(page)
       await expect(notice).toBeVisible()
       const messages: Record<string, { code: string; text: string; copied: string }> = {
-        'rolled-back': { code: 'updater.health_timeout', text: 'Die neue Version war nach 300 Sekunden nicht gesund. Die alte Version und ihre Daten wurden wiederhergestellt.', copied: 'klarix_failed_20261201140742' },
+        'rolled-back': { code: 'updater.health_timeout', text: 'Die neue Version war nach 300 Sekunden nicht gesund. Die alte Version und ihre Daten wurden wiederhergestellt.', copied: 'klarix.db.failed-20261201140742' },
         'recovery-skipped': { code: 'updater.recovery_skipped', text: 'Der Updater wurde mitten im Update gestoppt und hat beim Neustart nichts zurückgesetzt, weil Klarix inzwischen von Hand geändert wurde oder zu lange weiterlief (installation_changed). Klarix läuft so, wie es jetzt eingerichtet ist. Was vom Update übrig ist und wie du es entfernst, steht im Protokoll des Updaters.', copied: 'left over: image klarix-rollback' },
         'not-installed': { code: 'updater.disk_space', text: 'Zu wenig Platz für die Sicherung: 3600 MB nötig, 2400 MB frei. Es wurde nichts verändert.', copied: '/backups: 2400 MB free' },
-        'rollback-failed': { code: 'updater.rollback_failed', text: 'Die Wiederherstellung ist fehlgeschlagen (Datenbank nicht erreichbar). Klarix braucht deine Hilfe: die genauen Schritte stehen im Protokoll des Updaters.', copied: 'pg_restore --clean --if-exists --single-transaction' },
+        'rollback-failed': { code: 'updater.rollback_failed', text: 'Die Wiederherstellung ist fehlgeschlagen (die SQLite-Sicherung konnte nicht zurückgespielt werden). Klarix braucht deine Hilfe: die genauen Schritte stehen im Protokoll des Updaters.', copied: 'db restore klarix-2026.12.11.0.5067-to-2026.12.12.0.88-20261201-140512.db' },
         'check-failed': { code: 'update.check_failed', text: 'Die Update-Suche ist fehlgeschlagen: GitHub antwortet nicht (Zeitüberschreitung nach 10 Sekunden). Prüfe die Internetverbindung des Servers.', copied: 'timeout (10 s)' },
       }
       const expected = messages[key]
@@ -382,7 +385,6 @@ test.describe('the update window', () => {
     for (const [key, text, copy] of [
       ['available-manual', 'docker compose pull && docker compose up -d', true],
       ['available-unraid', 'Docker-Reiter', true],
-      ['available-windows', 'Installer', false],
     ] as const) {
       await openDemo(page, key, '&dialog=update')
       const dialog = page.getByRole('dialog', { name: 'Update verfügbar' })
@@ -546,10 +548,15 @@ test.describe('the gallery', { tag: '@headless' }, () => {
     })
     await asNewUser({ role: 'Administrator', path: '/' })
     await openDemo(page, 'gallery')
-    await expect(page.locator('[data-demo-state]')).toHaveCount(DEMO_STATES.length)
+    await expect(page.locator('[data-demo-state]')).toHaveCount(DEMO_STATES.length + DESKTOP_GALLERY.length)
     const byKey = new Map<string, DemoState>(DEMO_STATES.map((d) => [d.key, d]))
     for (const cell of await page.locator('[data-demo-state]').all()) {
       const key = (await cell.getAttribute('data-demo-state'))!
+      const desktop = DESKTOP_GALLERY.find((d) => d.key === key)
+      if (desktop) {
+        await expect(cell.locator('.cl-update-slot'), key).toHaveAttribute('data-state', desktop.state)
+        continue
+      }
       const def = byKey.get(key)
       expect(def, `the gallery shows an unknown state ${key}`).toBeTruthy()
       await expect(cell.locator('.cl-update-slot'), key).toHaveAttribute('data-state', def!.state)

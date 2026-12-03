@@ -57,7 +57,7 @@ public class WebAuthnService(
 
     // Fido2Configuration is built PER REQUEST from the actual host instead of a fixed value —
     // Klarix runs under different hostnames depending on deployment (Caddy locally, an Unraid
-    // hostname, IIS), and WebAuthn requires an exact origin match. The host is trustworthy here
+    // hostname, the Windows program on localhost), and WebAuthn requires an exact origin match. The host is trustworthy here
     // because the request-hardening middleware already rejected every Host header that is not
     // on the allowlist (ALLOWED_HOSTS). The scheme comes from Request.Scheme only, which reflects
     // X-Forwarded-Proto solely when it was sent by a configured proxy (TRUSTED_PROXIES); reading

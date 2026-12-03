@@ -7,7 +7,8 @@
 # Cases: PUID/PGID 0 and non-numbers are refused; a first start hands /update, /state and /backups to PUID:PGID and drops to that user
 # with the socket's group and no new privileges; a restart on the 700 folders works; a PUID/PGID that differs from the owner of /update
 # (the app's user) is refused with the reason and /update is never taken over, while /state and /backups follow a changed PUID/PGID;
-# no socket = warning, still starts; the health probe runs as the app user; --user starts directly; unwritable folders are named.
+# no socket = warning, still starts; the health probe runs as the app user; --user starts directly; unwritable folders are named; the
+# database helper (db inspect) runs read-only as the app user and the native SQLite library is in the image.
 # Uses only volumes and containers named klarix-upd-e2e-ep-*; the Docker socket is mounted read-only into nothing but the test container.
 set -euo pipefail
 # shellcheck source=lib.sh
@@ -19,7 +20,7 @@ image="${1:-}"
 docker image inspect "$image" >/dev/null 2>&1 || die "image '$image' not found locally."
 
 test_image="klarix-upd-e2e-ep-test:local"
-vols=(klarix-upd-e2e-ep-update klarix-upd-e2e-ep-state klarix-upd-e2e-ep-backups)
+vols=(klarix-upd-e2e-ep-update klarix-upd-e2e-ep-state klarix-upd-e2e-ep-backups klarix-upd-e2e-ep-data)
 failed=0
 
 cleanup() {
@@ -132,17 +133,29 @@ docker run --rm -v "${vols[0]}:/update" --entrypoint chown "$test_image" -R 3000
 out="$(run --user 3000:3000 "$test_image" run)"
 expect "an unwritable folder is named" "$out" "FEHLER: Der Ordner '/state' fehlt oder ist fuer Benutzer 3000:3000 nicht beschreibbar"
 
+echo "the database helper (db inspect) as the app user, read-only, without network"
+# The updater starts this program in a throwaway container to look at klarix.db; here it looks at an empty data folder. The flags are
+# the ones of that helper (read-only root file system, no capabilities, no network, the app's user), so a missing native library or a
+# write to the root file system shows up here and not in the first real update.
+docker run --rm -v "${vols[3]}:/data" --entrypoint chown "$test_image" -R 3000:3000 /data >/dev/null
+out="$(docker run --rm --pull never --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true --user 3000:3000 \
+  -v "${vols[3]}:/data" -v "${vols[2]}:/backups" --entrypoint /app/klarix-updater "$image" db inspect 2>&1 || true)"
+expect "db inspect answers one JSON line about the empty data folder" "$out" '^\{"databaseExists":false,'
+
 echo "licence texts and notices of the bundled software"
 img() { docker run --rm --entrypoint sh "$@"; }
-out="$(img --user 3000:3000 "$image" -c 'cd /app/licenses && for f in README.txt VERSIONS.txt docker-cli-LICENSE.txt docker-cli-NOTICE.txt docker-compose-LICENSE.txt docker-compose-NOTICE.txt go-modules-docker-cli.txt go-modules-docker-compose.txt postgresql-COPYRIGHT.txt musl-COPYRIGHT.txt spdx/GPL-2.0-only.txt spdx/GPL-3.0-or-later.txt spdx/GCC-exception-3.1.txt spdx/MPL-2.0.txt dotnet-runtime/LICENSE.TXT dotnet-runtime/THIRD-PARTY-NOTICES.TXT; do [ -s "$f" ] && [ -r "$f" ] && echo "readable $f" || echo "MISSING $f"; done' 2>&1 || true)"
+out="$(img --user 3000:3000 "$image" -c 'cd /app/licenses && for f in README.txt VERSIONS.txt docker-cli-LICENSE.txt docker-cli-NOTICE.txt docker-compose-LICENSE.txt docker-compose-NOTICE.txt go-modules-docker-cli.txt go-modules-docker-compose.txt microsoft-data-sqlite-LICENSE.txt sqlitepclraw-LICENSE.txt sqlite-LICENSE.txt musl-COPYRIGHT.txt spdx/GPL-2.0-only.txt spdx/GPL-3.0-or-later.txt spdx/GCC-exception-3.1.txt spdx/MPL-2.0.txt dotnet-runtime/LICENSE.TXT dotnet-runtime/THIRD-PARTY-NOTICES.TXT; do [ -s "$f" ] && [ -r "$f" ] && echo "readable $f" || echo "MISSING $f"; done' 2>&1 || true)"
 expect "every licence file is in /app/licenses and readable by any user" "$out" '^readable dotnet-runtime/THIRD-PARTY-NOTICES.TXT$'
 if grep -q '^MISSING' <<<"$out"; then fail "missing licence files: $(grep '^MISSING' <<<"$out" | tr '\n' ' ')"; else pass "no licence file is missing"; fi
-out="$(img "$image" -c 'cat /app/licenses/VERSIONS.txt; echo "--- docker"; docker --version; echo "--- compose"; docker compose version; echo "--- pg"; pg_dump --version; echo "--- alpine"; cat /etc/alpine-release' 2>&1 || true)"
+out="$(img "$image" -c 'cat /app/licenses/VERSIONS.txt; echo "--- docker"; docker --version; echo "--- compose"; docker compose version; echo "--- alpine"; cat /etc/alpine-release' 2>&1 || true)"
 want_docker="$(awk '$1=="docker"{print $2}' <<<"$out")"; want_compose="$(awk '$1=="docker-compose"{print $2}' <<<"$out")"
-want_pg="$(awk '$1=="postgresql"{print $2}' <<<"$out")"; want_alpine="$(awk '$1=="alpine"{print $2}' <<<"$out")"
+want_alpine="$(awk '$1=="alpine"{print $2}' <<<"$out")"
 expect "docker CLI is the version the licence texts were collected for (${want_docker})" "$out" "Docker version ${want_docker}[, ]"
 expect "the Compose plugin is the version of its licence texts (${want_compose})" "$out" "Docker Compose version ${want_compose}\$"
-expect "the PostgreSQL tools are the version of their licence texts (${want_pg})" "$out" "\\(PostgreSQL\\) ${want_pg}( |\$)"
+# The SQLite entries cannot be read from a binary: the version list must name them (the licence texts belong to these versions).
+expect "the SQLite components are named in the version list" "$(awk '$1 ~ /^(microsoft-data-sqlite|sqlitepclraw|sqlite)$/ {print $1}' <<<"$out" | tr '\n' ' ')" '^microsoft-data-sqlite sqlitepclraw sqlite $'
+out2="$(img "$image" -c 'test -r /app/libe_sqlite3.so && echo "native sqlite readable" || echo "native sqlite MISSING"' 2>&1 || true)"
+expect "the native SQLite library sits next to the program and is readable" "$out2" '^native sqlite readable$'
 expect "Alpine is the release of the package licence list (${want_alpine})" "$out" "^${want_alpine}\\.[0-9]+\$"
 # A package that was added to the image but is not in the notices would ship without its licence line.
 out="$(img "$image" -c 'for p in $(apk info); do grep -q "^| $p |" /app/THIRD-PARTY-NOTICES.md && echo "listed $p" || echo "UNLISTED $p"; done; grep -c "^## Updater image" /app/THIRD-PARTY-NOTICES.md' 2>&1 || true)"

@@ -1,0 +1,32 @@
+{
+  "window": {
+    "group": "Window",
+    "minimize": "Minimize",
+    "maximize": "Maximize",
+    "restore": "Restore Down",
+    "close": "Close"
+  },
+  "program": {
+    "updatesTitle": "Updates",
+    "updatesSub": "How the program looks for new versions. The channel is fixed by the setup.",
+    "startTitle": "Start",
+    "startSub": "When Klarix starts on this PC.",
+    "autostart": "Start with Windows",
+    "autostartSub": "Klarix starts minimised in the taskbar after you sign in to Windows.",
+    "autostartBlocked": "Switched off in the Windows settings under Startup.",
+    "autostartOpenSettings": "Open Windows settings",
+    "autostartUnsupportedDev": "Not available in a development build.",
+    "autostartUnsupportedNotInstalled": "This copy was not installed with the setup, so it cannot start with Windows.",
+    "autostartFailed": "\"Start with Windows\" could not be changed",
+    "loadFailed": "The program settings could not be loaded",
+    "dataTitle": "Data",
+    "dataSub": "Where Klarix keeps its data and logs on this PC.",
+    "dataFolder": "Data folder",
+    "logFolder": "Log folder",
+    "openData": "Open data folder",
+    "openLogs": "Open logs",
+    "dataKept": "This folder is kept when you uninstall.",
+    "openFailed": "The folder could not be opened",
+    "opened": "Opened."
+  }
+}

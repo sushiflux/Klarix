@@ -18,3 +18,4 @@
 .cl-tip--right  { transform: translateY(-50%); }
 .cl-tip--bottom { transform: translateX(-50%); }
 .cl-tip--top    { transform: translate(-50%, -100%); }
+.cl-tip--bottom-end { transform: translateX(-100%); }

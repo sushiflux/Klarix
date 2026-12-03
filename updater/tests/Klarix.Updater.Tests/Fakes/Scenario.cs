@@ -6,8 +6,8 @@ using Klarix.Updater.Run;
 namespace Klarix.Updater.Tests.Fakes;
 
 // A complete, invented Compose installation on the nightly channel: app v2026.12.1.0.1 running, release
-// list offering v2026.12.12.0.88, database "klarix" with a few made-up tables. Every test changes only the
-// part it is about. All numbers and names here are invented.
+// list offering v2026.12.12.0.88, klarix.db in the data volume with a few made-up tables. Every test changes
+// only the part it is about. All numbers and names here are invented.
 public sealed class Scenario
 {
     public const string Password = "Example-Db-Passw0rd-not-real";
@@ -20,8 +20,6 @@ public sealed class Scenario
     public const string NewUpdaterImage = "sha256:5555555555555555555555555555555555555555555555555555555555555555";
     public const string AppId = "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0";
     public const string SelfId = "5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f5e1f";
-    public const string DbId = "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0";
-    public const string DbImage = "sha256:6666666666666666666666666666666666666666666666666666666666666666";
     public const string Hostname = "5e1f5e1f5e1f";
     public const string Repo = "ghcr.io/sushiflux/klarix";
     public const string Source = "https://github.com/sushiflux/Klarix";
@@ -29,7 +27,7 @@ public sealed class Scenario
     public FakeClock Clock { get; } = new(new DateTime(2026, 12, 1, 14, 5, 0, DateTimeKind.Utc));
     public FakeFileSystem Fs { get; } = new();
     public FakeDocker Docker { get; } = new();
-    public FakeDatabase Db { get; }
+    public FakeDataStore Data { get; }
     public FakeProbe Probe { get; }
     public FakeReleaseSource Source_ { get; } = new();
     public StringWriter Stdout { get; } = new();
@@ -39,14 +37,12 @@ public sealed class Scenario
 
     public Scenario()
     {
-        Db = new FakeDatabase(Fs);
+        Data = new FakeDataStore(Fs);
         Probe = new FakeProbe(Docker);
         Fs.Now = () => Clock.UtcNow;
         Docker.Now = () => Clock.UtcNow;
         Options = new UpdaterOptions
         {
-            Database = "klarix",
-            DatabaseEnvironment = new Dictionary<string, string> { ["PGHOST"] = "postgres", ["PGUSER"] = "klarix", ["PGPASSWORD"] = Password },
             OwnVersion = OldVersion,
             OwnChannel = BuildChannel.Nightly,
             Secrets = [Password],
@@ -80,21 +76,15 @@ public sealed class Scenario
             },
             Mounts = [new MountInfo("volume", "/var/lib/docker/volumes/klarix_data/_data", "/data", "klarix_data"),
                       new MountInfo("volume", "/var/lib/docker/volumes/klarix_update/_data", "/update", "klarix_update")],
-            Env = new() { ["DB_HOST"] = "postgres", ["DB_NAME"] = "klarix", ["DB_PASSWORD"] = Password },
+            Env = new() { ["PUID"] = "1000", ["PGID"] = "1000", ["KLARIX_EXAMPLE_SECRET"] = Password },
         };
         Docker.Containers[SelfId] = new FakeDocker.Container
         {
             Id = SelfId, Project = "klarix", Service = "updater", ConfigImage = "ghcr.io/sushiflux/klarix-updater:nightly", ImageId = SelfImage,
             Mounts = [new MountInfo("bind", "/srv/klarix", "/project", null),
                       new MountInfo("bind", "/var/run/docker.sock", "/var/run/docker.sock", null),
-                      new MountInfo("volume", "/var/lib/docker/volumes/klarix_updater_state/_data", "/state", "klarix_updater_state")],
-        };
-        // The database service of the project (official PostgreSQL 18+ image layout: PGDATA in a versioned sub-folder).
-        Docker.Containers[DbId] = new FakeDocker.Container
-        {
-            Id = DbId, Project = "klarix", Service = "postgres", ConfigImage = "postgres:19", ImageId = DbImage,
-            Mounts = [new MountInfo("volume", "/var/lib/docker/volumes/klarix_postgres_data/_data", "/var/lib/postgresql", "klarix_postgres_data")],
-            Env = new() { ["PGDATA"] = "/var/lib/postgresql/19/docker", ["POSTGRES_PASSWORD"] = Password },
+                      new MountInfo("volume", "/var/lib/docker/volumes/klarix_updater_state/_data", "/state", "klarix_updater_state"),
+                      new MountInfo("bind", "/srv/klarix/backups", "/backups", null)],
         };
         Docker.ComposeConfig = new ComposeServiceConfig([new ComposeMount("volume", "klarix_data", "/data"), new ComposeMount("volume", "klarix_update", "/update")]);
         // The updater service as Compose plans it: the same socket the running updater has (a project where DOCKER_SOCKET fits).
@@ -105,12 +95,13 @@ public sealed class Scenario
 
         Source_.Add("v2026.12.12.0.88-nightly", "v2026.12.1.0.1-nightly", "v2026.11.9");
 
-        Db.Dbs["postgres"] = new FakeDatabase.Db();
-        Db.Dbs["klarix"] = new FakeDatabase.Db
+        Data.Current = new FakeDataStore.Db
         {
-            Rows = new() { ["public.Accounts"] = 4, ["public.Transactions"] = 37, ["public.__EFMigrationsHistory"] = 2 },
+            Rows = new() { ["Accounts"] = 4, ["Transactions"] = 37, ["__EFMigrationsHistory"] = 2 },
             Migrations = ["20261101000000_Initial", "20261120000000_Budgets"],
         };
+        // Klarix holds its lock file while a container of the app runs.
+        Data.AppRunning = () => Docker.Containers.Values.Any(c => c.Project == "klarix" && c.Service == "klarix" && c.Running);
     }
 
     public static ImageInfo Image(string id, string version, string? digest, string source = Source) =>
@@ -120,12 +111,12 @@ public sealed class Scenario
     public UpdaterServices Services()
     {
         var log = new RunLog(Fs, Clock, Options, Stdout);
-        return new UpdaterServices(Options, Docker, Db, Source_, Probe, Fs, Clock, log, Hostname,
+        return new UpdaterServices(Options, Docker, Data, Source_, Probe, Fs, Clock, log, Hostname,
             () => new OwnIdentity("1000", "1000", ["998"]));
     }
 
     public UpdateRequest Request(string? id = null, string from = OldVersion, string target = NewVersion, string channel = "nightly", DateTime? at = null) =>
-        new(1, id ?? UpdateProtocol.NewRequestId(), "update", from, target, channel, at ?? Clock.UtcNow, new UpdateRequester(1, "admin"));
+        new(UpdateProtocol.Version, id ?? UpdateProtocol.NewRequestId(), "update", from, target, channel, at ?? Clock.UtcNow, new UpdateRequester(1, "admin"));
 
     public void WriteRequest(UpdateRequest request) => Fs.Put("/update/request.json", UpdateProtocol.Serialize(request));
 
@@ -133,10 +124,10 @@ public sealed class Scenario
     public void NewVersionMigrates() => Docker.OnComposeUp = c =>
     {
         if (c.ImageId != NewImage) return;
-        var db = Db.Dbs["klarix"];
+        var db = Data.Current!;
         db.Migrations.Add("20261212000000_UpdateE2eMarker");
-        db.Rows["public.E2eMarker"] = 1;
-        db.Rows["public.Transactions"] += 5;
+        db.Rows["E2eMarker"] = 1;
+        db.Rows["Transactions"] += 5;
         db.Schema = "schema-v2";
     };
 
@@ -149,4 +140,16 @@ public sealed class Scenario
     }
 
     public string ChannelTagTarget => Docker.Tags[Repo + ":nightly"];
+
+    // What the pre-flight hands the helper container for this installation.
+    public const string DataMount = "type=volume,src=klarix_data,dst=/data";
+    public const string BackupsMount = "type=bind,src=/srv/klarix/backups,dst=/backups";
+    public const string HelperUser = "1000:1000";
+
+    // The content of klarix.db before the update (a copy).
+    public FakeDataStore.Db Original() => new()
+    {
+        Rows = new() { ["Accounts"] = 4, ["Transactions"] = 37, ["__EFMigrationsHistory"] = 2 },
+        Migrations = ["20261101000000_Initial", "20261120000000_Budgets"],
+    };
 }

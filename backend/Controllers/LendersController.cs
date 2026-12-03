@@ -20,11 +20,12 @@ public class LendersController(IDbContextFactory<AppDbContext> factory) : ApiCon
     public async Task<IActionResult> GetAll()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return Ok(await db.Lenders
+        var lenders = await db.Lenders
             .Where(l => l.UserId == UserId)
-            .OrderBy(l => l.Name)
             .Select(l => new { l.Id, l.Name, l.Icon, l.Color })
-            .ToListAsync());
+            .ToListAsync();
+        // Sorted in memory: SQLite would sort names by bytes (see TextOrder).
+        return Ok(lenders.OrderBy(l => l.Name, TextOrder.Comparer).ThenBy(l => l.Id).ToList());
     }
 
     [HttpPost]

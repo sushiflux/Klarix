@@ -4,6 +4,7 @@
 import { createAccount } from '../support/api.ts'
 import { seedTransactions } from '../support/db.ts'
 import { measureOnGlass, type GlassCheck } from '../support/glass.ts'
+import { fontsLoaded } from '../support/layout.ts'
 import { measureElements, measureTokenPairs, sweepText, type ElementCheck, type Measured, type TokenPair } from '../support/contrast.ts'
 import { expect, test } from '../support/test.ts'
 
@@ -172,6 +173,11 @@ for (const theme of THEMES) {
         for (const { tab, extra } of SETTINGS_TABS) {
           await page.goto(`/profile?tab=${tab}`)
           await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
+          // The tabs load their data (passkeys, two-factor state, ...) after the heading is there: wait for every element that is measured below
+          for (const check of [...SETTINGS_COMMON, ...extra]) {
+            await expect(page.locator(check.selector).filter({ visible: true }).first(), `${check.name} on the settings tab ${tab}`).toBeVisible()
+          }
+          await fontsLoaded(page)
           await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
           const rows = await measureElements(page, [...SETTINGS_COMMON, ...extra])
           expect(report('element', rows), `contrast of the settings tab ${tab} in ${theme} / ${design}`).toEqual([])

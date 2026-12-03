@@ -10,20 +10,20 @@ namespace Klarix.Updater.Tests;
 // Delta pentest 2026-12-01, M1: the recovery acted on the record of an interrupted run however old it was and whatever
 // ran meanwhile. The operator stops the updater during an update, updates by hand ("docker compose pull && docker compose
 // up -d", to another version or back to the old one) and switches the updater on again days later: the recovery then
-// swapped the database back to the pre-update copy (everything written since went to klarix_failed_*, which the next
-// successful update drops) and/or started the old image. Now it recovers only an installation that is still the one the
+// put the pre-update database back (everything written since went to the failed version's archive, which the next
+// successful update deletes) and/or started the old image. Now it recovers only an installation that is still the one the
 // run left behind, and otherwise touches nothing. The normal cases (a kill or stop and a restart, a host reboot) recover
 // as before. All versions, images and numbers are invented.
 public sealed class StaleRecoveryTests
 {
     private const string Lock = "/state/lock";
-    private const string RollbackCopy = "klarix_rollback";
     private const string RollbackTag = Scenario.Repo + ":klarix-rollback";
     private const string Third = "sha256:7777777777777777777777777777777777777777777777777777777777777777";
     private const string ThirdVersion = "v2026.12.20.0.99";
 
     private static readonly string[] Mutating = ["stop ", "start ", "tag ", "compose_up ", "rm "];
-    private static readonly string[] MutatingDb = ["swap ", "drop ", "create ", "restore "];
+    // Every verb of the helper container that writes (inspect only reads; settle only waits for a left-over helper).
+    private static readonly string[] MutatingDb = ["backup ", "verify ", "restore ", "seal ", "prune_failed"];
 
     // Runs a request until the stop the test arranged cancels it (as StopDuringRunTests does).
     private static async Task<UpdateRequest> RunUntilStopped(Scenario s, CancellationTokenSource stop)
@@ -33,7 +33,7 @@ public sealed class StaleRecoveryTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new UpdaterService(s.Services()).PollOnceAsync(stop.Token));
         s.Clock.OnDelay = null;
         s.Docker.FailOn.Clear();
-        s.Db.FailOn.Clear();
+        s.Data.FailOn.Clear();
         return request;
     }
 
@@ -47,7 +47,7 @@ public sealed class StaleRecoveryTests
     private static Task<UpdateRequest> StopDuringBackupVerify(Scenario s)
     {
         var stop = new CancellationTokenSource();
-        s.Db.FailOn["rowcounts"] = () => { stop.Cancel(); return new OperationCanceledException(stop.Token); };
+        s.Data.FailOn["verify"] = () => { stop.Cancel(); return new OperationCanceledException(stop.Token); };
         return RunUntilStopped(s, stop);
     }
 
@@ -55,7 +55,7 @@ public sealed class StaleRecoveryTests
     // the first docker and database call of the restart.
     private static async Task<(int Docker, int Db)> Restart(Scenario s)
     {
-        var marks = (s.Docker.Calls.Count, s.Db.Calls.Count);
+        var marks = (s.Docker.Calls.Count, s.Data.Calls.Count);
         using var cts = new CancellationTokenSource();
         s.Clock.OnDelay = () => { if (!s.Fs.FileExists(Lock)) cts.Cancel(); };
         await new UpdaterService(s.Services()).RunAsync(cts.Token);
@@ -80,7 +80,7 @@ public sealed class StaleRecoveryTests
     private static void NothingTouchedSince(Scenario s, (int Docker, int Db) marks)
     {
         var docker = s.Docker.Calls.Skip(marks.Docker).ToList();
-        var db = s.Db.Calls.Skip(marks.Db).ToList();
+        var db = s.Data.Calls.Skip(marks.Db).ToList();
         Assert.DoesNotContain(docker, c => Mutating.Any(m => c.StartsWith(m, StringComparison.Ordinal)));
         Assert.DoesNotContain(db, c => MutatingDb.Any(m => c.StartsWith(m, StringComparison.Ordinal)));
     }
@@ -99,7 +99,7 @@ public sealed class StaleRecoveryTests
         Assert.Contains("Die Wiederherstellung ändert deshalb nichts", log);
         Assert.Contains("Reste dieses Laufs", log);
         Assert.DoesNotContain("Rücksicherung startet", log);
-        Assert.DoesNotContain("Datenbank zurückgetauscht", log);
+        Assert.DoesNotContain("Datenbank zurückgesichert", log);
     }
 
     // ---------- regressions of the pentest reproduction ----------
@@ -119,9 +119,9 @@ public sealed class StaleRecoveryTests
         PullThirdByHand(s);
         s.Docker.App().ImageId = Third;
         s.Docker.App().Running = true;
-        s.Db.Dbs["klarix"].Rows["public.Transactions"] += 100;
-        var rows = new Dictionary<string, long>(s.Db.Dbs["klarix"].Rows);
-        var migrations = s.Db.Dbs["klarix"].Migrations.ToList();
+        s.Data.Current!.Rows["Transactions"] += 100;
+        var rows = new Dictionary<string, long>(s.Data.Current!.Rows);
+        var migrations = s.Data.Current!.Migrations.ToList();
 
         var marks = await Restart(s);
 
@@ -130,15 +130,14 @@ public sealed class StaleRecoveryTests
         Assert.Equal(Third, s.Docker.App().ImageId);
         Assert.True(s.Docker.App().Running);
         Assert.Equal(Third, s.ChannelTagTarget);
-        Assert.Equal(rows, s.Db.Dbs["klarix"].Rows);
-        Assert.Equal(migrations, s.Db.Dbs["klarix"].Migrations);
-        Assert.DoesNotContain(s.Db.Dbs.Keys, k => k.StartsWith("klarix_failed_", StringComparison.Ordinal));
+        Assert.Equal(rows, s.Data.Current!.Rows);
+        Assert.Equal(migrations, s.Data.Current!.Migrations);
+        Assert.Empty(s.Data.Failed);
         // The leftovers stay where they are and the log says how to remove them.
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.True(s.Fs.FileExists("/backups/" + s.PublicStatus()!.BackupFile));
         Assert.True(s.Docker.Tags.ContainsKey(RollbackTag));
         var log = s.RunLog(request.Id);
         Assert.Contains(Third, log);
-        Assert.Contains("DROP DATABASE \"klarix_rollback\"", log);
         Assert.Contains("docker image rm " + RollbackTag, log);
         Assert.Contains("backups/" + s.PublicStatus()!.BackupFile, log);
     }
@@ -154,7 +153,7 @@ public sealed class StaleRecoveryTests
         s.Clock.UtcNow = s.Clock.UtcNow.AddDays(2);
         PullThirdByHand(s);
         ComposeUpByHand(s);
-        s.Db.Dbs["klarix"].Migrations.Add("20261220000000_Manual");
+        s.Data.Current!.Migrations.Add("20261220000000_Manual");
         var manualContainer = s.Docker.App().Id;
 
         var marks = await Restart(s);
@@ -165,9 +164,8 @@ public sealed class StaleRecoveryTests
         Assert.Equal(Third, s.Docker.App().ImageId);
         Assert.True(s.Docker.App().Running);
         Assert.Equal(Third, s.ChannelTagTarget);
-        Assert.Contains("20261220000000_Manual", s.Db.Dbs["klarix"].Migrations);
-        // Not even the run's own leftovers in the backup folder and the copy are removed.
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Contains("20261220000000_Manual", s.Data.Current!.Migrations);
+        // Not even the run's own leftovers in the backup folder are removed.
         Assert.True(s.Fs.FileExists("/backups/" + dump + ".tmp"));
         Assert.Contains("backups/" + dump + ".tmp", s.RunLog(request.Id));
     }
@@ -185,8 +183,8 @@ public sealed class StaleRecoveryTests
         s.Docker.Tags[Scenario.Repo + ":nightly"] = Scenario.OldImage;
         s.Docker.OnComposeUp = null;
         ComposeUpByHand(s);
-        s.Db.Dbs["klarix"].Rows["public.Transactions"] += 20;
-        var rows = new Dictionary<string, long>(s.Db.Dbs["klarix"].Rows);
+        s.Data.Current!.Rows["Transactions"] += 20;
+        var rows = new Dictionary<string, long>(s.Data.Current!.Rows);
         var manualContainer = s.Docker.App().Id;
 
         var marks = await Restart(s);
@@ -195,8 +193,7 @@ public sealed class StaleRecoveryTests
         NothingTouchedSince(s, marks);
         Assert.Equal(manualContainer, s.Docker.App().Id);
         Assert.Equal(Scenario.OldImage, s.Docker.App().ImageId);
-        Assert.Equal(rows, s.Db.Dbs["klarix"].Rows);
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Equal(rows, s.Data.Current!.Rows);
         Assert.Contains("von Hand neu erstellt", s.RunLog(request.Id));
     }
 
@@ -211,7 +208,7 @@ public sealed class StaleRecoveryTests
         var newContainer = s.Docker.App().Id;
 
         // The host reboots ten minutes later: every container is restarted (same container, same creation time), and the
-        // new version does not come up healthy. The way back with the database swap is still right here.
+        // new version does not come up healthy. The way back with the restore of klarix.db is still right here.
         s.Clock.UtcNow = s.Clock.UtcNow.AddMinutes(10);
         foreach (var c in s.Docker.Containers.Values) { c.Running = false; c.Running = true; c.RestartCount++; }
         Assert.Equal(newContainer, s.Docker.App().Id);
@@ -224,10 +221,10 @@ public sealed class StaleRecoveryTests
         Assert.Equal(RunStates.Interrupted, status.State);
         Assert.Equal(Codes.Interrupted, status.Error!.Code);
         Assert.Equal(true, status.DatabaseRestored);
-        Assert.Contains(s.Db.Calls, c => c.StartsWith("swap", StringComparison.Ordinal));
+        Assert.Contains(s.Data.Calls, c => c.StartsWith("restore", StringComparison.Ordinal));
         Assert.Equal(Scenario.OldImage, s.Docker.App().ImageId);
         Assert.Equal(Scenario.OldImage, s.ChannelTagTarget);
-        Assert.Equal(["20261101000000_Initial", "20261120000000_Budgets"], s.Db.Dbs["klarix"].Migrations);
+        Assert.Equal(["20261101000000_Initial", "20261120000000_Budgets"], s.Data.Current!.Migrations);
     }
 
     [Fact]
@@ -244,21 +241,20 @@ public sealed class StaleRecoveryTests
         Assert.Equal(request.Id, status.RunId);
         Assert.Equal(RunStates.Succeeded, status.State);
         Assert.Equal(Scenario.NewImage, s.Docker.App().ImageId);
-        Assert.False(s.Db.Dbs.ContainsKey(RollbackCopy));
-        Assert.DoesNotContain(s.Db.Calls, c => c.StartsWith("swap", StringComparison.Ordinal));
+        Assert.DoesNotContain(s.Data.Calls, c => c.StartsWith("restore", StringComparison.Ordinal));
     }
 
     // The gap the container checks leave: nothing was changed by hand, but the updater was off for hours while the app
-    // (the new version) kept running and could be used. A swap now would push all of that into klarix_failed_*.
+    // (the new version) kept running and could be used. A restore now would push all of that into klarix.db.failed-*.
     [Fact]
-    public async Task An_unchanged_but_stale_run_whose_new_version_is_not_healthy_is_handed_off_instead_of_swapping_the_database()
+    public async Task An_unchanged_but_stale_run_whose_new_version_is_not_healthy_is_handed_off_instead_of_restoring_the_database()
     {
         var s = new Scenario();
         s.NewVersionMigrates();
         var request = await StopDuringHealth(s);
         s.Clock.UtcNow = s.Clock.UtcNow.AddHours(3);
-        s.Db.Dbs["klarix"].Rows["public.Transactions"] += 12;
-        var rows = new Dictionary<string, long>(s.Db.Dbs["klarix"].Rows);
+        s.Data.Current!.Rows["Transactions"] += 12;
+        var rows = new Dictionary<string, long>(s.Data.Current!.Rows);
         s.Probe.Unhealthy.Add(Scenario.NewImage);
 
         var marks = await Restart(s);
@@ -266,8 +262,8 @@ public sealed class StaleRecoveryTests
         HandedOff(s, request, Recovery.StaleRun);
         NothingTouchedSince(s, marks);
         Assert.Equal(Scenario.NewImage, s.Docker.App().ImageId);
-        Assert.Equal(rows, s.Db.Dbs["klarix"].Rows);
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Equal(rows, s.Data.Current!.Rows);
+        Assert.Empty(s.Data.Failed);
     }
 
     [Fact]
@@ -277,7 +273,7 @@ public sealed class StaleRecoveryTests
         s.NewVersionMigrates();
         var request = await StopDuringHealth(s);
         s.Docker.FailOn["ps"] = () => new DockerException("exit_1", "Cannot connect to the Docker daemon");
-        var marks = (s.Docker.Calls.Count, s.Db.Calls.Count);
+        var marks = (s.Docker.Calls.Count, s.Data.Calls.Count);
 
         await new Recovery(s.Services()).RunAsync();
 
@@ -287,7 +283,7 @@ public sealed class StaleRecoveryTests
         Assert.Equal(Codes.RollbackFailed, status.Error!.Code);
         Assert.Contains("docker compose up -d", status.Error.Detail);
         NothingTouchedSince(s, marks);
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Empty(s.Data.Failed);
         Assert.Contains("nicht prüfbar", s.RunLog(request.Id));
     }
 
@@ -400,7 +396,7 @@ public sealed class RefusalFloodRetentionTests
     {
         var s = new Scenario();
         var t = new DateTime(2026, 11, 1, 0, 0, 0, DateTimeKind.Utc);
-        Record(s, 1, RunStates.Succeeded, "klarix-2026.12.1.0.1-to-2026.12.12.0.88-20261101-000000.dump", t);
+        Record(s, 1, RunStates.Succeeded, "klarix-2026.12.1.0.1-to-2026.12.12.0.88-20261101-000000.db", t);
         Record(s, 2, RunStates.RolledBack, null, t.AddDays(1));
         for (var i = 0; i < 25; i++) Record(s, 100 + i, RunStates.Refused, null, t.AddDays(2).AddSeconds(2 * i));
 

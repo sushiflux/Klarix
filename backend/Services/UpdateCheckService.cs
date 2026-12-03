@@ -1,7 +1,8 @@
 using System.Net;
-using System.Runtime.InteropServices;
 using System.Text.Json;
 using Klarix.Api.Data;
+using Klarix.Api.Desktop;
+using Klarix.Api.Hosting;
 using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Versioning;
@@ -21,11 +22,11 @@ public sealed record UpdateErrorDto(string Code, string Message, string ErrorId,
 
 public sealed record UpdateStatusDto(
     string Status,              // disabled | never | up_to_date | update_available | error
-    string? DisabledReason,     // dev, only with status "disabled"
+    string? DisabledReason,     // dev | not-installed (the Windows program, a copy that cannot update itself), only with status "disabled"
     string CurrentVersion,
     string CurrentDisplay,
     string CurrentChannel,
-    string CheckChannel,        // channel whose builds are offered: release | beta | nightly
+    string CheckChannel,        // channel whose builds are offered: release | beta | nightly (the Windows program: release | nightly)
     string CheckFrequency,      // start | daily | weekly | manual (the setting)
     bool Checking,              // a request to the release source is in flight right now
     DateTime? CheckedAt,
@@ -33,11 +34,12 @@ public sealed record UpdateStatusDto(
     UpdateOfferDto? Latest,
     UpdateErrorDto? Error,
     string? ErrorSource,        // manual | automatic: who started the failed check, only with status "error"
-    string Platform,            // unraid | docker | windows | other
+    string Platform,            // unraid | docker | windows-desktop | other
     string? Command,            // the update command where one exists (Docker/Compose only; null on Unraid, where the platform owns the update)
     string Image,               // the container image without tag, e.g. ghcr.io/sushiflux/klarix
     string ImageTag,            // the tag the offered build belongs to: nightly | beta | latest
-    UpdateInstallDto Install);
+    UpdateInstallDto Install,   // the Windows program: mode "desktop"
+    DesktopUpdateDto? Desktop = null);   // only in the Windows program: the state of the program's own download and install
 
 // Update check, run on the server so every window shows the same state: reads the GitHub releases of
 // the product repository, picks the best build the channel of this installation offers and compares it
@@ -53,7 +55,9 @@ public sealed class UpdateCheckService(
     IConfiguration config,
     ILogger<UpdateCheckService> logger,
     UpdateRunLogService? runs = null,
-    TimeProvider? timeProvider = null)
+    TimeProvider? timeProvider = null,
+    EditionContext? edition = null,
+    DesktopUpdateCoordinator? desktop = null)
 {
     public const string ClientName = "github-releases";
     public const string DefaultRepository = ReleaseOffers.DefaultRepository;
@@ -103,8 +107,16 @@ public sealed class UpdateCheckService(
     }
 
     // The channel is no setting: a build follows its own channel (a dev build follows releases). It is fixed by
-    // the installation (the image tag), so the UI shows it read only.
-    private BuildChannel OfferChannel => ReleaseOffers.OfferChannelOf(version.Channel);
+    // the installation (the image tag), so the UI shows it read only. The Windows program follows the channel it was
+    // installed from, which is not always the one of the running build.
+    private BuildChannel OfferChannel => desktop?.OfferChannel ?? ReleaseOffers.OfferChannelOf(version.Channel);
+
+    private bool IsDesktop => edition?.IsDesktop == true;
+
+    // No request to the release source and no offer: a development build, or a copy of the program that cannot update itself.
+    private bool Disabled => version.IsDev || desktop?.Unsupported == true;
+
+    private string? DisabledReason => version.IsDev ? "dev" : desktop?.UnsupportedReason;
 
     // ── Public API ────────────────────────────────────────────
 
@@ -115,25 +127,34 @@ public sealed class UpdateCheckService(
     public async Task<UpdateStatusDto> CheckAsync(bool force, UiLanguage language = UiLanguages.Default)
     {
         var frequency = await ReadFrequencyAsync();
-        if (!version.IsDev) await RunCheckAsync(force, automatic: !force);
+        // A package that downloads is not disturbed by a check; the page just gets the state.
+        if (!Disabled && desktop?.BlocksChecks != true) await RunCheckAsync(force, automatic: !force);
         return await BuildStatusAsync(frequency, language);
     }
 
     // The background service: asks the release source when the frequency says it is time. `atStart` is the
     // check 30 s after the server started (every frequency but "manual" does it, so the notice is right after a restart).
+    // The Windows program: `atStart` is the check after the window showed (DesktopUpdateCoordinator.WindowShown), and nothing
+    // runs before that or while a package downloads or installs.
     public async Task AutoCheckAsync(bool atStart)
     {
-        if (version.IsDev) return;
+        if (Disabled) return;
+        if (desktop is not null && (desktop.BlocksChecks || (!atStart && !desktop.WindowWasShown))) return;
         var frequency = await ReadFrequencyAsync();
         if (frequency == AppSettingsService.FrequencyManual) return;
-        if (!atStart && !IsDue(frequency, _okAt, _lastAttemptAt, Now)) return;
+        if (!atStart && !IsDue(frequency, _okAt, _lastAttemptAt, Now, desktop?.NeedsDownloadRetry == true)) return;
         await RunCheckAsync(force: true, automatic: true);
     }
 
     // When the next automatic check is due: `start` every 12 hours, `daily` every 24, `weekly` every 7 days since the last
     // successful check; `manual` never. Without a successful check yet (or after only failures) it is due again after
     // AutoRetryGap since the last attempt, so a broken source is not asked every few minutes.
-    public static bool IsDue(string frequency, DateTime? lastOkAt, DateTime lastAttemptAt, DateTime now)
+    //
+    // The Windows program follows the same schedule as the server (its hourly loop runs there too); only the first check waits
+    // for the window (see AutoCheckAsync). A download that failed also makes the next hourly look due once the retry gap has
+    // passed, whatever the frequency says (except "manual").
+    public static bool IsDue(string frequency, DateTime? lastOkAt, DateTime lastAttemptAt, DateTime now,
+        bool downloadFailed = false)
     {
         var interval = frequency switch
         {
@@ -144,14 +165,14 @@ public sealed class UpdateCheckService(
         };
         if (interval is not { } due) return false;
         if (now - lastAttemptAt < AutoRetryGap) return false;
-        return lastOkAt is null || now - lastOkAt.Value >= due;
+        return lastOkAt is null || downloadFailed || now - lastOkAt.Value >= due;
     }
 
     // What an install request may name: the offer of the last successful check when it is an update and not
     // older than the cache lifetime (6 hours). Null otherwise: the UI checks again first.
     public UpdateOfferDto? CurrentOffer()
     {
-        if (version.IsDev || !_updateAvailable || _okAt is not { } ok || _latest is null) return null;
+        if (Disabled || !_updateAvailable || _okAt is not { } ok || _latest is null) return null;
         return Now - ok <= CacheTtl ? _latest : null;
     }
 
@@ -174,6 +195,8 @@ public sealed class UpdateCheckService(
         try
         {
             var now = Now;
+            // A package started to download meanwhile (a check that waited for the gate): leave it alone.
+            if (desktop?.BlocksChecks == true) return;
             var cachedFresh = _okAt is { } ok && now - ok < CacheTtl;
             if (cachedFresh && !force) return;
             // Several callers (start check, manual click, a second admin) must not hammer the API.
@@ -184,7 +207,7 @@ public sealed class UpdateCheckService(
             try
             {
                 var offers = await FetchAsync();
-                var best = ReleaseOffers.Best(offers.Select(o => o.Offer), OfferChannel);
+                var best = ReleaseOffers.Best(offers.Select(o => o.Offer), OfferChannel);   // the Windows program's list holds no other channel than release and nightly
                 var bestSource = best is null ? null : offers.First(o => ReferenceEquals(o.Offer, best));
                 _latest = bestSource?.ToDto(version, ParseEntries(bestSource));
                 _updateAvailable = best is not null && ReleaseOffers.IsNewer(best, version.Parsed, version.Channel);
@@ -193,6 +216,8 @@ public sealed class UpdateCheckService(
                 _errorAt = null;
                 if (_updateAvailable)
                     logger.LogInformation("Update verfügbar: {Latest} (läuft: {Running}).", _latest!.Display, version.Display);
+                // The Windows program downloads what the check found at once (or keeps what it has); nothing found tells it so too.
+                desktop?.OfferFound(_updateAvailable ? bestSource!.ToDesktopOffer(_latest!.Display) : null);
             }
             catch (UpdateCheckException ex)
             {
@@ -230,12 +255,12 @@ public sealed class UpdateCheckService(
         var channel = OfferChannel;
         string status;
         string? disabledReason = null;
-        if (version.IsDev) { status = "disabled"; disabledReason = "dev"; }
+        if (Disabled) { status = "disabled"; disabledReason = DisabledReason; }
         else if (_error is not null && (_okAt is null || _errorAt > _okAt)) status = "error";
         else if (_okAt is null) status = "never";
         else status = _updateAvailable ? "update_available" : "up_to_date";
 
-        var showResult = !version.IsDev && _okAt is not null;
+        var showResult = !Disabled && _okAt is not null;
         var offer = showResult && _updateAvailable ? _latest : null;
         var failure = status == "error" ? _error : null;
         return new UpdateStatusDto(
@@ -251,15 +276,17 @@ public sealed class UpdateCheckService(
             ReleaseOffers.ImageOf(Repository),
             // The image tag of the build that is offered; without an offer, of the channel that is checked.
             ReleaseOffers.ImageTagOf(offer is not null ? VersionService.ParseChannel(offer.Channel) ?? channel : channel),
-            await DescribeInstallAsync(platform, language));
+            await DescribeInstallAsync(platform, language),
+            desktop?.Describe(language));
     }
 
     // What the update window needs to know about installing: who does it (the updater, the platform, the admin by
     // hand) and the active or last run.
     private async Task<UpdateInstallDto> DescribeInstallAsync(string platform, UiLanguage language)
     {
+        if (platform is PlatformWindowsDesktop) return new UpdateInstallDto(Disabled ? "none" : "desktop", null, null);
         if (version.IsDev || platform is PlatformOther) return new UpdateInstallDto("none", null, null);
-        if (platform is PlatformUnraid or PlatformWindows) return new UpdateInstallDto("platform", null, null);
+        if (platform is PlatformUnraid) return new UpdateInstallDto("platform", null, null);
 
         var updater = runs?.GetUpdater() ?? UpdaterState.Absent;
         var info = new UpdaterInfoDto(updater.Present, updater.Version, updater.ProtocolOk, updater.Ready,
@@ -277,21 +304,26 @@ public sealed class UpdateCheckService(
     // install.updater.problem: the app cannot read the exchange folder (a PUID/PGID that differs from the updater's).
     public const string UpdaterProblemAccessDenied = "access_denied";
 
-    public const string PlatformUnraid = "unraid", PlatformDocker = "docker", PlatformWindows = "windows", PlatformOther = "other";
+    public const string PlatformUnraid = "unraid", PlatformDocker = "docker", PlatformWindowsDesktop = "windows-desktop", PlatformOther = "other";
 
-    // unraid | docker | windows | other. Read through the configuration, which includes the environment variables, so
-    // a test host can set them.
-    public string Platform => DetectPlatform(name => config[name] ?? Environment.GetEnvironmentVariable(name), File.Exists("/.dockerenv"), RuntimeInformation.IsOSPlatform(OSPlatform.Windows));
+    // unraid | docker | windows-desktop | other. The Windows program is a property of the edition: in it no environment variable
+    // may influence the app (and a container sign in the environment of the user's account must not make it a Docker install),
+    // so it is answered before anything is read. The server reads through the configuration, which includes the environment
+    // variables, so a test host can set them.
+    public string Platform => IsDesktop
+        ? PlatformWindowsDesktop
+        : DetectPlatform(name => config[name] ?? Environment.GetEnvironmentVariable(name), File.Exists("/.dockerenv"));
 
     // Unraid sets HOST_OS=Unraid on every container it creates and runs the Docker tab itself, so it is
-    // asked first: an Unraid container also looks like any other container and must not be sent to Compose.
-    public static string DetectPlatform(Func<string, string?> environment, bool dockerEnvFileExists, bool isWindows)
+    // asked first: an Unraid container also looks like any other container and must not be sent to Compose. A run that is
+    // neither (a Windows or Linux process outside a container, started by hand) is "other".
+    public static string DetectPlatform(Func<string, string?> environment, bool dockerEnvFileExists)
     {
         if (string.Equals(environment("HOST_OS")?.Trim(), "Unraid", StringComparison.OrdinalIgnoreCase))
             return PlatformUnraid;
         if (string.Equals(environment("DOTNET_RUNNING_IN_CONTAINER"), "true", StringComparison.OrdinalIgnoreCase) || dockerEnvFileExists)
             return PlatformDocker;
-        return isWindows ? PlatformWindows : PlatformOther;
+        return PlatformOther;
     }
 
     // True when the operator allowed a plain-http release source that is not on this machine (test harness only).
@@ -304,14 +336,23 @@ public sealed class UpdateCheckService(
     public static string ResolveApiBase(IConfiguration config) =>
         ReleaseOffers.ResolveApiBase(config["UPDATE_API_BASE"], AllowsHttpSource(config));
 
-    private string ApiBase => ResolveApiBase(config);
+    private string ApiBase => desktop?.TestApiBase ?? ResolveApiBase(config);
 
     // A published build of our own naming scheme with what the notice shows about it.
-    private sealed record Source(ReleaseOffer Offer, DateTime? PublishedAt, string Url, string? Notes)
+    // `Assets` maps the file names of the release page to their sizes; null when the release list had no "assets" property.
+    private sealed record Source(ReleaseOffer Offer, DateTime? PublishedAt, string Url, string? Notes, IReadOnlyDictionary<string, long>? Assets)
     {
         public UpdateOfferDto ToDto(VersionService running, IReadOnlyList<WhatsNewEntryDto> entries) =>
             new(Offer.Tag, Offer.Version, VersionService.Format(Offer.Version, Offer.Channel),
                 ReleaseOffers.ChannelNameOf(Offer.Channel), PublishedAt, Url, Notes, entries);
+
+        // What the Windows program downloads: the package of this tag. Null for a tag that has no package.
+        public DesktopOffer? ToDesktopOffer(string display)
+        {
+            if (!PackVersion.TryFromTag(Offer.Tag, out var pack)) return null;
+            long? bytes = Assets is not null && Assets.TryGetValue(pack.FullPackageName, out var size) && size > 0 ? size : null;
+            return new DesktopOffer(Offer.Tag, Offer.Version, display, Offer.Channel, pack, bytes);
+        }
     }
 
     // The changelog entries of the release notes that are newer than the installed version, plus the offer's own
@@ -390,9 +431,31 @@ public sealed class UpdateCheckService(
             var notes = rel.TryGetProperty("body", out var b) && b.ValueKind == JsonValueKind.String ? b.GetString() : null;
             if (notes is { Length: > MaxNotesChars }) notes = notes[..MaxNotesChars];
 
-            offers.Add(new Source(offer, published, link, notes));
+            // Each edition offers only releases built for it: the Windows program needs the feed file of its package channel
+            // (and never offers a channel it does not ship), the server the Compose file.
+            var assets = ReadAssets(rel);
+            if (IsDesktop
+                    ? offer.Channel is not (BuildChannel.Release or BuildChannel.Nightly) || !ReleaseOffers.CarriesDesktopAssets(assets?.Keys.ToArray(), offer.Channel)
+                    : !ReleaseOffers.CarriesServerAssets(assets?.Keys.ToArray()))
+                continue;
+
+            offers.Add(new Source(offer, published, link, notes, assets));
         }
         return offers;
+    }
+
+    // The files of a release page with their sizes. Null when the entry has no "assets" list at all; entries without a name are skipped.
+    private static Dictionary<string, long>? ReadAssets(JsonElement release)
+    {
+        if (!release.TryGetProperty("assets", out var list) || list.ValueKind != JsonValueKind.Array) return null;
+        var assets = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var asset in list.EnumerateArray())
+        {
+            if (asset.ValueKind != JsonValueKind.Object ||
+                !asset.TryGetProperty("name", out var n) || n.ValueKind != JsonValueKind.String || n.GetString() is not { Length: > 0 } name) continue;
+            assets[name] = asset.TryGetProperty("size", out var sz) && sz.ValueKind == JsonValueKind.Number && sz.TryGetInt64(out var bytes) ? bytes : 0;
+        }
+        return assets;
     }
 
     private static UpdateCheckException FailureFor(HttpResponseMessage response, string repo)
@@ -449,8 +512,11 @@ public static class ReleaseNotesEntries
 // Automatic check by frequency (decision 2026-12-01): 30 s after the start, then every hour a look whether the
 // frequency makes it due (start: 12 h, daily: 24 h, weekly: 7 days since the last successful check, manual: never).
 // Dev builds do nothing (the check returns without a request).
+//
+// The Windows program has no "30 seconds after the start": its first check runs when the window showed
+// (DesktopUpdateCoordinator.WindowShown); this service only does the hourly look for "daily", "weekly" and a retry.
 public sealed class UpdateCheckBackgroundService(
-    IServiceScopeFactory scopes, IConfiguration config, ILogger<UpdateCheckBackgroundService> logger) : BackgroundService
+    IServiceScopeFactory scopes, IConfiguration config, ILogger<UpdateCheckBackgroundService> logger, EditionContext? edition = null) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -468,7 +534,7 @@ public sealed class UpdateCheckBackgroundService(
                 {
                     await using var scope = scopes.CreateAsyncScope();
                     var svc = scope.ServiceProvider.GetRequiredService<UpdateCheckService>();
-                    await svc.AutoCheckAsync(atStart);
+                    if (!(atStart && edition?.IsDesktop == true)) await svc.AutoCheckAsync(atStart);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

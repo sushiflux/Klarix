@@ -4,7 +4,9 @@ using System.Text.Json;
 using Fido2NetLib;
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Desktop;
 using Klarix.Api.Dtos;
+using Klarix.Api.Hosting;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -28,6 +30,7 @@ public class ProfileController(
     UserSecurityCache securityCache,
     StepUpService stepUp,
     AccountThrottle throttle,
+    EditionContext edition,
     ActivityLogService log) : ApiControllerBase
 {
     private int    UserId   => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
@@ -147,7 +150,7 @@ public class ProfileController(
         var throttleKey = "pw:" + UserId;
         if (throttle.LockedFor(throttleKey) is { } locked) return Locked(locked);
 
-        var error = await twoFactor.DisableAsync(UserId, req.Password);
+        var error = await twoFactor.DisableAsync(UserId, req.Password, edition.PasskeysAvailable);
         if (error?.Code == ErrorCodes.PasswordCurrentWrong && throttle.RegisterFailure(throttleKey) is { } l)
             return Locked(l);
         if (error is not null) return Fail(error);
@@ -164,6 +167,7 @@ public class ProfileController(
     // (a discoverable passkey even replaces password plus second factor), so all three steps need
     // step-up re-authentication; one step-up token covers begin and complete.
     [HttpPost("webauthn/register/begin")]
+    [RequiresPasskeys]
     [RequireStepUp]
     public async Task<IActionResult> BeginWebAuthnRegistration([FromBody] WebAuthnRegisterBeginRequest req)
     {
@@ -172,6 +176,7 @@ public class ProfileController(
     }
 
     [HttpPost("webauthn/register/complete")]
+    [RequiresPasskeys]
     [RequireStepUp]
     public async Task<IActionResult> CompleteWebAuthnRegistration([FromBody] WebAuthnRegisterCompleteRequest req)
     {

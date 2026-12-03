@@ -9,6 +9,8 @@ import Tip from '../../components/Layout/Tip'
 import VersionLabel, { ChannelBadge } from '../../components/brand/VersionLabel'
 import { useUpdate } from '../../components/update/updateContext'
 import { updateTexts } from '../../components/update/updateTexts'
+import { channelFromTag, installFact } from '../../components/update/updateFacts'
+import { useEdition } from '../../desktop/editionState'
 import { openWhatsNew } from '../../components/whatsnew/openWhatsNew'
 import { FIELD, HINT, LABEL } from './classes'
 
@@ -17,12 +19,14 @@ const FREQUENCIES: UpdateCheckFrequency[] = ['start', 'daily', 'weekly', 'manual
 interface Props {
   frequency: UpdateCheckFrequency
   onFrequency: (value: UpdateCheckFrequency) => void
+  /** The stored frequency is not in yet: the choice is shown but cannot be changed (it would be overwritten by the answer). */
+  frequencyLocked?: boolean
 }
 
 // Body of the "Updates" card (App-Administration, tab System): how often the server looks for a new version (saved with the page's
 // save bar), what is fixed by the installation (channel, installation mode, read only), and the two actions that work at any time.
 // The state of the update itself (and the install button) lives on Settings -> "Hilfe und Info"; the status line here only mirrors it.
-export default function AdminUpdatesSection({ frequency, onFrequency }: Props) {
+export default function AdminUpdatesSection({ frequency, onFrequency, frequencyLocked = false }: Props) {
   const { t } = useTranslation('frame')
   const { t: td } = useTranslation('dialogs')
   const version = useVersion()
@@ -31,18 +35,15 @@ export default function AdminUpdatesSection({ frequency, onFrequency }: Props) {
   const busy = ui.check === 'busy'
   const disabled = ui.check === 'disabled'
 
-  const mode = status?.install?.mode ?? 'none'
-  const platform = status?.platform
-  const updater = status?.install?.updater
+  const { desktop: inProgram } = useEdition()
+  const fact = installFact(status, inProgram)
   const installText =
-    mode === 'one_click' ? (updater?.version ? t('admin.installMode.oneClick', { version: updater.version }) : t('admin.installMode.oneClickPlain'))
-    : mode === 'manual' ? (updater?.problem === 'access_denied' ? td('updates.manual.accessDeniedShort') : updater?.present && !updater.ready ? t('admin.installMode.manualNotReady') : t('admin.installMode.manual'))
-    : platform === 'unraid' ? t('admin.installMode.unraid')
-    : platform === 'windows' ? t('admin.installMode.windows')
-    : t('admin.installMode.none')
+    fact === 'oneClick' ? t('admin.installMode.oneClick', { version: status?.install?.updater?.version })
+    : fact === 'manualAccessDenied' ? td('updates.manual.accessDeniedShort')
+    : t(`admin.installMode.${fact}`)
 
   // The channel is the one of the installation: for Docker and Unraid the tag of the image decides, otherwise the installed build
-  const tag = status?.imageTag
+  const tag = channelFromTag(status, inProgram)
   const channel = status?.currentChannel ?? version?.channel
   const channelWord = channel ? t(`version.channel.${channel}`, { defaultValue: channel }) : ''
 
@@ -54,7 +55,7 @@ export default function AdminUpdatesSection({ frequency, onFrequency }: Props) {
           ariaLabel={t('admin.updateFrequency')}
           value={frequency}
           onChange={onFrequency}
-          options={FREQUENCIES.map(f => ({ value: f, label: t(`admin.frequency.${f}`) }))}
+          options={FREQUENCIES.map(f => ({ value: f, label: t(`admin.frequency.${f}`), disabled: frequencyLocked }))}
           data-hint="admin-update-frequency"
         />
         <p className={HINT}>{t('admin.updateFrequencySub')}</p>

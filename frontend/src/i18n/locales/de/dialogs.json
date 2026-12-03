@@ -50,7 +50,12 @@
       "notInstalled": "Info · Update fehlgeschlagen",
       "rolledBack": "Info · Update fehlgeschlagen, alte Version wiederhergestellt",
       "recoverySkipped": "Info · Update unterbrochen, nichts zurückgesetzt",
-      "rollbackFailed": "Info · Update fehlgeschlagen, Eingriff nötig"
+      "rollbackFailed": "Info · Update fehlgeschlagen, Eingriff nötig",
+      "downloading": "Info · Update wird geladen {{percent}} %",
+      "verifying": "Info · Update wird geprüft",
+      "ready": "Info · Update bereit",
+      "scheduled": "Info · Update wird beim Beenden installiert",
+      "downloadFailed": "Info · Update-Download fehlgeschlagen"
     },
     "channel": {
       "release": "Release",
@@ -80,7 +85,14 @@
       "notInstalled": "Update nicht installiert · {{code}}",
       "rolledBack": "Update fehlgeschlagen · {{version}} läuft wieder",
       "recoverySkipped": "Update unterbrochen · nichts zurückgesetzt",
-      "rollbackFailed": "Update fehlgeschlagen · Eingriff nötig"
+      "rollbackFailed": "Update fehlgeschlagen · Eingriff nötig",
+      "downloading": "Update wird geladen · {{percent}} %",
+      "verifying": "Prüfsumme (SHA-256) wird geprüft …",
+      "ready": "Update bereit · {{version}}",
+      "scheduled": "Wird beim Beenden installiert · {{version}}",
+      "downloadFailed": "Update-Download fehlgeschlagen · {{code}}",
+      "unsupportedDev": "Entwicklungsversion: keine Updates.",
+      "unsupportedNotInstalled": "Diese Kopie wurde nicht mit dem Setup installiert und kann sich nicht selbst aktualisieren."
     },
     "detail": {
       "unknown": "Automatische Suche: {{frequency}}",
@@ -91,8 +103,7 @@
       "manual": {
         "docker": "Installation von Hand, Schritte im Fenster",
         "generic": "Installation von Hand, Schritte im Fenster",
-        "unraid": "Über den Docker-Reiter von Unraid",
-        "windows": "Mit dem neuen Installer"
+        "unraid": "Über den Docker-Reiter von Unraid"
       },
       "started": "Gestartet {{time}}",
       "startedBy": "Gestartet {{time}} von {{name}}",
@@ -103,15 +114,29 @@
       "rolledBack": "Daten auf den Stand vor dem Update zurückgesetzt",
       "recoverySkipped": "Klarix läuft, wie es jetzt eingerichtet ist",
       "rollbackFailed": "Anleitung in den Details",
-      "nothingChanged": "Nichts wurde verändert."
+      "nothingChanged": "Nichts wurde verändert.",
+      "desktopSize": "Größe {{size}} MB.",
+      "desktopBackground": "Der Download startet im Hintergrund, du kannst weiterarbeiten.",
+      "desktopLoaded": "{{done}} von {{total}} MB.",
+      "desktopUsable": "Das Programm bleibt benutzbar, die Installation beginnt erst nach deinem Klick.",
+      "desktopVerifying": "Download abgeschlossen. Die Prüfsumme wird geprüft, bevor das Update bereit ist.",
+      "desktopReady": "Geladen und geprüft. Zum Installieren schließt sich das Programm und startet neu.",
+      "desktopScheduled": "Vorgemerkt. Die neue Version wird installiert, sobald du das Programm schließt.",
+      "desktopNewerFailed": "Neuere Version {{version}} konnte nicht geladen werden."
     },
     "main": {
       "details": "Details",
-      "progress": "Fortschritt anzeigen"
+      "progress": "Fortschritt anzeigen",
+      "restart": "Jetzt neu starten",
+      "unschedule": "Vormerkung aufheben",
+      "retry": "Erneut versuchen"
     },
     "checkReason": {
       "dev": "In Entwicklungsversionen nicht möglich",
-      "installing": "Während der Installation nicht möglich"
+      "installing": "Während der Installation nicht möglich",
+      "downloading": "Während des Downloads nicht möglich",
+      "verifying": "Während der Prüfung nicht möglich",
+      "notInstalled": "Diese Kopie wurde nicht mit dem Setup installiert"
     },
     "step": {
       "pull": "Image laden",
@@ -143,7 +168,13 @@
         "not-installed": "Update nicht installiert",
         "rolled-back": "Update fehlgeschlagen",
         "recovery-skipped": "Update unterbrochen",
-        "rollback-failed": "Update fehlgeschlagen: Eingriff nötig"
+        "rollback-failed": "Update fehlgeschlagen: Eingriff nötig",
+        "available-desktop": "Update verfügbar",
+        "downloading": "Update wird geladen",
+        "verifying": "Update wird geprüft",
+        "ready": "Update bereit",
+        "scheduled": "Update vorgemerkt",
+        "download-failed": "Update-Download fehlgeschlagen"
       },
       "installed": "Installiert",
       "new": "Neu",
@@ -155,7 +186,15 @@
       "retry": "Erneut versuchen",
       "canClose": "Du kannst dieses Fenster schließen, die Installation läuft weiter. Gestartet von {{name}}.",
       "canCloseAnonymous": "Du kannst dieses Fenster schließen, die Installation läuft weiter.",
-      "nowOn": "Klarix ist jetzt auf {{version}}"
+      "nowOn": "Klarix ist jetzt auf {{version}}",
+      "installOnExit": "Beim Beenden installieren",
+      "restartNow": "Jetzt neu starten",
+      "unschedule": "Vormerkung aufheben",
+      "desktopBackground": "Der Download läuft im Hintergrund, du kannst Klarix weiter benutzen. Installiert wird erst nach deinem Klick.",
+      "desktopReady": "Das Update ist geladen und geprüft. Beim Neustart schließt sich Klarix, installiert die neue Version und startet wieder.",
+      "desktopScheduled": "Das Update wird installiert, sobald du Klarix schließt. Bis dahin läuft alles wie gewohnt.",
+      "desktopSize": "Größe",
+      "desktopVerified": "Prüfsumme (SHA-256) stimmt"
     },
     "allChanges": {
       "title": "Alle Änderungen"
@@ -166,7 +205,6 @@
       "imageDocker": "In der Compose-Datei muss beim Dienst genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
       "unraid": "Unraid verwaltet das Update. Öffne den Docker-Reiter von Unraid, wähle „Nach Updates suchen“ und danach „Update“ beim Eintrag Klarix. Danach lädt die Seite mit der neuen Version.",
       "imageUnraid": "Beim Container muss unter „Repository“ genau dieses Image stehen, denn dieser Tag entscheidet, welche Versionen ankommen:",
-      "windows": "Lade den neuen Installer von der Release-Seite herunter und führe ihn über die bestehende Installation aus. Die Daten bleiben erhalten.",
       "generic": "Prüfe die Update-Funktion deiner Plattform oder lade die neue Version von der Release-Seite.",
       "updaterHint": "Updates per Klick macht der Updater (Handbuch, Abschnitt 16.8). Hast du ihn eingeschaltet und siehst trotzdem diese Schritte, steht der Grund im Protokoll des Updaters:",
       "updaterOutdated": "Der Updater für Updates per Klick ist älter als diese Klarix-Version. Aktualisiere ihn zuerst: docker compose pull updater && docker compose up -d updater",
@@ -190,7 +228,12 @@
       "rolledBack": "Update auf {{version}} fehlgeschlagen, {{old}} läuft wieder",
       "recoverySkipped": "Update auf {{version}} unterbrochen, der Updater hat nichts zurückgesetzt",
       "rollbackFailed": "Update fehlgeschlagen, auch die Rückkehr zur alten Version",
-      "installFailed": "Das Update konnte nicht gestartet werden"
+      "installFailed": "Das Update konnte nicht gestartet werden",
+      "downloadFailed": "Update {{version}} konnte nicht geladen werden",
+      "newerFailed": "Die neuere Version {{version}} konnte nicht geladen werden",
+      "restartFailed": "Der Neustart zum Installieren ist fehlgeschlagen",
+      "scheduleFailed": "Die Vormerkung konnte nicht geändert werden",
+      "retryFailed": "Der Download konnte nicht erneut gestartet werden"
     },
     "facts": {
       "from": "Von",
@@ -204,6 +247,18 @@
       "duration": "Dauer",
       "log": "Protokoll des Updaters",
       "logUnavailable": "Das Protokoll konnte nicht geladen werden."
+    },
+    "restart": {
+      "title": "Jetzt neu starten?",
+      "text": "Klarix schließt sich, installiert {{version}} und startet danach wieder. Folgendes geht dabei verloren:",
+      "none": "Es sind keine ungespeicherten Eingaben bekannt.",
+      "note": "Du kannst das Update auch beim Schließen des Programms installieren lassen. Dann bleibt alles erhalten, bis du das Fenster selbst schließt.",
+      "installOnExit": "Beim Beenden installieren",
+      "discard": "Verwerfen und neu starten",
+      "cancel": "Abbrechen",
+      "serverWork": "Auf dem Server läuft noch etwas",
+      "work": "Ungespeicherte Eingaben im Fenster",
+      "closing": "Klarix wird beendet …"
     }
   }
 }

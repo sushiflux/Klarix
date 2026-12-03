@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { CircleArrowDown, CircleCheck, CircleQuestionMark, CodeXml, LoaderCircle, Power, RefreshCw, TriangleAlert } from 'lucide-react'
+import { CircleArrowDown, CircleCheck, CircleQuestionMark, CodeXml, LoaderCircle, Power, RefreshCw, ShieldCheck, TriangleAlert } from 'lucide-react'
 import type { ComponentType } from 'react'
 import type { UpdateStatus } from '../../api/updates'
 import Tip from '../Layout/Tip'
@@ -7,7 +7,7 @@ import { updateTexts, type TextContext } from './updateTexts'
 import type { UpdateIcon, UpdateUi } from './updateState'
 
 const ICONS: Record<UpdateIcon, ComponentType<{ size?: number; className?: string; 'aria-hidden'?: boolean }>> = {
-  question: CircleQuestionMark, code: CodeXml, refresh: RefreshCw, check: CircleCheck, 'arrow-down': CircleArrowDown, loader: LoaderCircle, power: Power, alert: TriangleAlert,
+  question: CircleQuestionMark, code: CodeXml, refresh: RefreshCw, check: CircleCheck, 'arrow-down': CircleArrowDown, loader: LoaderCircle, power: Power, alert: TriangleAlert, 'shield-check': ShieldCheck,
 }
 
 interface Props {

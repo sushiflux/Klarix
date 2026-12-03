@@ -5,7 +5,7 @@ using Klarix.Api.Tests.Support;
 namespace Klarix.Api.Tests.Integration;
 
 // Sign-in, lockout, rate limit, step-up re-authentication, role gating, session revocation, data isolation:
-// the security building blocks working together in the real app on a throwaway PostgreSQL database.
+// the security building blocks working together in the real app on a throwaway SQLite database.
 public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -24,7 +24,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_wrong_password_and_an_unknown_user_look_exactly_the_same()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var real = NewName("real");
         await ApiHelpers.CreateUserAsync(app, admin, real);
@@ -40,7 +39,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_successful_login_returns_a_token_and_a_hardened_refresh_cookie()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("cookie");
         await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -62,7 +60,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Five_failed_logins_lock_the_name_for_15_minutes_even_for_a_name_that_does_not_exist()
     {
-        PgTest.Require();
         var ghost = NewName("lockghost");
         var ip = KlarixApp.RandomIp();
 
@@ -79,7 +76,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_locked_real_account_refuses_even_the_correct_password_and_other_accounts_are_unaffected()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var victim = NewName("victim");
         var bystander = NewName("bystander");
@@ -96,7 +92,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_lockout_name_is_case_insensitive_so_changing_the_case_does_not_reset_the_counter()
     {
-        PgTest.Require();
         var name = NewName("CaseUser");
         var ip = KlarixApp.RandomIp();
         for (var i = 0; i < 4; i++) await LoginAsync(i % 2 == 0 ? name.ToUpperInvariant() : name.ToLowerInvariant(), TestSecrets.WrongPassword(), ip);
@@ -109,7 +104,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_eleventh_sign_in_attempt_of_one_address_in_five_minutes_is_rate_limited_other_addresses_are_not()
     {
-        PgTest.Require();
         var ip = KlarixApp.RandomIp();
         for (var i = 0; i < 10; i++)
             Assert.Equal(HttpStatusCode.Unauthorized, (await LoginAsync(NewName("rl"), TestSecrets.WrongPassword(), ip)).StatusCode);
@@ -127,7 +121,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Admin_actions_that_replace_other_users_data_need_a_step_up_token()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         using var client = app.Client(bearer: admin);
 
@@ -144,7 +137,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_wrong_password_in_step_up_is_refused_the_right_one_returns_a_five_minute_token()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         using var client = app.Client(bearer: admin);
 
@@ -161,7 +153,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Step_up_needs_a_signed_in_user()
     {
-        PgTest.Require();
         using var client = app.Client();
         var response = await client.PostAsJsonAsync("/api/auth/step-up", new { password = TestSecrets.WrongPassword() }, Ct);
         await response.ShouldBeErrorAsync(HttpStatusCode.Unauthorized, "auth.unauthenticated");
@@ -170,7 +161,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_valid_step_up_token_lets_the_protected_action_through()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var stepUp = await app.StepUpAsync(admin);
 
@@ -182,7 +172,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_step_up_token_belongs_to_one_administrator_another_one_cannot_use_it()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var other = NewName("admin");
         await ApiHelpers.CreateUserAsync(app, admin, other, role: "Administrator");
@@ -197,7 +186,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_made_up_step_up_token_is_refused()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var response = await ApiHelpers.SaveSettingsAsync(app, admin, new string('A', 64));
         await response.ShouldBeErrorAsync(HttpStatusCode.Forbidden, "auth.step_up_required");
@@ -206,7 +194,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Logging_out_revokes_the_step_up_tokens_of_that_user()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("admin");
         await ApiHelpers.CreateUserAsync(app, admin, name, role: "Administrator");
@@ -225,7 +212,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_regular_user_is_kept_out_of_the_admin_area_with_admin_required()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("plain");
         await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -242,7 +228,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_role_cannot_be_raised_by_editing_the_token_claim()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("plain");
         await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -269,7 +254,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Resetting_a_password_ends_the_users_existing_sessions_at_once()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("reset");
         var id = await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -294,7 +278,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_deleted_account_loses_its_session_at_once()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("gone");
         var id = await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -316,7 +299,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task While_a_password_change_is_forced_the_API_is_closed_except_the_way_out()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("forced");
         await ApiHelpers.CreateUserAsync(app, admin, name, mustChangePassword: true);
@@ -333,7 +315,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task One_users_account_is_invisible_and_untouchable_for_another_user()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("other");
         await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -357,7 +338,6 @@ public class AuthFlowTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_recurring_transaction_cannot_be_attached_to_another_users_account()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("attacker");
         await ApiHelpers.CreateUserAsync(app, admin, name);

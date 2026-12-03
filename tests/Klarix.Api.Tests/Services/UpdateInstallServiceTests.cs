@@ -276,7 +276,7 @@ public sealed class UpdateInstallServiceTests : IDisposable
     public async Task An_updater_of_another_protocol_must_be_updated_first_and_the_text_names_its_version()
     {
         var rig = Build();
-        var json = $$"""{ "schema": 2, "protocol": 2, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(Now)}}" }""";
+        var json = $$"""{ "schema": 1, "protocol": 1, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(Now)}}" }""";
         UpdateTestData.Write(_dir.Path, UpdateProtocol.HeartbeatFileName, Encoding.UTF8.GetBytes(json));
         await rig.Checks.CheckAsync(force: true);
 

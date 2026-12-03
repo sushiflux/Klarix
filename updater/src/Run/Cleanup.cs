@@ -26,21 +26,12 @@ public sealed class Cleanup(UpdaterServices s)
             if (app?.ImageId != r.NewImageId) s.Log.Warn($"Der App-Container läuft mit {app?.ImageId ?? "-"} statt {r.NewImageId}.");
         }).ConfigureAwait(false);
 
-        await Try("Kopie löschen", async () =>
-        {
-            await s.Database.DropAsync(r.RollbackDatabase, ct).ConfigureAwait(false);
-            s.Log.Info($"Rücksicherungskopie {r.RollbackDatabase} gelöscht.");
-        }).ConfigureAwait(false);
-
-        // Databases of earlier failed versions are kept for diagnosis until the next successful update.
+        // The states of earlier failed versions (klarix.db.failed-<stamp> with -wal and -shm) are kept in the data folder for
+        // diagnosis until the next successful update, which is this one.
         await Try("alte Fehlstände löschen", async () =>
         {
-            var pattern = new Regex(@"\A" + Regex.Escape(r.Database) + @"_failed_[0-9]{14}\z", RegexOptions.CultureInvariant);
-            foreach (var name in (await s.Database.ListDatabasesAsync(ct).ConfigureAwait(false)).Where(n => pattern.IsMatch(n)))
-            {
-                await s.Database.DropAsync(name, ct).ConfigureAwait(false);
-                s.Log.Info($"Datenbank {name} einer früher fehlgeschlagenen Version gelöscht.");
-            }
+            foreach (var name in await s.Data.PruneFailedAsync(r.DataTarget(), ct).ConfigureAwait(false))
+                s.Log.Info($"{name} einer früher fehlgeschlagenen Version aus dem Datenordner gelöscht.");
         }).ConfigureAwait(false);
 
         await Try("altes Image entfernen", async () =>

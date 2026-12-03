@@ -2,6 +2,7 @@ import { type ReactNode, useId, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { focusableIn, useDialogBehavior } from '../../hooks/useDialogBehavior'
 import CornerAction from '../controls/CornerAction'
+import { useRunningWork } from '../../desktop/runningWork'
 
 interface Props {
   title: string
@@ -21,6 +22,9 @@ export default function Modal({ title, onClose, children, width = '480px' }: Pro
   const cardRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+
+  // An open form window is unsaved input for the restart of a program update (a no-op registry in the server edition)
+  useRunningWork(true, title)
 
   // First field of the form gets the focus (not the close button), the way a form is meant to be started
   useDialogBehavior(cardRef, { onClose, initialFocus: () => (bodyRef.current ? focusableIn(bodyRef.current)[0] : null) })

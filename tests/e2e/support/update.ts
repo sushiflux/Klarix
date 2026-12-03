@@ -50,7 +50,6 @@ export const DEMO_STATES: DemoState[] = [
   // Docker without a usable updater because the app may not read its exchange folder (PUID/PGID differ): the manual state plus a hint in the window
   { key: 'updater-denied', state: 'available-manual', mark: 'dot', label: DOT, status: AVAILABLE, filled: 'main', checkEnabled: true, hasWindow: true },
   { key: 'available-unraid', state: 'available-manual', mark: 'dot', label: DOT, status: AVAILABLE, filled: 'main', checkEnabled: true, hasWindow: true },
-  { key: 'available-windows', state: 'available-manual', mark: 'dot', label: DOT, status: AVAILABLE, filled: 'main', checkEnabled: true, hasWindow: true },
   {
     key: 'installing', state: 'installing', mark: 'ring-dot',
     label: { de: 'Info · Update wird installiert 28 %', en: 'Info · Installing update 28 %' },
@@ -85,6 +84,22 @@ export const DEMO_STATES: DemoState[] = [
     label: { de: 'Info · Update fehlgeschlagen, Eingriff nötig', en: 'Info · Update failed, action needed' },
     status: { de: 'Update fehlgeschlagen · Eingriff nötig', en: 'Update failed · action needed' }, filled: 'main', checkEnabled: true, hasWindow: true,
   },
+]
+
+/**
+ * The Windows program's states in the gallery (`desktop-*`): the data-state each one makes of the real mapping (updateState.ts). They have no
+ * server-edition icon table here; the gallery tests check their state and that their slot has the same box as every other.
+ */
+export const DESKTOP_GALLERY: { key: string; state: string }[] = [
+  { key: 'desktop-available', state: 'available-desktop' },
+  { key: 'desktop-downloading', state: 'downloading' },
+  { key: 'desktop-verifying', state: 'verifying' },
+  { key: 'desktop-ready', state: 'ready' },
+  { key: 'desktop-ready-newer-failed', state: 'ready' },
+  { key: 'desktop-scheduled', state: 'scheduled' },
+  { key: 'desktop-failed', state: 'download-failed' },
+  { key: 'desktop-unsupported-dev', state: 'unsupported' },
+  { key: 'desktop-unsupported-installed', state: 'unsupported' },
 ]
 
 export const TEXTS = {
@@ -137,8 +152,8 @@ export function writeHeartbeat(options: Heartbeat = {}) {
   mkdirSync(UPDATE_DIR, { recursive: true })
   const ready = options.ready ?? true
   const body: Record<string, unknown> = {
-    schema: 1,
-    protocol: options.protocol ?? 1,
+    schema: 2,
+    protocol: options.protocol ?? 2,
     version: options.version ?? 'v2026.12.12.0.88',
     heartbeatAt: timestamp(new Date(Date.now() - (options.ageSeconds ?? 0) * 1000)),
     dockerOk: true,
@@ -191,7 +206,7 @@ export function writeStatus(run: Record<string, unknown>) {
   mkdirSync(UPDATE_DIR, { recursive: true })
   const at = (secondsAgo: number) => timestamp(new Date(Date.now() - secondsAgo * 1000))
   writeAtomic(statusFile(), JSON.stringify({
-    schema: 1, stepIndex: 0, stepCount: 9, progress: 0, steps: [], appOffline: false,
+    schema: 2, stepIndex: 0, stepCount: 9, progress: 0, steps: [], appOffline: false,
     startedAt: at(120), updatedAt: at(5), ...run,
   }))
 }

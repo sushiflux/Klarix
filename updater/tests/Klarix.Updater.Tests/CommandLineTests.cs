@@ -7,92 +7,86 @@ using Klarix.Updater.Tests.Fakes;
 
 namespace Klarix.Updater.Tests;
 
-// What the updater actually starts: no secret on any command line, the password only in the environment
-// of the PostgreSQL tools, docker without any database variable, exact argument lists for the helpers.
+// What the updater actually starts: no secret on any command line, exact argument lists for the helpers (the helper
+// container of the "db" verbs runs as the app's user, without network, capabilities or a writable root file system).
 public sealed class CommandLineTests
 {
-    private static readonly Dictionary<string, string> DbEnv = new()
+    [Fact]
+    public async Task Db_helper_command_line_with_a_named_volume_and_a_bind_mounted_backup_folder()
     {
-        ["PATH"] = "/usr/bin", ["PGHOST"] = "postgres", ["PGUSER"] = "klarix", ["PGPASSWORD"] = Scenario.Password,
-    };
+        var s = new Scenario();
+        var compose = await ComposeResolver.ResolveAsync(s.Docker, s.Fs, s.Options, Scenario.Hostname, default);
+        var target = DataMounts.Resolve(compose, s.Options);
+        Assert.Equal(new DataStoreTarget("klarix", Scenario.SelfImage, "1000:1000", Scenario.DataMount, Scenario.BackupsMount), target);
 
-    // Answers like the real tools would, enough for every PgTools method to finish.
-    private static ProcessResult PgAnswer(ProcessSpec spec)
-    {
-        var sql = string.Join(" ", spec.Arguments);
-        var stdout = spec.FileName.EndsWith("pg_dump", StringComparison.Ordinal) && spec.Arguments.Contains("--version") ? "pg_dump (PostgreSQL) 19.0\n"
-            : sql.Contains("server_version_num", StringComparison.Ordinal) ? "190000\u001ft\u001fklarix\u001f52428800\n"
-            : sql.Contains("to_regclass", StringComparison.Ordinal) ? "t\n"
-            : sql.Contains("\"MigrationId\"", StringComparison.Ordinal) ? "20261101000000_Initial\n"
-            : sql.Contains("datlocprovider", StringComparison.Ordinal) ? "UTF8\u001fc\u001fen_US.utf8\u001fen_US.utf8\u001f\n"
-            : sql.Contains("query_to_xml", StringComparison.Ordinal) ? "public.Accounts\u001f4\n"
-            : sql.Contains("FROM pg_database ORDER BY", StringComparison.Ordinal) ? "klarix\nklarix_rollback\npostgres\n"
-            : spec.Arguments.Contains("--list") ? ";\n; header\n1; 2615 2200 SCHEMA - public\n"
-            : spec.Arguments.Contains("--schema-only") ? "\\restrict abc\nCREATE TABLE x();\n\\unrestrict abc\n"
-            : "";
-        return new ProcessResult(0, stdout, "", false);
+        var helper = SqliteFileStore.Helper(s.Options, target, ["backup", "klarix-2026.12.1.0.1-to-2026.12.12.0.88-20261201-140500.db"]);
+        Assert.Equal([
+            "run", "--rm", "--pull", "never", "--name", "klarix-updater-db",
+            "--network", "none", "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
+            "--user", "1000:1000", "--tmpfs", "/tmp",
+            "--mount", "type=volume,src=klarix_data,dst=/data",
+            "--mount", "type=bind,src=/srv/klarix/backups,dst=/backups",
+            "--label", "com.klarix.updater.helper=db",
+            "--entrypoint", "/app/klarix-updater", Scenario.SelfImage,
+            "db", "backup", "klarix-2026.12.1.0.1-to-2026.12.12.0.88-20261201-140500.db"], DockerCli.RunArgs(helper));
     }
 
     [Fact]
-    public async Task Database_tools_get_the_password_only_through_the_environment()
+    public async Task Db_helper_follows_a_bind_mounted_data_folder_at_DATA_PATH_and_the_app_defaults_for_the_user()
     {
-        var runner = new FakeProcessRunner { Answer = PgAnswer };
-        var pg = new PgTools(runner, DbEnv, "postgres");
-        await pg.InspectAsync("klarix");
-        await pg.FingerprintAsync("klarix");
-        await pg.DumpAsync("klarix", "/backups/x.dump.tmp");
-        await pg.ListDumpAsync("/backups/x.dump.tmp");
-        await pg.ExistsAsync("klarix_rollback");
-        await pg.DropAsync("klarix_rollback");
-        await pg.CreateLikeAsync("klarix_rollback", "klarix");
-        await pg.RestoreAsync("/backups/x.dump.tmp", "klarix_rollback");
-        await pg.RowCountsAsync("klarix");
-        await pg.SwapAsync("klarix", "klarix_rollback", "klarix_failed_20261201140500");
+        var s = new Scenario();
+        var app = s.Docker.App();
+        app.Env.Remove("PUID");
+        app.Env.Remove("PGID");
+        app.Env["DATA_PATH"] = "/srv/data";
+        app.Mounts[0] = new MountInfo("bind", "/mnt/user/appdata/klarix", "/srv/data", null);
+        var compose = await ComposeResolver.ResolveAsync(s.Docker, s.Fs, s.Options, Scenario.Hostname, default);
+        var target = DataMounts.Resolve(compose, s.Options);
+        Assert.Equal("99:100", target.User);
+        Assert.Equal("type=bind,src=/mnt/user/appdata/klarix,dst=/data", target.DataMount);
+        Assert.True(DataMounts.IsMount(target.DataMount, "/data"));
+    }
 
-        Assert.True(runner.Started.Count >= 12);
-        foreach (var spec in runner.Started)
+    [Theory]
+    [InlineData("puid0", "app_user_invalid")]
+    [InlineData("puid_text", "app_user_invalid")]
+    [InlineData("no_data_mount", "data_mount_missing")]
+    [InlineData("comma_in_path", "data_mount_unsupported")]
+    [InlineData("tmpfs_data", "data_mount_missing")]
+    [InlineData("no_backups_mount", "backups_mount_missing")]
+    public async Task Db_helper_target_refuses_what_cannot_be_handed_over_safely(string change, string reason)
+    {
+        var s = new Scenario();
+        var app = s.Docker.App();
+        var self = s.Docker.Containers[Scenario.SelfId];
+        switch (change)
         {
-            Assert.DoesNotContain(spec.Arguments, a => a.Contains(Scenario.Password, StringComparison.Ordinal));
-            // No "--password=" style option or connection string either; "--no-password" is the only allowed mention.
-            Assert.DoesNotContain(spec.Arguments, a => a.Contains("password", StringComparison.OrdinalIgnoreCase) && a != "--no-password");
-            Assert.Equal(Scenario.Password, spec.Environment["PGPASSWORD"]);
-            Assert.StartsWith("/usr/local/bin/", spec.FileName);
+            case "puid0": app.Env["PUID"] = "0"; break;
+            case "puid_text": app.Env["PGID"] = "100; rm -rf /"; break;
+            case "no_data_mount": app.Mounts.RemoveAt(0); break;
+            case "comma_in_path": app.Mounts[0] = new MountInfo("bind", "/srv/a,dst=/etc", "/data", null); break;
+            case "tmpfs_data": app.Mounts[0] = new MountInfo("tmpfs", null, "/data", null); break;
+            case "no_backups_mount": self.Mounts.RemoveAll(m => m.Destination == "/backups"); break;
         }
-        // Every psql call: no startup file, never a password prompt, stop at the first error.
-        Assert.All(runner.Started.Where(x => x.FileName.EndsWith("psql", StringComparison.Ordinal)), x =>
-        {
-            Assert.Contains("-X", x.Arguments);
-            Assert.Contains("--no-password", x.Arguments);
-            Assert.Contains("ON_ERROR_STOP=1", x.Arguments);
-        });
-        Assert.Contains(runner.Started, x => x.Arguments.SequenceEqual(["--single-transaction", "--exit-on-error", "--no-owner", "--dbname", "klarix_rollback", "--", "/backups/x.dump.tmp"]));
-        Assert.Contains(runner.Started, x => x.Arguments.SequenceEqual(["--format=custom", "--no-owner", "--file", "/backups/x.dump.tmp", "--dbname", "klarix"]));
+        var compose = await ComposeResolver.ResolveAsync(s.Docker, s.Fs, s.Options, Scenario.Hostname, default);
+        var ex = Assert.Throws<DatabaseException>(() => DataMounts.Resolve(compose, s.Options));
+        Assert.Equal(reason, ex.Reason);
     }
 
-    [Fact]
-    public async Task Swap_terminates_sessions_and_renames_in_order()
-    {
-        var runner = new FakeProcessRunner { Answer = PgAnswer };
-        await new PgTools(runner, DbEnv, "postgres").SwapAsync("klarix", "klarix_rollback", "klarix_failed_20261201140500");
-        var swap = runner.Started.Last();
-        var commands = swap.Arguments.Select((a, i) => (a, i)).Where(x => x.i > 0 && swap.Arguments[x.i - 1] == "--command").Select(x => x.a).ToList();
-        Assert.Equal(3, commands.Count);
-        Assert.Contains("pg_terminate_backend", commands[0]);
-        Assert.Equal("ALTER DATABASE \"klarix\" RENAME TO \"klarix_failed_20261201140500\"", commands[1]);
-        Assert.Equal("ALTER DATABASE \"klarix_rollback\" RENAME TO \"klarix\"", commands[2]);
-        Assert.Equal("postgres", swap.Arguments[swap.Arguments.ToList().IndexOf("--dbname") + 1]);
-    }
+    [Theory]
+    [InlineData("type=volume,src=klarix_data,dst=/data", true)]
+    [InlineData("type=bind,src=/srv/klarix data,dst=/data", true)]
+    [InlineData("type=bind,src=/srv/../etc,dst=/data", false)]
+    [InlineData("type=bind,src=/srv/x',dst=/data", false)]
+    [InlineData("type=volume,src=klarix_data,dst=/data,readonly", false)]
+    [InlineData("type=volume,src=-x,dst=/data", false)]
+    [InlineData("type=bind,src=relative,dst=/data", false)]
+    [InlineData("type=volume,src=klarix_data,dst=/etc", false)]
+    public void Mount_values_read_back_from_a_record_are_checked(string value, bool valid) =>
+        Assert.Equal(valid, DataMounts.IsMount(value, "/data"));
 
     [Fact]
-    public void Schema_hash_ignores_the_random_restrict_lines()
-    {
-        Assert.Equal(PgTools.SchemaHash("\\restrict aaa\nCREATE TABLE x();\n\\unrestrict aaa\n"),
-                     PgTools.SchemaHash("\\restrict bbb\nCREATE TABLE x();\n\\unrestrict bbb\n"));
-        Assert.NotEqual(PgTools.SchemaHash("CREATE TABLE x();"), PgTools.SchemaHash("CREATE TABLE y();"));
-    }
-
-    [Fact]
-    public async Task Docker_gets_no_database_variable_and_no_secret()
+    public async Task Docker_gets_no_secret()
     {
         var runner = new FakeProcessRunner { Answer = _ => new ProcessResult(0, "[]", "", false) };
         var docker = new DockerCli(runner, UpdaterOptions.DefaultDockerEnvironment());
@@ -117,8 +111,8 @@ public sealed class CommandLineTests
     [Fact]
     public async Task A_whole_run_never_puts_the_password_on_a_command_line()
     {
-        // The scenario's app container carries DB_PASSWORD in its environment (as a real one does); nothing
-        // of that may end up in an argument of a helper container.
+        // The scenario's app container carries a secret in its environment (as a real one does); nothing of that may end
+        // up in an argument of a helper container.
         var s = new Scenario();
         s.Docker.Registry["ghcr.io/sushiflux/klarix-updater:2026.12.12.0.88"] =
             new(Scenario.NewUpdaterImage, [], ["ghcr.io/sushiflux/klarix-updater@" + Scenario.NewDigest],
@@ -128,7 +122,7 @@ public sealed class CommandLineTests
         foreach (var helper in s.Docker.Helpers)
             Assert.DoesNotContain(DockerCli.RunArgs(helper), a => a.Contains(Scenario.Password, StringComparison.Ordinal));
         Assert.DoesNotContain(s.Docker.Calls, c => c.Contains(Scenario.Password, StringComparison.Ordinal));
-        Assert.DoesNotContain(s.Db.Calls, c => c.Contains(Scenario.Password, StringComparison.Ordinal));
+        Assert.DoesNotContain(s.Data.Calls, c => c.Contains(Scenario.Password, StringComparison.Ordinal));
     }
 
     [Fact]

@@ -3,6 +3,8 @@ import { Check, LoaderCircle, RotateCcw, X } from 'lucide-react'
 import type { UpdateRun } from '../../api/updates'
 import { buildRollbackRows, buildUiSteps, currentUiStepNumber, formatDuration, isRollbackStep, UI_STEP_IDS, uiStepOf, type RollbackRowState, type UiStepState } from './runSteps'
 import { formatClock } from './runSteps'
+import type { UpdateStatus } from '../../api/updates'
+import { updateTexts } from './updateTexts'
 import type { UpdateUi } from './updateState'
 
 interface Props {
@@ -12,6 +14,8 @@ interface Props {
   /** The restart counter and the "not reachable for 15 minutes" hint (restart phase). */
   restartSeconds?: number
   unreachable?: boolean
+  /** Windows program: the status the package texts read (size, version). */
+  status?: UpdateStatus | null
   /** Hide the progress bar and the reconnect box (a finished run only lists its steps). */
   stepsOnly?: boolean
 }
@@ -30,8 +34,25 @@ function StepIcon({ state }: { state: RowState }) {
  * The progress of a running update: step line with percent and bar (or the reconnect notice while the app restarts), and the five steps
  * of the plan in order (image pulled while Klarix still runs, from the backup on it is not reachable) with the two rows of a rollback below.
  */
-export default function UpdateProgress({ ui, run: runProp, restartSeconds = 0, unreachable = false, stepsOnly = false }: Props) {
+export default function UpdateProgress({ ui, run: runProp, status = null, restartSeconds = 0, unreachable = false, stepsOnly = false }: Props) {
   const { t } = useTranslation('dialogs')
+  // The program's package has no steps: one bar with the words of the slot (download with percent, then the checksum)
+  if (ui.state === 'downloading' || ui.state === 'verifying') {
+    const text = updateTexts(ui, status, t)
+    const pct = ui.progress ?? 0
+    return (
+      <div className="cl-update-prog" data-package={ui.state}>
+        <div className="cl-update-prog-row">
+          <strong role="status">{text.status}</strong>
+          <span>{pct} %</span>
+        </div>
+        <div className="cl-update-bar cl-update-bar--lg" role="progressbar" aria-label={t('updates.progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <i style={{ width: `${pct}%` }} />
+        </div>
+        {text.detail && <p className="cl-update-note">{text.detail}</p>}
+      </div>
+    )
+  }
   const run = runProp ?? ui.run
   const steps = buildUiSteps(run, { offline: ui.state === 'restarting' })
   const rows = buildRollbackRows(run)

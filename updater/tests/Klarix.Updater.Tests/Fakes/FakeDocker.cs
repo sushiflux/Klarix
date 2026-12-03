@@ -172,16 +172,33 @@ public sealed class FakeDocker : IDocker
         return Task.FromResult(helper.Command.FirstOrDefault() == "probe-reboot" ? ProbeExit : 0);
     }
 
-    // What "df -Pk" prints in a container (invented numbers: 20 GiB available).
-    public string DfOutput { get; set; } =
-        "Filesystem     1024-blocks     Used Available Capacity Mounted on\n" +
-        "/dev/sdb1         41943040 20971520  20971520      50% /var/lib/postgresql\n";
+    // Attached helpers whose output is read (the "db" verbs): the test answers for the container. Unset: exit 0, no output.
+    public Func<HelperContainer, HelperOutput>? OnRunCaptured { get; set; }
+    // Containers by name that are still running (a helper left by a stopped updater); WaitContainer answers by this.
+    public HashSet<string> RunningNamed { get; } = new(StringComparer.Ordinal);
+    // When set, waiting for a running named container ends with it stopped (it finished in time); otherwise it times out.
+    public bool NamedFinishWhenWaited { get; set; } = true;
 
-    public Task<string> ExecAsync(string containerId, IReadOnlyList<string> command, CancellationToken ct = default)
+    public Task<HelperOutput> RunCapturedAsync(HelperContainer helper, TimeSpan timeout, CancellationToken ct = default)
     {
-        Call("exec", containerId + " " + string.Join(" ", command));
-        if (!Containers.TryGetValue(containerId, out var c) || !c.Running) throw new DockerException("exit_1", "container is not running");
-        return Task.FromResult(DfOutput);
+        Call("run_captured", string.Join(" ", helper.Command));
+        Helpers.Add(helper);
+        return Task.FromResult(OnRunCaptured?.Invoke(helper) ?? new HelperOutput(0, "", ""));
+    }
+
+    public Task<bool> WaitContainerAsync(string name, TimeSpan timeout, CancellationToken ct = default)
+    {
+        Call("wait", name);
+        if (!RunningNamed.Contains(name)) return Task.FromResult(true);
+        if (NamedFinishWhenWaited) RunningNamed.Remove(name);
+        return Task.FromResult(!RunningNamed.Contains(name));
+    }
+
+    public Task RemoveContainerForcedAsync(string name, CancellationToken ct = default)
+    {
+        Call("rm_forced", name);
+        RunningNamed.Remove(name);
+        return Task.CompletedTask;
     }
 
     public Task<IReadOnlyList<FinishedHelper>> FindFinishedHelpersAsync(string label, CancellationToken ct = default)

@@ -4,9 +4,9 @@
 // phase (alone, one worker) and puts everything back. It runs before update-install.global.spec.ts (file order).
 import { ADMIN } from '../scripts/config.ts'
 import { ApiClient, nextClientIp } from '../support/api.ts'
-import { expectNothingMoved, snapshot } from '../support/layout.ts'
+import { expectNothingMoved, fontsLoaded, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
-import { successMessage } from '../support/ui.ts'
+import { loadedAfter, successMessage } from '../support/ui.ts'
 import { clearUpdateDir, emptyFeed, publishRelease, setPlatform, writeHeartbeat } from '../support/update.ts'
 
 test.describe.configure({ mode: 'serial' })
@@ -60,7 +60,7 @@ for (const language of ['de', 'en'] as const) {
         const admin = await adminClient()
         await emptyFeed()
         await admin.ok('POST', '/app-settings/flush-cache')
-        await asAdmin('/admin?tab=system')
+        await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
         const card = section(page)
         await expect(card).toBeVisible()
 
@@ -91,11 +91,11 @@ for (const language of ['de', 'en'] as const) {
         const admin = await adminClient()
         emptyFeed()
         await admin.ok('POST', '/app-settings/flush-cache')
-        await asAdmin('/admin?tab=system')
+        await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
         const card = section(page)
         const state = card.locator('[data-fact="state"]')
         await expect(card.getByRole('radiogroup')).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
+        await fontsLoaded(page)
         // the page may already know the result of the check 30 s after the start; whatever it shows, a check ends in "up to date" now
         const height = (await state.boundingBox())!.height
         const lineHeight = await state.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2)
@@ -122,7 +122,7 @@ for (const language of ['de', 'en'] as const) {
       })
 
       test('"' + t.whatsNew + '" opens the entry of the running version', async ({ page, asAdmin }) => {
-        await asAdmin('/admin?tab=system')
+        await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
         await section(page).getByRole('button', { name: t.whatsNew }).click()
         const dialog = page.getByRole('dialog', { name: /Was ist neu|What's new|What’s new/ })
         await expect(dialog).toBeVisible()
@@ -136,7 +136,7 @@ for (const language of ['de', 'en'] as const) {
 test.describe('administration: Updates, saving and the platform', () => {
   test('the frequency is saved with the save bar (password first), survives F5 and is in the settings and the activity log', async ({ page, asAdmin }) => {
     const admin = await adminClient()
-    await asAdmin('/admin?tab=system')
+    await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
     const card = section(page)
     const group = card.getByRole('radiogroup', { name: 'Automatische Suche' })
     await expect(group.getByRole('radio', { name: 'Beim Start und alle 12 Stunden' })).toBeChecked()
@@ -206,7 +206,7 @@ test.describe('administration: Updates, saving and the platform', () => {
     clearUpdateDir()
     writeHeartbeat()
     await setPlatform(admin, 'docker')
-    await asAdmin('/admin?tab=system')
+    await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
     await expect(row()).toHaveText(TEXTS.de.installKinds.oneClick)
 
     writeHeartbeat({ ready: false, notReadyCode: 'updater.docker_unreachable' })

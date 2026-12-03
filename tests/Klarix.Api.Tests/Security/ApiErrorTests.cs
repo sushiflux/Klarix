@@ -211,7 +211,8 @@ public class ApiErrorTests
         var codes = AllCodes().ToList();
         Assert.NotEmpty(codes);
         Assert.Equal(codes.Count, codes.Distinct().Count());
-        Assert.All(codes, c => Assert.Matches(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)?$", c));
+        // At most two dots: the codes of the Windows program's update are "update.desktop.<reason>".
+        Assert.All(codes, c => Assert.Matches(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){0,2}$", c));
     }
 
     [Theory]

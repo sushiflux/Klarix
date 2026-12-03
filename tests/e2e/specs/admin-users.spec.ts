@@ -171,8 +171,9 @@ test.describe('activity log', () => {
     await page.context().clearCookies()
     await asAdmin('/admin?tab=log')
     await expect(page.getByText(/\d+ Einträge/)).toBeVisible()
+    // the list of actions arrives with its own request, after the entries
+    await expect.poll(async () => (await page.getByLabel('Aktion').locator('option').allTextContents()).length, { message: 'the actions of the filter' }).toBeGreaterThan(5)
     const options = await page.getByLabel('Aktion').locator('option').allTextContents()
-    expect(options.length).toBeGreaterThan(5)
     const raw = options.filter((label) => /^[A-Z][a-z]+([A-Z][a-z]+)+$/.test(label.trim()))
     expect(raw, 'actions shown with their internal key instead of a name').toEqual([])
   })

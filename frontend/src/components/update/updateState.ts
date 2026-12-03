@@ -1,4 +1,4 @@
-import type { UpdateInstallMode, UpdateRun, UpdateRunError, UpdateStatus } from '../../api/updates'
+import type { DesktopUpdateInfo, UpdateInstallMode, UpdateRun, UpdateRunError, UpdateStatus } from '../../api/updates'
 import { isRecoverySkipped } from './runSteps'
 import { selectUpdateSteps, type UpdateSteps } from './updateSteps'
 
@@ -13,7 +13,15 @@ export type UpdateUiState =
   | 'checking'
   | 'up-to-date'
   | 'available'         // one click possible
-  | 'available-manual'  // steps by hand (Compose without updater, Unraid, Windows, other)
+  | 'available-manual'  // steps by hand (Compose without updater, Unraid, other)
+  // ── Windows program (contract 4.3): the program loads and checks the package itself, one click installs it ──
+  | 'available-desktop' // offered, the download starts by itself in the background
+  | 'downloading'
+  | 'verifying'         // downloaded, the SHA-256 is being checked
+  | 'ready'             // loaded and checked: "Jetzt neu starten"
+  | 'scheduled'         // "Beim Beenden installieren" is set
+  | 'download-failed'
+  | 'unsupported'       // development build or a copy that was not installed with the setup: no updates
   | 'installing'
   | 'restarting'
   | 'succeeded'
@@ -24,10 +32,12 @@ export type UpdateUiState =
   | 'rollback-failed'   // run failed and the rollback failed too: the operator has to act
 
 /** What the info icon shows at its top right. */
-export type UpdateMark = 'plain' | 'dot' | 'ring-dot' | 'ring-spin-dot' | 'warn'
+export type UpdateMark = 'plain' | 'dot' | 'ring-dot' | 'ring-spin-dot' | 'ring-full' | 'ring-check' | 'hollow' | 'warn'
 export type UpdateTone = 'neutral' | 'ok' | 'primary' | 'warning'
-export type UpdateIcon = 'question' | 'code' | 'refresh' | 'check' | 'arrow-down' | 'loader' | 'power' | 'alert'
-export type UpdateTooltip = 'info' | 'available' | 'installing' | 'restarting' | 'checkFailed' | 'notInstalled' | 'rolledBack' | 'recoverySkipped' | 'rollbackFailed'
+export type UpdateIcon = 'question' | 'code' | 'refresh' | 'check' | 'arrow-down' | 'loader' | 'power' | 'alert' | 'shield-check'
+export type UpdateTooltip =
+  | 'info' | 'available' | 'installing' | 'restarting' | 'checkFailed' | 'notInstalled' | 'rolledBack' | 'recoverySkipped' | 'rollbackFailed'
+  | 'downloading' | 'verifying' | 'ready' | 'scheduled' | 'downloadFailed'
 
 export interface UpdateErrorInfo extends UpdateRunError {
   /** Where it came from: the check request/response or a run of the updater. */
@@ -66,10 +76,10 @@ export interface UpdateUi {
   /** Which single button of the slot is filled. */
   filled: 'check' | 'main' | 'none'
   /** Label of the main action at the top right of the slot; null = none. */
-  main: 'details' | 'progress' | null
+  main: 'details' | 'progress' | 'restart' | 'unschedule' | 'retry' | null
   /** "Nach Updates suchen": clickable, running (spinner over the label) or disabled with a reason. */
   check: 'enabled' | 'busy' | 'disabled'
-  checkDisabledReason?: 'dev' | 'installing'
+  checkDisabledReason?: 'dev' | 'installing' | 'downloading' | 'verifying' | 'notInstalled'
   tooltip: UpdateTooltip
   /** The update window can be opened (and stays open) in this state. */
   hasWindow: boolean
@@ -82,6 +92,8 @@ export interface UpdateUi {
   /** Version on offer / being installed / installed, as the server writes it. */
   version?: string
   mode: UpdateInstallMode
+  /** Windows program: the package state behind the state (texts and the update window read it). */
+  desktop?: DesktopUpdateInfo
 }
 
 const ACTIVE = new Set(['queued', 'running'])
@@ -96,7 +108,8 @@ export const isRunFinished = (run: UpdateRun | null | undefined): boolean =>
 export function installMode(status: Pick<UpdateStatus, 'platform' | 'install'> | null): UpdateInstallMode {
   if (status?.install?.mode) return status.install.mode
   if (status?.platform === 'docker') return 'manual'
-  if (status?.platform === 'unraid' || status?.platform === 'windows') return 'platform'
+  if (status?.platform === 'windows-desktop') return 'desktop'
+  if (status?.platform === 'unraid') return 'platform'
   return 'none'
 }
 
@@ -121,6 +134,29 @@ export function mapUpdateState(input: UpdateInputs): UpdateUi {
     return make('loading', { icon: 'loader', spin: true, filled: 'none', check: 'disabled' })
   }
 
+  // Windows program: the package states of the program come first (a download in progress, a package that is ready or set for the exit)
+  // A status that is disabled as "not-installed" is the same fact as the program's own `unsupported` state, also when the `desktop` block is missing
+  const desk: DesktopUpdateInfo | undefined = status?.desktop
+    ?? (status?.status === 'disabled' && status.disabledReason === 'not-installed' ? { state: 'unsupported', unsupportedReason: 'not-installed' } : undefined)
+  const version = desk?.version ?? status?.latest?.version
+  const desktopUi = (state: UpdateUiState, over: Partial<UpdateUi>) => make(state, { hasWindow: true, version: version ?? undefined, desktop: desk, ...over })
+  if (desk?.state === 'unsupported') {
+    // No dot, no window, one sentence; checking is off, the reason names why
+    return make('unsupported', { icon: 'code', filled: 'none', check: 'disabled', checkDisabledReason: desk.unsupportedReason === 'dev' ? 'dev' : 'notInstalled', desktop: desk })
+  }
+  if (desk?.state === 'downloading') {
+    return desktopUi('downloading', {
+      mark: 'ring-dot', tone: 'primary', icon: 'arrow-down', progress: clampPct(desk.percent ?? 0), filled: 'main', main: 'progress',
+      check: 'disabled', checkDisabledReason: 'downloading', tooltip: 'downloading',
+    })
+  }
+  if (desk?.state === 'verifying') {
+    return desktopUi('verifying', {
+      mark: 'ring-full', tone: 'primary', icon: 'shield-check', progress: 100, filled: 'main', main: 'progress',
+      check: 'disabled', checkDisabledReason: 'verifying', tooltip: 'verifying',
+    })
+  }
+
   // 1. A run is going on: installing, or restarting while the app is down (also when this browser cannot reach it).
   if (run && isRunActive(run)) {
     const restarting = !!run.appOffline || input.connectionLost
@@ -136,7 +172,8 @@ export function mapUpdateState(input: UpdateInputs): UpdateUi {
   }
 
   // 2. A check is running (started here or by another window).
-  if (input.checking || status?.checking) {
+  const packageHeld = desk?.state === 'ready' || desk?.state === 'scheduled' // the card stays, only its check button shows the spinner
+  if ((input.checking || status?.checking) && !packageHeld) {
     return make('checking', { icon: 'refresh', spin: true, filled: 'check', check: 'busy', version: status?.latest?.version })
   }
 
@@ -146,6 +183,21 @@ export function mapUpdateState(input: UpdateInputs): UpdateUi {
     return make('check-failed', {
       mark: 'warn', tone: 'warning', icon: 'alert', filled: 'main', main: 'details', tooltip: 'checkFailed', hasWindow: true,
       error: { ...checkError, source: 'check' },
+    })
+  }
+
+  // Windows program: a package that is ready or set for the exit stays on screen while a check runs (its button just shows the spinner);
+  // a failed manual check (above) and a failed download are reported first
+  if (desk?.state === 'ready' || desk?.state === 'scheduled') {
+    return desktopUi(desk.state, {
+      mark: desk.state === 'ready' ? 'ring-check' : 'hollow', tone: 'primary', icon: desk.state === 'ready' ? 'check' : 'power',
+      filled: 'main', main: desk.state === 'ready' ? 'restart' : 'unschedule', check: input.checking || status?.checking ? 'busy' : 'enabled', tooltip: desk.state,
+    })
+  }
+  if (desk?.state === 'failed' && desk.error) {
+    return desktopUi('download-failed', {
+      mark: 'warn', tone: 'warning', icon: 'alert', filled: 'main', main: 'retry', tooltip: 'downloadFailed',
+      error: { ...desk.error, source: 'check' },
     })
   }
 
@@ -185,6 +237,7 @@ export function mapUpdateState(input: UpdateInputs): UpdateUi {
   if (status.status === 'up_to_date') return make('up-to-date', { tone: 'ok', icon: 'check', filled: 'none' })
   if (status.status === 'update_available' && status.latest) {
     const common = { mark: 'dot', tone: 'primary', icon: 'arrow-down', filled: 'main', main: 'details', tooltip: 'available', hasWindow: true, version: status.latest.version } as const
+    if (mode === 'desktop') return make('available-desktop', { ...common, main: 'progress', desktop: desk })
     return mode === 'one_click' ? make('available', common) : make('available-manual', common)
   }
   // never checked, an automatic failure, or the old "switched off" answer: nothing is known

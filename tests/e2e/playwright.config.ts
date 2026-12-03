@@ -1,5 +1,5 @@
 import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
-import { BROWSER_SECURE_URL, BROWSER_URL, PW_WS_ENDPOINT, SLOW_MO, VISIBLE } from './scripts/config.ts'
+import { BROWSER_SECURE_URL, BROWSER_URL, HOST_MAP_ARG, PW_WS_ENDPOINT, SLOW_MO, VISIBLE } from './scripts/config.ts'
 
 // Phases, run one after the other by scripts/run.ts (npm test):
 //   main      "setup" (first administrator) and "chromium" (everything that is independent of the others, in parallel)
@@ -11,7 +11,7 @@ const phase = process.env.E2E_PHASE === 'instance' ? 'instance' : process.env.E2
 
 // Visible mode (E2E_VISIBLE=1, set by scripts/run.ts on a Windows desktop with a second monitor): ONE browser window for the whole run. The workers
 // reuse one browser context and one page (Playwright's context reuse, reset between tests), one worker at a time. What cannot share that window
-// runs in the container in the "headless" phase of the same run: specs tagged @headless (they write the real clipboard, or need another origin than
+// runs in the headless browser in the "headless" phase of the same run: specs tagged @headless (they write the real clipboard, or need another origin than
 // the one the shared context has) and the project "secure" (WebAuthn needs the origin localhost). Without the visible mode nothing is split.
 const visible = process.env.E2E_VISIBLE === '1'
 const split = visible || phase === 'headless'
@@ -39,8 +39,8 @@ const projects: PlaywrightTestConfig['projects'] =
         ]
 
 // The "instance" phase runs the same way in visible mode, apart from the grep: its specs are never tagged.
-// The browser runs in the official Playwright Docker image (started by scripts/stack.ts, "npm test" does it for you) and is reached over
-// its websocket; the tests themselves run here. Browser and Node reach the app through different addresses (see scripts/config.ts).
+// The browser is Playwright's Chromium on this machine, headless (scripts/browser.ts, started by scripts/stack.ts; "npm test" does it for you) and
+// reached over its websocket; the tests themselves run here. Browser and Node reach the app through different addresses (see scripts/config.ts).
 // Visible mode (E2E_VISIBLE=1, set by scripts/run.ts on a Windows desktop with a second monitor): the same, but the server is a Playwright server on the
 // host and the browser is a real window on the secondary monitor (scripts/visible/visible.ts). Same tests, same viewport, same locale.
 export default defineConfig({
@@ -60,6 +60,9 @@ export default defineConfig({
   captureGitInfo: { commit: false, diff: false },
   use: {
     baseURL: BROWSER_URL,
+    // The headless browser (scripts/browser.ts, "playwright run-server") starts with these launch options, sent by the client; the visible browser gets
+    // the same argument from its own server (scripts/visible/visible.ts)
+    launchOptions: { args: [HOST_MAP_ARG] },
     // slowMo: a pause after every action, so a person can follow the steps (visible mode only; the browser of the visible mode is shared, so it is a
     // property of the connection)
     connectOptions: { wsEndpoint: PW_WS_ENDPOINT, timeout: 30_000, ...(VISIBLE && SLOW_MO > 0 ? { slowMo: SLOW_MO } : {}) },

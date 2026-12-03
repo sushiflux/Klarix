@@ -1,5 +1,5 @@
 <#
-  Shared helpers for start.ps1 and scripts\backup\restore-db.ps1. Windows PowerShell 5.1 compatible.
+  Shared helpers for start.ps1 and scripts\backup\restore-db.ps1; the dev environment runs natively and its data is the SQLite file .data\backend\klarix.db. Windows PowerShell 5.1 compatible.
   Console output is German and ASCII-only.
 #>
 
@@ -7,10 +7,6 @@ $script:RootDir = Split-Path -Parent $PSScriptRoot
 # Scratch or test stacks use their own Compose project name; KLARIX_COMPOSE_PROJECT overrides the default
 # (FLUXO_COMPOSE_PROJECT is its legacy name and is still read when only the old one is set).
 $script:ProjectName = if ($env:KLARIX_COMPOSE_PROJECT) { $env:KLARIX_COMPOSE_PROJECT } elseif ($env:FLUXO_COMPOSE_PROJECT) { $env:FLUXO_COMPOSE_PROJECT } else { 'klarix' }
-# Legacy: before the rename the dev stack ran as Compose project "fluxo" (containers fluxo-*). Only the real stack (default project name)
-# takes over from it; a scratch stack with its own name never touches it. KLARIX_LEGACY_COMPOSE_PROJECT lets a test name a throwaway
-# "old" project instead.
-$script:LegacyProjectName = if ($env:KLARIX_LEGACY_COMPOSE_PROJECT) { $env:KLARIX_LEGACY_COMPOSE_PROJECT } elseif ($script:ProjectName -eq 'klarix') { 'fluxo' } else { '' }
 
 # The fixed dev port block of this project (5320-5329), assigned once and never decided at start: a taken port stops the start
 # unless -Ausweichport asks for the next free ports for one run. 5323 stays unused.
@@ -48,6 +44,11 @@ function Get-EnvFile { return (Join-Path $script:RootDir '.env') }
 # Runs a native program; PowerShell 5.1 wraps native stderr lines in error records, which "Stop" would turn into terminating
 # errors even for harmless progress output - so the exit code is the only success signal.
 function Invoke-Native([string]$Exe, [string[]]$Arguments, [switch]$AllowFail, [switch]$Quiet) {
+    # A program that is not installed (Docker is optional in the dev environment) is "not available", not a crash of the script
+    if (-not (Get-Command $Exe -ErrorAction SilentlyContinue)) {
+        if ($AllowFail) { return 127 }
+        throw "$Exe wurde nicht gefunden (nicht installiert oder nicht im PATH)."
+    }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try {
@@ -62,6 +63,7 @@ function Invoke-Native([string]$Exe, [string[]]$Arguments, [switch]$AllowFail, [
 
 # Same, but returns the output lines (standard output only)
 function Get-NativeOutput([string]$Exe, [string[]]$Arguments) {
+    if (-not (Get-Command $Exe -ErrorAction SilentlyContinue)) { return @() }
     $previous = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     try { return @(& $Exe @Arguments 2>$null | ForEach-Object { "$_" }) }
@@ -104,18 +106,72 @@ function Initialize-EnvFile {
     }
 }
 
-# PostgreSQL is the only database. An old .env (or environment) that still names another provider stops the start with a clear message
-# instead of silently running on PostgreSQL; the backend refuses the same values by itself.
-function Assert-PostgresOnly {
+# Klarix keeps its data in the SQLite file klarix.db (in the dev data folder), so there is no database setting. DB_PROVIDER is only read
+# to refuse what can no longer work: an old .env (or environment) naming SQL Server, or a value nobody understands, stops the start with the
+# same line the backend prints (the backend refuses the same values by itself). "sqlite" and the old values "postgres" and "postgresql"
+# pass (the backend notes once that an old PostgreSQL value is ignored).
+function Assert-DbProvider {
     foreach ($source in @(@{ Name = '.env'; Value = (Get-EnvValue 'DB_PROVIDER') }, @{ Name = 'Umgebungsvariable'; Value = $env:DB_PROVIDER })) {
         $value = "$($source.Value)".Trim()
-        if ($value -and $value -notmatch '^(?i)(postgres|postgresql)$') {
-            if ($value -match '^(?i)(mssql|sqlserver)$') {
-                throw "DB_PROVIDER=$value ($($source.Name)): SQL Server wird nicht mehr unterstuetzt, Klarix laeuft nur mit PostgreSQL. Die Zeile DB_PROVIDER aus der $($source.Name) entfernen (oder auf postgres setzen); Daten aus SQL Server vorher nach PostgreSQL uebertragen."
-            }
-            throw "DB_PROVIDER=$value ($($source.Name)) ist kein gueltiger Wert. Klarix laeuft nur mit PostgreSQL: die Zeile DB_PROVIDER entfernen (oder auf postgres setzen)."
+        if (-not $value -or $value -match '^(?i)(sqlite|postgres|postgresql)$') { continue }
+        # Shown like in the backend: control characters replaced by "?", cut to 40 characters
+        $shown = -join ($value.ToCharArray() | ForEach-Object { if ([char]::IsControl($_)) { '?' } else { $_ } })
+        if ($shown.Length -gt 40) { $shown = $shown.Substring(0, 40) + '...' }
+        $where = 'Klarix speichert seine Daten in der SQLite-Datei klarix.db im Datenordner; DB_PROVIDER entfernen.'
+        if ($value -match '^(?i)(mssql|sqlserver)$') {
+            throw "Start abgebrochen: SQL Server wird nicht mehr unterstuetzt (DB_PROVIDER=$shown). $where (Quelle: $($source.Name))"
+        }
+        throw "Start abgebrochen: DB_PROVIDER=$shown ist kein gueltiger Wert. $where (Quelle: $($source.Name))"
+    }
+}
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# The dev database: .data\backend\klarix.db (SQLite)
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+function Get-DatabaseFile { return (Join-Path (Get-DataDir) 'klarix.db') }
+function Get-DatabaseMarkerFile { return (Join-Path (Get-DataDir) 'klarix-database.json') }
+
+# The backend never starts with an empty database next to the traces of an earlier installation (its start refuses a data folder whose database is gone,
+# even when keys or a marker are left): it would look as if all data were gone. Checking it here gives the way forward in one clear message instead of a line in
+# .logs\backend.err.log after a long wait. A dev folder that was used with the former PostgreSQL based version has the data-protection
+# keys (keys\key-*.xml) but no klarix.db: it needs one deliberate decision, .\start.ps1 -NeueDatenbank.
+# Returns the lines of the message, or nothing when the start may go on.
+function Get-DevDatabaseProblem([switch]$NewDatabase) {
+    if (Test-Path -LiteralPath (Get-DatabaseFile)) { return @() }
+    $dataDir = Get-DataDir
+    if (Test-Path -LiteralPath (Get-DatabaseMarkerFile)) {
+        return @(
+            "Start abgebrochen: Die Datenbankdatei $(Get-DatabaseFile) fehlt,",
+            "obwohl klarix-database.json zeigt, dass in diesem Datenordner schon eine Datenbank war.",
+            "Klarix legt dann keine leere Datenbank an. Zwei Wege:",
+            "  - Eine Sicherung zurueckspielen:  .\scripts\backup\restore-db.ps1   (zeigt die Sicherungen; dann -File <Name> oder -Neueste)",
+            "  - Bewusst neu anfangen: die Datei klarix-database.json im Datenordner loeschen und .\start.ps1 erneut ausfuehren."
+        )
+    }
+    if ($NewDatabase) { return @() }
+    $trace = $null
+    $keys = Join-Path $dataDir 'keys'
+    if (Test-Path -LiteralPath $keys) {
+        $key = Get-ChildItem -LiteralPath $keys -Filter 'key-*.xml' -File -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($key) { $trace = "keys\$($key.Name)" }
+    }
+    if (-not $trace) {
+        foreach ($name in @('klarix_secrets.env', 'fluxo_secrets.env')) {
+            if (Test-Path -LiteralPath (Join-Path $dataDir $name)) { $trace = $name; break }
         }
     }
+    if (-not $trace) { return @() }
+    return @(
+        "Start abgebrochen: Im Datenordner $dataDir liegt eine fruehere Entwicklungsumgebung ($trace),",
+        "aber noch keine klarix.db. Klarix startet nie von selbst mit einer leeren Datenbank: alle bisherigen Dev-Daten",
+        "waeren auf einmal unsichtbar.",
+        "Die Dev-Umgebung uebernimmt die alten Daten nicht mehr automatisch. Die bisherige PostgreSQL-Datenbank bleibt",
+        "unveraendert im Docker-Volume fluxo-pgdata-pg19 (dieses Skript loescht oder aendert ein Volume nie).",
+        "",
+        "Einmal bewusst mit einer neuen, leeren Datenbank anfangen:    .\start.ps1 -NeueDatenbank",
+        "Danach genuegt .\start.ps1 (klarix.db und klarix-database.json sind dann angelegt). Der alte Ordner keys\ bleibt, wie er ist."
+    )
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------
@@ -182,6 +238,7 @@ function Initialize-Secrets {
     Import-LegacySecrets
     $generated = @()
     $defs = [ordered]@{
+        # Only the optional "postgres-import" container of docker-compose.yml reads this one (an existing dev volume was created with it)
         postgres_password = { New-RandomToken 32 }
         jwt_secret        = { New-RandomToken 48 }
         encryption_key    = { New-RandomToken 48 }
@@ -369,19 +426,18 @@ function Test-ProcessAlive([int]$ProcessId) {
 }
 
 # Environment of the native backend. Secrets reach the process only through its environment (never its command line).
+# $script:NewDatabase (set by start.ps1 -NeueDatenbank) hands KLARIX_NEW_DATABASE=1 to this one start.
+$script:NewDatabase = $false
 function Get-BackendEnvironment {
-    # The default stays "fluxo": existing dev volumes were created with it, and a missing key must find them (new clones get POSTGRES_DB from .env.example)
-    $db = Get-EnvValue 'POSTGRES_DB' 'fluxo'
-    return [ordered]@{
+    $vars = [ordered]@{
         # Production on purpose: the local setup behaves exactly like a customer's (no dev-only roles or seeds)
         ASPNETCORE_ENVIRONMENT                 = 'Production'
         DATA_PATH                              = (Get-DataDir)
+        # The backend's own backups (SQLite backup function, every copy checked): .backups\auto\sqlite\auto\recent and friends. On the host
+        # on purpose, never inside the data folder: deleting .data\ must not take the backups with it.
+        BACKUP_PATH                            = (Get-SqliteBackupDir)
+        BACKUP_INTERVAL_HOURS                  = (Get-EnvValue 'BACKUP_INTERVAL_HOURS' '6')
         KLARIX_CHANNEL                         = 'dev'
-        DB_HOST                                = '127.0.0.1'
-        DB_PORT                                = "$($script:Ports['postgres'])"
-        DB_NAME                                = $db
-        DB_USER                                = (Get-EnvValue 'POSTGRES_USER' 'flux')
-        DB_PASSWORD                            = (Get-Secret 'postgres_password')
         Jwt__Secret                            = (Get-Secret 'jwt_secret')
         Jwt__Issuer                            = 'klarix-api'
         Jwt__Audience                          = 'klarix-ui'
@@ -397,7 +453,20 @@ function Get-BackendEnvironment {
         DOTNET_WATCH_RESTART_ON_RUDE_EDIT      = '1'
         DOTNET_NOLOGO                          = '1'
         DOTNET_CLI_TELEMETRY_OPTOUT            = '1'
+        # Settings of the one-time move from PostgreSQL that a shell may still carry: an empty value removes the variable for the child.
+        # A stray DB_HOST would otherwise make the first start of a new dev database read from some PostgreSQL server.
+        DB_HOST                                = ''
+        DB_PORT                                = ''
+        DB_NAME                                = ''
+        DB_USER                                = ''
+        DB_PASSWORD                            = ''
+        DB_PASSWORD_FILE                       = ''
+        KLARIX_POSTGRES_REIMPORT               = ''
+        KLARIX_SECRETS_CREATED                 = ''
+        # Only -NeueDatenbank sets it (one deliberate start with an empty database next to an old data folder)
+        KLARIX_NEW_DATABASE                    = $(if ($script:NewDatabase) { '1' } else { '' })
     }
+    return $vars
 }
 
 function Get-FrontendEnvironment {
@@ -438,6 +507,21 @@ function Start-DevBackend {
     Write-Step "Starte Backend (dotnet watch) im Hintergrund auf http://127.0.0.1:$($script:Ports['backend'])..."
     $dotnetArgs = @('watch', '--non-interactive', 'run', '--no-launch-profile', '--project', 'backend', '--urls', "http://127.0.0.1:$($script:Ports['backend'])")
     $null = Start-DevProcess 'backend' 'dotnet.exe' $dotnetArgs $script:RootDir (Get-BackendEnvironment)
+}
+
+# Runs one of the backend's one-off commands ("restore <file>", "import") with the environment of the dev backend: same data folder, same
+# backup folder, same keys. The environment of this PowerShell process is restored afterwards. Returns the exit code of the command.
+function Invoke-DevBackendCommand([string[]]$CommandArguments) {
+    $vars = Get-BackendEnvironment
+    $saved = @{}
+    foreach ($key in $vars.Keys) {
+        $saved[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+        [Environment]::SetEnvironmentVariable($key, [string]$vars[$key], 'Process')
+    }
+    try { return (Invoke-Native 'dotnet.exe' (@('run', '--no-launch-profile', '--project', 'backend', '--') + $CommandArguments) -AllowFail) }
+    finally {
+        foreach ($key in $saved.Keys) { [Environment]::SetEnvironmentVariable($key, $saved[$key], 'Process') }
+    }
 }
 
 function Start-DevFrontend {
@@ -522,6 +606,23 @@ function Test-HttpEndpoint([string]$Url, [int]$TimeoutSeconds = 30, [switch]$Ign
     }
 }
 
+# Waits until the backend answers on /api/health. A refusal of the backend ("Start abgebrochen: ...", for example a database problem) is
+# reported at once with its own line instead of after the whole timeout: dotnet watch keeps running after the application ended.
+function Wait-DevBackend([int]$TimeoutSeconds = 240) {
+    $url = "http://127.0.0.1:$($script:Ports['backend'])/api/health"
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ((Get-Date) -lt $deadline) {
+        if (Test-HttpEndpoint $url -TimeoutSeconds 2) { return $true }
+        foreach ($suffix in @('.log', '.err.log')) {
+            $file = Join-Path (Get-LogDir) "backend$suffix"
+            if (-not (Test-Path -LiteralPath $file)) { continue }
+            $hit = Select-String -LiteralPath $file -Pattern 'Start abgebrochen:' -SimpleMatch -ErrorAction SilentlyContinue | Select-Object -Last 1
+            if ($hit) { throw "Das Backend hat den Start abgebrochen:$([Environment]::NewLine)$($hit.Line.Trim())" }
+        }
+    }
+    return $false
+}
+
 function Show-LogTail([string]$Name, [int]$Lines = 30) {
     foreach ($suffix in @('.log', '.err.log')) {
         $file = Join-Path (Get-LogDir) "$Name$suffix"
@@ -533,41 +634,23 @@ function Show-LogTail([string]$Name, [int]$Lines = 30) {
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------
-# Database backups
+# Database backups: made by the backend itself (SQLite backup function), see BACKUP_PATH in Get-BackendEnvironment
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-# Triggers one more backup right before a stop or restart (best effort: a missing or busy sidecar never blocks the stop)
-function Invoke-PreStopBackup {
-    $running = @(Get-NativeOutput 'docker' @('compose', '-p', $script:ProjectName, 'ps', '--format', '{{.Service}}'))
-    if ($running -contains 'postgres-backup') {
-        Write-Step "Letzte Datenbank-Sicherung vor dem Beenden (postgres-backup)..."
-        $null = Invoke-Native 'docker' @('compose', '-p', $script:ProjectName, 'exec', '-T', 'postgres-backup', 'sh', '/tmp/postgres-backup.sh', 'once') -AllowFail
-    }
-}
+# Root of the backend's backups: auto\recent, auto\daily, before-migration, manual and before-restore below it (names klarix-*.db)
+function Get-SqliteBackupDir { return (Join-Path (Get-BackupDir) 'sqlite') }
 
-# Legacy: takes over from a dev stack that still runs under the former Compose project name ("fluxo", containers fluxo-*). Two PostgreSQL
-# processes on one data folder do damage, and both stacks use the same volume (its name keeps the old product name), so the old
-# containers must be gone before the first container of the new project starts. Order: one more database backup from the old backup
-# sidecar (if it runs), then "down" of the old project - never with -v, so no volume is touched - then a check that nothing is left.
-function Stop-LegacyComposeProject {
-    $legacy = $script:LegacyProjectName
-    if (-not $legacy -or $legacy -eq $script:ProjectName) { return }
-    $containers = @(Get-NativeOutput 'docker' @('ps', '-a', '--filter', "label=com.docker.compose.project=$legacy", '--format', '{{.Names}}') | Where-Object { $_ })
-    if ($containers.Count -eq 0) { return }
-    Write-Step "Es laufen noch Container des fruehreren Compose-Projekts '$legacy' ($($containers -join ', ')). Sie werden vor dem Start abgeloest (Daten und Volumes bleiben)."
-
-    $sidecar = @(Get-NativeOutput 'docker' @('ps', '--filter', "label=com.docker.compose.project=$legacy", '--filter', 'label=com.docker.compose.service=postgres-backup', '--format', '{{.Names}}') | Where-Object { $_ }) | Select-Object -First 1
-    if ($sidecar) {
-        Write-Step "Letzte Datenbank-Sicherung vor dem Beenden ($sidecar)..."
-        $code = Invoke-Native 'docker' @('exec', $sidecar, 'sh', '/tmp/postgres-backup.sh', 'once') -AllowFail
-        if ($code -ne 0) {
-            throw "Die Sicherung im alten Container $sidecar ist fehlgeschlagen (Exit Code $code). Die alten Container laufen weiter, es wurde nichts beendet. Bitte erst die Ursache pruefen oder selbst sichern (Ablage: .backups\auto\postgres), dann die Container des Projekts '$legacy' mit docker compose -p $legacy down beenden."
+# All backups of the dev database, newest first: objects with Folder (the subfolder kind), Name, Path, Length and Time
+function Get-DevBackups {
+    $root = Get-SqliteBackupDir
+    $found = @()
+    foreach ($sub in @('auto\recent', 'auto\daily', 'before-migration', 'manual', 'before-restore')) {
+        $dir = Join-Path $root $sub
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        foreach ($file in (Get-ChildItem -LiteralPath $dir -Filter '*.db' -File -ErrorAction SilentlyContinue)) {
+            if ($file.Name -like '.tmp-*' -or $file.Name -like '*.tmp') { continue }
+            $found += [pscustomobject]@{ Folder = $sub; Name = $file.Name; Path = $file.FullName; Length = $file.Length; Time = $file.LastWriteTime }
         }
     }
-    else { Write-Warn "Kein laufender Backup-Dienst im alten Projekt - es gibt keine frische Sicherung vor dem Beenden." }
-
-    $null = Invoke-Native 'docker' @('compose', '-p', $legacy, '--profile', 'caddy', 'down', '--remove-orphans', '--timeout', '120')
-    $left = @(Get-NativeOutput 'docker' @('ps', '-a', '--filter', "label=com.docker.compose.project=$legacy", '--format', '{{.Names}}') | Where-Object { $_ })
-    if ($left.Count -gt 0) { throw "Container des alten Projekts '$legacy' sind noch da: $($left -join ', '). Bitte mit docker rm -f beenden (Volumes bleiben) und .\start.ps1 erneut ausfuehren." }
-    Write-Ok "Das alte Projekt '$legacy' ist beendet. Die Daten im Volume sind unveraendert."
+    return @($found | Sort-Object Time -Descending)
 }

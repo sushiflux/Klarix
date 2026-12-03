@@ -7,13 +7,13 @@ import { sql } from '../support/db.ts'
 import { expect, test } from '../support/test.ts'
 
 const dialog = (page: import('@playwright/test').Page) => page.getByRole('dialog', { name: /Was ist neu|What's new/ })
-const seenVersion = async (userId: number) => (await sql<{ WhatsNewSeenVersion: string | null }>('select "WhatsNewSeenVersion" from "Users" where "Id" = $1', [userId]))[0].WhatsNewSeenVersion
+const seenVersion = async (userId: number) => (await sql<{ WhatsNewSeenVersion: string | null }>('select "WhatsNewSeenVersion" from "Users" where "Id" = ?', [userId]))[0].WhatsNewSeenVersion
 
 test.describe("What's new", () => {
   test('opens once by itself, is marked as seen on close and does not come back after F5', async ({ page, newUser }) => {
     const user = await newUser()
     // an account from before the feature: nothing seen yet
-    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
+    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = ?', [user.userId])
 
     await page.goto('/login')
     await page.getByLabel('Benutzername').fill(user.username)
@@ -45,7 +45,7 @@ test.describe("What's new", () => {
 
   test('Esc closes it and counts as seen', async ({ page, newUser, signIn }) => {
     const user = await newUser()
-    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
+    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = ?', [user.userId])
     await signIn(user, '/')
     await expect(dialog(page)).toBeVisible()
     await page.keyboard.press('Escape')
@@ -58,7 +58,7 @@ test.describe("What's new", () => {
 
     test('follows the UI language', async ({ page, newUser, signIn }) => {
       const user = await newUser()
-      await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
+      await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = ?', [user.userId])
       await signIn(user, '/')
       await expect(dialog(page)).toBeVisible()
       await expect(dialog(page)).toContainText('E2E fixture entry: the dashboard shows a new test card.')
@@ -68,7 +68,7 @@ test.describe("What's new", () => {
 
   test('administrators see the block for admins, normal users do not', async ({ page, newUser, signIn }) => {
     const admin = await newUser({ role: 'Administrator' })
-    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [admin.userId])
+    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = ?', [admin.userId])
     await signIn(admin, '/')
     await expect(dialog(page)).toBeVisible()
     await expect(dialog(page).getByRole('heading', { name: 'Für Admins' })).toBeVisible()
@@ -82,7 +82,7 @@ test.describe("What's new", () => {
     const asked = page.waitForResponse((r) => r.url().endsWith('/api/whats-new'))
     await signIn(user, '/profile?tab=help')
     await asked
-    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
+    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = ?', [user.userId])
     await expect(page.getByRole('heading', { name: 'Über Klarix', level: 2 })).toBeVisible()
     await expect(dialog(page)).toHaveCount(0)
 
@@ -114,7 +114,7 @@ test.describe("What's new", () => {
 
   test('the API: the entry of the running version only, the history on request (limit=0 is all), bad limits name the field', async ({ api, newUser, clientIp }) => {
     const user = await newUser()
-    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = $1', [user.userId])
+    await sql('update "Users" set "WhatsNewSeenVersion" = null where "Id" = ?', [user.userId])
     await api.login(user.username, user.password)
 
     const current = (await api.call('GET', '/whats-new')).body

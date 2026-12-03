@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Klarix.Api.Tests.Services;
 
 // BankSyncService.ReconcileTransactionsAsync with fake FinTS results (MT940 = booked, MT942 = pending)
-// on the real PostgreSQL model. All names, amounts and dates are made up.
+// on the real SQLite model. All names, amounts and dates are made up.
 public sealed class BankSyncReconcileTests : IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -93,7 +93,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task A_pending_item_that_is_later_reported_only_as_booked_becomes_one_booked_row()
     {
-        PgTest.Require();
         await SeedAsync();
 
         await SyncAsync([], [Pending(Item())], 1000m);
@@ -116,7 +115,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task An_item_reported_as_booked_and_still_as_pending_in_the_same_sync_is_one_booked_row()
     {
-        PgTest.Require();
         await SeedAsync();
         await SyncAsync([], [Pending(Item())], 1000m);
 
@@ -131,7 +129,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task A_pending_item_the_bank_no_longer_reports_and_did_not_book_is_deleted()
     {
-        PgTest.Require();
         await SeedAsync();
         await SyncAsync([], [Pending(Item())], 1000m);
         Assert.Single(await RowsAsync());
@@ -145,7 +142,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task A_pending_item_that_stays_pending_is_kept_once()
     {
-        PgTest.Require();
         await SeedAsync();
         await SyncAsync([], [Pending(Item())], 1000m);
         var first = Assert.Single(await RowsAsync());
@@ -161,7 +157,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task A_new_booked_item_without_a_stored_row_is_added()
     {
-        PgTest.Require();
         await SeedAsync();
 
         var result = await SyncAsync([Booked(987.66m, Item())], [], 987.66m);
@@ -175,7 +170,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task Two_identical_pending_items_that_are_both_booked_stay_two_booked_rows()
     {
-        PgTest.Require();
         await SeedAsync();
         await SyncAsync([], [Pending(Item(), Item())], 1000m);
         Assert.Equal(2, (await RowsAsync()).Count);
@@ -191,7 +185,6 @@ public sealed class BankSyncReconcileTests : IAsyncLifetime
     [Fact]
     public async Task Of_two_identical_pending_items_one_booked_and_one_still_pending_both_survive()
     {
-        PgTest.Require();
         await SeedAsync();
         await SyncAsync([], [Pending(Item(), Item())], 1000m);
 

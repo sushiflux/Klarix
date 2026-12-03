@@ -29,20 +29,21 @@ public class UserService(
     public async Task<List<UserDto>> GetAllAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Users
-            .OrderBy(u => u.Username)
+        var users = await db.Users
             .Select(u => new UserDto(u.Id, u.Username, u.DisplayName, u.Email, u.Role, u.CreatedAt, u.LastLoginAt, u.MustChangePassword, u.CountdownEnabled, u.CountdownItemsJson))
             .ToListAsync();
+        // Sorted in memory: SQLite would sort names by bytes (see TextOrder).
+        return users.OrderBy(u => u.Username, TextOrder.Comparer).ThenBy(u => u.Id).ToList();
     }
 
     public async Task<List<UserLookupDto>> GetLookupAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.Users
+        var users = await db.Users
             .Where(u => u.Role != "Administrator")
-            .OrderBy(u => u.DisplayName)
             .Select(u => new UserLookupDto(u.Id, u.Username, u.DisplayName))
             .ToListAsync();
+        return users.OrderBy(u => u.DisplayName, TextOrder.Comparer).ThenBy(u => u.Id).ToList();
     }
 
     // First run: creates the very first user as administrator and seeds the default categories.

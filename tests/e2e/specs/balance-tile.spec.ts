@@ -1,8 +1,8 @@
 // The balance tile of a bank-linked account shows running balances like the bank app (booked, incl. pending, incl. upcoming direct debits).
 // Rigid layout: when those lines appear after a sync, nothing on the page moves or changes size. German (longer texts) and English, desktop and 360 px.
 import { expect, type Page } from '@playwright/test'
-import { snapshot, expectNothingMoved } from '../support/layout.ts'
-import { sql } from '../support/db.ts'
+import { fontsLoaded, snapshot, expectNothingMoved } from '../support/layout.ts'
+import { NOW_SQL, sql } from '../support/db.ts'
 import { test } from '../support/test.ts'
 
 const TEXTS = {
@@ -15,7 +15,7 @@ async function settled(page: Page, balance: string) {
   await expect(page.locator('.cl-statcard-label', { hasText: balance }).first()).toBeVisible()
   await expect(page.locator('.cl-dash-analytics')).toBeVisible()
   await expect(page.locator('.cl-dash-recent')).toBeVisible()
-  await page.evaluate(() => document.fonts.ready)
+  await fontsLoaded(page)
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
 }
 
@@ -46,7 +46,7 @@ for (const language of ['de', 'en'] as const) {
         expect(accounts[0].isBankLinked).toBe(true)
         const accountId = accounts[0].account.id
         // The state right after the first sync: a booked balance, nothing pending yet
-        await sql(`update "BankConnectionAccounts" set "LastBankBalance"=850.40, "LastSync"=now(), "LastPendingAmount"=null, "LastUpcomingAmount"=null where "AccountId"=$1`, [accountId])
+        await sql(`update "BankConnectionAccounts" set "LastBankBalance"=?, "LastSync"=${NOW_SQL}, "LastPendingAmount"=null, "LastUpcomingAmount"=null where "AccountId"=?`, ['850.4', accountId])
 
         await page.goto(`/?account=${accountId}`)
         await settled(page, t.balance)
@@ -55,7 +55,7 @@ for (const language of ['de', 'en'] as const) {
         const tilesBefore = await tiles(page)
 
         // The next sync brings pending items and an announced direct debit
-        await sql(`update "BankConnectionAccounts" set "LastPendingAmount"=-925.30, "LastUpcomingAmount"=-45.20 where "AccountId"=$1`, [accountId])
+        await sql(`update "BankConnectionAccounts" set "LastPendingAmount"=?, "LastUpcomingAmount"=? where "AccountId"=?`, ['-925.3', '-45.2', accountId])
         await page.reload()
         await expect(page.getByText(t.booked)).toBeVisible()
         await expect(page.getByText(t.pending)).toBeVisible()
@@ -71,7 +71,7 @@ for (const language of ['de', 'en'] as const) {
         expect(clipped, 'a running-balance line is cut off').toEqual([])
 
         // And they go away again (a later sync without pending items): still nothing moves
-        await sql(`update "BankConnectionAccounts" set "LastPendingAmount"=null, "LastUpcomingAmount"=null where "AccountId"=$1`, [accountId])
+        await sql(`update "BankConnectionAccounts" set "LastPendingAmount"=null, "LastUpcomingAmount"=null where "AccountId"=?`, [accountId])
         await page.reload()
         await settled(page, t.balance)
         await expect(page.getByText(t.booked)).toHaveCount(0)

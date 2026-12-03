@@ -21,7 +21,10 @@ public sealed class HeartbeatTests
         var h = parsed.Value!;
         Assert.True(h.Ready);
         Assert.True(h.DockerOk);
-        Assert.Equal(1, h.Protocol);
+        // Protocol 2 (SQLite): an app of protocol 1 reads this as updater_too_new, an app of protocol 2 accepts it.
+        Assert.Equal(2, h.Protocol);
+        Assert.Equal(UpdateProtocol.Version, h.Protocol);
+        Assert.Equal(UpdateProtocol.Version, h.Schema);
         Assert.Equal("klarix", h.Project);
         Assert.Equal("nightly", h.ChannelTag);
         Assert.Equal(Scenario.OldVersion, h.Version);
@@ -32,7 +35,8 @@ public sealed class HeartbeatTests
     [InlineData("docker", "updater.docker_unreachable")]
     [InlineData("mounts", "updater.mounts_differ")]
     [InlineData("pinned", "updater.image_pinned")]
-    [InlineData("config", "updater.db_unreachable")]
+    [InlineData("config", "updater.project_mismatch")]
+    [InlineData("data", "updater.db_unreachable")]
     public async Task Not_ready_heartbeat_names_the_reason(string what, string code)
     {
         var s = new Scenario();
@@ -45,7 +49,8 @@ public sealed class HeartbeatTests
                     Id = Scenario.AppId, Project = "klarix", Service = "klarix", ConfigImage = Scenario.Repo + ":2026.12.1.0.1", ImageId = Scenario.OldImage,
                 };
                 break;
-            case "config": s.Options = s.Options with { ConfigurationError = "PGDATABASE" }; break;
+            case "config": s.Options = s.Options with { ConfigurationError = "KLARIX_SERVICE" }; break;
+            case "data": s.Docker.App().Env["PUID"] = "0"; break;
         }
         var heartbeat = new Heartbeat(s.Services());
         await heartbeat.RefreshAsync();
@@ -115,7 +120,9 @@ public sealed class OptionsTests
     {
         var o = From(new()
         {
-            ["KLARIX_CHANNEL"] = "nightly", ["PGDATABASE"] = "klarix", ["PGUSER"] = "klarix", ["PGPASSWORD"] = Scenario.Password,
+            // A compose file of the PostgreSQL time still hands the PG* variables over: they are not needed any more, not
+            // passed on, and the password is still kept out of the logs.
+            ["KLARIX_CHANNEL"] = "nightly", ["PGPASSWORD"] = Scenario.Password,
             ["PGHOST"] = "postgres", ["UPDATER_HEALTH_TIMEOUT"] = "90", ["HOME"] = "/root", ["AWS_SECRET"] = "nope",
         });
         Assert.Null(o.ConfigurationError);
@@ -125,31 +132,31 @@ public sealed class OptionsTests
         Assert.Equal("ghcr.io/sushiflux/klarix", o.ImageRepository);
         Assert.Equal("https://github.com/sushiflux/Klarix", o.ExpectedImageSource);
         Assert.Equal("https://api.github.com", o.ApiBase);
-        Assert.Equal(Scenario.Password, o.DatabaseEnvironment["PGPASSWORD"]);
-        Assert.False(o.DatabaseEnvironment.ContainsKey("AWS_SECRET"));
-        Assert.DoesNotContain(o.DockerEnvironment.Keys, k => k.StartsWith("PG", StringComparison.Ordinal));
+        Assert.DoesNotContain(o.DockerEnvironment.Keys, k => k.StartsWith("PG", StringComparison.Ordinal) || k == "AWS_SECRET");
         Assert.Equal([Scenario.Password], o.Secrets);
-        Assert.Equal("klarix_rollback", o.RollbackDatabase);
     }
 
     [Fact]
+    public void No_database_variable_is_needed_any_more() =>
+        Assert.Null(From(new() { ["KLARIX_CHANNEL"] = "nightly" }).ConfigurationError);
+
+    [Fact]
     public void Release_build_reports_its_three_segment_version() =>
-        Assert.Equal("v2026.12.12", From(new() { ["PGDATABASE"] = "klarix", ["PGUSER"] = "klarix", ["KLARIX_CHANNEL"] = "release" }).OwnVersion);
+        Assert.Equal("v2026.12.12", From(new() { ["KLARIX_CHANNEL"] = "release" }).OwnVersion);
 
     [Theory]
-    [InlineData("PGDATABASE", "klarix; DROP DATABASE x")]
     [InlineData("KLARIX_SERVICE", "Klarix App")]
     [InlineData("UPDATER_IMAGE_REPOSITORY", "ghcr.io/x/y:tag")]
     [InlineData("UPDATER_HEALTH_TIMEOUT", "5")]
     public void Bad_values_are_reported(string name, string value)
     {
-        var env = new Dictionary<string, string> { ["PGDATABASE"] = "klarix", ["PGUSER"] = "klarix", [name] = value };
+        var env = new Dictionary<string, string> { [name] = value };
         Assert.Contains(name, From(env).ConfigurationError);
     }
 
     [Fact]
     public void Missing_version_file_is_reported() =>
-        Assert.Contains("version.txt", From(new() { ["PGDATABASE"] = "klarix", ["PGUSER"] = "klarix" }, null).ConfigurationError);
+        Assert.Contains("version.txt", From(new(), null).ConfigurationError);
 
     [Theory]
     [InlineData("https://mirror.example.org/", false, "https://mirror.example.org")]
@@ -180,7 +187,7 @@ public sealed class OptionsTests
     {
         var env = new Dictionary<string, string>
         {
-            ["PGDATABASE"] = "klarix", ["PGUSER"] = "klarix", ["UPDATE_API_BASE"] = "http://feed", ["KLARIX_UPDATE_SOURCE_ALLOW_HTTP"] = value,
+            ["UPDATE_API_BASE"] = "http://feed", ["KLARIX_UPDATE_SOURCE_ALLOW_HTTP"] = value,
         };
         var o = From(env);
         Assert.Equal(on, o.AllowHttpSource);
@@ -190,7 +197,7 @@ public sealed class OptionsTests
     [Fact]
     public void E2e_image_repository_is_accepted() =>
         Assert.Equal("localhost:5329/klarix",
-            From(new() { ["PGDATABASE"] = "klarix", ["PGUSER"] = "klarix", ["UPDATER_IMAGE_REPOSITORY"] = "localhost:5329/klarix" }).ImageRepository);
+            From(new() { ["UPDATER_IMAGE_REPOSITORY"] = "localhost:5329/klarix" }).ImageRepository);
 }
 
 public sealed class TextTests

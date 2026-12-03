@@ -8,14 +8,20 @@
 #                                       (private folders, node_modules, .env, secrets, build output) never get in.
 #   <commit>, HEAD, a tag (for CI)      "git archive <ref>": exactly what is committed there, nothing from the working tree.
 #
-#   build-images.sh [all|old|new|broken|updater]      (default all; one image build at a time, nothing runs in parallel)
+#   build-images.sh [all|old|new|broken|updater|chain|legacy|trans]   (default all; one image build at a time, nothing runs in parallel)
 #   build-images.sh export                            only the scratch export (src-old), nothing built; prints its folder
+#   "legacy" and "trans" belong to the transition scenario (PostgreSQL to SQLite) and are not part of "all"; see tests/update-e2e/README.md
 #
 # Images (repository localhost:5329/klarix, tag = version without "v"):
 #   old      v2026.12.1.0.1   the installed version; also tagged "nightly", the channel tag of the test installation
 #   new      v2026.12.12.0.88 a higher version plus one test-only migration (a marker table), so an update really migrates
 #   broken   v2026.12.13.0.89 "new" with the app on port 81: it migrates, never gets healthy, the updater must roll back
 #   chain    v2026.12.14.0.90 and v2026.12.15.0.91: "new" with another version (app and updater), for updates in a row (built by "all" and "chain")
+#   legacy   the last release that ran on PostgreSQL (LAST_POSTGRES_TAG of .github/workflows/ci.yml), app and updater (protocol 1), built from
+#            "git archive" of that tag with its own version.txt; pushed under its own version tag only (never "nightly", which stays the
+#            "old" image of the other scenarios); the transition stack pins KLARIX_TAG to it
+#   trans    v2026.12.20.0.100, the working tree with SQLite (app and updater, protocol 2), higher than the legacy tag: the target of the
+#            transition scenario
 # and localhost:5329/klarix-updater for old and new (built from the same ref; the updater reports the version of its version.txt).
 #
 # Environment: E2E_SOURCE_REF (default worktree; HEAD or any commit for the committed state), E2E_WORK (scratch folder, default
@@ -28,7 +34,7 @@ need git
 need tar
 
 what="${1:-all}"
-case "$what" in all|old|new|broken|updater|chain|export) ;; *) die "usage: build-images.sh [all|old|new|broken|updater|chain|export]" ;; esac
+case "$what" in all|old|new|broken|updater|chain|legacy|trans|export) ;; *) die "usage: build-images.sh [all|old|new|broken|updater|chain|legacy|trans|export]" ;; esac
 
 ref="${E2E_SOURCE_REF:-worktree}"
 if [ "$ref" = "worktree" ]; then
@@ -93,10 +99,11 @@ build_app() { # name release id extra-tag...
   local tag; tag="$(tag_of "$id")"
   local dir; dir="$(export_source "$name" "$release" "$id")"
   if [ "$name" = "new" ]; then
-    # The test-only migration is added to the scratch copy only; the repository never contains it.
-    local target="$dir/backend/Data/Migrations/Postgres"
+    # The test-only migration is added to the scratch copy only; the repository never contains it. It belongs to the SQLite model: every
+    # migration of the product is made for it (the PostgreSQL migrations are frozen).
+    local target="$dir/backend/Data/Migrations/Sqlite"
     [ -d "$target" ] || die "the export has no $target"
-    if ls "$target" | grep -E '^[0-9]{14}_' | sed 's/_.*//' | sort | tail -1 | awk -v id="${migration_id%%_*}" '{ exit !($1 >= id) }'; then
+    if ls "$target" | grep -E '^[0-9]{14}_[A-Za-z0-9]+[.]cs$' | sed 's/_.*//' | sort | tail -1 | awk -v id="${migration_id%%_*}" '{ exit !($1 >= id) }'; then
       die "a real migration is newer than the test migration id ${migration_id}; raise migration_id in build-images.sh."
     fi
     sed "s/__MIGRATION_ID__/${migration_id}/" "$E2E_DIR/templates/UpdateE2eMarker.cs.template" > "$target/${migration_id}.cs"
@@ -112,9 +119,10 @@ build_app() { # name release id extra-tag...
 }
 
 build_broken() {
-  local base="${E2E_REGISTRY}/klarix:$(tag_of "$E2E_NEW_ID")"
+  # E2E_BROKEN_BASE_ID=<id> builds it on top of another image (the transition scenario uses the "trans" image); its own version stays E2E_BAD_ID, which is above the legacy tag.
+  local base="${E2E_REGISTRY}/klarix:$(tag_of "${E2E_BROKEN_BASE_ID:-$E2E_NEW_ID}")"
   local tag; tag="$(tag_of "$E2E_BAD_ID")"
-  docker image inspect "$base" >/dev/null 2>&1 || die "the 'new' image ${base} is not built yet (build-images.sh new)."
+  docker image inspect "$base" >/dev/null 2>&1 || die "the base image ${base} is not built yet (build-images.sh new, or trans)."
   info "building the broken image (${E2E_BAD_ID}) on top of ${base}"
   set_labels "$tag" "Klarix"
   docker build -f "$(host_path "$E2E_DIR")/images/broken.Dockerfile" --build-arg "BASE=${base}" \
@@ -142,6 +150,36 @@ build_updater() { # name release id extra-tag...
   for extra in "$@"; do push "${E2E_REGISTRY}/klarix-updater:${extra}"; done
 }
 
+# The legacy pair of the transition scenario: the last release that ran on PostgreSQL, exactly as it was tagged (git archive of the tag, never the
+# working tree), with the version it reports itself. Its Compose file (with the postgres service) is the installation the update starts from.
+build_legacy() {
+  local tag_name; tag_name="$(sed -n 's/^  LAST_POSTGRES_TAG: *//p' "$ROOT/.github/workflows/ci.yml" | head -1 | tr -d '\r"')"
+  [ -n "$tag_name" ] || die "LAST_POSTGRES_TAG is not set in .github/workflows/ci.yml."
+  git -C "$ROOT_HOST" rev-parse --verify --quiet "${tag_name}^{commit}" >/dev/null || die "the tag ${tag_name} is not in this clone (git fetch --tags)."
+  local dir="$E2E_WORK/src-legacy"
+  rm -rf "$dir"; mkdir -p "$dir"
+  git -C "$ROOT_HOST" archive --format=tar "$tag_name" | tar -x -C "$dir"
+  local id; id="$(sed -n '2p' "$dir/version.txt" | tr -d '\r')"
+  [ -n "$id" ] || die "the legacy source has no version id in version.txt."
+  local tag; tag="$(tag_of "$id")"
+  printf '%s' "$tag_name" > "$E2E_WORK/legacy-tag"
+  printf '%s' "$id" > "$E2E_WORK/legacy-id"
+  info "building the legacy app image from ${tag_name} (${id})"
+  set_labels "$tag" "Klarix (legacy, PostgreSQL)"
+  docker build -f "$(host_path "$dir")/Dockerfile" --build-arg "KLARIX_CHANNEL=${E2E_CHANNEL}" "${LABELS[@]}" \
+    -t "${E2E_REGISTRY}/klarix:${tag}" "$(host_path "$dir")"
+  push "${E2E_REGISTRY}/klarix:${tag}"
+  if [ -f "$dir/updater/Dockerfile" ]; then
+    info "building the legacy updater image (protocol 1) from ${tag_name}"
+    set_labels "$tag" "Klarix Updater (legacy)"
+    docker build -f "$(host_path "$dir")/updater/Dockerfile" --build-arg "KLARIX_CHANNEL=${E2E_CHANNEL}" "${LABELS[@]}" \
+      -t "${E2E_REGISTRY}/klarix-updater:${tag}" "$(host_path "$dir")"
+    push "${E2E_REGISTRY}/klarix-updater:${tag}"
+  else
+    warn "the legacy source has no updater/Dockerfile: no legacy updater image."
+  fi
+}
+
 # Later versions of the "new" images (app and updater): only version.txt and the version labels differ (images/rebrand.Dockerfile).
 build_chain() { # release id
   local release="$1" id="$2" kind base tag
@@ -158,6 +196,12 @@ build_chain() { # release id
 }
 
 case "$what" in
+  legacy)  build_legacy ;;
+  trans)
+    # The working tree with SQLite under a version above the legacy tag; pushed as klarix:<tag> and klarix-updater:<tag> like every other version
+    build_app trans "$E2E_T_RELEASE" "$E2E_T_ID"
+    build_updater trans "$E2E_T_RELEASE" "$E2E_T_ID"
+    ;;
   chain)   build_chain "$E2E_C2_RELEASE" "$E2E_C2_ID"; build_chain "$E2E_C3_RELEASE" "$E2E_C3_ID" ;;
   export)  export_source old "$E2E_OLD_RELEASE" "$E2E_OLD_ID"; echo ;;
   old)     build_app old "$E2E_OLD_RELEASE" "$E2E_OLD_ID" "$E2E_CHANNEL" ;;

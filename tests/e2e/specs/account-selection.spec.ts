@@ -35,13 +35,13 @@ test.describe('account selection', () => {
     await expect(bar(page).getByRole('radio', { name: 'Spar Auswahl E2E' })).toBeChecked()
     await expect(page.getByText('Spar Buchung E2E')).toBeVisible()
     await expect(page.getByText('Giro Buchung E2E')).toHaveCount(0)
-    expect(accountParam(page)).toBe(String(spar.id))
+    await expect.poll(() => accountParam(page)).toBe(String(spar.id))
 
     // "Alle Konten" shows the bookings of every account and is carried on to the budget planner
     await bar(page).getByRole('radio', { name: 'Alle Konten' }).click()
     await expect(page.getByText('Spar Buchung E2E')).toBeVisible()
     await expect(page.getByText('Giro Buchung E2E')).toBeVisible()
-    expect(accountParam(page)).toBe('all')
+    await expect.poll(() => accountParam(page)).toBe('all')
     await page.getByRole('link', { name: 'Budget-Planer', exact: true }).click()
     await expect(page).toHaveURL(/\/budget/)
     await expect(bar(page).getByRole('radio', { name: 'Alle Konten' })).toBeChecked()
@@ -49,7 +49,7 @@ test.describe('account selection', () => {
     // F5 keeps the choice on every page
     await page.reload()
     await expect(bar(page).getByRole('radio', { name: 'Alle Konten' })).toBeChecked()
-    expect(accountParam(page)).toBe('all')
+    await expect.poll(() => accountParam(page)).toBe('all')
     await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
     await expect(bar(page).getByRole('radio', { name: 'Alle Konten' })).toBeChecked()
   })

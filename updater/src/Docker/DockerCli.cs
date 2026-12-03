@@ -113,12 +113,39 @@ public sealed partial class DockerCli(IProcessRunner runner, IReadOnlyDictionary
         return r.ExitCode;
     }
 
-    public async Task<string> ExecAsync(string containerId, IReadOnlyList<string> command, CancellationToken ct = default)
+    public async Task<HelperOutput> RunCapturedAsync(HelperContainer helper, TimeSpan timeout, CancellationToken ct = default)
     {
-        var r = await Run(ExecArgs(containerId, command), Short, ct, maxOutput: 64 * 1024).ConfigureAwait(false);
-        if (!r.Ok) throw Failure(r);
-        return r.Stdout;
+        if (helper.Detach) throw new DockerException("bad_helper", "A captured helper runs attached.");
+        var r = await Run(RunArgs(helper), timeout, ct, maxOutput: 64 * 1024).ConfigureAwait(false);
+        if (r.TimedOut || r.ExitCode == -1) throw Failure(r);
+        return new HelperOutput(r.ExitCode, r.Stdout, r.Stderr);
     }
+
+    public async Task<bool> WaitContainerAsync(string name, TimeSpan timeout, CancellationToken ct = default)
+    {
+        RequireContainerName(name);
+        var r = await Run(["wait", "--", name], timeout, ct).ConfigureAwait(false);
+        if (r.TimedOut) return false;
+        if (r.Ok || r.Stderr.Contains("No such container", StringComparison.OrdinalIgnoreCase)) return true;
+        throw Failure(r);
+    }
+
+    public async Task RemoveContainerForcedAsync(string name, CancellationToken ct = default)
+    {
+        RequireContainerName(name);
+        var r = await Run(["rm", "--force", "--", name], Short, ct).ConfigureAwait(false);
+        if (r.Ok || (!r.TimedOut && r.Stderr.Contains("No such container", StringComparison.OrdinalIgnoreCase))) return;
+        throw Failure(r);
+    }
+
+    // Names of the updater's own helper containers ("<project>-updater-db"): never an option, never a path.
+    private static void RequireContainerName(string name)
+    {
+        if (!HelperName().IsMatch(name)) throw new DockerException("bad_container_name");
+    }
+
+    [GeneratedRegex(@"\A[a-z0-9][a-z0-9_.-]{0,127}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex HelperName();
 
     public async Task<IReadOnlyList<FinishedHelper>> FindFinishedHelpersAsync(string label, CancellationToken ct = default)
     {
@@ -164,15 +191,6 @@ public sealed partial class DockerCli(IProcessRunner runner, IReadOnlyDictionary
 
     [GeneratedRegex(@"\AExited \(([0-9]{1,3})\)", RegexOptions.CultureInvariant)]
     private static partial Regex ExitedStatus();
-
-    // "docker exec" stops reading its own options at the container argument, so everything after it belongs
-    // to the command. The id comes from "docker ps --no-trunc" (hex) and can never be read as an option.
-    public static List<string> ExecArgs(string containerId, IReadOnlyList<string> command)
-    {
-        if (containerId.Length == 0 || !containerId.All(char.IsAsciiHexDigitLower))
-            throw new DockerException("bad_container_id");
-        return ["exec", containerId, .. command];
-    }
 
     // The global Compose arguments: project name, project directory, every compose file, profiles.
     public static List<string> ComposeArgs(ComposeTarget target)

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CrashCopy from './CrashCopy'
+import CrashFrameStrip from '../../desktop/CrashFrameStrip'
 import { buildCrashReport, describeThrower, environmentInfo, type CrashInfo } from './report'
 
 /**
@@ -12,6 +13,7 @@ export default function CrashPage({ crash }: { crash: CrashInfo }) {
 
   return (
     <main className="cl-crash-calm">
+      <CrashFrameStrip />
       <div className="cl-crash-calm-card">
         <div className="cl-crash-calm-mark" aria-hidden>!</div>
         <h1>Something went wrong</h1>

@@ -454,3 +454,53 @@ public class ReleaseOffersTests
         Assert.Equal(VersionService.ParseChannel(channelName), offer.Channel);
     }
 }
+
+// Which edition a release is built for: the files on the release page decide.
+public class ReleaseAssetTests
+{
+    [Fact]
+    public void The_server_needs_the_compose_file_and_judges_a_list_that_has_no_assets_property_by_its_tag()
+    {
+        Assert.True(ReleaseOffers.CarriesServerAssets(["klarix-compose.yaml", "klarix.env.example"]));
+        Assert.False(ReleaseOffers.CarriesServerAssets([]));
+        Assert.False(ReleaseOffers.CarriesServerAssets(["Klarix-Setup-v2099.1.5.exe", "releases.release.json"]));
+        Assert.False(ReleaseOffers.CarriesServerAssets(["KLARIX-COMPOSE.YAML"]));      // exact names
+        Assert.True(ReleaseOffers.CarriesServerAssets(null));
+    }
+
+    [Theory]
+    [InlineData(BuildChannel.Release, "releases.release.json", true)]
+    [InlineData(BuildChannel.Nightly, "releases.nightly.json", true)]
+    [InlineData(BuildChannel.Release, "releases.nightly.json", false)]
+    [InlineData(BuildChannel.Nightly, "releases.release.json", false)]
+    [InlineData(BuildChannel.Beta, "releases.beta.json", false)]
+    [InlineData(BuildChannel.Dev, "releases.dev.json", false)]
+    [InlineData(BuildChannel.Release, "Releases.release.json", false)]
+    public void The_program_needs_the_feed_file_of_the_package_channel_of_the_tag(BuildChannel channel, string asset, bool carried)
+    {
+        Assert.Equal(carried, ReleaseOffers.CarriesDesktopAssets(["Klarix-Setup-x.exe", asset], channel));
+    }
+
+    [Fact]
+    public void The_program_never_accepts_a_list_without_assets()
+    {
+        Assert.False(ReleaseOffers.CarriesDesktopAssets(null, BuildChannel.Release));
+        Assert.False(ReleaseOffers.CarriesDesktopAssets([], BuildChannel.Nightly));
+    }
+
+    [Theory]
+    [InlineData(BuildChannel.Release, "release")]
+    [InlineData(BuildChannel.Nightly, "nightly")]
+    public void Two_channels_have_a_package_channel_the_rest_have_none(BuildChannel channel, string name)
+    {
+        Assert.Equal(name, ReleaseOffers.PackageChannelOf(channel));
+        Assert.Equal($"releases.{name}.json", ReleaseOffers.FeedAssetNameOf(name));
+    }
+
+    [Fact]
+    public void No_other_channel_has_a_package_channel()
+    {
+        Assert.Null(ReleaseOffers.PackageChannelOf(BuildChannel.Beta));
+        Assert.Null(ReleaseOffers.PackageChannelOf(BuildChannel.Dev));
+    }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ArrowRight, CircleCheck, ExternalLink, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowRight, CircleCheck, ExternalLink, Power, RotateCcw, Sparkles } from 'lucide-react'
 import { extractApiError, type ApiError } from '../../api/errors'
 import { getUpdateRunLog, type UpdateStatus } from '../../api/updates'
 import DialogShell from '../dialogs/DialogShell'
@@ -13,11 +13,13 @@ import { ChannelBadge } from '../brand/VersionLabel'
 import { renderMarkdownLite } from '../whatsnew/richText'
 import { openWhatsNew } from '../whatsnew/openWhatsNew'
 import { formatDate } from '../../i18n/format'
+import { fmtBytes } from '../../pages/admin/serverDb'
 import type { Channel } from '../../api/version'
 import { AllChangesDialog, ChangeAreas } from './UpdateChanges'
 import UpdateProgress from './UpdateProgress'
 import { useUpdate } from './updateContext'
 import { formatDuration } from './runSteps'
+import { useDesktopActions } from './useDesktopActions'
 import type { UpdateErrorInfo, UpdateUiState } from './updateState'
 
 const SYMBOL: Record<string, string> = { nightly: 'α', beta: 'β', dev: '</>' }
@@ -92,7 +94,6 @@ function ManualSteps({ status, kind, imageRef, command }: { status: UpdateStatus
           )}
         </>
       )}
-      {kind === 'windows' && <p>{t('updates.manual.windows')}</p>}
       {kind === 'generic' && <p>{t('updates.manual.generic')}</p>}
     </div>
   )
@@ -109,7 +110,8 @@ export default function UpdateWindow({ open, onClose }: Props) {
   const { t } = useTranslation('dialogs')
   const confirm = useConfirm()
   const stepUp = useStepUp()
-  const { ui, status, restartSeconds, unreachable, demo, check, install } = useUpdate()
+  const { ui, status, restartSeconds, unreachable, demo, check, install, desktop } = useUpdate()
+  const { restartNow, unschedule, retryDownload } = useDesktopActions()
   const [installError, setInstallError] = useState<unknown>(null)
   const [submitting, setSubmitting] = useState(false)
   const [allOpen, setAllOpen] = useState(false)
@@ -172,6 +174,8 @@ export default function UpdateWindow({ open, onClose }: Props) {
   // The window stays (the URL keeps it): it flips to the offer once the new check has answered, or closes when nothing is on offer any more
   const retry = () => void check()
 
+  const busy = desktop.busy !== null || desktop.closing
+
   // ── Failed states: the complete message in the shared notice ─────────────────
   const failure = useMemo((): { title: string; error: ApiError } | null => {
     const e: UpdateErrorInfo | null = ui.error
@@ -192,12 +196,13 @@ export default function UpdateWindow({ open, onClose }: Props) {
     }
     const title =
       ui.state === 'check-failed' ? t('updates.error.checkFailed')
+      : ui.state === 'download-failed' ? t('updates.error.downloadFailed', { version: ui.version ?? '' })
       : ui.state === 'not-installed' ? t('updates.error.notInstalled', { version: run?.targetVersion ?? '' })
       : ui.state === 'rolled-back' ? t('updates.error.rolledBack', { version: run?.targetVersion ?? '', old: run?.fromVersion ?? '' })
       : ui.state === 'recovery-skipped' ? t('updates.error.recoverySkipped', { version: run?.targetVersion ?? '' })
       : t('updates.error.rollbackFailed')
     return { title, error: { code: e.code, message: e.message, errorId: e.errorId, details: lines.join('\n').trim() || undefined } }
-  }, [ui.error, ui.state, run, log, t])
+  }, [ui.error, ui.state, ui.version, run, log, t])
 
   const channelNew = status?.latest?.channel
   const channelOld = status?.currentChannel
@@ -243,6 +248,72 @@ export default function UpdateWindow({ open, onClose }: Props) {
           </>
         )
       }
+      break
+    }
+    case 'available-desktop':
+    case 'downloading':
+    case 'verifying':
+    case 'ready':
+    case 'scheduled': {
+      title = t(`updates.window.title.${ui.state}`)
+      const total = ui.desktop?.bytesTotal
+      const newer = ui.desktop?.newerFailed
+      const packaged = ui.state === 'ready' || ui.state === 'scheduled'
+      body = (
+        <>
+          <VersionStrip from={status?.currentVersion ?? ''} to={ui.desktop?.version ?? status?.latest?.version ?? ''} fromChannel={channelOld} toChannel={ui.desktop?.channel ?? channelNew} published={status?.latest?.publishedAt} />
+          {(ui.state === 'downloading' || ui.state === 'verifying') && <UpdateProgress ui={ui} status={status} />}
+          {packaged && (
+            <>
+              <p className="cl-update-note" data-hint="desktop-package">{t(ui.state === 'ready' ? 'updates.window.desktopReady' : 'updates.window.desktopScheduled')}</p>
+              <dl className="cl-update-facts">
+                {total ? (<><dt>{t('updates.window.desktopSize')}</dt><dd>{fmtBytes(total)}</dd></>) : null}
+                <dt>SHA-256</dt><dd>{t('updates.window.desktopVerified')}</dd>
+              </dl>
+            </>
+          )}
+          {newer?.error && <ErrorNotice error={newer.error} title={t('updates.error.newerFailed', { version: newer.display ?? newer.version })} />}
+          {ui.state === 'available-desktop' && <p className="cl-update-note">{t('updates.window.desktopBackground')}</p>}
+          {whatsNew(status)}
+        </>
+      )
+      if (ui.state === 'ready') {
+        footer = (
+          <>
+            <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('updates.window.later')}</button>
+            <LoadingButton className="cl-btn cl-btn-ghost" loading={desktop.busy === 'schedule'} disabled={busy} onClick={() => void desktop.setApplyOnExit(true)} data-act="install-on-exit">
+              <Power size={16} aria-hidden /> {t('updates.window.installOnExit')}
+            </LoadingButton>
+            <LoadingButton className="cl-btn cl-btn-primary" loading={desktop.busy === 'restart'} disabled={busy} onClick={() => void restartNow()} data-act="restart">{t('updates.window.restartNow')}</LoadingButton>
+          </>
+        )
+      } else if (ui.state === 'scheduled') {
+        footer = (
+          <>
+            <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('close')}</button>
+            <LoadingButton className="cl-btn cl-btn-ghost" loading={desktop.busy === 'restart'} disabled={busy} onClick={() => void restartNow()} data-act="restart">{t('updates.window.restartNow')}</LoadingButton>
+            <LoadingButton className="cl-btn cl-btn-primary" loading={desktop.busy === 'schedule'} disabled={busy} onClick={() => void unschedule()} data-act="unschedule">{t('updates.window.unschedule')}</LoadingButton>
+          </>
+        )
+      }
+      break
+    }
+    case 'download-failed': {
+      title = t('updates.window.title.download-failed')
+      body = (
+        <>
+          <VersionStrip from={status?.currentVersion ?? ''} to={ui.desktop?.version ?? status?.latest?.version ?? ''} fromChannel={channelOld} toChannel={ui.desktop?.channel ?? channelNew} />
+          {failure && <ErrorNotice error={failure.error} title={failure.title} />}
+        </>
+      )
+      footer = (
+        <>
+          <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('close')}</button>
+          <LoadingButton className="cl-btn cl-btn-primary" loading={desktop.busy === 'retry'} disabled={busy} onClick={() => void retryDownload()} data-act="retry-download">
+            <RotateCcw size={16} aria-hidden /> {t('updates.window.retry')}
+          </LoadingButton>
+        </>
+      )
       break
     }
     case 'installing':
@@ -327,6 +398,9 @@ export default function UpdateWindow({ open, onClose }: Props) {
       >
         <div className="cl-update-window-body" data-state={ui.state}>
           {body}
+          {desktop.error && (
+            <ErrorNotice error={desktop.error.error} title={t(`updates.error.${desktop.error.kind === 'restart' ? 'restartFailed' : desktop.error.kind === 'schedule' ? 'scheduleFailed' : 'retryFailed'}`)} />
+          )}
           {installError !== null && (ui.state === 'available' || ui.state === 'available-manual') && <ErrorNotice error={installError} title={t('updates.error.installFailed')} />}
         </div>
       </DialogShell>

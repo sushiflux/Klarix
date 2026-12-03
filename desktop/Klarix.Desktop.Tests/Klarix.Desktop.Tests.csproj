@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests of the Windows program's host logic (navigation rules, shell messages, placement, port, paths, secrets store, autostart, ...).
+       Windows only, like the program. xunit v3 test projects are executables. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Klarix.Desktop.Tests</RootNamespace>
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <!-- mtp-off: classic VSTest mode, as in tests/Klarix.Api.Tests -->
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Klarix.Desktop\Klarix.Desktop.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Files of the repository the tests compare against, copied next to the test assembly so the tests do not depend on where the build output lies -->
+    <Content Include="..\..\branding\branding.json" Link="Repository\branding.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\deploy\windows_desktop\Assets\klarix.ico" Link="Repository\klarix.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The one example table of pack versions; the backend tests and the release script's tests read the same file -->
+    <Content Include="..\..\tests\fixtures\desktop-pack-versions.json" Link="Repository\desktop-pack-versions.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Same as in the program project: the WebView2 package always references its unused WPF assembly (WindowsBase conflict warning) -->
+  <Target Name="KlarixDropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

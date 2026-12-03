@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useIconPack } from '../../context/IconPackContext'
 import type { IconPackId } from '../../data/iconPacks'
 import { STORAGE_KEYS } from '../../storage/keys'
+import { mergeLoaded, saveEnabled } from '../../components/form/loadGate'
 
 export type ProfileSection = 'profile' | 'prefs'
 
@@ -12,6 +13,7 @@ interface Values { displayName: string; email: string; animDash: boolean; iconPa
 
 export interface SectionStatus { saving: boolean; saved: boolean; error: unknown; fields: Record<string, string> }
 const IDLE: SectionStatus = { saving: false, saved: false, error: null, fields: {} }
+const PLACEHOLDER: Values = { displayName: '', email: '', animDash: true, iconPack: 'material' }
 
 /**
  * The profile data of the settings page, loaded once and kept in the page, so edits survive a switch between tabs.
@@ -21,9 +23,12 @@ const IDLE: SectionStatus = { saving: false, saved: false, error: null, fields: 
 export function useProfileSettings() {
   const { user, setDisplayName: setAuthDisplayName } = useAuth()
   const { setIconPack } = useIconPack()
-  const [draft, setDraft] = useState<Values>({ displayName: '', email: '', animDash: true, iconPack: 'material' })
+  const [draft, setDraft] = useState<Values>(PLACEHOLDER)
   const [base, setBase] = useState<Values>(draft)
   const [loadError, setLoadError] = useState<unknown>(null)
+  // The user the stored values belong to: the form is editable and saveable only once they are in (see components/form/loadGate)
+  const [loadedFor, setLoadedFor] = useState<number | null>(null)
+  const loaded = loadedFor !== null && loadedFor === (user?.userId ?? null)
   const [status, setStatus] = useState<Record<ProfileSection, SectionStatus>>({ profile: IDLE, prefs: IDLE })
 
   useEffect(() => {
@@ -31,7 +36,7 @@ export function useProfileSettings() {
     profileApi.getProfile().then(p => {
       if (!alive) return
       const v: Values = { displayName: p.displayName, email: p.email, animDash: p.playDashboardAnimations, iconPack: (p.iconPack as IconPackId) || 'material' }
-      setDraft(v); setBase(v)
+      setDraft(d => mergeLoaded(d, PLACEHOLDER, v)); setBase(v); setLoadedFor(user?.userId ?? null)
       localStorage.setItem(STORAGE_KEYS.animDashboard, p.playDashboardAnimations ? 'true' : 'false')
     }).catch(e => { if (alive) setLoadError(e) })
     return () => { alive = false }
@@ -46,6 +51,7 @@ export function useProfileSettings() {
   }, [])
 
   const save = async (section: ProfileSection) => {
+    if (!saveEnabled(loaded, false)) return
     const own = section === 'profile'
     patchStatus(section, { saving: true, saved: false, error: null, fields: {} })
     try {
@@ -72,7 +78,7 @@ export function useProfileSettings() {
     }
   }
 
-  return { draft, edit, save, status, loadError }
+  return { draft, edit, save, status, loadError, loaded }
 }
 
 export type ProfileSettings = ReturnType<typeof useProfileSettings>

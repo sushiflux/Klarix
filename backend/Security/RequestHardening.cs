@@ -34,7 +34,14 @@ public static class RequestHardening
         "payment=(), usb=(), interest-cohort=(), " +
         "publickey-credentials-create=(self), publickey-credentials-get=(self)";
 
+    // Server edition: the Host allowlist decides which host names may reach the app.
     public static IApplicationBuilder UseRequestHardening(this IApplicationBuilder app, HostAllowlist hosts) =>
+        app.UseRequestHardening(ctx => AdmitByAllowlistAsync(ctx, hosts));
+
+    // admit decides whether the request may reach the app at all (Host allowlist on the server, the window guard in the
+    // Windows program); it writes the refusal itself and returns false. Security headers are set either way, the CSRF rule
+    // applies after it.
+    public static IApplicationBuilder UseRequestHardening(this IApplicationBuilder app, Func<HttpContext, Task<bool>> admit) =>
         app.Use(async (ctx, next) =>
         {
             var isApi = ctx.Request.Path.StartsWithSegments("/api");
@@ -55,16 +62,7 @@ public static class RequestHardening
                 return Task.CompletedTask;
             });
 
-            var host = ctx.Request.Host.Host;
-            // The health probe (Docker, IIS installer) answers a static body and is exempt: a probe
-            // may address the machine by a name the operator has not listed yet.
-            var isHealth = ctx.Request.Path.Equals("/api/health", StringComparison.OrdinalIgnoreCase);
-            if (!isHealth && !hosts.IsAllowed(host))
-            {
-                await ApiError.WriteAsync(ctx, StatusCodes.Status400BadRequest, ErrorCodes.HostNotAllowed,
-                    Messages.Request.HostNotAllowed.With(Truncate(host, 100)));
-                return;
-            }
+            if (!await admit(ctx)) return;
 
             if (isApi && !SafeMethods.Contains(ctx.Request.Method) &&
                 ctx.Request.Headers[CsrfHeaderName] != CsrfHeaderValue)
@@ -76,6 +74,18 @@ public static class RequestHardening
 
             await next();
         });
+
+    internal static async Task<bool> AdmitByAllowlistAsync(HttpContext ctx, HostAllowlist hosts)
+    {
+        var host = ctx.Request.Host.Host;
+        // The health probe (Docker) answers a static body and is exempt: a probe
+        // may address the machine by a name the operator has not listed yet.
+        var isHealth = ctx.Request.Path.Equals("/api/health", StringComparison.OrdinalIgnoreCase);
+        if (isHealth || hosts.IsAllowed(host)) return true;
+        await ApiError.WriteAsync(ctx, StatusCodes.Status400BadRequest, ErrorCodes.HostNotAllowed,
+            Messages.Request.HostNotAllowed.With(Truncate(host, 100)));
+        return false;
+    }
 
     private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 }

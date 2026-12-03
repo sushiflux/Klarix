@@ -31,6 +31,7 @@
 
 # Not needed to build the image (docs/handbuch and scripts/docs are: the frontend build generates the manual; version.txt, CHANGELOG*.md and THIRD-PARTY-NOTICES.md are: the backend ships them)
 /deploy
+/desktop
 /scripts/*
 !/scripts/docs
 /docker-compose.yml

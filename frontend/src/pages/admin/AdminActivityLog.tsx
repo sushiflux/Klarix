@@ -24,7 +24,7 @@ function actionKind(action: string): 'income' | 'warning' | 'expense' | 'info' |
     || action === 'UpdateFailed' || action === 'UpdateRolledBack' || action === 'UpdateRollbackFailed') return 'expense'
   if (action.endsWith('Updated') || action === 'PasswordReset' || action === 'TwoFactorReset' || action === 'SettingsSaved' || action === 'RoleChanged'
     || action === 'PasswordChanged' || action === 'CacheFlushed') return 'warning'
-  if (action === 'LoginSuccess' || action === 'BankSynced' || action === 'UpdateRequested') return 'info'
+  if (action === 'LoginSuccess' || action === 'BankSynced' || action === 'DatabaseImported' || action === 'UpdateRequested') return 'info'
   return 'neutral'
 }
 

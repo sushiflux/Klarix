@@ -57,6 +57,9 @@ public sealed record HelperContainer(
 // A helper container that has stopped: what the updater needs to read its result and remove it.
 public sealed record FinishedHelper(string Id, string Name, int ExitCode);
 
+// What an attached helper container (the "db" verbs) printed, and its exit code (125-127: docker itself could not run it).
+public sealed record HelperOutput(int ExitCode, string Stdout, string Stderr);
+
 // A docker call failed. Reason is a short, language-neutral token for the error params ("exit_1",
 // "timeout", "not_found"); Detail is the tool's own error output (stderr, never stdout: inspect and
 // compose config print environment values).
@@ -81,9 +84,13 @@ public interface IDocker
     Task<ComposeServiceConfig> ComposeConfigAsync(ComposeTarget target, string service, CancellationToken ct = default);
     // Runs a helper container; returns its exit code (attached) or 0 once it was started (detached).
     Task<int> RunAsync(HelperContainer helper, CancellationToken ct = default);
-    // Runs one command inside a running container (docker exec, the container's own user, no extra
-    // environment) and returns its stdout; a non-zero exit throws.
-    Task<string> ExecAsync(string containerId, IReadOnlyList<string> command, CancellationToken ct = default);
+    // Runs an attached helper container and returns what it printed. A timeout or a docker CLI that cannot start throws;
+    // any exit code of the container is returned. The container may outlive a timeout (see SettleLeftoverHelperAsync).
+    Task<HelperOutput> RunCapturedAsync(HelperContainer helper, TimeSpan timeout, CancellationToken ct = default);
+    // Waits until the named container has stopped (no error when there is none); false when it still runs after `timeout`.
+    Task<bool> WaitContainerAsync(string name, TimeSpan timeout, CancellationToken ct = default);
+    // Removes the named container, a running one included (docker rm --force); no error when there is none.
+    Task RemoveContainerForcedAsync(string name, CancellationToken ct = default);
     // Stopped containers that carry the label (key=value), with their exit code. Running ones are not listed.
     Task<IReadOnlyList<FinishedHelper>> FindFinishedHelpersAsync(string label, CancellationToken ct = default);
     // The last lines (at most `tail`) a stopped container wrote, stdout and stderr together.

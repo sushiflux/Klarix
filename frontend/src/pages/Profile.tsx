@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import { LifeBuoy, Palette, ShieldCheck, User } from 'lucide-react'
@@ -10,6 +11,7 @@ import AppearanceTab from './settings/AppearanceTab'
 import SecurityTab from './settings/SecurityTab'
 import HelpTab from './settings/HelpTab'
 import { useProfileSettings } from './settings/useProfileSettings'
+import { useEdition } from '../desktop/editionState'
 
 // Tab ids are English and live in the URL (?tab=...); unknown values fall back to the first tab.
 const SETTINGS_TABS = ['profile', 'appearance', 'security', 'help'] as const
@@ -40,7 +42,10 @@ export default function Profile() {
   const { t } = useTranslation('frame')
   const { t: ta } = useTranslation('account')
   const [params, setParams] = useSearchParams()
-  useScreenHints(SCREEN_HINTS)
+  const { passkeys } = useEdition()
+  // No passkey section in the program, so no hint pointing at it
+  const hints = useMemo<ScreenHints>(() => (passkeys ? SCREEN_HINTS : { ...SCREEN_HINTS, steps: SCREEN_HINTS.steps.filter((s) => s.id !== 'passkeys') }), [passkeys])
+  useScreenHints(hints)
   const settings = useProfileSettings()
 
   const tabParam = params.get('tab') ?? 'profile'

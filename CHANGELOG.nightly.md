@@ -9,6 +9,42 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.14.0.49791 (α) · Windows, Docker
+
+### Accounts and bank sync
+- ✨ **New:** In the Windows program, your data stays on your PC, in a folder only for your Windows account. It is also kept when you uninstall. The saved bank PINs are tied to your Windows account: a copy of the folder on another PC or under another Windows account cannot read them, and there you enter the PINs again.
+
+### Interface
+- ✨ **New:** The Windows program has its own window: the Klarix top bar is also the title bar, with the buttons for minimise, maximise and close on the right. Closing ends the program. Klarix runs only once; a second start brings the open window to the front. Klarix remembers the size and position of the window. Links to other sites and the manual open in your browser.
+- ✨ **New:** If the Windows program cannot start or something fails, a window of its own shows a code and an explanation of what you can do. With "Copy" you take over the whole message.
+
+### Sign-in and account
+- ✨ **New:** In the Windows program, several people sign in as with Docker and Unraid: each has an account of their own with their own data, with a password and, if you like, two-factor sign-in. If another Windows account signs in on the same PC, it gets its own Klarix with its own data and users.
+- 🔄 **Change:** Passkeys and security keys do not work in the Windows program. The sign-in button and adding them are missing there. If your account has only a passkey as its second factor, Klarix does not allow the sign-in in the program and explains how to go on: sign in in the browser and also set up an authenticator app, or ask the administrator to reset the two-factor sign-in. As long as a passkey is still saved, the authenticator app cannot be switched off in the program. You can remove the saved passkeys there.
+- 🔧 **Fix:** In the settings, the profile fields and the Save button are locked until the saved values are loaded. Before, a quick save could overwrite the saved values with empty ones, for example an empty name or an empty e-mail address. In the app administration, the same applies to the cards that change the shared settings.
+
+### 🛠️ For admins
+
+**Setup**
+- ✨ **New:** Klarix is now available as a program for Windows 11, next to Docker and Unraid. You install it without administrator rights with a setup, it has a window of its own, and you need neither a browser nor Docker nor a server. The program runs only on this PC. The setup is not signed yet: Windows warns you at the first start ("Windows protected your PC"), you click "More info" and then "Run anyway". If Windows' Smart App Control is switched on, it does not let the setup start at all.
+- ✨ **New:** At the first start of the Windows program, you create the first account in the window. It becomes administrator. You do not need a setup code there.
+- ✨ **New:** If the data folder is on a network share or on Unraid's user shares (/mnt/user), Klarix warns you in the log and in the app administration on the "Server" tab, because the database file needs a local drive. On Unraid, use a path like /mnt/cache/appdata/klarix for it.
+- 🔄 **Change:** Klarix no longer needs a PostgreSQL database. All data is in one single file (klarix.db) in the data folder, which Klarix creates itself at the first start. With Docker and Unraid, the database container, the database password and the database fields are therefore gone. The Windows program uses the same file.
+- 🔄 **Change:** If you have run Klarix with PostgreSQL so far, Klarix copies your data into the new file by itself at the first start of the new version and checks the copy: the rows and the content of every table are compared. Only when everything matches is it used. Your PostgreSQL database is never emptied, never deleted and keeps its data; it stays as a fallback. Leave the previous database settings in place until after the move and remove them only when everything is correct. If they are missing beforehand, Klarix does not start with an empty database but stops with a message. The first start takes longer because of the copy. If the move fails, the PostgreSQL database stays unchanged, and the next start tries again.
+- 🔄 **Change:** Docker Compose: the new Compose file on the release page starts only Klarix (and, if you want, the updater), without PostgreSQL and without a database password. Switch the files in this order: first update Klarix with your previous Compose file, wait until the move of the data is finished, and only then replace the Compose file. If you replace it earlier, Klarix does not find its data and does not start.
+- 🔄 **Change:** Unraid: the template no longer needs any database settings. The old database fields are now called "Old PostgreSQL", are optional and only meant for the move. The default path for "App Data" is now /mnt/cache/appdata/klarix, because the file must be on a local drive. New is the optional field "Backups" for a backup folder of your own, for example on the array. An existing installation keeps its path when updating.
+- 🔄 **Change:** Updates by one click with Docker Compose now work with the database file: the updater backs it up and checks it before the update and restores it if an update fails. For this, the backup folder needs twice the size of the database as free space. If there is not enough space, the updater stops without changing anything and names the location in its message. If Klarix later reports that the updater is outdated, update it with "docker compose pull updater".
+
+**Administration**
+- ✨ **New:** Klarix now backs up its database by itself: shortly after every start, then every 6 hours and before every update of the database. Every backup is checked, and only one is kept if the data has changed. On the "Server" tab of the app administration (in the Windows program "Program") you see the backups and create one by hand at any time with "Back up now". The activity log records it. The former backup container of Docker Compose is gone. Also copy the backups to another drive, because otherwise they are on the same computer.
+- ✨ **New:** In the Windows program, Klarix looks for updates by itself, downloads them in the background and checks them. You keep working meanwhile. When an update is ready, the i symbol shows it. You then choose "Restart now" or "Install on exit". Before installing, Klarix asks for your password (and, if set up, your two-factor code) and makes a backup of the database. If the backup fails, nothing is installed. Klarix never installs an older version. The channel (Release or Nightly) is set by the setup you installed. You set how often Klarix looks as before.
+- ✨ **New:** In the Windows program, the app administration has the "Program" tab instead of "Server". There you find the update card, the "Start with Windows" switch and the folder with your data, which you can open directly. "Start with Windows" is off by default. If you switch it on, Klarix starts minimised in the taskbar when you sign in.
+- 🔄 **Change:** You restore a backup like this now: with Docker Compose and Unraid with the "restore" command in a one-off container, in the Windows program by swapping the file by hand. The command checks the backup first and refuses it with a clear message if it is damaged, comes from a newer Klarix version or has the helper file of a running database next to it. Klarix must be stopped for this, and the previous state is put aside first so that you have a way back.
+- 🔄 **Change:** On the "Server" tab of the app administration, the "Database" card now shows the file, its location, size and last backup. If you took over data from PostgreSQL, it says how many tables and rows were taken over after checking and that you can remove the old database settings. The display for connections, cache hit rate and the like is gone. The move is also in the activity log as "Database taken over".
+
+### General
+- 🔧 Several small bugs fixed.
+
 ## v2026.12.13.0.80 (α) · Docker
 
 ### Categories
@@ -109,6 +145,42 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.14.0.49791 (α) · Windows, Docker
+
+### Konten und Bankanbindung
+- ✨ **Neu:** Im Windows-Programm bleiben deine Daten auf deinem PC, in einem Ordner nur für dein Windows-Konto. Auch beim Deinstallieren bleiben sie erhalten. Die gespeicherten Bank-PINs sind an dein Windows-Konto gebunden: Eine Kopie des Ordners auf einem anderen PC oder unter einem anderen Windows-Konto kann sie nicht lesen, dort gibst du die PINs neu ein.
+
+### Oberfläche
+- ✨ **Neu:** Das Windows-Programm hat ein eigenes Fenster: Die Kopfleiste von Klarix ist zugleich die Titelleiste, rechts mit den Knöpfen für Minimieren, Maximieren und Schließen. Schließen beendet das Programm. Klarix läuft nur einmal, ein zweiter Start holt das offene Fenster nach vorn. Größe und Ort des Fensters merkt sich Klarix. Links zu fremden Seiten und das Handbuch öffnen sich in deinem Browser.
+- ✨ **Neu:** Kann das Windows-Programm nicht starten oder fällt etwas aus, zeigt ein eigenes Fenster einen Code und eine Erklärung, was du tun kannst. Mit „Kopieren“ übernimmst du die ganze Meldung.
+
+### Anmeldung und Konto
+- ✨ **Neu:** Im Windows-Programm melden sich mehrere Personen an wie bei Docker und Unraid: Jede hat ein eigenes Konto mit eigenen Daten, mit Passwort und auf Wunsch Zwei-Faktor-Anmeldung. Meldet sich ein anderes Windows-Konto am selben PC an, bekommt es sein eigenes Klarix mit eigenen Daten und Benutzern.
+- 🔄 **Geändert:** Passkeys und Sicherheitsschlüssel funktionieren im Windows-Programm nicht. Dort fehlen der Anmelde-Knopf und das Hinzufügen. Hat dein Konto nur einen Passkey als zweiten Faktor, lässt Klarix die Anmeldung im Programm nicht zu und erklärt, wie es weitergeht: im Browser anmelden und zusätzlich eine Authenticator-App einrichten oder den Administrator bitten, die Zwei-Faktor-Anmeldung zurückzusetzen. Solange noch ein Passkey gespeichert ist, lässt sich die Authenticator-App im Programm nicht ausschalten. Du kannst die gespeicherten Passkeys dort entfernen.
+- 🔧 **Behoben:** In den Einstellungen sind Profil-Felder und Speichern-Knopf gesperrt, bis die gespeicherten Werte geladen sind. Vorher konnte ein schnelles Speichern leere Werte, zum Beispiel einen leeren Namen oder eine leere E-Mail-Adresse, über die gespeicherten schreiben. In der App-Administration gilt das Gleiche für die Karten, die die gemeinsamen Einstellungen ändern.
+
+### 🛠️ Für Admins
+
+**Einrichtung**
+- ✨ **Neu:** Klarix gibt es jetzt als Programm für Windows 11, neben Docker und Unraid. Du installierst es ohne Administratorrechte mit einem Setup, es hat ein eigenes Fenster, und du brauchst weder Browser noch Docker noch einen Server. Das Programm läuft nur auf diesem PC. Das Setup ist noch nicht signiert: Windows warnt beim ersten Start („Der Computer wurde durch Windows geschützt“), du klickst auf „Weitere Informationen“ und dann auf „Trotzdem ausführen“. Ist die Intelligente App-Steuerung von Windows eingeschaltet, lässt sie das Setup gar nicht erst starten.
+- ✨ **Neu:** Beim ersten Start des Windows-Programms legst du im Fenster das erste Konto an. Es wird Administrator. Einen Setup-Code brauchst du dort nicht.
+- ✨ **Neu:** Liegt der Datenordner auf einer Netzfreigabe oder auf Unraids Benutzerfreigaben (/mnt/user), warnt Klarix im Log und in der App-Administration auf dem Reiter „Server“, weil die Datenbankdatei ein lokales Laufwerk braucht. Bei Unraid nimmst du dafür einen Pfad wie /mnt/cache/appdata/klarix.
+- 🔄 **Geändert:** Klarix braucht keine PostgreSQL-Datenbank mehr. Alle Daten liegen in einer einzigen Datei (klarix.db) im Datenordner, die Klarix beim ersten Start selbst anlegt. Bei Docker und Unraid entfallen damit der Datenbank-Container, das Datenbank-Passwort und die Datenbank-Felder. Das Windows-Programm nutzt dieselbe Datei.
+- 🔄 **Geändert:** Hast du Klarix bisher mit PostgreSQL betrieben, kopiert Klarix deine Daten beim ersten Start der neuen Version von selbst in die neue Datei und prüft die Kopie: Zeilen und Inhalt jeder Tabelle werden verglichen. Erst wenn alles stimmt, wird sie benutzt. Deine PostgreSQL-Datenbank wird dabei nie geleert, nie gelöscht und behält ihre Daten, sie bleibt als Rückfall liegen. Lass die bisherigen Datenbank-Angaben bis nach dem Umzug stehen und entferne sie erst, wenn alles stimmt. Fehlen sie vorher, startet Klarix nicht mit einer leeren Datenbank, sondern bricht mit einer Meldung ab. Der erste Start dauert wegen der Kopie länger. Scheitert der Umzug, bleibt die PostgreSQL-Datenbank unverändert, und der nächste Start versucht es erneut.
+- 🔄 **Geändert:** Docker Compose: Die neue Compose-Datei auf der Release-Seite startet nur noch Klarix (und auf Wunsch den Updater), ohne PostgreSQL und ohne Datenbank-Passwort. Wechsle die Dateien in dieser Reihenfolge: Aktualisiere Klarix zuerst mit deiner bisherigen Compose-Datei, warte, bis der Umzug der Daten fertig ist, und tausche danach erst die Compose-Datei aus. Tauschst du sie vorher, findet Klarix seine Daten nicht und startet nicht.
+- 🔄 **Geändert:** Unraid: Die Vorlage braucht keine Datenbank-Angaben mehr. Die alten Datenbank-Felder heißen jetzt „Old PostgreSQL“, sind optional und nur für den Umzug gedacht. Der Standardpfad bei „App Data“ ist jetzt /mnt/cache/appdata/klarix, weil die Datei auf einem lokalen Laufwerk liegen muss. Neu ist das optionale Feld „Backups“ für einen eigenen Sicherungsordner, zum Beispiel auf dem Array. Eine bestehende Installation behält beim Update ihren Pfad.
+- 🔄 **Geändert:** Updates per Klick mit Docker Compose arbeiten jetzt mit der Datenbankdatei: Der Updater sichert und prüft sie vor dem Update und stellt sie bei einem fehlgeschlagenen Update wieder her. Dafür braucht der Sicherungsordner das Doppelte der Datenbankgröße als freien Platz. Reicht der Platz nicht, bricht der Updater ab, ohne etwas zu ändern, und nennt den Ort in der Meldung. Meldet Klarix später, der Updater sei veraltet, aktualisiere ihn mit „docker compose pull updater“.
+
+**Verwaltung**
+- ✨ **Neu:** Klarix sichert seine Datenbank jetzt selbst: kurz nach jedem Start, danach alle 6 Stunden und vor jeder Aktualisierung der Datenbank. Jede Sicherung wird geprüft, und es bleibt nur eine, wenn sich die Daten geändert haben. Auf dem Reiter „Server“ der App-Administration (im Windows-Programm „Programm“) siehst du die Sicherungen und legst mit „Jetzt sichern“ jederzeit eine von Hand an. Das Aktivitätsprotokoll hält das fest. Der bisherige Sicherungs-Container von Docker Compose entfällt. Kopiere die Sicherungen zusätzlich auf einen anderen Datenträger, denn sie liegen sonst auf demselben Rechner.
+- ✨ **Neu:** Im Windows-Programm sucht Klarix selbst nach Updates, lädt sie im Hintergrund herunter und prüft sie. Du arbeitest währenddessen weiter. Ist ein Update bereit, zeigt das Info-Symbol es an. Du wählst dann „Jetzt neu starten“ oder „Beim Beenden installieren“. Vor dem Installieren fragt Klarix dein Passwort (und, falls eingerichtet, deinen Zwei-Faktor-Code) und legt eine Sicherung der Datenbank an. Schlägt die Sicherung fehl, wird nichts installiert. Klarix installiert nie eine ältere Version. Den Kanal (Release oder Nightly) legt das Setup fest, das du installiert hast. Wie oft Klarix sucht, stellst du wie bisher ein.
+- ✨ **Neu:** Im Windows-Programm hat die App-Administration den Reiter „Programm“ statt „Server“. Dort findest du die Update-Karte, den Schalter „Mit Windows starten“ und den Ordner mit deinen Daten, den du direkt öffnen kannst. „Mit Windows starten“ ist ab Werk aus. Schaltest du es ein, startet Klarix beim Anmelden minimiert in der Taskleiste.
+- 🔄 **Geändert:** Eine Sicherung spielst du jetzt so zurück: bei Docker Compose und Unraid mit dem Befehl „restore“ in einem einmaligen Container, im Windows-Programm, indem du die Datei von Hand tauschst. Der Befehl prüft die Sicherung vorher und lehnt sie mit klarer Meldung ab, wenn sie beschädigt ist, von einer neueren Klarix-Version stammt oder die Hilfsdatei einer laufenden Datenbank neben sich hat. Klarix muss dazu angehalten sein, und der bisherige Stand wird vorher zur Seite gelegt, damit du einen Weg zurück hast.
+- 🔄 **Geändert:** Auf dem Reiter „Server“ der App-Administration zeigt die Karte „Datenbank“ jetzt die Datei, ihren Speicherort, Größe und letzte Sicherung. Hast du Daten aus PostgreSQL übernommen, steht dort, wie viele Tabellen und Zeilen geprüft übernommen wurden und dass du die alten Datenbank-Angaben entfernen kannst. Die Anzeige für Verbindungen, Cache-Trefferquote und Ähnliches entfällt. Der Umzug steht auch im Aktivitätsprotokoll als „Datenbank übernommen“.
+
+### Allgemein
+- 🔧 Mehrere kleine Fehler behoben.
 
 ## v2026.12.13.0.80 (α) · Docker
 

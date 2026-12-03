@@ -1,5 +1,5 @@
-// Visible browser mode of the suite: the tests drive ONE real Chromium window on the secondary monitor instead of the headless browser in the
-// Docker container. One window for the whole run: the browser lives in a Playwright server (launchServer, outside the test workers), the workers
+// Visible browser mode of the suite: the tests drive ONE real Chromium window on the secondary monitor instead of the headless browser
+// (scripts/browser.ts). One window for the whole run: the browser lives in a Playwright server (launchServer, outside the test workers), the workers
 // share its single browser context (Playwright's context reuse resets it between tests) and its single page. Rules that make this safe to run
 // while somebody works on the same machine:
 //   - Nothing opens on the primary monitor: the monitor is resolved BEFORE anything starts (E2E_MONITOR if it names a monitor that
@@ -13,7 +13,7 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { E2E_DIR, RUN_DIR } from '../config.ts'
+import { E2E_DIR, HOST_MAP_ARG, RUN_DIR } from '../config.ts'
 
 export const VISIBLE_DIR = join(RUN_DIR, 'visible')
 const DESKTOP = join(E2E_DIR, 'scripts', 'visible', 'desktop.ps1')
@@ -79,8 +79,7 @@ export function planLayout(monitor: Monitor, viewport: { width: number; height: 
     }
   }
   const args = [
-    // the browser reaches the app under the same host name as the container does (a mapping inside the browser, no hosts file, no app change)
-    '--host-resolver-rules=MAP host.docker.internal 127.0.0.1',
+    HOST_MAP_ARG,
     `--force-device-scale-factor=${scale}`,
     // The window is created far outside every monitor, so it cannot be seen anywhere before the guard has put it at the top-left corner of the chosen
     // monitor (the guard does that when the window is created, before it is shown); the size keeps it inside that monitor from the first moment.
@@ -253,7 +252,9 @@ export function chromiumInstalled(): boolean {
 export function installChromium(log: (message: string) => void) {
   log(`downloading the Playwright build of Chromium for Windows into ${browsersPath()} (once; \`playwright install --no-shell chromium\`)`)
   const cli = join(E2E_DIR, 'node_modules', '@playwright', 'test', 'cli.js')
-  const result = spawnSync(process.execPath, [cli, 'install', '--no-shell', 'chromium'], { cwd: E2E_DIR, stdio: 'inherit', windowsHide: true, env: process.env })
+  // A Linux runner (CI) may lack the system libraries of the browser: --with-deps installs them (needs sudo, which CI runners have)
+  const withDeps = process.platform === 'linux' && process.env.CI ? ['--with-deps'] : []
+  const result = spawnSync(process.execPath, [cli, 'install', ...withDeps, '--no-shell', 'chromium'], { cwd: E2E_DIR, stdio: 'inherit', windowsHide: true, env: process.env })
   if (result.status !== 0) throw new Error('"playwright install chromium" failed; install it by hand and run again.')
 }
 

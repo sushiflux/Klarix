@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using Fido2NetLib;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Desktop;
 using Klarix.Api.Dtos;
+using Klarix.Api.Hosting;
 using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
@@ -25,6 +27,7 @@ public class AuthController(
     SetupCodeService setupCode,
     AccountThrottle throttle,
     StepUpService stepUp,
+    EditionContext edition,
     ActivityLogService log) : ApiControllerBase
 {
     public const string RefreshCookieName = "klarix_refresh";
@@ -113,33 +116,46 @@ public class AuthController(
 
     // Only the file name is sent, not the server path: the instance is still unclaimed and anyone
     // can ask. The code and the full path are in the server log (SetupCodeService).
+    // codeRequired is false in the Windows program, which needs no setup code (see Setup).
     [HttpGet("setup-required")]
     public async Task<IActionResult> SetupRequired()
     {
         var required = await authSvc.IsSetupRequiredAsync();
-        return Ok(new { required, codeFile = required ? SetupCodeService.FileName : null });
+        var codeRequired = edition.SetupCodeRequired;
+        return Ok(new { required, codeRequired, codeFile = required && codeRequired ? SetupCodeService.FileName : null });
     }
 
+    // The first account becomes administrator. On the server only with the one-time code from the data folder. In the
+    // Windows program without a code: only a request from the program's own window (per-run cookie, DesktopGuard) gets
+    // here at all, and only the Windows user who started the program has that window. Either way "nobody there yet" is
+    // checked again inside the serializable transaction that creates the account, so two requests cannot both win.
     [HttpPost("setup")]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<IActionResult> Setup([FromBody] SetupRequest req)
     {
+        if (edition.SetupCodeRequired && string.IsNullOrEmpty(req.SetupCode))
+            return new ApiErrorResult(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed, Messages.Validation.Summary,
+                fields: new Dictionary<string, Msg> { ["setupCode"] = Messages.Validation.RequiredMissing });
         if (!await authSvc.IsSetupRequiredAsync())
             return Fail(StatusCodes.Status409Conflict, ErrorCodes.SetupAlreadyDone,
                 Messages.Auth.SetupAlreadyDone);
-        if (!setupCode.IsAvailable)
-            return Fail(StatusCodes.Status503ServiceUnavailable, ErrorCodes.SetupCodeUnavailable,
-                Messages.Auth.SetupCodeFileMissing.With(SetupCodeService.FileName));
-        if (!setupCode.Verify(req.SetupCode))
-            return BadRequestError(ErrorCodes.SetupCodeInvalid,
-                // The console log goes nowhere under IIS, so the file is named first and the log only for the container platforms.
-                Messages.Auth.SetupCodeWrong.With(SetupCodeService.FileName));
+        if (edition.SetupCodeRequired)
+        {
+            if (!setupCode.IsAvailable)
+                return Fail(StatusCodes.Status503ServiceUnavailable, ErrorCodes.SetupCodeUnavailable,
+                    Messages.Auth.SetupCodeFileMissing.With(SetupCodeService.FileName));
+            if (!setupCode.Verify(req.SetupCode))
+                return BadRequestError(ErrorCodes.SetupCodeInvalid,
+                    // A program with no console window has no log to read, so the file is named first and the log only for the container platforms.
+                    Messages.Auth.SetupCodeWrong.With(SetupCodeService.FileName));
+        }
 
         var (user, error) = await userSvc.CreateInitialAdminAsync(req.Username, req.Password, req.DisplayName);
         if (user is null) return Fail(error!);
 
         setupCode.Consume();
-        await log.LogAsync(user.Id, user.Username, LogActions.AdminSetup, LogCategories.Admin, detail: "Erster Administrator über den Setup-Code angelegt");
+        await log.LogAsync(user.Id, user.Username, LogActions.AdminSetup, LogCategories.Admin,
+            detail: edition.SetupCodeRequired ? "Erster Administrator über den Setup-Code angelegt" : "Erster Administrator im Windows-Programm angelegt");
         await log.LogAsync(user.Id, user.Username, LogActions.LoginSuccess, LogCategories.Auth);
         return await IssueTokensAsync(user);
     }
@@ -199,7 +215,20 @@ public class AuthController(
         }
         throttle.Reset(throttleKey);
 
-        var hasWebAuthn = await webAuthnSvc.HasAnyAsync(user.Id);
+        // Where passkeys are unavailable (the Windows program) a stored security key cannot be used, so it is not offered
+        // as a second factor; TOTP still is.
+        var hasStoredPasskey = await webAuthnSvc.HasAnyAsync(user.Id);
+        var hasWebAuthn = edition.PasskeysAvailable && hasStoredPasskey;
+
+        // Two-factor must never get weaker in the program: an account whose only second factor is a passkey would otherwise
+        // sign in with the password alone. It is refused with a message that says how to continue.
+        if (!edition.PasskeysAvailable && hasStoredPasskey && !user.TwoFactorEnabled)
+        {
+            await log.LogAsync(user.Id, user.Username, LogActions.LoginFailed, LogCategories.Error,
+                detail: "Anmeldung im Windows-Programm abgelehnt: Der einzige zweite Faktor ist ein Passkey");
+            return Fail(StatusCodes.Status403Forbidden, ErrorCodes.PasskeyOnlyUnavailable, Messages.Auth.PasskeyOnlyUnavailable);
+        }
+
         if (user.TwoFactorEnabled || hasWebAuthn)
         {
             var methods = new List<string>();
@@ -256,6 +285,7 @@ public class AuthController(
     }
 
     [HttpPost("login/webauthn/begin")]
+    [RequiresPasskeys]
     [EnableRateLimiting(RateLimitPolicies.TwoFactor)]
     public async Task<IActionResult> BeginWebAuthnLogin([FromBody] WebAuthnLoginBeginRequest req)
     {
@@ -268,6 +298,7 @@ public class AuthController(
     }
 
     [HttpPost("login/webauthn/complete")]
+    [RequiresPasskeys]
     [EnableRateLimiting(RateLimitPolicies.TwoFactor)]
     public async Task<IActionResult> CompleteWebAuthnLogin([FromBody] WebAuthnLoginCompleteRequest req)
     {
@@ -302,6 +333,7 @@ public class AuthController(
     // CompleteAssertionAsync (discoverable credential, see WebAuthnService). The passkey proves
     // possession plus user verification, so it satisfies an instance-wide 2FA requirement.
     [HttpPost("login/passkey/begin")]
+    [RequiresPasskeys]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<IActionResult> BeginPasskeyLogin()
     {
@@ -310,6 +342,7 @@ public class AuthController(
     }
 
     [HttpPost("login/passkey/complete")]
+    [RequiresPasskeys]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
     public async Task<IActionResult> CompletePasskeyLogin([FromBody] PasskeyLoginCompleteRequest req)
     {

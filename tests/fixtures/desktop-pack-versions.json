@@ -1,0 +1,27 @@
+{
+  "description": "Release tag to Velopack package version of the Windows program. Read by the C# tests (backend/Versioning/PackVersion.cs) and by the release script tests, so both mappings stay equal. Numbers are invented.",
+  "valid": [
+    { "tag": "v2026.12.20", "channel": "release", "packVersion": "2026.12.20", "packageChannel": "release", "fullPackage": "Klarix-2026.12.20-release-full.nupkg" },
+    { "tag": "v2026.1.0", "channel": "release", "packVersion": "2026.1.0", "packageChannel": "release", "fullPackage": "Klarix-2026.1.0-release-full.nupkg" },
+    { "tag": "v2026.12.14.0.123-nightly", "channel": "nightly", "packVersion": "2026.12.14-alpha.0.123", "packageChannel": "nightly", "fullPackage": "Klarix-2026.12.14-alpha.0.123-nightly-full.nupkg" },
+    { "tag": "v2027.3.7.15.1204-nightly", "channel": "nightly", "packVersion": "2027.3.7-alpha.15.1204", "packageChannel": "nightly", "fullPackage": "Klarix-2027.3.7-alpha.15.1204-nightly-full.nupkg" }
+  ],
+  "refused": [
+    "v2026.12.20-beta",
+    "v2026.12.14.0.123-beta",
+    "v2026.12.14.0.123",
+    "v2026.12.20-nightly",
+    "v2026.12.20-rc1",
+    "v2026.13.1",
+    "v2026.12.020",
+    "v2026.12",
+    "2026.12.20",
+    "V2026.12.20",
+    " v2026.12.20",
+    "v2026.12.20 ",
+    "v2026.12.20\n",
+    "v2026.12.14.0.123-Nightly",
+    "latest",
+    ""
+  ]
+}

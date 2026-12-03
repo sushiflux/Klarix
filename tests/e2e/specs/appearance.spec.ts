@@ -136,6 +136,8 @@ test.describe('my account keeps the user in place', () => {
   test('a saved display name shows up in the top bar', async ({ page, asNewUser }) => {
     const { user } = await asNewUser({ path: '/profile' })
     await expect(page.getByRole('banner').getByRole('button', { name: new RegExp(user.username) })).toBeVisible()
+    // the form shows the stored name only once its request has answered; typing before that is overwritten by the answer
+    await expect(page.getByLabel('Anzeigename')).toHaveValue(user.username)
     await page.getByLabel('Anzeigename').fill('Erika E2E')
     await page.getByRole('button', { name: 'Speichern' }).click()
     await expect(successMessage(page, 'Gespeichert.')).toBeVisible()

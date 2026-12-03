@@ -48,7 +48,6 @@ public sealed class UpdateInstallSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Members_the_body_should_not_have_never_reach_the_request_file()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         await CheckAsync(admin);
@@ -91,7 +90,6 @@ public sealed class UpdateInstallSecurityTests : IAsyncLifetime
     [InlineData("v2099.1.5.1")]                          // four segments
     public async Task A_target_that_only_looks_like_a_version_is_refused_and_writes_nothing(string target)
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         await CheckAsync(admin);
@@ -106,7 +104,6 @@ public sealed class UpdateInstallSecurityTests : IAsyncLifetime
     [Fact]
     public async Task Two_installs_at_the_same_moment_write_one_request()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         await CheckAsync(admin);

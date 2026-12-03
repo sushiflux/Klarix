@@ -121,7 +121,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task Nobody_without_sign_in_and_no_normal_user_may_use_any_of_the_endpoints()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(_app, admin, "pt-anna");
         var user = (await ApiHelpers.LoginAsync(_app, "pt-anna")).Token;
@@ -145,7 +144,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task The_install_needs_the_csrf_header_and_the_step_up_token()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         await CheckAsync(admin);
@@ -158,7 +156,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task A_step_up_token_of_another_account_does_not_count()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(_app, admin, "pt-second", role: "Administrator");
         var second = await ApiHelpers.LoginAsync(_app, "pt-second");
@@ -174,7 +171,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task The_install_shares_the_sensitive_rate_limit_and_answers_429_when_it_is_used_up()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         const string ip = "198.51.100.77";
 
@@ -190,7 +186,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task A_bad_body_without_step_up_is_a_403_not_a_400()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
 
         await (await InstallAsync(admin, new { targetVersion = "nonsense" }, stepUp: false)).ShouldBeErrorAsync(HttpStatusCode.Forbidden, "auth.step_up_required");
@@ -208,7 +203,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [InlineData("""{ "targetVersion": "v2099.1.5.1.1", "confirmRunningWork": 1 }""", "confirmRunningWork")]
     public async Task A_target_that_is_no_version_and_a_confirmation_that_is_no_boolean_are_validation_errors(string json, string field)
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         using var client = _app.Client(bearer: admin);
         client.DefaultRequestHeaders.Add("X-Klarix-StepUp", await _app.StepUpAsync(admin));
@@ -227,7 +221,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [InlineData("")]
     public async Task A_body_that_is_not_a_json_object_is_a_400(string content)
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         using var client = _app.Client(bearer: admin);
         client.DefaultRequestHeaders.Add("X-Klarix-StepUp", await _app.StepUpAsync(admin));
@@ -240,7 +233,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task A_body_over_4_KB_is_refused_without_being_parsed()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         using var client = _app.Client(bearer: admin);
         client.DefaultRequestHeaders.Add("X-Klarix-StepUp", await _app.StepUpAsync(admin));
@@ -256,7 +248,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task Without_an_updater_the_answer_says_so_in_the_language_of_the_request()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
 
         var german = await (await InstallAsync(admin, Body())).ShouldBeErrorAsync(HttpStatusCode.Conflict, "update.updater_unavailable");
@@ -269,14 +260,13 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task An_updater_that_is_not_ready_and_one_with_another_protocol_are_told_apart()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
 
         FreshHeartbeat(ready: false);
         var notReady = await (await InstallAsync(admin, Body())).ShouldBeErrorAsync(HttpStatusCode.Conflict, "update.updater_unavailable");
         Assert.Contains("nicht bereit", notReady.GetProperty("message").GetString());
 
-        var json = $$"""{ "schema": 2, "protocol": 2, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(DateTime.UtcNow)}}" }""";
+        var json = $$"""{ "schema": 1, "protocol": 1, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(DateTime.UtcNow)}}" }""";
         UpdateTestData.Write(_app.UpdateDir.Path, UpdateProtocol.HeartbeatFileName, Encoding.UTF8.GetBytes(json));
         await (await InstallAsync(admin, Body())).ShouldBeErrorAsync(HttpStatusCode.Conflict, "update.updater_outdated");
     }
@@ -284,7 +274,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task Without_a_check_there_is_no_current_update_and_the_wrong_target_is_a_mismatch()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
 
@@ -302,7 +291,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task The_status_offers_one_click_once_the_updater_is_there_and_the_install_makes_a_queued_run()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
 
         using (var before = _app.Client(bearer: admin))
@@ -368,7 +356,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task The_updater_takes_the_request_runs_and_ends_and_the_app_logs_the_end_once()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         await CheckAsync(admin);
@@ -412,7 +399,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task A_running_bank_sync_needs_the_confirmation_over_the_wire()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         await CheckAsync(admin);
@@ -430,7 +416,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task The_log_of_a_run_is_plain_text_and_everything_else_is_a_404_in_the_error_shape()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         Directory.CreateDirectory(_app.FolderFile(UpdateProtocol.RunsDirectoryName));
         File.WriteAllText(_app.FolderFile($"{UpdateProtocol.RunsDirectoryName}/{UpdateTestData.RunId}.log"), "Schritt 1: preflight\nSchritt 2: pull\n");
@@ -452,7 +437,6 @@ public sealed class UpdateInstallApiTests : IAsyncLifetime
     [Fact]
     public async Task The_status_answer_is_valid_json_with_the_documented_members_and_no_null_members()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         FreshHeartbeat();
         using var client = _app.Client(bearer: admin);

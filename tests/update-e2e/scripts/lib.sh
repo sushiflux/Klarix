@@ -29,6 +29,9 @@ E2E_NEW_RELEASE="v2026.12.12"; E2E_NEW_ID="v2026.12.12.0.88"
 E2E_BAD_RELEASE="v2026.12.13"; E2E_BAD_ID="v2026.12.13.0.89"
 E2E_C2_RELEASE="v2026.12.14"; E2E_C2_ID="v2026.12.14.0.90"   # later builds of "new" for a series of updates in a row
 E2E_C3_RELEASE="v2026.12.15"; E2E_C3_ID="v2026.12.15.0.91"
+# The transition scenario (PostgreSQL release to the first SQLite release): the target is higher than the legacy tag (LAST_POSTGRES_TAG of
+# .github/workflows/ci.yml, which is v2026.12.13.0.80 or newer), so it is far above every other fake version.
+E2E_T_RELEASE="v2026.12.20"; E2E_T_ID="v2026.12.20.0.100"
 E2E_CHANNEL="nightly"
 E2E_SOURCE_URL="https://github.com/sushiflux/Klarix"
 

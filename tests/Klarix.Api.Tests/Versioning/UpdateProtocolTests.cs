@@ -17,7 +17,7 @@ public class UpdateProtocolTests
     private static readonly string Digest2 = "sha256:" + new string('0', 32) + new string('f', 32);
 
     private const string RequestJson =
-        """{"schema":1,"id":"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11","action":"update","fromVersion":"v2026.12.11.0.5067","targetVersion":"v2026.12.12.0.88","targetChannel":"nightly","requestedAt":"2026-12-01T14:05:09Z","requestedBy":{"userId":1,"userName":"admin"}}""";
+        """{"schema":2,"id":"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11","action":"update","fromVersion":"v2026.12.11.0.5067","targetVersion":"v2026.12.12.0.88","targetChannel":"nightly","requestedAt":"2026-12-01T14:05:09Z","requestedBy":{"userId":1,"userName":"admin"}}""";
 
     private static UpdateRequest Request() => new(
         UpdateProtocol.Version, RunId, "update", "v2026.12.11.0.5067", "v2026.12.12.0.88", "nightly", T0,
@@ -84,7 +84,7 @@ public class UpdateProtocolTests
         var result = UpdateProtocol.ParseRequest(UpdateProtocol.Serialize(Request()));
         Assert.True(result.IsValid, result.Error?.ToString());
         var r = result.Value!;
-        Assert.Equal(1, r.Schema);
+        Assert.Equal(2, r.Schema);
         Assert.Equal(RunId, r.Id);
         Assert.Equal("update", r.Action);
         Assert.Equal("v2026.12.11.0.5067", r.FromVersion);
@@ -118,8 +118,9 @@ public class UpdateProtocolTests
     [Fact]
     public void Every_rule_of_the_request_names_the_member_it_refused()
     {
-        AssertRefused(UpdateProtocol.Validate(Request() with { Schema = 2 }), Codes.SchemaUnsupported, "schema");
+        AssertRefused(UpdateProtocol.Validate(Request() with { Schema = 3 }), Codes.SchemaUnsupported, "schema");
         AssertRefused(UpdateProtocol.Validate(Request() with { Schema = 0 }), Codes.SchemaUnsupported, "schema");
+        AssertRefused(UpdateProtocol.Validate(Request() with { Schema = 1 }), Codes.SchemaUnsupported, "schema");   // an app of protocol 1 (PostgreSQL)
         AssertRefused(UpdateProtocol.Validate(Request() with { Action = "rollback" }), Codes.Invalid, "action");
         AssertRefused(UpdateProtocol.Validate(Request() with { Action = "Update" }), Codes.Invalid, "action");
         AssertRefused(UpdateProtocol.Validate(Request() with { TargetChannel = "dev" }), Codes.Invalid, "targetChannel");
@@ -252,7 +253,7 @@ public class UpdateProtocolTests
     [Fact]
     public void Layout_and_value_errors_are_found_in_the_bytes()
     {
-        AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"schema\":1", "\"schema\":2"))), Codes.SchemaUnsupported, "schema");
+        AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"schema\":2", "\"schema\":3"))), Codes.SchemaUnsupported, "schema");
         AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"action\":\"update\"", "\"action\":\"delete\""))), Codes.Invalid, "action");
         AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"targetVersion\":\"v2026.12.12.0.88\"", "\"targetVersion\":\"v2026.12.12.0.88/../../x\""))), Codes.Invalid, "targetVersion");
         AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"userName\":\"admin\"", "\"userName\":\"ad\\nmin\""))), Codes.Invalid, "requestedBy.userName");
@@ -262,9 +263,9 @@ public class UpdateProtocolTests
     [InlineData("\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\"", "\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"extra\":1", "extra")]
     [InlineData("\"action\":\"update\"", "\"action\":\"update\",\"command\":\"rm -rf /\"", "command")]
     [InlineData("\"userName\":\"admin\"", "\"userName\":\"admin\",\"role\":\"admin\"", "requestedBy.role")]
-    [InlineData("\"schema\":1", "\"Schema\":1", "Schema")]                                       // names are case-sensitive
+    [InlineData("\"schema\":2", "\"Schema\":2", "Schema")]                                       // names are case-sensitive
     [InlineData("\"targetChannel\":\"nightly\"", "\"targetchannel\":\"nightly\"", "targetchannel")]
-    [InlineData("\"schema\":1", "\"sch$ema\":1", "sch?ema")]                                       // the name is made printable for the log
+    [InlineData("\"schema\":2", "\"sch$ema\":2", "sch?ema")]                                       // the name is made printable for the log
     public void Unknown_members_are_refused_and_never_ignored(string from, string to, string field)
     {
         AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, from, to))), Codes.UnknownMember, field);
@@ -273,7 +274,7 @@ public class UpdateProtocolTests
     [Fact]
     public void A_very_long_member_name_is_cut_in_the_error()
     {
-        var json = Mutate(RequestJson, "\"schema\":1", "\"" + new string('x', 500) + "\":1,\"schema\":1");
+        var json = Mutate(RequestJson, "\"schema\":2", "\"" + new string('x', 500) + "\":1,\"schema\":2");
         var error = Refused(UpdateProtocol.ParseRequest(json));
         Assert.Equal(Codes.UnknownMember, error.Code);
         Assert.True(error.Field!.Length <= 48);
@@ -284,7 +285,7 @@ public class UpdateProtocolTests
     [InlineData(",\"requestedAt\":\"2026-12-01T14:05:09Z\"", "", "requestedAt")]
     [InlineData(",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"}", "", "requestedBy")]
     [InlineData("\"userId\":1,", "", "requestedBy.userId")]
-    [InlineData("\"schema\":1,", "", "schema")]
+    [InlineData("\"schema\":2,", "", "schema")]
     public void Missing_members_are_named(string from, string to, string field)
     {
         AssertRefused(Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, from, to))), Codes.Missing, field);
@@ -302,10 +303,10 @@ public class UpdateProtocolTests
     }
 
     [Theory]
-    [InlineData("\"schema\":1", "\"schema\":\"1\"")]
-    [InlineData("\"schema\":1", "\"schema\":1.5")]
-    [InlineData("\"schema\":1", "\"schema\":true")]
-    [InlineData("\"schema\":1", "\"schema\":99999999999")]
+    [InlineData("\"schema\":2", "\"schema\":\"2\"")]
+    [InlineData("\"schema\":2", "\"schema\":2.5")]
+    [InlineData("\"schema\":2", "\"schema\":true")]
+    [InlineData("\"schema\":2", "\"schema\":99999999999")]
     [InlineData("\"userId\":1", "\"userId\":\"1\"")]
     [InlineData("\"userId\":1", "\"userId\":1e400")]
     [InlineData("\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\"", "\"id\":42")]
@@ -405,7 +406,7 @@ public class UpdateProtocolTests
     public void Deep_nesting_is_refused()
     {
         var nest = string.Concat(Enumerable.Repeat("{\"a\":", 30)) + "1" + new string('}', 30);
-        Assert.Equal(Codes.NotJson, Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"schema\":1", "\"x\":" + nest + ",\"schema\":1"))).Code);
+        Assert.Equal(Codes.NotJson, Refused(UpdateProtocol.ParseRequest(Mutate(RequestJson, "\"schema\":2", "\"x\":" + nest + ",\"schema\":2"))).Code);
     }
 
     [Fact]
@@ -558,7 +559,7 @@ public class UpdateProtocolTests
     [Fact]
     public void Steps_progress_and_counters_are_bounded()
     {
-        AssertRefused(UpdateProtocol.Validate(Running() with { Schema = 2 }), Codes.SchemaUnsupported, "schema");
+        AssertRefused(UpdateProtocol.Validate(Running() with { Schema = 3 }), Codes.SchemaUnsupported, "schema");
         AssertRefused(UpdateProtocol.Validate(Running() with { Step = "format_disk" }), Codes.Invalid, "step");
         AssertRefused(UpdateProtocol.Validate(Running() with { Step = "../x" }), Codes.Invalid, "step");
         AssertRefused(UpdateProtocol.Validate(Running() with { Progress = 101 }), Codes.Invalid, "progress");
@@ -673,17 +674,20 @@ public class UpdateProtocolTests
 
     [Theory]
     [InlineData("updater.disk_space", new[] { "150", "100", "backups" }, true)]
-    [InlineData("updater.disk_space", new[] { "150", "100", "database_volume" }, true)]
+    [InlineData("updater.disk_space", new[] { "150", "100", "database_volume" }, true)]   // written by updaters of protocol 1
+    [InlineData("updater.disk_space", new[] { "150", "100", "data_volume" }, true)]
     [InlineData("updater.disk_space", new[] { "150", "100" }, true)]                // an updater from before the location existed
     [InlineData("updater.disk_space", new[] { "150", "100", "elsewhere" }, false)]
     [InlineData("updater.disk_space", new[] { "150", "100", "" }, false)]
     [InlineData("updater.disk_space", new[] { "150", "100", "Backups" }, false)]
     [InlineData("updater.disk_unmeasurable", new[] { "backups" }, true)]
     [InlineData("updater.disk_unmeasurable", new[] { "database_volume" }, true)]
+    [InlineData("updater.disk_unmeasurable", new[] { "data_volume" }, true)]
+    [InlineData("updater.disk_unmeasurable", new[] { "Data_volume" }, false)]
     [InlineData("updater.disk_unmeasurable", new string[0], true)]
     [InlineData("updater.disk_unmeasurable", new[] { "elsewhere" }, false)]
     [InlineData("updater.pull_failed", new[] { "x", "y", "elsewhere" }, true)]      // the rule belongs to the two disk codes only
-    public void The_location_of_a_disk_error_is_one_of_the_two_known_places(string code, string[] ps, bool valid)
+    public void The_location_of_a_disk_error_is_one_of_the_known_places(string code, string[] ps, bool valid)
     {
         var result = UpdateProtocol.Validate(RolledBack() with { Error = RolledBack().Error! with { Code = code, Params = ps } });
 
@@ -768,7 +772,7 @@ public class UpdateProtocolTests
     {
         var bytes = UpdateProtocol.Serialize(Heartbeat());
         Assert.Equal(
-            """{"schema":1,"protocol":1,"version":"v2026.12.12.0.88","heartbeatAt":"2026-12-01T14:05:09Z","dockerOk":true,"project":"klarix","service":"klarix","channelTag":"nightly","ready":true}""",
+            """{"schema":2,"protocol":2,"version":"v2026.12.12.0.88","heartbeatAt":"2026-12-01T14:05:09Z","dockerOk":true,"project":"klarix","service":"klarix","channelTag":"nightly","ready":true}""",
             Encoding.UTF8.GetString(bytes));
         var result = UpdateProtocol.ParseHeartbeat(bytes);
         Assert.True(result.IsValid, result.Error?.ToString());
@@ -782,15 +786,15 @@ public class UpdateProtocolTests
     public void The_heartbeat_of_the_plan_is_valid()
     {
         const string json =
-            """{ "schema": 1, "protocol": 1, "version": "v2026.12.12.0.88", "heartbeatAt": "2026-12-01T14:05:09Z", "dockerOk": true, "project": "klarix", "service": "klarix", "channelTag": "nightly", "ready": true, "notReadyCode": null }""";
+            """{ "schema": 2, "protocol": 2, "version": "v2026.12.12.0.88", "heartbeatAt": "2026-12-01T14:05:09Z", "dockerOk": true, "project": "klarix", "service": "klarix", "channelTag": "nightly", "ready": true, "notReadyCode": null }""";
         Assert.True(UpdateProtocol.ParseHeartbeat(json).IsValid);
     }
 
     [Fact]
     public void Heartbeat_rules()
     {
-        AssertRefused(UpdateProtocol.Validate(Heartbeat() with { Schema = 2 }), Codes.SchemaUnsupported, "schema");
-        AssertRefused(UpdateProtocol.Validate(Heartbeat() with { Protocol = 2 }), Codes.ProtocolMismatch, "protocol");
+        AssertRefused(UpdateProtocol.Validate(Heartbeat() with { Schema = 3 }), Codes.SchemaUnsupported, "schema");
+        AssertRefused(UpdateProtocol.Validate(Heartbeat() with { Protocol = 3 }), Codes.ProtocolMismatch, "protocol");
         AssertRefused(UpdateProtocol.Validate(Heartbeat() with { Version = "v2026.12.12.0.88-nightly" }), Codes.Invalid, "version");
         AssertRefused(UpdateProtocol.Validate(Heartbeat() with { Version = "latest" }), Codes.Invalid, "version");
         AssertRefused(UpdateProtocol.Validate(Heartbeat() with { HeartbeatAt = DateTime.SpecifyKind(T0, DateTimeKind.Local) }), Codes.Invalid, "heartbeatAt");
@@ -817,13 +821,13 @@ public class UpdateProtocolTests
     {
         // a newer updater: another protocol, new members, a changed version format
         const string newer =
-            """{"schema":2,"protocol":2,"version":"v2026.12.20.0.100","heartbeatAt":"2026-12-01T14:05:09Z","somethingNew":{"a":1},"ready":true}""";
+            """{"schema":3,"protocol":3,"version":"v2026.12.20.0.100","heartbeatAt":"2026-12-01T14:05:09Z","somethingNew":{"a":1},"ready":true}""";
         var result = UpdateProtocol.ParseHeartbeat(newer);
         AssertRefused(Refused(result), Codes.ProtocolMismatch, "protocol");
 
         var peek = UpdateProtocol.PeekHeartbeat(newer);
         Assert.NotNull(peek);
-        Assert.Equal(2, peek!.Protocol);
+        Assert.Equal(3, peek!.Protocol);
         Assert.Equal("v2026.12.20.0.100", peek.Version);
         Assert.Equal(T0, peek.HeartbeatAt);
     }
@@ -905,8 +909,8 @@ public class UpdateProtocolTests
     public void The_shared_options_alone_also_refuse_what_the_readers_refuse()
     {
         // a program that uses the options directly (and not ParseRequest) gets the same strictness
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<UpdateRequest>(Mutate(RequestJson, "\"schema\":1", "\"schema\":1,\"x\":1"), UpdateProtocol.JsonOptions));
-        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<UpdateRequest>(Mutate(RequestJson, "\"schema\":1", "\"Schema\":1"), UpdateProtocol.JsonOptions));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<UpdateRequest>(Mutate(RequestJson, "\"schema\":2", "\"schema\":2,\"x\":1"), UpdateProtocol.JsonOptions));
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<UpdateRequest>(Mutate(RequestJson, "\"schema\":2", "\"Schema\":2"), UpdateProtocol.JsonOptions));
         Assert.NotNull(JsonSerializer.Deserialize<UpdateRequest>(RequestJson, UpdateProtocol.JsonOptions));
     }
 

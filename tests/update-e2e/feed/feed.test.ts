@@ -1,7 +1,8 @@
 // Run with: node --test tests/update-e2e/feed/
 import test from 'node:test'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { buildFeed, SCENARIOS, NEW, OLD, BROKEN, CHAIN2, CHAIN3, DOWNGRADE, NEWER, REPOSITORY } from './feed.ts'
+import { buildFeed, SCENARIOS, NEW, OLD, BROKEN, CHAIN2, CHAIN3, DOWNGRADE, NEWER, LEGACY, TRANS, REPOSITORY } from './feed.ts'
 
 // The tag shape of the app (UpdateCheckService.TagPattern) and its rule that nightly and beta tags have five segments.
 const RE_TAG = /^v(\d{4}\.\d{1,2}\.\d+(?:\.\d+\.\d+)?)(?:-(nightly|beta))?$/
@@ -64,4 +65,17 @@ test('the downgrade scenario is a real downgrade under the product order, the ne
   assert.equal(compare(CHAIN2, CHAIN3), -1)
   assert.equal(compare(CHAIN3, NEWER), -1)
   assert.deepEqual(JSON.parse(buildFeed('chain3')).map((r: { tag_name: string }) => r.tag_name), [CHAIN3, CHAIN2, NEW, OLD])
+})
+
+test('the transition scenario offers the SQLite build above the last PostgreSQL release, and the tag is the one CI builds the old image from', () => {
+  assert.equal(compare(LEGACY, TRANS), -1, 'TRANS is an upgrade from LEGACY')
+  assert.deepEqual(JSON.parse(buildFeed('transition')).map((r: { tag_name: string }) => r.tag_name), [TRANS, LEGACY])
+  // LAST_POSTGRES_TAG of the workflow and the fake legacy version must stay the same tag
+  const workflow = readFileSync(new URL('../../../.github/workflows/ci.yml', import.meta.url), 'utf8')
+  assert.equal(/^ {2}LAST_POSTGRES_TAG: (\S+)$/m.exec(workflow)?.[1], LEGACY)
+})
+
+test('the fake versions of the transition match scripts/lib.sh', () => {
+  const lib = readFileSync(new URL('../scripts/lib.sh', import.meta.url), 'utf8')
+  assert.ok(lib.includes(`E2E_T_ID="${TRANS.replace(/-nightly$/, '')}"`))
 })

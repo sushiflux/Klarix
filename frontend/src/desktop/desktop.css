@@ -1,0 +1,128 @@
+/* Building block "Windows program": window buttons, frame strip, drag areas. Imported only by styles/index.css, in the components
+   layer, after the frame and the sign-in page (rules of equal specificity win by that order). Nothing here matches in a browser:
+   every rule that is not about the buttons themselves starts with [data-shell="desktop"], set by the edition boot (EditionProvider).
+
+   Drag areas (contract 3.2): the top bar and the sidebar's top row are `app-region: drag`; EVERY interactive descendant and everything
+   that opens from the bar (menus, tooltips, dialogs) is `no-drag`, because since WebView2 runtime 152 an overflowing child without it
+   becomes a drag area (WebView2Feedback #5696). No animated element sits inside a drag area (#5798): the only animation in the bar is
+   the update ring on the "i", which is a button and therefore no-drag. The page itself carries both spellings of the property. */
+
+/* ═══════════════ WINDOW BUTTONS (46 x 56, at the right end of the top bar and of the frame strip) ═══════════════ */
+
+/* The buttons cover the 1 px border line of the bar, so they are the full 56 px high */
+.cl-winctl { display: flex; flex: none; align-self: stretch; margin-bottom: -1px; }
+.cl-winstrip .cl-winctl { margin-bottom: 0; }
+.cl-winctl > .cl-tip-wrap { display: flex; }
+.cl-winbtn {
+  width: 46px; height: 100%; min-height: 40px; display: flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--c-text); cursor: default;
+}
+.cl-winbtn-glyph { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1; }
+.cl-winbtn:hover { background: var(--c-surface-2); }
+.cl-winbtn:focus-visible { outline: 2px solid var(--c-focus); outline-offset: -3px; }
+/* The close button: Windows' red with a white glyph. Its two colours are tokens (tokens.css), so the look changes in one place. */
+.cl-winbtn--close:hover, .cl-winbtn--close:focus-visible { background: var(--c-winclose-bg); color: var(--c-winclose-fg); }
+.cl-winbtn--close:active { background: var(--c-winclose-down); color: var(--c-winclose-fg); }
+/* Inactive window: the glyphs take the calmer text colour (still far above 3:1 in all four looks) */
+[data-shell="desktop"][data-window-active="false"] .cl-winbtn { color: var(--c-text-2); }
+[data-shell="desktop"][data-window-active="false"] .cl-winbtn--close:hover { color: var(--c-winclose-fg); }
+[data-shell="desktop"][data-window-active="false"] .cl-topbar .cl-usergroup-text { opacity: 0.85; }
+/* Forced colours (high contrast): the system decides, the glyphs follow the text colour of the system */
+@media (forced-colors: active) {
+  .cl-winbtn-glyph { stroke: CanvasText; }
+  .cl-winbtn:hover, .cl-winbtn:focus-visible { background: Highlight; }
+  .cl-winbtn:hover .cl-winbtn-glyph, .cl-winbtn:focus-visible .cl-winbtn-glyph { stroke: HighlightText; }
+}
+
+/* ═══════════════ FRAME STRIP (screens without the top bar) ═══════════════
+   Fixed, transparent, 56 px: the page behind keeps its own layout; the strip is the drag area and carries the buttons at the right. */
+
+.cl-winstrip {
+  position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: var(--topbar-h);
+  display: flex; justify-content: flex-end; background: transparent;
+  -webkit-app-region: drag; app-region: drag;
+}
+.cl-winstrip .cl-winbtn:hover { background: color-mix(in srgb, var(--c-text) 12%, transparent); }
+.cl-winstrip .cl-winbtn--close:hover, .cl-winstrip .cl-winbtn--close:focus-visible { background: var(--c-winclose-bg); }
+.cl-winstrip .cl-winbtn--close:active { background: var(--c-winclose-down); }
+/* The crash page has a fixed palette of its own (crash.css), independent of the tokens */
+.cl-winstrip--crash .cl-winbtn { color: var(--k-text, #e8ebf0); }
+.cl-winstrip--crash .cl-winbtn:hover { background: var(--k-line, #343b49); }
+.cl-winstrip--crash .cl-winbtn--close:hover, .cl-winstrip--crash .cl-winbtn--close:focus-visible { background: #c42b1c; color: #ffffff; }
+.cl-winstrip--crash .cl-winbtn:focus-visible { outline-color: currentColor; }
+
+/* ═══════════════ DRAG AREAS ═══════════════ */
+
+[data-shell="desktop"] .cl-topbar,
+[data-shell="desktop"] .cl-sidebar-head { -webkit-app-region: drag; app-region: drag; }
+
+/* Every interactive element inside a drag area, and everything that opens from it */
+[data-shell="desktop"] :is(.cl-topbar, .cl-sidebar-head, .cl-winstrip) :is(a, button, input, select, textarea, label, summary, [role="button"], [role="menu"], [role="menuitem"], [role="dialog"], [role="tooltip"], .cl-tip-wrap, .cl-usergroup, .cl-usermenu, .cl-winctl),
+[data-shell="desktop"] :is(.cl-tip, .cl-usermenu, .cl-sidebar-backdrop, .cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) { -webkit-app-region: no-drag; app-region: no-drag; }
+
+/* The top bar must not clip what hangs out of it (the user menu), and it keeps its height with the buttons in it */
+[data-shell="desktop"] .cl-topbar { overflow: visible; }
+
+/* ═══════════════ SCREENS WITHOUT THE LAYOUT: keep clear of the strip ═══════════════ */
+
+[data-shell="desktop"] { --desktop-strip-h: var(--topbar-h); }
+/* The sign-in column's top offset has a floor of 2.5rem; with the strip the wordmark starts below it */
+[data-shell="desktop"] .cl-login-col {
+  padding-top: max(var(--topbar-h), calc((100vh - var(--cl-login-ref)) / 2));
+  padding-top: max(var(--topbar-h), calc((100dvh - var(--cl-login-ref)) / 2));
+}
+
+/* ═══════════════ PROGRAM TAB (App-Administration, tab "Programm") ═══════════════ */
+
+.cl-prog-path { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.cl-prog-path code {
+  flex: 1 1 16rem; min-width: 0; padding: 0.4rem 0.6rem; background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; overflow-wrap: anywhere; user-select: text;
+}
+
+/* The crash pages are fixed full-screen layers: with the strip in them their content starts below it */
+.cl-devconsole:has(.cl-winstrip) { padding-top: var(--topbar-h); }
+.cl-crash-calm:has(.cl-winstrip) { padding-top: max(clamp(1.5rem, 10vh, 6rem), var(--topbar-h)); }
+
+/* The manual link stays in the bar down to the minimum window width: the bar has the room (the browser hides it to make room for the user group) */
+[data-shell="desktop"] .cl-topbar [data-hint="manual"] { display: inline-flex; }
+[data-shell="desktop"] .cl-topbar-actions .cl-tip-wrap:has([data-hint="manual"]) { display: inline-flex; }
+/* A small gap between the user group and the window buttons, as in the mockup */
+[data-shell="desktop"] .cl-topbar-actions { margin-right: 0.5rem; }
+/* At the minimum window width (500 px) the bar has to hold drawer button, four icons, the user group and the three window buttons: no extra gap */
+@media (max-width: 600px) { [data-shell="desktop"] .cl-topbar-actions { margin-right: 0; } }
+
+/* ═══════════════ WINDOW BUTTONS AND DRAG AREA ABOVE DIALOGS ═══════════════
+   As in any Windows program the window frame stays usable while a dialog is open (move, minimise, maximise, close). The scrims of
+   dialogs, confirmations and the intro tour start BELOW the top bar, so the bar (and its buttons) is never under a scrim and the
+   scrim's no-drag rule cannot cut the drag area. While one of them is open the bar strip is dimmed by ONE visual layer over the whole
+   window width (html::after, scrim colour, no pointer events), so the window looks dimmed evenly, the window buttons included and
+   the 1 px sidebar line too. The clicks on the rest of the bar and the sidebar's top row are caught by transparent layers (the
+   dialog stays modal for the pointer; the keyboard stays trapped in the dialog); the three window buttons stay clickable, because
+   the visual layer lets every click through. Their drag regions stay drag regions. */
+
+[data-shell="desktop"] { --winctl-w: 138px; }
+[data-shell="desktop"] :is(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) { top: var(--topbar-h); }
+
+html[data-shell="desktop"]:has(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay)::after {
+  content: ""; position: fixed; z-index: 999; top: 0; left: 0; right: 0; height: var(--topbar-h);
+  background: var(--c-scrim); pointer-events: none;
+}
+html[data-shell="desktop"]:has(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) :is(.cl-topbar, .cl-sidebar-head) { position: relative; }
+html[data-shell="desktop"]:has(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) .cl-topbar::after,
+html[data-shell="desktop"]:has(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) .cl-sidebar-head::after {
+  content: ""; position: absolute; top: 0; bottom: -1px; left: 0; right: var(--winctl-w); z-index: 5; background: transparent;
+}
+html[data-shell="desktop"]:has(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) .cl-sidebar-head::after { right: 0; }
+/* What lies under the layer is blocked, so it must not cut a hole into the drag area either */
+html[data-shell="desktop"]:has(.cl-modal-overlay, .cl-dialog-overlay, .cl-helper-overlay) :is(.cl-topbar, .cl-sidebar-head) :is(a, button, input, select, textarea, label, summary, [role="button"], .cl-tip-wrap, .cl-usergroup):not(.cl-winctl *) {
+  -webkit-app-region: drag !important; app-region: drag !important;
+}
+
+/* Spotlight hints: the tour card and the catch layer cover the page, the window buttons stay reachable (the catch layer leaves the
+   top-right corner out). The container itself takes no clicks, only its parts do. */
+[data-shell="desktop"] .cl-helper-hints { pointer-events: none; }
+[data-shell="desktop"] .cl-helper-hints > * { pointer-events: auto; }
+[data-shell="desktop"] .cl-helper-catch {
+  clip-path: polygon(0 0, calc(100% - var(--winctl-w)) 0, calc(100% - var(--winctl-w)) var(--topbar-h), 100% var(--topbar-h), 100% 100%, 0 100%);
+}

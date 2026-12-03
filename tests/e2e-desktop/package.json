@@ -1,0 +1,19 @@
+{
+  "name": "klarix-e2e-desktop",
+  "private": true,
+  "version": "0.0.0",
+  "description": "End-to-end tests of the Klarix Windows program in its real window: Playwright connects to the WebView2 of a published Klarix.exe (own temporary data folder, window on the secondary monitor, never the focus).",
+  "author": "SushiFlux",
+  "license": "SEE LICENSE IN ../../LICENSE",
+  "type": "module",
+  "scripts": {
+    "desktop": "playwright test",
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

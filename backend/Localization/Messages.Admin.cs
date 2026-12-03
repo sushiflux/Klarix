@@ -35,6 +35,22 @@ public static partial class Messages
         public static readonly Msg Budgets = new("Budget-Planer", "Budget planner");
     }
 
+    // Backups of the SQLite database (codes backup.*).
+    public static class Backups
+    {
+        public static readonly Msg Busy = new(
+            "Es läuft bereits eine Sicherung. Versuche es in einer Minute erneut.",
+            "A backup is already running. Try again in a minute.");
+        // {0} backup folder, {1} MB needed, {2} MB free.
+        public static readonly Msg DiskSpace = new(
+            "Zu wenig Platz für die Sicherung in {0}: {1} MB nötig, {2} MB frei.",
+            "Not enough space for the backup in {0}: {1} MB needed, {2} MB free.");
+        // {0} error id (the details are only in the server log).
+        public static readonly Msg Failed = new(
+            "Die Sicherung ist fehlgeschlagen (Fehler-ID {0}). Die Einzelheiten stehen im Server-Log.",
+            "The backup failed (error ID {0}). The details are in the server log.");
+    }
+
     // The licence page.
     public static class About
     {

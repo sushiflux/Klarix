@@ -1,7 +1,8 @@
 name: CI
 
-# Quality gate: lint, typecheck and build, tests (vitest, xUnit with PostgreSQL), dependency scan,
-# licence check with freshly generated third-party notices, secret scan, workflow lint.
+# Quality gate: lint, typecheck and build, tests (vitest, xUnit on SQLite, the one-time move from PostgreSQL), image tests,
+# dependency scan, licence check with freshly generated third-party notices, secret scan, workflow lint, and on Windows the program (build,
+# tests, self test).
 # The release workflow calls this file as its first job, so a tag never ships past a red gate.
 
 on:
@@ -20,7 +21,10 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   # Scanner images are pinned by version and digest.
   GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
-  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12
+  ACTIONLINT_IMAGE: rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
+  # The last release that ran on PostgreSQL. The image-import job builds it from its tag and moves its data to SQLite with the new image.
+  # Set to the last Nightly tag before the SQLite release; it stays unchanged afterwards.
+  LAST_POSTGRES_TAG: v2026.12.13.0.80-nightly
 
 jobs:
   frontend:
@@ -64,6 +68,14 @@ jobs:
             exit 1
           fi
 
+      # The built web UI with the HTML manual: the Windows program ships it as its wwwroot (job "desktop").
+      - uses: actions/upload-artifact@v7
+        with:
+          name: frontend-dist
+          path: frontend/dist
+          if-no-files-found: error
+          retention-days: 1
+
   backend:
     name: Backend (dotnet build)
     runs-on: ubuntu-latest
@@ -74,19 +86,75 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # Zero warnings are required.
+      # Zero warnings are required. The Linux jobs build the server side only (backend, updater and their tests): Klarix.Server.slnf leaves out
+      # the Windows program, which needs Windows (job "desktop").
       - name: Restore
-        run: dotnet restore Klarix.slnx
+        run: dotnet restore Klarix.Server.slnf
 
       - name: Build (Release)
-        run: dotnet build Klarix.slnx --configuration Release --no-restore -warnaserror
+        run: dotnet build Klarix.Server.slnf --configuration Release --no-restore -warnaserror
 
-      # PostgreSQL is the only database: the proprietary Microsoft SqlClient / Azure client components must not slip into a shipped
-      # build through a dependency (guard, decision 2026-11-26).
-      - name: Publish (Release) and check for Microsoft SqlClient / Azure client components
+      # The SQLite model is the one every new migration is made for. A model change without its migration would break the next update.
+      # (The PostgreSQL migrations are frozen: they only exist to bring an old database to its last state before its data is moved.)
+      - name: No model changes without a migration (SQLite)
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-ef migrations has-pending-model-changes --context SqliteAppDbContext --project backend --configuration Release --no-build
+
+      # The proprietary Microsoft SqlClient / Azure client components must not slip into a shipped build through a dependency (guard,
+      # decision 2026-11-26), and the native SQLite library must be part of it for both Linux architectures of the image.
+      - name: Publish (Release) and check the output (no SqlClient / Azure components, native SQLite present)
         run: |
           dotnet publish backend/Klarix.Api.csproj --configuration Release --no-restore -warnaserror --output "$RUNNER_TEMP/publish"
-          node .github/scripts/check-publish-output.ts "$RUNNER_TEMP/publish"
+          node .github/scripts/check-publish-output.ts "$RUNNER_TEMP/publish" --require-sqlite=linux
+
+  # The Windows program (desktop/Klarix.Desktop: window, WebView2, the server inside) and its unit tests. They build and run only on Windows, so
+  # the Linux jobs never see them. The publish and the self test are the ones of the installer build (deploy/windows_desktop/build.ps1 -NoPack):
+  # Klarix.exe --smoke starts the server edition of the program on a free loopback port with a fresh data folder, no window, and checks the shipped
+  # files, sign-in, the window guard and a clean stop. The release workflow runs this job as part of its quality gate.
+  desktop:
+    name: Windows program (build, tests, self test)
+    needs: frontend
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+      - name: Restore
+        run: dotnet restore desktop/Klarix.Desktop.Tests/Klarix.Desktop.Tests.csproj
+
+      # Zero warnings are required (the project builds the program and the backend it hosts).
+      - name: Build (Release)
+        run: dotnet build desktop/Klarix.Desktop.Tests/Klarix.Desktop.Tests.csproj --configuration Release --no-restore -warnaserror
+
+      - name: Unit tests of the program
+        run: dotnet test desktop/Klarix.Desktop.Tests/Klarix.Desktop.Tests.csproj --configuration Release --no-build
+
+      - name: NuGet vulnerabilities of the program (fails on high and critical)
+        shell: pwsh
+        run: |
+          dotnet list desktop/Klarix.Desktop/Klarix.Desktop.csproj package --vulnerable --include-transitive 2>&1 | Tee-Object -FilePath nuget-vulnerable-desktop.txt
+          if (Select-String -Path nuget-vulnerable-desktop.txt -Pattern '^\s*>.*\s(High|Critical)\s') {
+            Write-Host '::error::NuGet packages of the Windows program with high or critical vulnerabilities, see the report above.'
+            exit 1
+          }
+
+      # Self-contained publish like the installer's, the checks of its folder, then Klarix.exe --smoke (own temporary data folder, no window).
+      - name: Publish, check and self test (Klarix.exe --smoke)
+        shell: pwsh
+        run: ./deploy/windows_desktop/build.ps1 -SkipFrontend -NoPack -Smoke
 
   tests:
     name: Tests (pipeline scripts, frontend)
@@ -111,24 +179,52 @@ jobs:
           npm ci
           npm test
 
+  # The whole xUnit suite on SQLite, which is the one database of the product. Only the tests of the one-time move from PostgreSQL
+  # (category PostgresImport) are left out here: they need a PostgreSQL server and run in the next job.
   backend-tests:
-    name: Tests (backend, xUnit with PostgreSQL ${{ matrix.postgres }})
+    name: Tests (backend, xUnit on SQLite)
     runs-on: ubuntu-latest
-    # The supported PostgreSQL majors: 19 is the current one (dev stack, e2e), 18 stays supported for installations that have not moved yet,
-    # and 17 is what the live installation of v2026.0.38 runs on, so the update path from it is covered, too.
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore
+        run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj
+
+      # The test project builds the backend with it (Release, like the shipped build). The slow tests (category Slow, for example the
+      # 30 seconds of continuous load on the write-ahead log) run here, too.
+      - name: Test (Release)
+        run: dotnet test tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --configuration Release --no-restore --filter "Category!=PostgresImport"
+
+      - name: NuGet vulnerabilities of the test project (fails on high and critical)
+        run: |
+          dotnet list tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable-tests.txt
+          if grep -Eq '^\s*>.*\s(High|Critical)\s' nuget-vulnerable-tests.txt; then
+            echo "::error::NuGet packages of the test project with high or critical vulnerabilities, see the report above."
+            exit 1
+          fi
+
+  # The one-time move of the data from PostgreSQL into klarix.db, against the PostgreSQL majors that installations run: 17 is the live
+  # installation of v2026.0.38 and what most Unraid servers have, 19 is the one of the Docker Compose file of earlier versions.
+  postgres-import:
+    name: Move from PostgreSQL ${{ matrix.postgres }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        postgres: ["19", "18", "17"]
+        postgres: ["17", "19"]
     env:
       # With the variable set, tests that need the database fail instead of being skipped when it is unreachable.
       KLARIX_REQUIRE_DB_TESTS: "1"
     steps:
       - uses: actions/checkout@v7
 
-      # A throwaway PostgreSQL for the full-app tests (every test app creates and drops its own database in it). It is started here and
-      # not as a service container on purpose: a service container is created before the first step runs, and the "services" key cannot
-      # read a value generated by a step (it only allows the github, needs, strategy, matrix, vars and inputs contexts, see
+      # A throwaway PostgreSQL for the tests (every test creates and drops its own database in it). It is started here and not as a service
+      # container on purpose: a service container is created before the first step runs, and the "services" key cannot read a value
+      # generated by a step (it only allows the github, needs, strategy, matrix, vars and inputs contexts, see
       # https://docs.github.com/en/actions/reference/accessing-contextual-information-about-workflow-runs#context-availability).
       # The password is random per run, masked in the log and handed to the later steps through GITHUB_ENV
       # (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands).
@@ -155,17 +251,8 @@ jobs:
       - name: Restore
         run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj
 
-      # The test project builds the backend with it (Release, like the shipped build).
-      - name: Test (Release)
-        run: dotnet test tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --configuration Release --no-restore
-
-      - name: NuGet vulnerabilities of the test project (fails on high and critical)
-        run: |
-          dotnet list tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj package --vulnerable --include-transitive 2>&1 | tee nuget-vulnerable-tests.txt
-          if grep -Eq '^\s*>.*\s(High|Critical)\s' nuget-vulnerable-tests.txt; then
-            echo "::error::NuGet packages of the test project with high or critical vulnerabilities, see the report above."
-            exit 1
-          fi
+      - name: Test the move (Release)
+        run: dotnet test tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --configuration Release --no-restore --filter "Category=PostgresImport"
 
   # The updater (updater/): the program that installs a new version in a Docker Compose installation. Build, unit tests, the trimmed
   # single-file publish the image uses, and the image itself with the entrypoint tests. The project is a separate one; while
@@ -244,37 +331,16 @@ jobs:
         if: steps.detect.outputs.exists == 'true'
         run: bash tests/update-e2e/scripts/app-entrypoint-test.sh klarix-updater-ci:test
 
-  # The standing end-to-end suite (tests/e2e): the real Release backend with a PostgreSQL service and the built
-  # frontend, driven by Playwright in the official Docker image (the browser runs in the container, the tests on the runner). Every run builds a
-  # new database and a new data folder, so nothing carries over. Two phases: the main phase in parallel, then the tests that change
-  # instance-wide settings (maintenance mode and the like) alone.
+  # The standing end-to-end suite (tests/e2e): the real Release backend with its own SQLite file and the built frontend, driven by
+  # Playwright in the official Docker image (the browser runs in the container, the tests on the runner). Every run builds a new data
+  # folder, so nothing carries over. Two phases: the main phase in parallel, then the tests that change instance-wide settings
+  # (maintenance mode and the like) alone.
   e2e:
-    name: End-to-end (Playwright, Release backend, PostgreSQL)
+    name: End-to-end (Playwright, Release backend, SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # scripts/stack.ts uses this server (a new database per run, dropped afterwards) instead of starting its own container;
-      # E2E_PG_PASSWORD is generated by the PostgreSQL step below
-      E2E_PG_HOST: 127.0.0.1
-      E2E_PG_PORT: "5432"
-      E2E_PG_USER: postgres
     steps:
       - uses: actions/checkout@v7
-
-      # Started as a step, not as a service container, so that the password can be generated at run time (see the backend-tests job).
-      - name: Start PostgreSQL 19 with a generated password
-        run: |
-          set -eu
-          password="$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          echo "E2E_PG_PASSWORD=$password" >> "$GITHUB_ENV"
-          docker run -d --name klarix-ci-pg -e POSTGRES_PASSWORD="$password" -p 127.0.0.1:5432:5432 "postgres:19"
-          for _ in $(seq 1 60); do
-            docker exec klarix-ci-pg pg_isready -h 127.0.0.1 -U postgres && exit 0
-            sleep 2
-          done
-          docker logs klarix-ci-pg
-          exit 1
 
       - uses: actions/setup-node@v7
         with:
@@ -342,6 +408,9 @@ jobs:
           npm ci --prefix frontend
           npm ci --prefix tests/e2e
           dotnet restore backend/Klarix.Api.csproj
+          # The Windows program's packages (WebView2 SDK, Velopack) belong in the third-party notices too. Only the package metadata is needed
+          # (restore), nothing is built here, so Linux can do it with the Windows targeting pack switched on.
+          dotnet restore desktop/Klarix.Desktop/Klarix.Desktop.csproj -p:EnableWindowsTargeting=true
 
       - name: npm audit (fails on high and critical)
         run: npm audit --prefix frontend --audit-level=high
@@ -392,7 +461,10 @@ jobs:
   # The hardened Unraid setup (only CHOWN, SETUID and SETGID, no-new-privileges, read-only root, tmpfs /tmp) must survive a restart on the
   # same data folder: from the second start on /data is 700 and owned by the app user, which root cannot read without extra capabilities.
   # Builds the image, starts it three times on one volume (the third start with a changed PUID/PGID) and requires /api/health = 200 each time.
-  # A second data folder holds the secrets file of an installation from before the rename (fluxo_secrets.env as v2026.0.38 wrote it).
+  # The data is the SQLite file klarix.db in that volume: it must belong to the last PUID/PGID with mode 600 afterwards, next to the
+  # marker file of a new database. A second data folder holds the secrets file of an installation from before the rename (fluxo_secrets.env as
+  # v2026.0.38 wrote it). Two more cases: a data folder with traces of an installation but no klarix.db is refused instead of becoming an
+  # empty database, and a second container on a data folder that is in use is refused.
   image-restart:
     name: Image restart with the hardened flags
     runs-on: ubuntu-latest
@@ -404,22 +476,17 @@ jobs:
       - name: Build the image (linux/amd64)
         run: docker build -t "$IMAGE" .
 
+      # The proprietary Microsoft SqlClient / Azure client components must not be in the image, and the native SQLite library must be there
+      # for both architectures the image is published for.
+      - name: The image holds no SqlClient / Azure components and the native SQLite library
+        run: docker run --rm --entrypoint find "$IMAGE" /app -type f | node .github/scripts/check-publish-output.ts - --require-sqlite=linux
+
       - name: Start three times on the same volume
         run: |
           set -eu
-          # random per run and masked in the log; the later steps get it through GITHUB_ENV (still masked)
-          password="$(openssl rand -hex 24)"
-          echo "::add-mask::$password"
-          echo "CI_PG_PASSWORD=$password" >> "$GITHUB_ENV"
-          docker network create klarix-ci
           docker volume create klarix-ci-data
-          # POSTGRES_DB=fluxo: no DB_NAME is passed below, so this is the database name the backend uses by default (the name of the time
-          # before the rename, kept on purpose so that an installation without DB_NAME finds its data).
-          docker run -d --name klarix-ci-pg --network klarix-ci -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=fluxo postgres:19
-          for _ in $(seq 1 30); do docker exec klarix-ci-pg pg_isready -U postgres && break; sleep 2; done
           start() { # $1 = PUID, $2 = PGID
-            docker run -d --name klarix-ci-app --network klarix-ci -p 127.0.0.1:8080:80 -e PUID="$1" -e PGID="$2" \
-              -e DB_HOST=klarix-ci-pg -e DB_USER=postgres -e DB_PASSWORD="$password" \
+            docker run -d --name klarix-ci-app -p 127.0.0.1:8080:80 -e PUID="$1" -e PGID="$2" \
               --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
               --read-only --tmpfs /tmp -v klarix-ci-data:/data "$IMAGE"
             code=000
@@ -439,11 +506,66 @@ jobs:
           # A new installation writes klarix_secrets.env and never the old name
           docker run --rm -v klarix-ci-data:/data:ro --entrypoint sh "$IMAGE" -c 'test -s /data/klarix_secrets.env && test ! -e /data/fluxo_secrets.env'
           echo "Fresh volume: klarix_secrets.env was written, fluxo_secrets.env was not."
+          # The database: owned by the last PUID/PGID, private (600), with the marker of a new database next to it
+          got="$(docker run --rm -v klarix-ci-data:/data:ro --entrypoint stat "$IMAGE" -c '%u:%g %a' /data/klarix.db)"
+          [ "$got" = "1000:1000 600" ] || { echo "::error::klarix.db has owner and mode '$got' instead of '1000:1000 600'"; exit 1; }
+          docker run --rm -v klarix-ci-data:/data:ro --entrypoint sh "$IMAGE" -c 'grep -Eq "\"kind\": *\"new\"" /data/klarix-database.json' \
+            || { echo "::error::klarix-database.json does not say kind new"; exit 1; }
+          echo "klarix.db belongs to 1000:1000 with mode 600; klarix-database.json says kind new."
+
+      # No empty start next to the traces of an installation: a data folder that holds the secrets file of an earlier installation (here the
+      # old name, as v2026.0.38 wrote it) but no klarix.db and no DB_HOST must stop the start instead of creating an empty database. The
+      # same folder starts with the one deliberate KLARIX_NEW_DATABASE=1 (see the next step).
+      - name: A data folder with an old secrets file but no database is refused
+        run: |
+          set -eu
+          docker volume create klarix-ci-r10
+          docker run --rm -v klarix-ci-r10:/data --entrypoint sh "$IMAGE" -c \
+            'printf "Jwt__Secret=%s\nEncryption__Key=%s\n" "$(head -c 48 /dev/urandom | base64 | tr -d "\n")" "$(head -c 48 /dev/urandom | base64 | tr -d "\n")" > /data/fluxo_secrets.env && chmod 600 /data/fluxo_secrets.env'
+          set +e
+          out="$(docker run --rm --name klarix-ci-r10 -e PUID=99 -e PGID=100 \
+            --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
+            --read-only --tmpfs /tmp -v klarix-ci-r10:/data "$IMAGE" 2>&1)"
+          code=$?
+          set -e
+          echo "$out"
+          [ "$code" = "1" ] || { echo "::error::exit code $code instead of 1"; exit 1; }
+          echo "$out" | grep -F 'Start abgebrochen: In /data liegt eine bestehende Klarix-Installation (fluxo_secrets.env), aber noch keine klarix.db' \
+            || { echo "::error::the refusal line is missing"; exit 1; }
+          docker run --rm -v klarix-ci-r10:/data:ro --entrypoint sh "$IMAGE" -c 'test ! -e /data/klarix.db && test ! -e /data/klarix-database.json' \
+            || { echo "::error::the refused start created a database"; exit 1; }
+          echo "Refused with exit code 1 and no database was created."
+
+      # The second container on a data folder that is in use: the lock file refuses it, the first one keeps running.
+      - name: A second container on a data folder in use is refused
+        run: |
+          set -eu
+          flags="--security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID --read-only --tmpfs /tmp"
+          # shellcheck disable=SC2086
+          docker run -d --name klarix-ci-first -p 127.0.0.1:8080:80 -e PUID=99 -e PGID=100 $flags -v klarix-ci-data:/data "$IMAGE"
+          code=000
+          for _ in $(seq 1 45); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health || true)"
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          if [ "$code" != "200" ]; then docker logs klarix-ci-first; exit 1; fi
+          # shellcheck disable=SC2086
+          docker run -d --name klarix-ci-second -e PUID=99 -e PGID=100 $flags -v klarix-ci-data:/data "$IMAGE"
+          status="$(docker wait klarix-ci-second)"
+          docker logs klarix-ci-second 2>&1 | tee second.log
+          [ "$status" = "1" ] || { echo "::error::the second container ended with $status instead of 1"; exit 1; }
+          grep -F 'Start abgebrochen: Ein anderer Klarix-Prozess nutzt den Datenordner /data bereits (Sperrdatei klarix.lock)' second.log \
+            || { echo "::error::the lock refusal line is missing"; exit 1; }
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health)" = "200" ] || { echo "::error::the first container stopped answering"; exit 1; }
+          echo "The second container was refused (lock file); the first one still answers."
+          docker rm -f klarix-ci-first klarix-ci-second
 
       # v2026.0.38 wrote the generated keys into fluxo_secrets.env as root, made with "openssl rand -base64 32" (44 characters, one "=" at
       # the end). The entrypoint must keep using that file (never rename it, never generate new keys next to it) and must read it exactly as
       # before: with IFS='=' the shell drops a single trailing "=", and the stored data was encrypted with that shortened key. A different
-      # effective key would make every stored bank login and TOTP secret unreadable.
+      # effective key would make every stored bank login and TOTP secret unreadable. The folder has no database yet (the test makes it
+      # from nothing), so the first start says that on purpose with KLARIX_NEW_DATABASE=1; the second one needs nothing.
       - name: Installation from before the rename (fluxo_secrets.env of v2026.0.38)
         run: |
           set -eu
@@ -460,15 +582,14 @@ jobs:
           before="$(docker run --rm -v klarix-ci-legacy:/data:ro --entrypoint sha256sum "$IMAGE" /data/fluxo_secrets.env)"
 
           run_app() { # extra docker arguments follow
-            docker run -d --name klarix-ci-app --network klarix-ci -e PUID=99 -e PGID=100 \
-              -e DB_HOST=klarix-ci-pg -e DB_USER=postgres -e DB_PASSWORD="$CI_PG_PASSWORD" \
+            docker run -d --name klarix-ci-app -e PUID=99 -e PGID=100 \
               --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
               --read-only --tmpfs /tmp -v klarix-ci-legacy:/data "$@" "$IMAGE"
           }
 
           # Two starts: the second one runs on the 700 folder of the app user, like every restart
           for n in 1 2; do
-            run_app -p 127.0.0.1:8080:80
+            run_app -p 127.0.0.1:8080:80 -e KLARIX_NEW_DATABASE=1
             code=000
             for _ in $(seq 1 45); do
               code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health || true)"
@@ -508,6 +629,141 @@ jobs:
       - name: Clean up
         if: always()
         run: |
-          docker rm -f klarix-ci-app klarix-ci-pg || true
-          docker volume rm klarix-ci-data klarix-ci-legacy || true
-          docker network rm klarix-ci || true
+          docker rm -f klarix-ci-app klarix-ci-first klarix-ci-second klarix-ci-r10 || true
+          docker volume rm klarix-ci-data klarix-ci-legacy klarix-ci-r10 || true
+
+  # The one-time move from PostgreSQL with the real images: the last release that ran on PostgreSQL (LAST_POSTGRES_TAG, built from its own
+  # source) is set up against PostgreSQL 17 (the version of the live installation) and gets invented data; the new image then starts on
+  # the same data folder with the same DB_* values. It must announce the finished and verified move, serve the same data, sign in with the
+  # same password, report the earlier move on the next start, and leave PostgreSQL untouched.
+  image-import:
+    name: Image import from PostgreSQL 17 (last PostgreSQL release to this build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OLD_IMAGE: klarix-ci:old
+      NEW_IMAGE: klarix-ci:new
+    steps:
+      - uses: actions/checkout@v7
+
+      # The old version is checked out as it was tagged and built with its own Dockerfile.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.LAST_POSTGRES_TAG }}
+          path: old-release
+
+      - name: Build the old image (LAST_POSTGRES_TAG) and the new image
+        run: |
+          set -eu
+          docker build -t "$OLD_IMAGE" old-release
+          docker build -t "$NEW_IMAGE" .
+
+      - name: Start PostgreSQL 17 and the old version, set it up and fill it with invented data
+        run: |
+          set -eu
+          password="$(openssl rand -hex 24)"
+          admin_password="A$(openssl rand -hex 12)7"
+          echo "::add-mask::$password"
+          echo "::add-mask::$admin_password"
+          {
+            echo "CI_PG_PASSWORD=$password"
+            echo "CI_ADMIN_PASSWORD=$admin_password"
+          } >> "$GITHUB_ENV"
+          docker network create klarix-ci-imp
+          docker volume create klarix-ci-imp-data
+          docker run -d --name klarix-ci-imp-pg --network klarix-ci-imp -e POSTGRES_PASSWORD="$password" -e POSTGRES_DB=klarix postgres:17
+          for _ in $(seq 1 30); do docker exec klarix-ci-imp-pg pg_isready -U postgres -d klarix && break; sleep 2; done
+
+          docker run -d --name klarix-ci-imp-app --network klarix-ci-imp -p 127.0.0.1:8080:80 -e PUID=99 -e PGID=100 \
+            -e DB_HOST=klarix-ci-imp-pg -e DB_NAME=klarix -e DB_USER=postgres -e DB_PASSWORD="$password" \
+            -v klarix-ci-imp-data:/data "$OLD_IMAGE"
+          code=000
+          for _ in $(seq 1 60); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health || true)"
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          if [ "$code" != "200" ]; then docker logs klarix-ci-imp-app; echo "::error::the old version did not become healthy"; exit 1; fi
+
+          # First administrator with the setup code from the log
+          setup_code="$(docker logs klarix-ci-imp-app 2>&1 | grep -o 'Setup-Code [A-Z2-7-]\{20,\}' | head -n 1 | cut -d' ' -f2)"
+          [ -n "$setup_code" ] || { docker logs klarix-ci-imp-app; echo "::error::no setup code in the log of the old version"; exit 1; }
+          echo "::add-mask::$setup_code"
+          TOKEN=""
+          api() { # method, path, optional json body; prints the response body, fails on an HTTP error
+            local auth=()
+            if [ -n "$TOKEN" ]; then auth=(-H "Authorization: Bearer $TOKEN"); fi
+            if [ -n "${3:-}" ]; then
+              curl -fsS -X "$1" -H "X-Klarix-Request: 1" -H "Content-Type: application/json" "${auth[@]}" -d "$3" "http://127.0.0.1:8080$2"
+            else
+              curl -fsS -X "$1" -H "X-Klarix-Request: 1" "${auth[@]}" "http://127.0.0.1:8080$2"
+            fi
+          }
+          api POST /api/auth/setup "$(jq -nc --arg p "$admin_password" --arg c "$setup_code" '{username:"import-admin",password:$p,displayName:"Import Test",setupCode:$c}')" > /dev/null
+          TOKEN="$(api POST /api/auth/login "$(jq -nc --arg p "$admin_password" '{username:"import-admin",password:$p}')" | jq -r .token)"
+          [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] || { echo "::error::sign-in on the old version failed"; exit 1; }
+
+          # Invented data: an account, a category, a savings goal and one booking
+          account="$(api POST /api/accounts '{"name":"Testkonto Alpha","type":0,"color":"#3457d5","isDefault":true,"currentBalance":1200.5}' | jq -r .id)"
+          category="$(api POST /api/categories '{"name":"Testkategorie Lebensmittel","color":"#51c273","icon":"receipt"}' | jq -r .id)"
+          api POST /api/goals '{"name":"Testziel Urlaub","targetAmount":2400,"currentAmount":600.25,"color":"#6366f1","icon":"savings","notes":"erfunden"}' > /dev/null
+          # The API has no call that creates a single booking, so it goes in as SQL like in tests/update-e2e
+          docker exec klarix-ci-imp-pg psql -U postgres -d klarix -v ON_ERROR_STOP=1 -c "insert into \"Transactions\" (\"UserId\",\"AccountId\",\"CategoryId\",\"Description\",\"Amount\",\"Type\",\"Date\",\"Notes\",\"IsBankSynced\",\"IsPending\") select u.\"Id\", $account, $category, 'Testbuchung 01', 42.37, 1, now(), '', false, false from \"Users\" u where u.\"Username\" = 'import-admin';"
+
+          mkdir -p snapshot
+          for what in accounts categories goals transactions; do api GET "/api/$what" | jq -S . > "snapshot/before-$what.json"; done
+          [ "$(jq length snapshot/before-transactions.json)" = "1" ] || { echo "::error::the invented booking is not in the old version's answer"; exit 1; }
+          counts() { docker exec klarix-ci-imp-pg psql -U postgres -d klarix -tA -F ' ' -c "select 'Users', count(*) from \"Users\" union all select 'Accounts', count(*) from \"Accounts\" union all select 'Categories', count(*) from \"Categories\" union all select 'Goals', count(*) from \"Goals\" union all select 'Transactions', count(*) from \"Transactions\" order by 1"; }
+          counts > snapshot/pg-before.txt
+          cat snapshot/pg-before.txt
+          docker stop klarix-ci-imp-app
+          docker rm klarix-ci-imp-app
+
+      - name: Start the new version on the same data folder and the same DB_* values
+        run: |
+          set -eu
+          start_new() {
+            docker run -d --name klarix-ci-imp-app --network klarix-ci-imp -p 127.0.0.1:8080:80 -e PUID=99 -e PGID=100 \
+              -e DB_HOST=klarix-ci-imp-pg -e DB_NAME=klarix -e DB_USER=postgres -e DB_PASSWORD="$CI_PG_PASSWORD" \
+              --security-opt=no-new-privileges:true --cap-drop=ALL --cap-add=CHOWN --cap-add=SETUID --cap-add=SETGID \
+              --read-only --tmpfs /tmp -v klarix-ci-imp-data:/data "$NEW_IMAGE"
+            started="$(date +%s)"
+            code=000
+            for _ in $(seq 1 150); do
+              code="$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/health || true)"
+              [ "$code" = "200" ] && break
+              sleep 2
+            done
+            echo "The new version answered /api/health = $code after $(( $(date +%s) - started )) seconds."
+            if [ "$code" != "200" ]; then docker logs klarix-ci-imp-app; exit 1; fi
+          }
+          start_new
+          docker logs klarix-ci-imp-app 2>&1 | tee import-start.log > /dev/null
+          grep -F 'Übernahme abgeschlossen und geprüft' import-start.log || { cat import-start.log; echo "::error::the log does not announce the finished and verified move"; exit 1; }
+
+          TOKEN="$(curl -fsS -X POST -H 'X-Klarix-Request: 1' -H 'Content-Type: application/json' \
+            -d "$(jq -nc --arg p "$CI_ADMIN_PASSWORD" '{username:"import-admin",password:$p}')" http://127.0.0.1:8080/api/auth/login | jq -r .token)"
+          [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] || { echo "::error::sign-in with the old password failed after the move"; exit 1; }
+          for what in accounts categories goals transactions; do
+            curl -fsS -H 'X-Klarix-Request: 1' -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8080/api/$what" | jq -S . > "snapshot/after-$what.json"
+            diff -u "snapshot/before-$what.json" "snapshot/after-$what.json" || { echo "::error::the data of /api/$what differs after the move"; exit 1; }
+          done
+          echo "Accounts, categories, goals and bookings are equal before and after the move."
+
+          # Second start: no new move, the log names the earlier one
+          docker stop klarix-ci-imp-app
+          docker rm klarix-ci-imp-app
+          start_new
+          docker logs klarix-ci-imp-app 2>&1 | grep -F 'seit der Übernahme am' || { docker logs klarix-ci-imp-app; echo "::error::the second start does not mention the earlier move"; exit 1; }
+
+          # PostgreSQL was only read
+          docker exec klarix-ci-imp-pg psql -U postgres -d klarix -tA -F ' ' -c "select 'Users', count(*) from \"Users\" union all select 'Accounts', count(*) from \"Accounts\" union all select 'Categories', count(*) from \"Categories\" union all select 'Goals', count(*) from \"Goals\" union all select 'Transactions', count(*) from \"Transactions\" order by 1" > snapshot/pg-after.txt
+          diff -u snapshot/pg-before.txt snapshot/pg-after.txt || { echo "::error::the row counts in PostgreSQL changed"; exit 1; }
+          echo "The row counts in PostgreSQL are the same before and after."
+
+      - name: Clean up
+        if: always()
+        run: |
+          docker rm -f klarix-ci-imp-app klarix-ci-imp-pg || true
+          docker volume rm klarix-ci-imp-data || true
+          docker network rm klarix-ci-imp || true

@@ -18,7 +18,9 @@ import ErrorNotice from '../../components/feedback/ErrorNotice'
 import { useConfirm } from '../../components/dialogs/useConfirm'
 import { isStepUpCancelled, useStepUp } from '../../components/dialogs/useStepUp'
 import { useAuth } from '../../context/AuthContext'
+import { useEdition } from '../../desktop/editionState'
 import { readSecurityShape, writeSecurityShape } from './securityShape'
+import { passkeySectionView } from './passkeySection'
 import SettingsSection, { SettingsFooter, SettingsNotice, SettingsRow } from '../../components/settings/SettingsSection'
 
 // Invisible stand-in for the remove button of a passkey row (gives the hint row a passkey row's height).
@@ -35,6 +37,9 @@ export default function SecurityTab() {
 
   const pwd = usePasswordChange()
   const { user } = useAuth()
+  // The Windows program cannot add or use passkeys (enrolment answers 404 there), but stored ones block turning the authenticator app off:
+  // it loads the list and shows the section for removal only (see passkeySection.ts), without the add button and dialog
+  const { passkeys: passkeysAvailable } = useEdition()
   // Last known shape of this tab (see securityShape.ts): decides which invisible stand-ins are laid out while the answers load
   const [shape] = useState(() => readSecurityShape(user?.userId))
   const [statusFailed, setStatusFailed] = useState(false)
@@ -70,8 +75,15 @@ export default function SecurityTab() {
   const twoFactorLoading = twoFactorEnabled === null
   const shownTwoFactor = twoFactorEnabled ?? shape.twofa ?? false
   const showTwoFactor = !twoFactorLoading || statusFailed || shape.twofa !== undefined
-  const answersIn = (!twoFactorLoading || statusFailed) && (credentials !== null || credentialError != null)
-  const showPasskeys = answersIn || (shape.twofa !== undefined && shape.passkeys !== undefined)
+  const passkeyView = passkeySectionView({
+    passkeysAvailable,
+    twoFactorAnswered: !twoFactorLoading || statusFailed,
+    count: credentials?.length ?? null,
+    loadFailed: credentialError != null,
+    shape,
+  })
+  const showPasskeys = passkeyView !== 'hidden'
+  const canAddPasskey = passkeyView === 'full'
 
   const closeDialog = () => setDialog('')
   const twoFactorSetupDone = () => { closeDialog(); loadTwoFactorStatus() }
@@ -88,6 +100,8 @@ export default function SecurityTab() {
     try {
       await withStepUp(() => deleteWebAuthnCredential(c.id))
       setCredentialError(null)
+      // A refusal to turn the authenticator app off because of this passkey is out of date once the passkey is gone
+      setDisableError(null)
       loadCredentials()
     } catch (e) {
       if (!isStepUpCancelled(e)) setCredentialError(e)
@@ -196,15 +210,15 @@ export default function SecurityTab() {
       {showPasskeys && <SettingsSection
         icon={<Fingerprint size={17} aria-hidden="true" />}
         title={t('account.passkeys')}
-        note={t('account.passkeysText')}
+        note={canAddPasskey ? t('account.passkeysText') : t('account.passkeysDesktopText')}
         hint="account-passkeys"
-        footer={
+        footer={canAddPasskey ? (
           <SettingsFooter>
             <button type="button" className="cl-btn cl-add-accent" onClick={() => setDialog('passkey')}>
               <Fingerprint size={15} aria-hidden="true" /> {t('account.add')}
             </button>
           </SettingsFooter>
-        }
+        ) : undefined}
       >
         {/* While the list loads, an invisible row of the remembered kind holds the room of the first row (rigid layout): built like a real
             passkey row (name, one-line description, tag, remove button) when the user had passkeys, else like the hint row. The hint row
@@ -247,7 +261,7 @@ export default function SecurityTab() {
           <TwoFactorSetup replacing onDone={twoFactorSetupDone} onCancel={closeDialog} />
         </Modal>
       )}
-      {dialog === 'passkey' && (
+      {dialog === 'passkey' && passkeysAvailable && (
         <Modal title={t('account.passkeyAddTitle')} onClose={closeDialog}>
           <WebAuthnRegister onDone={webAuthnRegisterDone} onCancel={closeDialog} />
         </Modal>

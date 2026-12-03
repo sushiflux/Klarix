@@ -96,8 +96,11 @@ public class TwoFactorService(
     }
 
     // Password re-auth instead of only the running session, so a hijacked session cannot quietly
-    // switch 2FA off. Refused completely while an administrator requires 2FA instance-wide.
-    public async Task<AppError?> DisableAsync(int userId, string password)
+    // switch 2FA off. Refused completely while an administrator requires 2FA instance-wide. Where passkeys cannot be used
+    // (the Windows program) it is also refused while the account still has one: with TOTP gone, a passkey would be the only
+    // second factor, the sign-in refuses such an account, and a sole administrator could not get back in. The keys can be
+    // removed first (that endpoint exists in the program), then TOTP can be turned off.
+    public async Task<AppError?> DisableAsync(int userId, string password, bool passkeysAvailable = true)
     {
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.Users.FindAsync(userId);
@@ -106,6 +109,8 @@ public class TwoFactorService(
 
         var settings = await appSettings.GetAllAsync();
         if (settings.SecurityRequire2FA) return new AppError(ErrorCodes.TwoFactorRequiredByAdmin, Messages.SecondFactor.RequiredByAdmin, StatusCodes.Status409Conflict);
+        if (!passkeysAvailable && await db.WebAuthnCredentials.AnyAsync(c => c.UserId == userId))
+            return new AppError(ErrorCodes.TwoFactorBlockedByPasskey, Messages.SecondFactor.DisableBlockedByPasskey, StatusCodes.Status409Conflict);
 
         user.TwoFactorEnabled           = false;
         user.TwoFactorSecret            = null;

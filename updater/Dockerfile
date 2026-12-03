@@ -4,21 +4,18 @@
 #   docker build -f updater/Dockerfile --build-arg KLARIX_CHANNEL=nightly -t klarix-updater .
 #
 # The program is self-contained .NET (no runtime in the image), published for musl; it drives the official docker CLI and the Compose
-# plugin and the PostgreSQL client tools, all of which are copied in from their official images. Everything is pinned by digest: the
-# updater holds the Docker socket, so what runs inside it must not change without a commit. Refresh the digests together with the other
-# dependency checks (a stale pin shows up as a fixable finding in the Trivy scan of the release workflow). A new digest of the Docker or
-# PostgreSQL image also needs new licence texts: updater/licenses/ (README.txt there) and scripts/notices/updater-image.json.
+# plugin, both copied in from their official image. The app's data is one SQLite file: the updater reads, copies and restores it with
+# its own program, started as a short-lived helper container of this same image ("klarix-updater db <verb>", no network, as the app's
+# user), so the image needs no database tools. Everything is pinned by digest: the updater holds the Docker socket, so what runs inside
+# it must not change without a commit. Refresh the digests together with the other dependency checks (a stale pin shows up as a
+# fixable finding in the Trivy scan of the release workflow). A new digest of the Docker image or a new version of the SQLite packages
+# also needs new licence texts: updater/licenses/ (README.txt there) and scripts/notices/updater-image.json.
 
 # Release channel of this build: release | beta | nightly. CI passes it from the tag, the program reports it in its heartbeat.
 ARG KLARIX_CHANNEL=release
 
 # Docker CLI 29 and the Compose plugin (static binaries) from the official image; same source the "docker" image documents.
 FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25 AS docker-cli
-
-# PostgreSQL 19 client tools. pg_dump refuses a server that is newer than itself, so the major must be the one the shipped
-# compose file runs (postgres:19). Alpine 3.24 has client packages for 17 and 18 only (edge has 19), so the binaries come from the
-# official PostgreSQL image, which is built on the same Alpine release.
-FROM postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f AS pg
 
 # Build stage: runs on the build machine's own architecture and cross-publishes for the target (no native AOT, so no cross toolchain).
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2794448a07118a6eaf00f29ab5d2bf44928517ce5ff86505a63a69230374f599 AS build
@@ -39,10 +36,13 @@ COPY backend/Versioning/ backend/Versioning/
 COPY updater/src/ updater/src/
 COPY version.txt /src/version.txt
 # AssemblyName gives the executable the fixed name /app/klarix-updater that the updater itself and the compose file refer to.
+# The native SQLite library (libe_sqlite3.so of the NuGet package SQLite) is not bundled into the single file: the publish puts it next
+# to the program, which loads it from there. The build fails without it.
 RUN dotnet publish updater/Klarix.Updater.csproj -c Release -r "$(cat /rid)" --self-contained --no-restore \
       -p:PublishSingleFile=true -p:PublishTrimmed=true -p:InvariantGlobalization=true -p:DebugType=none -p:AssemblyName=klarix-updater \
       -o /out \
- && test -x /out/klarix-updater
+ && test -x /out/klarix-updater \
+ && test -s /out/libe_sqlite3.so
 # The runtime pack that a self-contained publish bundles carries the licence and the third-party notices of the .NET runtime. A single-file
 # publish does not copy them out, so they are taken from the pack and shipped as /app/licenses/dotnet-runtime. The build fails without them.
 RUN mkdir -p /licenses/dotnet-runtime \
@@ -56,24 +56,19 @@ RUN mkdir -p /licenses/dotnet-runtime \
 FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
 ARG KLARIX_CHANNEL
 # setpriv: the privilege drop of the entrypoint (the BusyBox applet cannot switch user or groups).
-# libstdc++, libgcc: what a self-contained .NET single file needs on musl (OpenSSL, zlib and the CA bundle are already in Alpine's base).
-# The so: entries are the shared libraries the PostgreSQL client binaries from the official image link against.
-# "apk upgrade" first: the pinned base image is a snapshot, and security fixes of Alpine packages (OpenSSL) reach the repository before
+# libstdc++, libgcc: what a self-contained .NET single file needs on musl (OpenSSL, zlib and the CA bundle are already in Alpine's base).# "apk upgrade" first: the pinned base image is a snapshot, and security fixes of Alpine packages (OpenSSL) reach the repository before
 # the next base image is pinned.
 RUN apk upgrade --no-cache \
  && apk add --no-cache setpriv libstdc++ libgcc \
-      so:libedit.so.0 so:libncursesw.so.6 so:libgssapi_krb5.so.2 so:libkrb5.so.3 so:libk5crypto.so.3 so:libcom_err.so.2 \
-      so:libkrb5support.so.0 so:libldap.so.2 so:liblber.so.2 so:libsasl2.so.3 so:libkeyutils.so.1 so:libzstd.so.1 so:liblz4.so.1 \
-      so:libz.so.1 so:libssl.so.3 so:libcrypto.so.3 \
  && mkdir -p /app /update /state /backups /project
 
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
-COPY --from=pg /usr/local/bin/psql /usr/local/bin/pg_dump /usr/local/bin/pg_restore /usr/local/bin/
-COPY --from=pg /usr/local/lib/libpq.so.5* /usr/local/lib/
 
 WORKDIR /app
 COPY --from=build /out/klarix-updater /app/klarix-updater
+# Readable for every user: the helper container runs the program as the app's PUID:PGID.
+COPY --from=build --chmod=644 /out/libe_sqlite3.so /app/libe_sqlite3.so
 COPY --from=build /src/version.txt /app/version.txt
 COPY --chmod=644 LICENSE NOTICE THIRD-PARTY-NOTICES.md /app/
 # The licence texts of everything bundled besides the updater (list: THIRD-PARTY-NOTICES.md, section "Updater image"), readable by every user.

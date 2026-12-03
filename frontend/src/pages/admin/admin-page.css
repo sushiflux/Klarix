@@ -34,6 +34,12 @@
 .cl-account-error { margin-bottom: 1rem; }
 .cl-page-loading { display: flex; justify-content: center; align-items: center; height: 100vh; height: 100dvh; }
 
+/* Notes of the database card: thin accent line at the left edge, tinted surface */
+.cl-srv-note { background: var(--c-surface-2); }
+.cl-srv-note::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--accent-w); background: var(--c-info); }
+.cl-srv-note[data-kind="warn"] { background: var(--c-warning-bg); }
+.cl-srv-note[data-kind="warn"]::before { background: var(--c-warning); }
+
 /* ── Server tab: value colours and ring gauges (tokens only, colours follow the level) ── */
 .cl-srv-value { color: var(--c-text); }
 .cl-srv-value[data-level="ok"]   { color: var(--c-income); }

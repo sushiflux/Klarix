@@ -129,3 +129,40 @@ test('the generated notices say where the source code of each image version is, 
   assert.match(text, /SOURCES\.md/)
   assert.doesNotMatch(text, /[A-Za-z]:\|\/home\/|\/Users\//, 'no machine paths')
 })
+
+// The pre-built Rust programs that Velopack puts into the Windows program, and the WebView2 SDK.
+test('needsOnly follows AND and OR of an SPDX expression', async () => {
+  const { needsOnly } = await import('./generate.ts')
+  assert.equal(needsOnly('MIT OR Apache-2.0', (id) => id === 'MIT'), true)
+  assert.equal(needsOnly('MIT AND Apache-2.0', (id) => id === 'MIT'), false)
+  assert.equal(needsOnly('(MIT OR GPL-2.0-only) AND Zlib', (id) => id === 'MIT' || id === 'Zlib'), true)
+})
+
+test('the Velopack programs list is complete and every licence it needs is allowed and has a text', async () => {
+  const { checkVelopackPrograms } = await import('./generate.ts')
+  assert.deepEqual(checkVelopackPrograms().errors, [])
+})
+
+test('a crate without a licence, with a disallowed licence, listed twice or without a text is refused', async () => {
+  const { checkVelopackPrograms } = await import('./generate.ts')
+  const base = {
+    velopack: { name: 'Velopack programs', version: '1.2.161', license: 'MIT', url: 'https://example.invalid/v', copyright: 'c', source: 's' },
+    native: [],
+  }
+  const crate = (license: string, name = 'a') => ({ name, version: '1.0.0', license, url: 'https://example.invalid/' + name })
+  assert.match(checkVelopackPrograms({ ...base, crates: [crate('')] }).errors.join('\n'), /required/)
+  assert.match(checkVelopackPrograms({ ...base, crates: [crate('GPL-3.0-only')] }).errors.join('\n'), /not on the allowed list/)
+  assert.match(checkVelopackPrograms({ ...base, crates: [crate('MIT'), crate('MIT')] }).errors.join('\n'), /listed twice/)
+  assert.match(checkVelopackPrograms({ ...base, crates: [] }).errors.join('\n'), /no crates/)
+  assert.deepEqual(checkVelopackPrograms({ ...base, crates: [crate('MIT OR GPL-3.0-only')] }).errors, [])
+})
+
+test('the WebView2 SDK and Velopack are in the generated notices with the Microsoft licence of the SDK', async () => {
+  const { readFileSync } = await import('node:fs')
+  const text = readFileSync(new URL('../../THIRD-PARTY-NOTICES.md', import.meta.url), 'utf-8')
+  assert.match(text, /### Microsoft\.Web\.WebView2 \d/)
+  assert.match(text, /### Velopack \d/)
+  assert.match(text, /## Windows program/)
+  assert.match(text, /WebView2 Runtime, which draws the window, is not part of Klarix/)
+  assert.doesNotMatch(text, /Inno Setup|Hosting Bundle|\bIIS\b/)
+})

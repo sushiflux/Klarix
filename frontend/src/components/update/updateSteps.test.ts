@@ -21,9 +21,9 @@ describe('update steps per platform', () => {
     expect(selectUpdateSteps({ platform: 'docker', command: 'c' })).toEqual({ kind: 'docker', command: 'c', imageRef: undefined })
   })
 
-  it('Docker without a command, Windows and other fall back as before', () => {
+  it('Docker without a command, the Windows program and other fall back to the generic steps', () => {
     expect(selectUpdateSteps({ platform: 'docker' })).toEqual({ kind: 'generic' })
-    expect(selectUpdateSteps({ platform: 'windows', image, imageTag: 'beta' })).toEqual({ kind: 'windows' })
+    expect(selectUpdateSteps({ platform: 'windows-desktop', image, imageTag: 'beta' })).toEqual({ kind: 'generic' })
     expect(selectUpdateSteps({ platform: 'other' })).toEqual({ kind: 'generic' })
     expect(selectUpdateSteps({})).toEqual({ kind: 'generic' })
   })

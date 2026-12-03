@@ -43,6 +43,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- SQLite is the one database of the app (decision 2026-12-03). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
+    <!-- Only for the one-time move of an existing PostgreSQL database (backend/Data/Postgres); removed with that code. -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
     <PackageReference Include="Microsoft.ML" Version="6.0.0" />
   </ItemGroup>

@@ -6,7 +6,7 @@ using Klarix.Api.Tests.Support;
 namespace Klarix.Api.Tests.Integration;
 
 // The optional account of a savings goal and a loan: validation, filtering by account, isolation between users
-// and "deleting the account keeps the goal or loan, just without account". PostgreSQL like all full-app tests.
+// and "deleting the account keeps the goal or loan, just without account". SQLite like all full-app tests.
 public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<DefaultApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -64,7 +64,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [InlineData("/api/debts")]
     public async Task The_account_id_is_in_the_json_when_set_and_omitted_when_null(string url)
     {
-        PgTest.Require();
         var me = await NewUserAsync("shape-" + url[5..]);
         var accountId = await NewAccountAsync(me, "Girokonto");
         object Body(string name, int? id) => url == "/api/goals" ? GoalBody(name, id) : DebtBody(name, id);
@@ -86,7 +85,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [InlineData("/api/debts")]
     public async Task A_request_without_account_id_still_works_and_update_can_set_and_clear_it(string url)
     {
-        PgTest.Require();
         var me = await NewUserAsync("setclear-" + url[5..]);
         var accountId = await NewAccountAsync(me, "Tagesgeld");
         object Body(string name, int? id) => url == "/api/goals" ? GoalBody(name, id) : DebtBody(name, id);
@@ -116,7 +114,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [InlineData("/api/debts")]
     public async Task An_account_of_another_user_or_a_missing_one_is_a_field_error_with_a_concrete_message(string url)
     {
-        PgTest.Require();
         var me = await NewUserAsync("val-me-" + url[5..]);
         var other = await NewUserAsync("val-other-" + url[5..]);
         var foreign = await NewAccountAsync(other, "Fremdes Konto");
@@ -144,7 +141,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [Fact]
     public async Task The_account_error_comes_together_with_the_other_field_errors()
     {
-        PgTest.Require();
         var me = await NewUserAsync("val-together");
 
         using var client = app.Client(bearer: me.Token);
@@ -163,7 +159,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [InlineData("/api/debts")]
     public async Task The_account_filter_returns_that_accounts_items_plus_the_unassigned_ones(string url)
     {
-        PgTest.Require();
         var me = await NewUserAsync("filter-" + url[5..]);
         var a = await NewAccountAsync(me, "A");
         var b = await NewAccountAsync(me, "B");
@@ -182,7 +177,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [InlineData("/api/debts")]
     public async Task Another_users_account_id_leaks_nothing_and_users_never_see_each_others_items(string url)
     {
-        PgTest.Require();
         var me = await NewUserAsync("iso-me-" + url[5..]);
         var other = await NewUserAsync("iso-other-" + url[5..]);
         var myAccount = await NewAccountAsync(me, "Mein Konto");
@@ -211,7 +205,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [InlineData("/api/debts")]
     public async Task Deleting_the_account_keeps_the_item_without_account(string url)
     {
-        PgTest.Require();
         var me = await NewUserAsync("setnull-" + url[5..]);
         var doomed = await NewAccountAsync(me, "Wird gelöscht");
         var kept = await NewAccountAsync(me, "Bleibt");
@@ -235,7 +228,6 @@ public sealed class GoalDebtAccountTests(DefaultApp app) : IClassFixture<Default
     [Fact]
     public async Task Deleting_a_user_with_accounts_goals_and_loans_works()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var doomed = await NewUserAsync("user-delete");
         var account = await NewAccountAsync(doomed, "Konto");

@@ -49,6 +49,11 @@ public static partial class Messages
         public static readonly Msg SecurityKeyResponseBroken = new(
             "Die Antwort des Sicherheitsschlüssels ist unvollständig oder beschädigt.",
             "The response of the security key is incomplete or damaged.");
+        // Windows program: the account's only second factor is a passkey or security key, which cannot be used there. Signing in
+        // with the password alone would weaken the protection the owner of the account chose, so the sign-in is refused.
+        public static readonly Msg PasskeyOnlyUnavailable = new(
+            "Dieses Konto ist nur mit einem Passkey oder Sicherheitsschlüssel als zweitem Faktor geschützt. Passkeys funktionieren im Windows-Programm nicht, deshalb ist die Anmeldung hier gesperrt: Mit dem Passwort allein wäre das Konto schwächer geschützt. So geht es weiter: Melde dich dort an, wo Passkeys funktionieren (zum Beispiel im Browser auf dem Server), und richte zusätzlich eine Authenticator-App ein (Benutzermenü oben rechts, Einstellungen, Tab „Sicherheit“, Bereich „Zwei-Faktor-Authentifizierung“, „Aktivieren“). Oder bitte einen Administrator, die Zwei-Faktor-Anmeldung dieses Kontos zurückzusetzen.",
+            "This account is protected only by a passkey or security key as its second factor. Passkeys do not work in the Windows program, so signing in here is blocked: with the password alone the account would be less protected. How to continue: sign in where passkeys work (for example in the browser on the server) and also set up an authenticator app (user menu at the top right, Settings, \"Security\" tab, \"Two-factor authentication\" section, \"Turn on\"). Or ask an administrator to reset the two-factor sign-in of this account.");
         public static readonly Msg SecurityKeyNotAccepted = new(
             "Sicherheitsschlüssel wurde nicht akzeptiert.",
             "The security key was not accepted.");
@@ -136,6 +141,11 @@ public static partial class Messages
         public static readonly Msg RequiredByAdmin = new(
             "Zwei-Faktor-Anmeldung ist vom Administrator für alle Konten vorgeschrieben und kann nicht deaktiviert werden.",
             "Two-factor sign-in is required for all accounts by the administrator and cannot be turned off.");
+        // Windows program: the account has a passkey or security key, which cannot be used there. Without the authenticator app the
+        // account would have only that key as its second factor and could not sign in to the program any more.
+        public static readonly Msg DisableBlockedByPasskey = new(
+            "Die Authenticator-App bleibt eingeschaltet: Dieses Konto hat auch einen Passkey oder Sicherheitsschlüssel, und der funktioniert im Windows-Programm nicht. Ohne die Authenticator-App könntest du dich hier nicht mehr anmelden. So geht es weiter: Entferne zuerst die gespeicherten Passkeys und Sicherheitsschlüssel (Benutzermenü oben rechts, Einstellungen, Tab „Sicherheit“, Bereich „Sicherheitsschlüssel und Passkeys“) und schalte die Authenticator-App danach aus.",
+            "The authenticator app stays on: this account also has a passkey or security key, and that does not work in the Windows program. Without the authenticator app you could no longer sign in here. How to continue: first remove the stored passkeys and security keys (user menu at the top right, Settings, \"Security\" tab, \"Security keys and passkeys\" section), then turn the authenticator app off.");
 
         public static readonly Msg RegistrationExpired = new(
             "Registrierung abgelaufen (5 Minuten). Bitte erneut starten.",

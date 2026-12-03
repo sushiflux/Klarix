@@ -206,7 +206,7 @@ public sealed class UpdateExchangeTests : IDisposable
     [Fact]
     public void A_heartbeat_of_another_protocol_is_present_but_not_ok_so_the_app_can_say_update_the_updater()
     {
-        var json = $$"""{ "schema": 2, "protocol": 2, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(Now)}}", "somethingNew": true }""";
+        var json = $$"""{ "schema": 1, "protocol": 1, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(Now)}}", "somethingNew": true }""";
         UpdateTestData.Write(_dir.Path, UpdateProtocol.HeartbeatFileName, System.Text.Encoding.UTF8.GetBytes(json));
 
         var state = Exchange().ReadUpdater();
@@ -220,7 +220,7 @@ public sealed class UpdateExchangeTests : IDisposable
     [Fact]
     public void A_stale_heartbeat_of_another_protocol_is_no_updater_at_all()
     {
-        var json = $$"""{ "schema": 2, "protocol": 2, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(Now.AddMinutes(-10))}}" }""";
+        var json = $$"""{ "schema": 1, "protocol": 1, "version": "v2099.2.1.0.4", "heartbeatAt": "{{UpdateTestData.Ts(Now.AddMinutes(-10))}}" }""";
         UpdateTestData.Write(_dir.Path, UpdateProtocol.HeartbeatFileName, System.Text.Encoding.UTF8.GetBytes(json));
 
         Assert.False(Exchange().ReadUpdater().Present);
@@ -229,7 +229,7 @@ public sealed class UpdateExchangeTests : IDisposable
     [Theory]
     [InlineData("not json")]
     [InlineData("{}")]
-    [InlineData("""{ "schema": 1, "protocol": 1, "version": "v2099.1.5.1.1" }""")]
+    [InlineData("""{ "schema": 2, "protocol": 2, "version": "v2099.1.5.1.1" }""")]
     public void A_malformed_heartbeat_is_no_updater_and_is_reported_once(string content)
     {
         UpdateTestData.Write(_dir.Path, UpdateProtocol.HeartbeatFileName, System.Text.Encoding.UTF8.GetBytes(content));
@@ -284,7 +284,7 @@ public sealed class UpdateExchangeTests : IDisposable
         var exchange = Exchange();
         var good = System.Text.Encoding.UTF8.GetString(UpdateProtocol.Serialize(UpdateTestData.Status("running", Now)));
 
-        UpdateTestData.Write(_dir.Path, UpdateProtocol.StatusFileName, System.Text.Encoding.UTF8.GetBytes(good.Replace("\"schema\":1", "\"schema\":1,\"extra\":1")));
+        UpdateTestData.Write(_dir.Path, UpdateProtocol.StatusFileName, System.Text.Encoding.UTF8.GetBytes(good.Replace("\"schema\":2", "\"schema\":2,\"extra\":1")));
         Assert.Null(exchange.ReadStatus());
 
         UpdateTestData.Write(_dir.Path, UpdateProtocol.StatusFileName, System.Text.Encoding.UTF8.GetBytes(good.Replace("\"running\"", "\"exploded\"")));

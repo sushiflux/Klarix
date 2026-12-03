@@ -1,0 +1,8 @@
+SQLite 3.53.4, the native library e_sqlite3 (libe_sqlite3.so next to /app/klarix-updater), from the NuGet package SQLite 3.53.4.
+The licence file of that package, unchanged:
+
+
+SQLite is Public Domain
+
+https://sqlite.org/copyright.html
+

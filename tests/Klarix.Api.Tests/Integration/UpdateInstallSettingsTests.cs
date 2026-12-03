@@ -19,7 +19,6 @@ public sealed class UpdateInstallSettingsTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task The_settings_carry_the_frequency_and_not_the_removed_members()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var settings = (await GetSettingsAsync(admin)).AsObject();
@@ -32,7 +31,6 @@ public sealed class UpdateInstallSettingsTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task The_frequency_can_be_saved_and_is_in_the_audit_trail_by_name()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var response = await ApiHelpers.SaveSettingsAsync(app, admin, await app.StepUpAsync(admin), s => s["updateCheckFrequency"] = "weekly");
@@ -47,7 +45,6 @@ public sealed class UpdateInstallSettingsTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task An_older_page_that_still_sends_the_old_members_changes_nothing_and_gets_no_error()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.SaveSettingsAsync(app, admin, await app.StepUpAsync(admin), s => s["updateCheckFrequency"] = "daily");
 
@@ -71,7 +68,6 @@ public sealed class UpdateInstallSettingsTests(DefaultApp app) : IClassFixture<D
     [InlineData("start ")]
     public async Task A_frequency_that_is_not_one_of_the_four_is_a_validation_error(string value)
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var response = await ApiHelpers.SaveSettingsAsync(app, admin, await app.StepUpAsync(admin), s => s["updateCheckFrequency"] = value);
@@ -83,7 +79,6 @@ public sealed class UpdateInstallSettingsTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task A_stored_old_switch_that_was_off_reads_as_manual()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await app.ExecuteSqlAsync("DELETE FROM \"SystemSettings\" WHERE \"Key\" = 'update.checkFrequency'");
         await app.ExecuteSqlAsync("INSERT INTO \"SystemSettings\" (\"Key\", \"Value\") VALUES ('update.checkEnabled', 'false') ON CONFLICT (\"Key\") DO UPDATE SET \"Value\" = 'false'");
@@ -98,7 +93,6 @@ public sealed class UpdateInstallSettingsTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task A_normal_user_does_not_see_the_update_settings_at_all()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(app, admin, "pt-bert");
         var user = (await ApiHelpers.LoginAsync(app, "pt-bert")).Token;

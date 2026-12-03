@@ -30,7 +30,7 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
         // Account/Category/Debt/Goal/Lender (and RecurringTransaction) are directly cascade-owned by
         // User and are themselves referenced (SetNull) by Transaction/RecurringTransaction/
         // BankConnection/CategoryRule/Budget, so each is reachable from User via two paths.
-        // PostgreSQL accepts that. UserService.DeleteAsync still deletes them explicitly before
+        // SQLite (and PostgreSQL before it) accept that. UserService.DeleteAsync still deletes them explicitly before
         // removing the user, so the order of the deletes never depends on the DB-level cascade.
         const DeleteBehavior userOwnedHubDelete = DeleteBehavior.Cascade;
 
@@ -284,12 +284,8 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
         // Last changelog version this user has seen in "What's new" (see WhatsNewService).
         b.Entity<ApplicationUser>().Property(u => u.WhatsNewSeenVersion).HasMaxLength(40);
 
-        // jsonb on PostgreSQL; the SQLite test databases keep the default text mapping for string?.
-        if (Database.IsNpgsql())
-        {
-            b.Entity<ApplicationUser>().Property(u => u.DashboardLayoutJson).HasColumnType("jsonb");
-            b.Entity<ApplicationUser>().Property(u => u.CountdownItemsJson).HasColumnType("jsonb");
-        }
+        // Provider-specific column types (jsonb of the frozen PostgreSQL history) live in the provider's own context, so this
+        // shared model names no provider. Under SQLite both JSON columns are TEXT.
     }
 
     // The audit trail is append-only: rows may be added, never changed or removed through the
@@ -301,14 +297,50 @@ public abstract class AppDbContext(DbContextOptions options) : DbContext(options
             throw new InvalidOperationException("Das Aktivitätslog ist nur anhängend: Einträge werden weder geändert noch gelöscht.");
     }
 
+    // PostgreSQL numeric(p,s) rounded every amount to s places on write (half away from zero) and refused numbers that do not
+    // fit. SQLite stores a decimal as text and does neither, so the app does it before every write, for every decimal property
+    // with a configured scale. Not a value converter: a converter would also round query parameters (e.g. the bounds of the
+    // 2 % tolerance) and change results. Properties without a precision (balances reported by the bank) stay exact, like
+    // numeric without (p,s). ExecuteUpdate bypasses this; a bulk update that writes amounts must round them itself.
+    private void NormalizeDecimals()
+    {
+        foreach (var entry in ChangeTracker.Entries())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified)) continue;
+            foreach (var property in entry.Properties)
+            {
+                var meta = property.Metadata;
+                if (meta.ClrType != typeof(decimal) && meta.ClrType != typeof(decimal?)) continue;
+                if (meta.GetScale() is not int scale || property.CurrentValue is not decimal value) continue;
+
+                var rounded = decimal.Round(value, scale, MidpointRounding.AwayFromZero);
+                if (meta.GetPrecision() is int precision && !FitsIntegerDigits(rounded, precision - scale))
+                    throw new DbUpdateException(
+                        $"Betrag außerhalb des Bereichs numeric({precision},{scale}): {entry.Metadata.ClrType.Name}.{meta.Name}");
+                if (rounded != value) property.CurrentValue = rounded;
+            }
+        }
+    }
+
+    // True when |value| < 10^digits, i.e. the value has at most that many digits before the decimal point.
+    private static bool FitsIntegerDigits(decimal value, int digits)
+    {
+        if (digits >= 28) return true;   // every decimal fits
+        var limit = 1m;
+        for (var i = 0; i < digits; i++) limit *= 10m;
+        return Math.Abs(value) < limit;
+    }
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
+        NormalizeDecimals();
         GuardAppendOnlyLog();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
     public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
     {
+        NormalizeDecimals();
         GuardAppendOnlyLog();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }

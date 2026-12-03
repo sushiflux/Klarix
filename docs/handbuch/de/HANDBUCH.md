@@ -1,7 +1,7 @@
 ---
 title: Klarix
 subtitle: Handbuch
-tagline: Dein Haushaltsbuch auf deinem eigenen Server – so richtest du Klarix ein und nutzt es im Alltag.
+tagline: Dein Haushaltsbuch auf deinem eigenen Rechner – als Windows-Programm, mit Docker oder auf Unraid. So richtest du Klarix ein und nutzt es im Alltag.
 version: auto
 date: auto
 status: Entwurf zum nächsten Release
@@ -11,7 +11,7 @@ lang: de
 
 # 1 Was Klarix für dich tut {#start}
 
-Klarix ist ein **Haushaltsbuch**, das du selbst betreibst. Es läuft auf einem eigenen Server – zum Beispiel einem kleinen Heimserver (NAS) oder einem Rechner im Büro – und du öffnest es im Browser.
+Klarix ist ein **Haushaltsbuch**, das du selbst betreibst. Du installierst es als **Programm auf einem Windows-11-PC** oder lässt es auf einem eigenen Server laufen – zum Beispiel einem kleinen Heimserver (NAS) oder einem Rechner im Büro. Auf dem Server öffnest du es im Browser, das Windows-Programm hat ein eigenes Fenster.
 
 Das kann Klarix:
 
@@ -22,7 +22,7 @@ Das kann Klarix:
 - **Auffälliges finden:** Klarix meldet ungewöhnlich hohe Ausgaben und Abos, die teurer geworden sind.
 - **Mit mehreren Personen nutzen:** Jede Person hat ein eigenes Konto mit eigenen Daten. Du kannst sie mit Passwort, Authenticator-Code oder Passkey schützen.
 
-Deine Daten bleiben auf deinem Server. Klarix schickt sie nicht an Dritte (Kapitel {{chapter:privacy}}).
+Deine Daten bleiben auf deinem Rechner oder Server. Klarix schickt sie nicht an Dritte (Kapitel {{chapter:privacy}}).
 
 > [!HINWEIS] Dieses Handbuch beschreibt, was Klarix heute kann. Es nennt nur Funktionen, die eingebaut sind.
 
@@ -39,10 +39,10 @@ Deine Daten bleiben auf deinem Server. Klarix schickt sie nicht an Dritte (Kapit
 
 Beim allerersten Aufruf gibt es noch kein Konto. Klarix hat bewusst kein Standardkonto wie „admin/admin“. Du richtest das erste Konto selbst ein. Es bekommt die Rolle **Administrator** (Kapitel {{chapter:admin}}).
 
-Damit nicht jeder, der die Adresse kennt, das erste Konto anlegen kann, brauchst du einen **Setup-Code**. Das ist ein Code aus 32 Zeichen, den Klarix bei jedem Start in sein Log und in eine Datei schreibt, solange noch kein Konto existiert.
+Damit nicht jeder, der die Adresse kennt, das erste Konto anlegen kann, brauchst du bei Docker und Unraid einen **Setup-Code**. Im Windows-Programm brauchst du keinen (Abschnitt 16.4). Das ist ein Code aus 32 Zeichen, den Klarix bei jedem Start in sein Log und in eine Datei schreibt, solange noch kein Konto existiert.
 
 1. Öffne Klarix im Browser, zum Beispiel unter `http://dein-server:8080`.
-2. Hole dir den Code. Bei Docker und Unraid steht er im **Log** von Klarix (Abschnitt 16.2 und 16.3). Die Zeile beginnt mit „Ersteinrichtung offen“. Alternativ liegt er in der Datei `setup-code.txt` im Datenordner. Bei Docker ist das `/data/setup-code.txt`, bei Unraid `/mnt/user/appdata/klarix/setup-code.txt`, beim Windows-Installer `klarix-data\setup-code.txt` im Installationsordner. Beim Windows-Installer gibt es kein sichtbares Log, dort nimmst du die Datei.
+2. Hole dir den Code. Bei Docker und Unraid steht er im **Log** von Klarix (Abschnitt 16.2 und 16.3). Die Zeile beginnt mit „Ersteinrichtung offen“. Alternativ liegt er in der Datei `setup-code.txt` im Datenordner. Bei Docker ist das `/data/setup-code.txt`, bei Unraid in deinem App-Data-Ordner, zum Beispiel `/mnt/cache/appdata/klarix/setup-code.txt`.
 3. Kopiere den Code. Er sieht so aus: `XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX`.
 4. Trage in Klarix Benutzername, Passwort (zweimal) und den Setup-Code ein ({{fig:login-setup}}).
 5. Klicke auf **Einrichten und anmelden**.
@@ -680,7 +680,7 @@ Zum Entfernen klickst du neben dem Namen auf das Papierkorb-Symbol und bestätig
 
 Die Passwortabfrage schützt dich: Wer nur kurz Zugriff auf eine offene Sitzung hat, kann so keinen eigenen Schlüssel für dein Konto hinterlegen.
 
-> [!HINWEIS] Passkeys und Sicherheitsschlüssel brauchen eine Verbindung über **HTTPS** und einen echten Namen für den Server, keine reine IP-Adresse. Dein Browser meldet, wenn das fehlt.
+> [!HINWEIS] Passkeys und Sicherheitsschlüssel brauchen eine Verbindung über **HTTPS** und einen echten Namen für den Server, keine reine IP-Adresse. Dein Browser meldet, wenn das fehlt. Im Windows-Programm (Abschnitt 16.4) gibt es keine Passkeys.
 
 ## 13.6 Hilfe und Info
 
@@ -721,7 +721,7 @@ Das bedeuten die Zustände:
 | Update fehlgeschlagen · Eingriff nötig | Auch die Rückkehr zur alten Version ist gescheitert. Du musst selbst eingreifen (Abschnitt 19.4). |
 | Update unterbrochen · nichts zurückgesetzt | Der Updater wurde mitten im Update angehalten und hat beim Neustart bewusst nichts zurückgesetzt, weil Klarix inzwischen von Hand geändert wurde (Abschnitt 14.5). |
 
-Installierst du Updates von Hand (Unraid, Windows Server oder Docker Compose ohne Updater), öffnet **Details** ein Fenster mit den Schritten für deine Plattform. Einen Knopf **Aktualisieren** gibt es dort nicht.
+Installierst du Updates von Hand (Unraid oder Docker Compose ohne Updater), öffnet **Details** ein Fenster mit den Schritten für deine Plattform. Einen Knopf **Aktualisieren** gibt es dort nicht.
 
 # 14 App-Administration {#admin}
 
@@ -729,7 +729,7 @@ Die **App-Administration** ist nur für Benutzer mit der Rolle **Administrator**
 
 ![Die App-Administration](bilder/admin-general.png "Die Reiter der App-Administration, die Karten Module und Ankündigungs-Banner und der Knopf Speichern, nummeriert von 1 bis 4")
 
-Die Seite hat sechs **Reiter** ({{fig:admin-general}}, Nummer 1): **Module und Ankündigung**, **Sicherheit**, **System**, **Server**, **Benutzer** und **Aktivitätslog**. Der gewählte Reiter steht in der Adresse. Ein Neuladen bringt dich zurück an dieselbe Stelle.
+Die Seite hat sechs **Reiter** ({{fig:admin-general}}, Nummer 1): **Module und Ankündigung**, **Sicherheit**, **System**, **Server**, **Benutzer** und **Aktivitätslog**. Im Windows-Programm heißt der Reiter **Server** **Programm** (Abschnitt 16.4). Der gewählte Reiter steht in der Adresse. Ein Neuladen bringt dich zurück an dieselbe Stelle.
 
 > [!WARNUNG] Änderungen betreffen alle Benutzer. Deshalb fragt Klarix vor dem Speichern und bei Aktionen an Benutzern **dein Passwort erneut** ab (Abschnitt 14.8).
 
@@ -766,14 +766,14 @@ Auf dem Reiter **System** ({{fig:admin-system}}):
 
 - **Wartungsmodus** (Nummer 1): Solange er aktiv ist, können nur Administratoren Klarix benutzen. Alle anderen sehen deine **Nachricht**. Die Anmeldung bleibt offen, damit du dich als Administrator einloggen und den Modus wieder ausschalten kannst.
 - **Updates** (Nummer 2): Hier legst du fest, wie oft Klarix nach neuen Versionen sucht. Außerdem siehst du den **Kanal**, die installierte Version und die Art der Installation (Abschnitt 14.5).
-- **Datenbank:** zeigt, mit welcher Datenbank Klarix gerade verbunden ist. Das Passwort zeigt Klarix nie. Du kannst die Verbindung hier nicht ändern. Sie wird beim Start über Einstellungen des Servers festgelegt (Kapitel {{chapter:install}}).
+- **Datenbank:** zeigt, in welcher SQLite-Datei Klarix seine Daten speichert (`klarix.db` im Datenordner). Den Ort kannst du hier nicht ändern. Er folgt aus den Einstellungen des Servers (Kapitel {{chapter:install}}). Größe, Sicherungen und den Knopf **Jetzt sichern** findest du auf dem Reiter **Server** (Abschnitt 14.7).
 - **Zwischenspeicher leeren:** leert gemerkte Sicherheitsdaten, den Wartungsstatus, das Ergebnis der Update-Prüfung und die gelesenen Neuigkeiten.
 
 ![Die Systemeinstellungen](bilder/admin-system.png "Die Karten Wartungsmodus, Updates, Datenbank und Zwischenspeicher")
 
 ## 14.5 Updates
 
-Klarix sucht selbst nach neuen Versionen und zeigt dir, wenn es eine gibt. Wie du sie installierst, hängt davon ab, wie du Klarix betreibst. Mit Docker Compose und dem Updater genügt ein Klick (Abschnitt 16.8). Sonst führst du die Schritte von Hand aus.
+Klarix sucht selbst nach neuen Versionen und zeigt dir, wenn es eine gibt. Wie du sie installierst, hängt davon ab, wie du Klarix betreibst. Mit Docker Compose und dem Updater genügt ein Klick (Abschnitt 16.8), im Windows-Programm ebenfalls (Abschnitt 16.4). Sonst führst du die Schritte von Hand aus.
 
 Für die Suche fragt Klarix nur `api.github.com` ab. Es sendet keine Daten deiner Installation.
 
@@ -789,7 +789,7 @@ Du findest sie in der App-Administration auf dem Reiter **System**, in der Karte
   Mit **Speichern** übernimmst du die Wahl (Abschnitt 14.8). Der Knopf **Jetzt nach Updates suchen** funktioniert immer, auch bei **Nur manuell**.
 - **Kanal:** Der Kanal bestimmt, welche Versionen du siehst. Du kannst ihn hier nicht ändern, denn der **Image-Tag** gibt ihn vor. Die Karte sagt zum Beispiel „festgelegt durch den Image-Tag `latest`“. Der Kanal Release sieht nur Releases. Beta sieht Betas und Releases. Nightly sieht alles. Auf eine ältere Version weist Klarix dich nie hin. Den Kanal wechselst du, indem du den Tag änderst (Abschnitt 16.2). Wechselst du zu einem stabileren Kanal, bleibt die laufende Version, bis dort eine neuere erscheint.
 - **Installierte Version:** die Version, die gerade läuft.
-- **Installation:** wie Updates bei dir installiert werden. Hier steht „Mit einem Klick (Updater …)“, „Von Hand, die Schritte stehen im Update-Fenster“, „Über den Docker-Reiter von Unraid“ oder „Mit dem neuen Installer“. Steht dort „Von Hand (der Updater ist nicht bereit)“, läuft der Updater, meldet sich aber nicht bereit (Abschnitt 19.4). Steht dort „Von Hand: Klarix darf den Austauschordner des Updaters nicht lesen …“, haben Klarix und der Updater verschiedene `PUID` oder `PGID` (Abschnitte 16.8 und 19.4).
+- **Installation:** wie Updates bei dir installiert werden. Hier steht „Mit einem Klick (Updater …)“, „Von Hand, die Schritte stehen im Update-Fenster“, „Über den Docker-Reiter von Unraid“ oder „Das Programm lädt Updates selbst herunter und installiert sie mit einem Klick“ (Windows-Programm, Abschnitt 16.4). Steht dort „Von Hand (der Updater ist nicht bereit)“, läuft der Updater, meldet sich aber nicht bereit (Abschnitt 19.4). Steht dort „Von Hand: Klarix darf den Austauschordner des Updaters nicht lesen …“, haben Klarix und der Updater verschiedene `PUID` oder `PGID` (Abschnitte 16.8 und 19.4).
 - **Was ist neu** öffnet die Neuigkeiten. **Zum Update-Bereich** führt zur Karte in „Hilfe und Info“ (Abschnitt 13.6).
 
 In einem abgeschotteten Netz stellst du die Suche auf **Nur manuell** und klickst nicht auf **Nach Updates suchen**. Dann baut Klarix keine Verbindung zu GitHub auf. Ein Update per Klick braucht trotzdem Zugang zu GitHub und zur Image-Registry.
@@ -813,7 +813,7 @@ Die Schritte von Hand:
 
 - **Unraid:** Öffne den Reiter **Docker**, wähle **Check for Updates** und klicke beim Container auf **Update**. Das Feld **Repository** des Containers muss `ghcr.io/sushiflux/klarix:<Tag>` heißen. Der Tag legt den Kanal fest: `nightly`, `beta` oder `latest` (Release).
 - **Docker Compose ohne Updater:** Führe `docker compose pull && docker compose up -d` aus. Die Zeile `image:` in der Compose-Datei muss dasselbe Image mit dem passenden Tag nennen. Mach vorher eine Sicherung (Kapitel {{chapter:backup}}).
-- **Windows:** Führe den neuen Installer aus (Abschnitt 16.4).
+- **Windows-Programm:** Das Programm lädt Updates selbst und installiert sie nach deinem Klick (Abschnitt 16.4).
 
 Bei Docker Compose ohne Updater sieht das Fenster so aus ({{fig:update-manual}}). Es zeigt die Befehle zum Kopieren und hat keinen Knopf **Aktualisieren**:
 
@@ -842,17 +842,19 @@ Diese fünf Schritte zeigt das Fenster:
 | Schritt | Was geschieht |
 |---|---|
 | Image laden | Der Updater prüft zuerst, ob alles in Ordnung ist (siehe unten). Dann lädt er die neue Version herunter. Klarix läuft dabei noch. |
-| Sicherung | Klarix wird angehalten, damit nichts mehr geschrieben wird. Der Updater sichert die Datenbank in eine Datei. |
-| Sicherung prüfen | Der Updater spielt die Sicherung zur Probe in eine zweite Datenbank ein. Nur eine Sicherung, die sich zurückspielen lässt, zählt. |
+| Sicherung | Klarix wird angehalten, damit nichts mehr geschrieben wird. Der Updater sichert die Datenbank in eine Datei im Sicherungsordner. |
+| Smart App Control | Schutzfunktion von Windows 11, die unbekannte, nicht signierte Programme gar nicht erst starten lässt (Abschnitt 16.4) |
+| SmartScreen | Schutzfunktion von Windows, die vor Programmen warnt, die noch kaum jemand heruntergeladen hat (Abschnitt 16.4) |
+| Sicherung prüfen | Der Updater prüft die Sicherung: ihre Integrität, die Verknüpfungen zwischen den Tabellen und ob Migrationsverlauf und Zeilen je Tabelle mit der Datenbank übereinstimmen. Nur eine geprüfte Sicherung zählt. |
 | Neustart | Die neue Version startet. Sie baut die Datenbank bei Bedarf um. |
 | Funktionsprüfung | Der Updater wartet, bis die neue Version gesund meldet und die richtige Versionsnummer nennt. Danach räumt er auf. |
 
 **Was der Updater vor jeder Änderung prüft.** Findet er ein Problem, bricht er ab und ändert nichts. Das Fenster zeigt dann **Update nicht installiert** mit einer Erklärung. Er prüft unter anderem:
 
-- Docker und die Datenbank sind erreichbar.
+- Docker ist erreichbar, und die Datenbankdatei `klarix.db` liegt im Datenordner von Klarix.
 - Die gewünschte Version steht in der Liste der veröffentlichten Versionen, gehört zu deinem Kanal und ist **neuer** als die laufende. Klarix wechselt nie auf eine ältere Version.
-- Im Sicherungsordner ist Platz für das Dreifache der Datenbankgröße. Im Datenspeicher der Datenbank (PostgreSQL) ist Platz für das Doppelte.
-- Die Compose-Datei nennt für Klarix einen Kanal-Tag (`latest`, `beta` oder `nightly`) und keine feste Versionsnummer.
+- Im Sicherungsordner ist Platz für das Doppelte der Datenbankgröße (Datenbank samt Schreibprotokoll). Im Datenordner von Klarix ist Platz für eine Kopie der Datenbank plus 10 MB, denn beim Zurücksetzen entsteht dort eine Kopie.
+- Die Compose-Datei nennt für Klarix einen Kanal-Tag (`latest` oder `nightly`) und keine feste Versionsnummer.
 - Die Compose-Datei benutzt für die Daten von Klarix benannte Volumes oder absolute Pfade, keine relativen Ordner wie `./data`. Sonst bekäme die neue Version leere Daten.
 - Auf einem Debian- oder Ubuntu-Rechner steht kein Neustart des Rechners aus.
 
@@ -862,7 +864,7 @@ Diese fünf Schritte zeigt das Fenster:
 2. Er stellt die Datenbank auf den Stand vor dem Update zurück, aus der geprüften Kopie. Das geschieht immer, sobald die neue Version einmal gestartet war, auch wenn sie keine Umbauten an der Datenbank gemacht hat. Denn Klarix ändert beim Start auch ohne Umbau einzelne Daten.
 3. Er wartet, bis die alte Version wieder gesund ist.
 
-Das Fenster zeigt dann **Update fehlgeschlagen** ({{fig:update-failed}}) und auf der Karte „{Version} läuft wieder“. Die Daten sind auf dem Stand vor dem Update. **Was du in der kurzen Zeit eingegeben hast, in der die neue Version lief, ist weg.** Diese Zeit ist kurz: Sie reicht vom Start der neuen Version bis zum Erkennen des Fehlers, höchstens so lange wie die Wartezeit der Funktionsprüfung (Standard 300 Sekunden). Der Datenbankstand der fehlgeschlagenen Version bleibt zur Fehlersuche als zusätzliche Datenbank erhalten, bis das nächste Update gelingt.
+Das Fenster zeigt dann **Update fehlgeschlagen** ({{fig:update-failed}}) und auf der Karte „{Version} läuft wieder“. Die Daten sind auf dem Stand vor dem Update. **Was du in der kurzen Zeit eingegeben hast, in der die neue Version lief, ist weg.** Diese Zeit ist kurz: Sie reicht vom Start der neuen Version bis zum Erkennen des Fehlers, höchstens so lange wie die Wartezeit der Funktionsprüfung (Standard 300 Sekunden). Die Datenbankdatei der fehlgeschlagenen Version bleibt zur Fehlersuche im Datenordner als `klarix.db.failed-<Zeitstempel>` erhalten, bis das nächste Update gelingt.
 
 ![Das Fenster nach einem fehlgeschlagenen Update](bilder/update-failed.png "Das Fenster Update fehlgeschlagen mit der Fehlermeldung, den fünf Schritten und den zwei Zeilen der Rückkehr")
 
@@ -878,21 +880,20 @@ Misslingt auch die Rückkehr, zeigt Klarix **Update fehlgeschlagen: Eingriff nö
 
 **Hast du Klarix in der Zwischenzeit von Hand geändert**, ändert der Updater beim nächsten Start **nichts**. Das betrifft zum Beispiel `docker compose pull && docker compose up -d` auf eine andere Version oder eine Rückkehr zur alten Version mit neu erstelltem Container. Der Updater erkennt, dass Klarix nicht mehr so eingerichtet ist, wie das Update es verlassen hat. Er tauscht und löscht dann keine Datenbank. Er startet, stoppt und erstellt keinen Container. Er ändert kein Image und keinen Tag und löscht keine Sicherung. Klarix läuft so weiter, wie du es jetzt eingerichtet hast. Das Update endet als **Update unterbrochen · nichts zurückgesetzt**, das Fenster heißt „Update auf {Version} unterbrochen, der Updater hat nichts zurückgesetzt“, der Code ist `updater.recovery_skipped`. Dasselbe passiert, wenn die neue Version nicht gesund läuft und der letzte Schritt des Updates mehr als eine Stunde zurückliegt. Die Datenbank wird dann nicht zurückgetauscht, weil seitdem Daten hinzugekommen sein können. Ein Neustart des Rechners oder von Docker zählt nicht als Änderung von Hand: Er startet die Container nur neu, und der Updater stellt wie oben wieder her.
 
-Was übrig bleibt und was du tust, steht im Protokoll des Updaters (`docker compose logs updater`). Dort sind die Reste des Updates aufgelistet, zum Beispiel die Kopie der Datenbank von vor dem Update, eine Datenbank mit `_failed_` im Namen, der Image-Tag `klarix-rollback` und Sicherungen. Zu jedem Rest steht der Befehl, der ihn entfernt. Du musst nichts davon entfernen. Danach kann ein neues Update laufen.
+Was übrig bleibt und was du tust, steht im Protokoll des Updaters (`docker compose logs updater`). Dort sind die Reste des Updates aufgelistet, zum Beispiel eine Datei `klarix.db.failed-…` im Datenordner, der Image-Tag `klarix-rollback` und Sicherungen. Zu jedem Rest steht der Befehl, der ihn entfernt. Du musst nichts davon entfernen. Danach kann ein neues Update laufen.
 
 Wird der Updater während dieser Wiederherstellung noch einmal angehalten, beginnt sie beim nächsten Start von vorn. Ein neuerer Updater übernimmt auch ein Update, das ein älterer Updater unfertig hinterlassen hat.
 
 Im Aktivitätslog stehen dazu die Einträge **Update angefordert**, **Update installiert**, **Update nicht installiert**, **Update fehlgeschlagen, alte Version wiederhergestellt** und **Update fehlgeschlagen, Wiederherstellung fehlgeschlagen** (Abschnitt 14.7).
 
-**Die Sicherung vor dem Update.** Der Updater legt sie im Sicherungsordner ab (Standard: der Ordner `backups` neben der Compose-Datei). Die Datei heißt `klarix-<alte Version>-to-<neue Version>-<Datum>-<Uhrzeit>.dump`. Er behält die Sicherungen der letzten drei erfolgreichen Updates und die Sicherung eines gescheiterten Updates bis zum nächsten Erfolg. Andere Dateien in diesem Ordner fasst er nie an. Wie du eine Sicherung zurückspielst, steht in Abschnitt 17.2.
+**Die Sicherung vor dem Update.** Der Updater legt sie im Sicherungsordner ab (Standard: der Ordner `backups` neben der Compose-Datei). Die Datei heißt `klarix-<alte Version>-to-<neue Version>-<Datum>-<Uhrzeit>.db`, daneben liegt eine Prüfsummen-Datei mit der Endung `.sha256`. Er behält die Sicherungen der letzten drei erfolgreichen Updates und die Sicherung eines gescheiterten Updates bis zum nächsten Erfolg. Andere Dateien in diesem Ordner fasst er nie an. Wie du eine Sicherung zurückspielst, steht in Abschnitt 17.2.
 
-Nach einem erfolgreichen Update löscht der Updater die Probe-Datenbank und das alte Image. Ist er selbst älter als die neue Version, ersetzt er sich durch die neue. Das klappt nicht überall (Abschnitt 16.8).
+Nach einem erfolgreichen Update löscht der Updater die Reste fehlgeschlagener Versionen (Dateien `klarix.db.failed-…`) und das alte Image. Ist er selbst älter als die neue Version, ersetzt er sich durch die neue. Das klappt nicht überall (Abschnitt 16.8).
 
 > [!WARNUNG] **Grenzen des Updates per Klick.** Lies das, bevor du dich darauf verlässt:
 >
-> - **Platz:** Ist im Sicherungsordner oder im Datenspeicher der Datenbank zu wenig Platz, bricht der Updater ab. Die Meldung nennt den Ort („Zu wenig Platz im Sicherungsordner“ oder „Zu wenig Platz im Datenspeicher der Datenbank (PostgreSQL)“) und die nötigen und freien Megabyte. Schaffe dort Platz und versuche es erneut. Es wurde nichts verändert.
+> - **Platz:** Ist im Sicherungsordner oder im Datenordner von Klarix zu wenig Platz, bricht der Updater ab. Die Meldung nennt den Ort („Zu wenig Platz im Sicherungsordner“ oder „Zu wenig Platz im Datenordner von Klarix“) und die nötigen und freien Megabyte. Schaffe dort Platz und versuche es erneut. Es wurde nichts verändert.
 > - **Lange Umbauten:** Braucht die neue Version beim Start länger als die Wartezeit (Standard 300 Sekunden), wertet der Updater das als Fehler und kehrt zurück. Bei einer sehr großen Datenbank stellst du `UPDATER_HEALTH_TIMEOUT` höher ein (Abschnitt 16.6).
-> - **Besondere Datenbank-Einstellungen:** Die Probe-Kopie, auf die ein Zurücksetzen zurückgreift, enthält die Daten, aber keine Einstellungen und Rechte, die du auf der **Datenbank** selbst gesetzt hast. Bei der Standard-Installation mit einem Datenbankbenutzer spielt das keine Rolle.
 > - **Selbstaktualisierung des Updaters:** Sie ist für Docker Engine unter Linux gedacht. Unter Docker Desktop und bei einem Projektordner auf einem Windows-Laufwerk bleibt der Updater alt, wenn du nichts einstellst (Abschnitt 16.8). Führe dann nach einem Update `docker compose pull updater && docker compose up -d updater` aus.
 > - **Podman:** ist nicht getestet.
 > - **Neustart des Rechners:** Die Prüfung auf einen ausstehenden Neustart gibt es nur auf Debian- und Ubuntu-ähnlichen Rechnern.
@@ -938,9 +939,22 @@ Das Zurücksetzen dient auch dazu, ein Konto zurückzuholen, das in fremde Händ
 
 ## 14.7 Server und Aktivitätslog
 
-Der Reiter **Server** ({{fig:admin-server}}) zeigt, wie ausgelastet der Rechner ist: Prozessor, Arbeitsspeicher, Laufwerke und die Datenbank mit Größe und Verbindungen. Mit **Aktualisieren** liest du die Werte neu. Über das Zahnrad an einem Wert legst du Warn- und kritische Schwellen in Prozent fest und gibst ihm auf Wunsch einen Namen.
+Der Reiter **Server** ({{fig:admin-server}}) zeigt, wie ausgelastet der Rechner ist: Prozessor, Arbeitsspeicher und Laufwerke. Darunter steht die Karte **Datenbank** (siehe unten). Mit **Aktualisieren** liest du die Werte neu. Über das Zahnrad an einem Wert legst du Warn- und kritische Schwellen in Prozent fest und gibst ihm auf Wunsch einen Namen.
 
-![Der Server](bilder/admin-server.png "Ringe für Prozessor, Arbeitsspeicher und Laufwerke und darunter die Werte der Datenbank")
+![Der Server](bilder/admin-server.png "Ringe für Prozessor, Arbeitsspeicher und Laufwerke und darunter die Karte Datenbank")
+
+Die Karte **Datenbank** zeigt:
+
+- die **Art** (SQLite-Datei), den **Speicherort**, die **Größe** und die **SQLite-Version**,
+- das **Schreibprotokoll (WAL)**: die Hilfsdatei `klarix.db-wal`, in die SQLite Änderungen zuerst schreibt. Klarix leert sie regelmäßig. Sie gehört zur Datenbank,
+- die **letzte Sicherung** mit Zeit, Datei und Art sowie die Zahl der **Sicherungen** und ihren Ordner (Abschnitt 17.1),
+- den Knopf **Jetzt sichern**. Du kannst damit jederzeit eine geprüfte Sicherung anlegen (Abschnitt 17.1). Das Ergebnis erscheint direkt unter dem Knopf, eine Fehlermeldung samt Fehler-ID weiter unten auf der Karte.
+
+Zusätzlich erscheinen Hinweise, aber nur wenn sie zutreffen:
+
+- „Der Datenordner liegt auf …. SQLite braucht einen lokalen Datenträger, siehe Handbuch.“ (Abschnitt 19.5),
+- „Aus PostgreSQL übernommen am …: … Tabellen, … Zeilen, geprüft.“ und, solange PostgreSQL unverändert ist, der Hinweis, dass die PostgreSQL-Angaben nicht mehr gebraucht werden (Abschnitt 16.10),
+- eine Meldung, wenn die letzte automatische Sicherung fehlgeschlagen ist.
 
 Der Reiter **Aktivitätslog** ({{fig:admin-log}}) ist das Protokoll der Installation. Es zeigt Zeitpunkt, Benutzer, Aktion, betroffenes Ziel, Details und IP-Adresse. Du filterst nach **Kategorie** (Anmeldung, Daten, Administration, Fehler) und nach **Aktion** und blätterst durch die Seiten.
 
@@ -983,16 +997,19 @@ Das Fenster zeigt nur die laufende Version. Hast du Versionen übersprungen, kli
 
 # 16 Installation und Betrieb {#install}
 
-Dieses Kapitel ist für Personen, die Klarix auf einem Server einrichten.
+Dieses Kapitel ist für Personen, die Klarix auf einem Windows-PC oder auf einem Server einrichten.
 
 ## 16.1 Was du brauchst
 
-Klarix besteht aus zwei Teilen:
+Klarix ist **ein einziges Programm**. Es braucht keine Datenbank-Software und keinen zweiten Server. Alle Daten liegen in **einer Datei** im Datenordner von Klarix: `klarix.db`. Das ist eine SQLite-Datei. SQLite ist eine Datenbank, die als einzelne Datei gespeichert wird. Klarix legt die Datei beim ersten Start selbst an. Du musst nichts vorbereiten und kein Passwort für eine Datenbank vergeben.
 
-- **Klarix selbst:** ein Programm (als Docker-Container, mit Docker Compose oder als Windows-Installer), das die Webseite ausliefert.
-- **Eine PostgreSQL-Datenbank:** Darin speichert Klarix alle Daten. PostgreSQL ist ein freies Datenbankprogramm. Empfohlen ist **PostgreSQL 19**; **PostgreSQL 18** funktioniert ebenfalls. Die Datenbank und ihr Benutzer müssen **vor dem ersten Start** existieren, außer du nutzt die mitgelieferte Compose-Datei (Abschnitt 16.2): Sie startet die Datenbank gleich mit. Klarix legt die Tabellen beim Start selbst an.
+Klarix läuft als **Programm unter Windows 11** (Abschnitt 16.4), als Docker-Container mit Docker Compose (Abschnitt 16.2) oder auf Unraid (Abschnitt 16.3).
 
-> [!WARNUNG] **Hinweis für Administratoren, die bisher SQL Server genutzt haben:** SQL Server wird nicht mehr unterstützt, Klarix läuft nur mit **PostgreSQL**. Übertrage deine Daten **vor dem Update** nach PostgreSQL; eine automatische Umwandlung gibt es nicht. Ist in deiner Einrichtung noch `DB_PROVIDER=mssql` oder `DB_PROVIDER=sqlserver` gesetzt (oder ein anderer unbekannter Wert), bricht Klarix beim Start mit einer klaren Meldung ab und läuft nicht mit etwas anderem weiter. Entferne die Einstellung `DB_PROVIDER` oder setze sie auf `postgres` und trage `DB_HOST`, `DB_USER` und `DB_PASSWORD` ein.
+> [!WARNUNG] **Der Datenordner muss auf einem lokalen Laufwerk liegen.** SQLite arbeitet auf Netzfreigaben (NFS, SMB) und auf Unraids Benutzerfreigaben unter `/mnt/user` nicht zuverlässig. Klarix schreibt dann eine Warnung ins Log und zeigt sie in der App-Administration auf dem Reiter **Server**. Bei Unraid nimmst du deshalb einen Cache- oder Pool-Pfad wie `/mnt/cache/appdata/klarix` (Abschnitt 16.3). Bei Docker Compose ist das Volume `klarix_data` in Ordnung.
+
+> [!HINWEIS] **Kommst du von einer Version mit PostgreSQL?** Dann brauchst du PostgreSQL nach dem Umzug nicht mehr. Klarix kopiert deine Daten beim ersten Start der neuen Version selbst in die Datei `klarix.db`. Was du dabei tust, steht in Abschnitt 16.10.
+
+> [!WARNUNG] **Hinweis für Administratoren, die bisher SQL Server genutzt haben:** SQL Server wird nicht mehr unterstützt. Eine automatische Umwandlung gibt es nicht. Ist in deiner Einrichtung noch `DB_PROVIDER=mssql` oder `DB_PROVIDER=sqlserver` gesetzt (oder ein anderer unbekannter Wert), bricht Klarix beim Start mit einer klaren Meldung ab. Entferne die Einstellung `DB_PROVIDER`. Der Wert `sqlite` ist erlaubt. Wer bewusst mit einer leeren Datenbank neu anfangen will, setzt außerdem einmal `KLARIX_NEW_DATABASE=1` (Abschnitt 16.6).
 
 Sobald Klarix läuft, erreichst du es im Browser über die Adresse des Servers und einen Port, zum Beispiel `http://192.0.2.10:8080`. Die Voreinstellung für den Port ist **8080**. Im Container hört Klarix immer auf Port 80, den Port auf dem Server legst du selbst fest.
 
@@ -1000,19 +1017,16 @@ Sobald Klarix läuft, erreichst du es im Browser über die Adresse des Servers u
 
 **Docker** führt Programme in abgeschlossenen „Containern“ aus. **Docker Compose** startet mehrere Container nach einer gemeinsamen Datei. Das ist der empfohlene Weg, Klarix mit Docker zu betreiben. Das fertige Image heißt `ghcr.io/sushiflux/klarix`.
 
-Die mitgelieferte Compose-Datei startet:
+Die mitgelieferte Compose-Datei enthält:
 
-- **klarix:** die App.
-- **postgres:** die Datenbank (PostgreSQL 19). Sie hat keinen Port nach außen. Nur die App, der Sicherungsdienst und der Updater erreichen sie.
-- **postgres-backup:** ein Dienst, der die Datenbank alle 6 Stunden sichert (Abschnitt 17.1).
+- **klarix:** die App. Sie speichert alles im Volume `data`, das Docker `klarix_data` nennt.
 - **updater:** der Dienst für Updates per Klick. Er ist **ausgeschaltet**, bis du ihn einschaltest (Abschnitt 16.8).
 
-Es gibt drei **Kanäle** als Tags:
+Es gibt zwei **Kanäle** als Tags:
 
 | Tag | Inhalt |
 |---|---|
 | `latest` | nur vollständige Releases (Standard) |
-| `beta` | Betas und Releases |
 | `nightly` | Nightlies und Releases |
 | Versionsnummer, zum Beispiel `2026.11.12` | genau diese Version (kein Update per Klick, siehe Abschnitt 16.8) |
 
@@ -1020,24 +1034,22 @@ Es gibt drei **Kanäle** als Tags:
 
 1. Lade von der Release-Seite des Projekts die Dateien `klarix-compose.yaml` und `klarix.env.example`. Die Datei zu einer Nightly-Version startet schon im Kanal `nightly`, die zu einem Release im Kanal `latest`.
 2. Lege einen leeren Ordner an. Speichere die erste Datei darin als `compose.yaml` und die zweite als `.env` (mit dem Punkt am Anfang).
-3. Öffne `.env` und trage hinter `POSTGRES_PASSWORD=` ein langes, zufälliges Passwort ein, zum Beispiel erzeugt mit `openssl rand -hex 24`. Beispielwerte gibt es hier bewusst nicht. Halte die Datei geheim, sie enthält ein Passwort.
-4. Starte mit `docker compose up -d` im Ordner mit den beiden Dateien.
-5. Öffne `http://127.0.0.1:8080` auf dem Server und richte das erste Konto mit dem Setup-Code ein (Abschnitt 2.1). Den Code zeigt dir `docker compose logs klarix`. Suche die Zeile „Ersteinrichtung offen“. Klarix schreibt sie bei jedem Start erneut, solange die Einrichtung offen ist. Findest du sie nicht, zum Beispiel weil das Protokoll abgeschnitten ist, lies die Datei: `docker compose exec -u 1000:1000 klarix cat /data/setup-code.txt` (mit deinen Werten für `PUID` und `PGID`, falls du sie geändert hast).
+3. Starte mit `docker compose up -d` im Ordner mit den beiden Dateien. Für einen ersten Versuch musst du in `.env` nichts ändern. Ein Datenbank-Passwort gibt es nicht.
+4. Öffne `http://127.0.0.1:8080` auf dem Server und richte das erste Konto mit dem Setup-Code ein (Abschnitt 2.1). Den Code zeigt dir `docker compose logs klarix`. Suche die Zeile „Ersteinrichtung offen“. Klarix schreibt sie bei jedem Start erneut, solange die Einrichtung offen ist. Findest du sie nicht, zum Beispiel weil das Protokoll abgeschnitten ist, lies die Datei: `docker compose exec -u 1000:1000 klarix cat /data/setup-code.txt` (mit deinen Werten für `PUID` und `PGID`, falls du sie geändert hast).
 
-Setze das Passwort **vor dem ersten Start**. Die Datenbank speichert es in ihrem Volume. Eine spätere Änderung in `.env` ändert das gespeicherte Passwort nicht. Ändere es dann zuerst in der Datenbank (`ALTER USER klarix PASSWORD '…'`).
+> [!WARNUNG] Führe auf dieser Installation **nie** `docker compose down -v` aus (und nie `docker volume rm klarix_data`). Die Option `-v` löscht die Volumes, und mit ihnen deine Datenbank. Ein einfaches `docker compose down` entfernt nur die Container. `docker compose up -d` bringt sie mit allen Daten zurück.
 
 Das sind die Einstellungen in `.env`:
 
 | Einstellung | Bedeutung |
 |---|---|
-| `POSTGRES_PASSWORD` | Pflicht. Das Passwort der Datenbank (für die Datenbank, die App, den Sicherungsdienst und den Updater). |
-| `KLARIX_TAG` | Der Kanal: `latest`, `beta` oder `nightly` (Standard `latest`). Der Tag legt auch fest, welche Updates Klarix anbietet. |
+| `KLARIX_TAG` | Der Kanal: `latest` oder `nightly` (Standard `latest`). Der Tag legt auch fest, welche Updates Klarix anbietet. |
 | `KLARIX_BIND` | Adresse, auf der Klarix lauscht. Standard `127.0.0.1`: nur dieser Rechner. Dann gehört ein Reverse Proxy mit HTTPS davor (Abschnitt 16.5). `0.0.0.0` öffnet Klarix für das ganze Netz, zum Beispiel für ein vertrauenswürdiges Heimnetz. |
 | `KLARIX_PORT` | Port auf dem Rechner (Standard 8080). Wähle einen anderen, wenn er belegt ist. Im Container ist es immer 80. |
-| `PUID`, `PGID` | Benutzer und Gruppe, unter denen die App, der Sicherungsdienst und der Updater laufen (Standard 1000). Deine eigenen Werte zeigen `id -u` und `id -g`. `0` wird abgelehnt. **App und Updater müssen dieselben Werte haben**, denn sie teilen sich den Ordner `/update`. Trage sie nur hier ein, nicht bei einem einzelnen Dienst in `compose.yaml`. Was bei verschiedenen Werten geschieht, steht in Abschnitt 16.8. |
+| `PUID`, `PGID` | Benutzer und Gruppe, unter denen die App und der Updater laufen (Standard 1000). Deine eigenen Werte zeigen `id -u` und `id -g`. `0` wird abgelehnt. **App und Updater müssen dieselben Werte haben**, denn sie teilen sich den Ordner `/update`. Trage sie nur hier ein, nicht bei einem einzelnen Dienst in `compose.yaml`. Was bei verschiedenen Werten geschieht, steht in Abschnitt 16.8. |
 | `ALLOWED_HOSTS`, `TRUSTED_PROXIES` | Erlaubte Namen und Reverse Proxys (Abschnitt 16.5). |
-| `KLARIX_BACKUP_DIR` | Ordner für die Sicherungen (Standard `./backups`, also neben der Compose-Datei). Es soll ein Ordner auf dem Rechner sein, kein Docker-Volume (Abschnitt 17.1). |
-| `KLARIX_BACKUP_INTERVAL_HOURS`, `KLARIX_BACKUP_KEEP_RECENT`, `KLARIX_BACKUP_KEEP_DAILY_DAYS` | Abstand der Sicherungen in Stunden (6), Zahl der neuesten Sicherungen (20) und Tage, für die die erste Sicherung eines Tages bleibt (60). |
+| `KLARIX_BACKUP_INTERVAL_HOURS`, `KLARIX_BACKUP_KEEP_RECENT`, `KLARIX_BACKUP_KEEP_DAILY_DAYS` | Die automatischen Sicherungen von Klarix (Abschnitt 17.1): Abstand in Stunden (Standard 6), Zahl der neuesten Sicherungen, die bleiben (20), und Zahl der Tage, für die die erste Sicherung eines Tages bleibt (60). |
+| `KLARIX_BACKUP_DIR` | Ordner auf dem Rechner, in den der Updater vor jedem Update eine Sicherung legt (Standard `./backups`, also neben der Compose-Datei). Es soll ein Ordner auf dem Rechner sein, kein Docker-Volume (Abschnitt 17.1). |
 | `COMPOSE_PROFILES` | Schaltet den Updater ein: `COMPOSE_PROFILES=updater` (Abschnitt 16.8). |
 | `DOCKER_SOCKET` | Pfad zum Docker-Socket für den Updater (Standard `/var/run/docker.sock`). Bei Docker ohne Root-Rechte (Rootless) ist es `/run/user/<Benutzer-ID>/docker.sock`, bei Docker Desktop `/run/host-services/docker.proxy.sock` (Abschnitt 16.8). |
 | `UPDATER_HEALTH_TIMEOUT` | Sekunden, die die neue Version nach einem Update zum Starten hat (Standard 300). |
@@ -1049,50 +1061,252 @@ Weitere Einstellungen aus Abschnitt 16.6 (zum Beispiel `FINTS_ALLOW_PRIVATE_HOST
 Gut zu wissen:
 
 - Der Container läuft **nie als root**. Mit `PUID` und `PGID` legst du den Benutzer fest. Der Wert `0` wird abgelehnt.
-- Alles, was Klarix schreibt, liegt im Volume `data`, das Docker `klarix_data` nennt: die erzeugten Schlüssel (Datei `klarix_secrets.env`, bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`) und der Setup-Code. Das Protokoll schreibt Klarix nicht in eine Datei, sondern auf die Konsole des Containers (`docker compose logs klarix`). Die Schlüssel erzeugt Klarix beim ersten Start selbst. Du musst sie nirgends eintragen.
+- Alles, was Klarix schreibt, liegt im Volume `data`, das Docker `klarix_data` nennt: die Datenbank `klarix.db`, die erzeugten Schlüssel (Datei `klarix_secrets.env`, bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`), der Setup-Code und die automatischen Sicherungen im Ordner `backups`. Das Protokoll schreibt Klarix nicht in eine Datei, sondern auf die Konsole des Containers (`docker compose logs klarix`). Die Schlüssel erzeugt Klarix beim ersten Start selbst. Du musst sie nirgends eintragen.
+- Je Datenordner darf nur **eine** Klarix-Instanz laufen. Klarix legt dafür die Sperrdatei `klarix.lock` an. Ein zweiter Container auf demselben Datenordner startet nicht.
 - Das Wurzel-Dateisystem des Containers ist schreibgeschützt. Das ist beabsichtigt.
 - Die Daten liegen absichtlich in **benannten Volumes** und nicht in Ordnern wie `./data`. Der Updater erstellt den Container aus seinem eigenen Container heraus neu. Ein relativer Ordner würde dort auf den falschen Pfad zeigen, und Klarix startete mit leeren Daten. Füge dem Dienst `klarix` deshalb keine relativen Pfade hinzu.
-- Ein Update der PostgreSQL-Hauptversion (zum Beispiel von 19 auf 20) ist kein reiner Tag-Wechsel. Das Datenformat ändert sich, du brauchst eine Sicherung und eine Wiederherstellung in ein neues Volume.
-
-Hast du schon einen PostgreSQL-Server, startest du nur das Image `ghcr.io/sushiflux/klarix` mit den Einstellungen `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` und `DB_PASSWORD` (Abschnitt 16.6). Die Datenbank und ihr Benutzer müssen dann schon existieren. Die automatische Sicherung und das Update per Klick gibt es in diesem Fall nicht.
+- Die Sicherungen im Volume schützen nicht davor, dass das Volume selbst verloren geht. Kopiere sie zusätzlich an einen anderen Ort (Abschnitt 17.1).
 
 ## 16.3 Unraid
 
-Unraid ist ein Betriebssystem für Heimserver. Klarix hat dafür eine fertige Vorlage.
+Unraid ist ein Betriebssystem für Heimserver. Klarix hat dafür eine fertige Vorlage. Du brauchst nichts weiter: keine Datenbank und keinen zweiten Container.
 
-1. Lege in deiner PostgreSQL-Datenbank eine Datenbank und einen Benutzer an, zum Beispiel mit `CREATE DATABASE klarix;` und `CREATE USER klarix_user WITH PASSWORD '<Passwort>';` und `GRANT ALL PRIVILEGES ON DATABASE klarix TO klarix_user;`.
-2. Öffne in Unraid den Reiter **Docker** und lege den Container **Klarix** aus der Vorlage an.
-3. Fülle die Felder aus: **Web UI Port** (Standard 8080), **App Data** (Standard `/mnt/user/appdata/klarix`) und **Database Host**, **Port**, **Name**, **User** und **Password**.
-4. Trage bei **Allowed Hosts** den Namen ein, unter dem du Klarix aufrufst (Abschnitt 16.5). Der Eintrag **Trusted Proxies** ist nur nötig, wenn ein Reverse Proxy davor steht.
-5. Klicke auf **Apply** und öffne `http://<Unraid-IP>:8080`.
-6. Richte das erste Konto mit dem Setup-Code ein. Du findest ihn im Log: Klicke im Reiter **Docker** auf das Symbol von Klarix und wähle **Logs**. Suche die Zeile „Ersteinrichtung offen“. Alternativ liegt er in `/mnt/user/appdata/klarix/setup-code.txt`. Öffne die Datei in der Shell des Unraid-Servers. Die Konsole des Containers kann sie nicht lesen.
+1. Öffne in Unraid den Reiter **Docker** und lege den Container **Klarix** aus der Vorlage an.
+2. Fülle die Felder aus: **Web UI Port** (Standard 8080) und **App Data**.
+3. Lass bei **App Data** den Standard `/mnt/cache/appdata/klarix` stehen. Liegt dein Share `appdata` auf einem anderen Pool, nimm `/mnt/<Pool>/appdata/klarix`. Dort liegen `klarix.db`, die Schlüssel und die automatischen Sicherungen (Ordner `backups`). **Warum Cache oder Pool:** SQLite braucht ein lokales Laufwerk. Der Pfad `/mnt/user/...` läuft über die Zusammenführungsschicht von Unraid (FUSE) und ist dafür nicht verlässlich, eine Netzfreigabe erst recht nicht.
+4. Optional, unter den erweiterten Einstellungen: Trage bei **Backups** einen Ordner für die automatischen Sicherungen ein, zum Beispiel `/mnt/user/backups/klarix` auf dem Array. So überstehen die Sicherungen den Verlust des Cache-Laufwerks. Nimm einen Ordner nur für Klarix. Sein Inhalt gehört danach dem App-Benutzer. Bleibt das Feld leer, liegen die Sicherungen im Ordner `backups` des Datenordners.
+5. Lass die Felder **Old PostgreSQL: …** leer. Sie gibt es nur für den Umzug aus einer älteren Version (Abschnitt 16.10).
+6. Trage bei **Allowed Hosts** den Namen ein, unter dem du Klarix aufrufst (Abschnitt 16.5). Der Eintrag **Trusted Proxies** ist nur nötig, wenn ein Reverse Proxy davor steht.
+7. Klicke auf **Apply** und öffne `http://<Unraid-IP>:8080`.
+8. Richte das erste Konto mit dem Setup-Code ein. Du findest ihn im Log: Klicke im Reiter **Docker** auf das Symbol von Klarix und wähle **Logs**. Suche die Zeile „Ersteinrichtung offen“. Alternativ liegt er in `/mnt/cache/appdata/klarix/setup-code.txt` (bei einem anderen Pfad in **App Data** dort). Öffne die Datei in der Shell des Unraid-Servers. Die Konsole des Containers kann sie nicht lesen.
+
+Eine **bestehende Installation** behält ihren Pfad bei **App Data**. Ändere ihn nicht, wenn du einen vorhandenen Container auf diese Version umstellst. Beginnt der Pfad mit `/mnt/user/` und liegt der Share auf dem Cache oder einem Pool, warnt Klarix im Log. Der gleiche Ordner unter `/mnt/cache/…` ist dann der bessere Pfad (Abschnitt 19.5).
 
 Die Vorlage startet den Container schon mit den Sicherheitseinstellungen (`PUID` 99 und `PGID` 100, nur drei Rechte, schreibgeschütztes Dateisystem). Verändere sie nur, wenn du weißt, warum.
 
-Updates installierst du im Docker-Reiter: **Check for Updates**, dann **Update**. Für Betas oder Nightlies stellst du den Tag im Feld **Repository** der Vorlage auf `:beta` oder `:nightly` um.
+Updates installierst du im Docker-Reiter: **Check for Updates**, dann **Update**. Für Nightlies stellst du den Tag im Feld **Repository** der Vorlage auf `:nightly` um.
 
-## 16.4 Windows Server (Installer)
+## 16.4 Das Windows-Programm {#windows}
 
-Für Windows Server gibt es einen **Installer**. Er richtet Klarix unter **IIS** ein. IIS ist der Webserver von Windows.
+Klarix gibt es auch als **Programm für Windows 11**. Du installierst es wie jedes andere Programm und startest es mit einem Doppelklick. Es hat ein eigenes Fenster. Du brauchst keinen Browser, kein Docker und keinen Server.
 
-1. Lade `klarix-setup-<Version>-server.exe` von der Release-Seite des Projekts. Daneben liegt eine Datei mit der Endung `.sha256`.
-2. Prüfe die Datei mit PowerShell: `(Get-FileHash .\klarix-setup-<Version>-server.exe -Algorithm SHA256).Hash.ToLower()`. Das Ergebnis muss mit dem Inhalt der `.sha256`-Datei übereinstimmen.
-3. Führe die Datei **als Administrator** aus.
-4. Wähle im Assistenten das **Installationsverzeichnis** (Standard `C:\inetpub\klarix`).
-5. Gib den **Hostnamen oder die IP** des Servers ein. Der Name wird automatisch in die erlaubten Hostnamen (`ALLOWED_HOSTS`) eingetragen.
-6. Wähle den **Port** (Standard 8080). Der Installer testet ihn mit einem echten Versuch. Ist er belegt, zeigt er dir das belegende Programm und schlägt einen freien Port vor.
-7. Gib die **PostgreSQL-Verbindung** ein: Host, Port, Datenbankname, Benutzer, Passwort.
-8. Schließe die Installation ab und öffne `http://<Hostname>:<Port>`.
+Damit hast du drei Wege, Klarix zu betreiben:
 
-Der Installer aktiviert IIS bei Bedarf, lädt das **ASP.NET Core 11 Hosting Bundle** von Microsoft (nur mit gültiger Signatur) und richtet Website und Anwendungspool ein. Dafür braucht der Server beim Installieren eine Internetverbindung. Er erzeugt die Schlüssel zufällig und setzt Berechtigungen: Der Programmordner ist schreibgeschützt, nur der Ordner `klarix-data` und die Protokolle sind beschreibbar.
+| Weg | Wann er passt |
+|---|---|
+| **Windows-Programm** (dieser Abschnitt) | Du willst Klarix auf einem Windows-11-PC benutzen, allein oder mit mehreren Personen an demselben PC. |
+| **Docker** (Abschnitt 16.2) | Klarix soll auf einem Rechner oder Server dauerhaft laufen und im Heimnetz erreichbar sein, auch vom Handy. |
+| **Unraid** (Abschnitt 16.3) | Du hast einen Unraid-Heimserver. |
 
-Unter IIS gibt es kein sichtbares Log von Klarix. Den Setup-Code findest du deshalb nur in `<Installationsverzeichnis>\klarix-data\setup-code.txt`. Die Datei ist für normale Benutzer nicht lesbar, öffne sie als Administrator.
+> [!HINWEIS] Das Windows-Programm läuft **nur auf diesem PC**. Andere Rechner und das Handy erreichen es nicht. Wenn du Klarix von mehreren Geräten aus nutzen willst, nimm Docker oder Unraid. Das Programm hat seine eigenen Daten. Daten aus einer Docker- oder Unraid-Installation übernimmt es nicht.
 
-**Update:** Führe den neuen Installer über die bestehende Installation aus. Verbindung, Port und Schlüssel bleiben erhalten. Mache vorher eine Sicherung der Datenbank (Kapitel {{chapter:backup}}).
+### Was du brauchst
 
-**Deinstallieren:** Systemsteuerung, Programme, Klarix. Website und Anwendungspool werden entfernt. Die Datenbank und der Ordner `klarix-data` bleiben erhalten.
+- **Windows 11** in der 64-Bit-Fassung.
+- Die Windows-Komponente **WebView2 Runtime**. Klarix zeigt damit sein Fenster. Sie gehört zu Windows 11. Fehlt sie oder ist sie beschädigt, zeigt Klarix beim Start das Fenster „Das Fenster von Klarix kann nicht gestartet werden“ mit dem Code `KLX-DESK-WV-01`. Der Knopf **Download-Seite öffnen** führt zur kostenlosen Installation bei Microsoft. Danach startest du Klarix neu.
+- **Keine Administratorrechte.** Das Programm wird nur für dein Windows-Konto installiert.
+- Eine Internetverbindung, aber nur für den Abruf deiner Bank und für die Suche nach Updates.
 
-> [!HINWEIS] Der Installer richtet eine Website mit gewöhnlichem HTTP ein. Die automatische Sitzungserneuerung braucht eine HTTPS-Verbindung. Betreibe Klarix deshalb besser hinter einem Reverse Proxy mit HTTPS (Abschnitt 16.5), sonst musst du dich öfter neu anmelden.
+### Herunterladen und installieren
+
+1. Öffne die Release-Seite des Projekts: `https://github.com/sushiflux/Klarix/releases`.
+2. Wähle eine Veröffentlichung. **Release** sind die stabilen Versionen. **Nightly** sind Vorabversionen, die neue Funktionen früher zeigen und eher Fehler haben.
+3. Lade die Datei `Klarix-Setup-<Version>.exe` herunter. Daneben liegt eine Datei mit der Endung `.sha256`.
+4. Prüfe die Datei, wenn du sicher sein willst, dass sie unverändert ist. Gib in PowerShell ein: `(Get-FileHash .\Klarix-Setup-<Version>.exe -Algorithm SHA256).Hash.ToLower()`. Das Ergebnis muss mit dem Anfang der `.sha256`-Datei übereinstimmen.
+5. Starte die Datei mit einem Doppelklick. Windows warnt dich jetzt vermutlich (siehe unten).
+6. Das Setup stellt keine Fragen. Es installiert Klarix und startet es. Du findest danach eine Verknüpfung auf dem Desktop und im Startmenü. Unter **Einstellungen**, **Apps** steht Klarix mit dem Herausgeber SushiFlux.
+
+Der **Kanal** (Release oder Nightly) steht mit dem Setup fest, das du installiert hast. Du kannst ihn in Klarix nicht ändern. Das Programm sucht dann nur Updates in diesem Kanal.
+
+### Die Warnung von Windows beim ersten Start
+
+Klarix ist noch **nicht digital signiert**. Eine Signatur ist ein Nachweis, von wem ein Programm stammt. Sie kostet Geld, und für ein Hobbyprojekt gibt es sie noch nicht. Deshalb behandelt Windows das Setup wie ein unbekanntes Programm:
+
+1. Windows zeigt ein blaues Fenster mit der Überschrift **Der Computer wurde durch Windows geschützt**. Als Herausgeber steht „Unbekannter Herausgeber“.
+2. Klicke auf **Weitere Informationen**.
+3. Klicke auf **Trotzdem ausführen**.
+
+Dasselbe kann bei jeder neuen Version wieder passieren. Auch dein Browser kann beim Herunterladen warnen, dass die Datei nicht häufig heruntergeladen wird. Behalte die Datei, wenn du sie von der Release-Seite des Projekts geholt hast.
+
+> [!WARNUNG] Auf manchen PCs ist die **Intelligente App-Steuerung** („Smart App Control“) von Windows eingeschaltet. Sie ist nur bei einer Neuinstallation von Windows 11 von Anfang an aktiv. Sie lässt unsignierte Programme gar nicht erst starten, und es gibt kein „Trotzdem ausführen“. Ob sie aktiv ist, siehst du unter **Einstellungen**, **Datenschutz und Sicherheit**, **Windows-Sicherheit**, **App- und Browsersteuerung**. Willst du sie nicht ausschalten, betreibst du Klarix mit Docker oder Unraid.
+
+Auch Virenprogramme melden bei unsignierten Programmen öfter einen falschen Alarm. Die Prüfsumme aus Schritt 4 hilft dir, die Datei zu prüfen.
+
+### Erster Start und erstes Konto
+
+Beim ersten Start zeigt Klarix kurz „Klarix wird gestartet …“. Dann erscheint die Seite zum Einrichten ({{fig:desktop-setup}}).
+
+![Das erste Konto im Windows-Programm einrichten](bilder/desktop-setup.png "Das Formular zum Einrichten mit den Feldern Benutzername, Passwort und Passwort wiederholen, ohne Setup-Code")
+
+1. Gib einen **Benutzernamen** ein.
+2. Gib ein **Passwort** ein und wiederhole es.
+3. Klicke auf **Einrichten und anmelden**.
+
+Einen **Setup-Code** (Abschnitt 2.1) brauchst du im Programm nicht. Den eingebauten Teil von Klarix erreicht nur das Klarix-Fenster selbst, kein anderes Programm und keine Webseite. Das erste Konto wird **Administrator**. Alles Weitere ist wie in Kapitel 2.
+
+### Anmelden und mehrere Personen
+
+Anmeldung und Benutzerverwaltung funktionieren **genau wie bei Docker und Unraid**:
+
+- Jede Person hat ein eigenes Konto mit eigenen Daten. Du legst weitere Konten in der App-Administration an (Abschnitt 14.6).
+- Du kannst die Zwei-Faktor-Anmeldung einrichten und verlangen (Abschnitte 13.4 und 14.3).
+- Klarix fragt bei sicherheitsrelevanten Aktionen dein Passwort erneut ab (Abschnitt 14.8).
+- Nach 8 Minuten ohne Eingabe warnt Klarix, nach 10 Minuten meldet es dich ab (Abschnitt 2.4).
+
+Meldet sich ein anderes Windows-Konto an demselben PC an und startet Klarix, bekommt es sein **eigenes** Klarix mit eigenen Daten und eigenen Benutzern.
+
+### Passkeys gibt es im Programm nicht
+
+**Passkeys und Sicherheitsschlüssel** (Abschnitt 13.5) sind im Windows-Programm nicht verfügbar. Ein Passkey ist an einen Internetnamen gebunden, zum Beispiel `klarix.example.com`. Das Programm läuft aber unter einer reinen Zahlenadresse (`127.0.0.1`). Klarix schaltet Passkeys dort deshalb ab. Im Programm fehlt der Knopf **Mit Passkey anmelden**. Du kannst keinen Passkey hinzufügen. Der Authenticator-Code (Abschnitt 13.4) funktioniert wie überall.
+
+Hat ein Konto **nur einen Passkey oder Sicherheitsschlüssel** als zweiten Faktor und keine Authenticator-App, lässt Klarix die Anmeldung im Programm **nicht** zu ({{fig:desktop-passkey}}). Mit dem Passwort allein wäre das Konto schwächer geschützt, als es die Person eingestellt hat.
+
+![Anmeldung im Programm abgelehnt, weil nur ein Passkey eingerichtet ist](bilder/desktop-passkey.png "Die Anmeldeseite mit der Meldung Anmeldung im Programm nicht möglich und dem Weg, wie es weitergeht")
+
+So geht es weiter:
+
+1. Melde dich dort an, wo Passkeys funktionieren, zum Beispiel im Browser bei einer Docker- oder Unraid-Installation.
+2. Richte zusätzlich eine Authenticator-App ein: Klicke oben rechts auf deinen Namen (Benutzermenü), wähle **Einstellungen**, öffne den Reiter **Sicherheit** und klicke im Abschnitt **Zwei-Faktor-Authentifizierung** auf **Aktivieren** (Abschnitt 13.4).
+3. Oder bitte einen Administrator, die Zwei-Faktor-Anmeldung deines Kontos zurückzusetzen (Abschnitt 14.6).
+
+Verlangt der Administrator die Zwei-Faktor-Anmeldung für alle (Abschnitt 14.3), zählt ein Passkey im Programm nicht. Klarix führt dann zur Einrichtung der Authenticator-App.
+
+**Gespeicherte Passkeys entfernen.** Solange ein Konto einen Passkey oder Sicherheitsschlüssel gespeichert hat, lässt Klarix im Programm das Ausschalten der Authenticator-App nicht zu. Sonst bliebe nur der Schlüssel als zweiter Faktor, und du könntest dich im Programm nicht mehr anmelden. Die Meldung unter **Deaktivieren** steht vollständig da und nennt den Weg. Entferne zuerst die Schlüssel: Öffne oben rechts über deinen Namen **Einstellungen**, den Reiter **Sicherheit** und den Abschnitt **Sicherheitsschlüssel und Passkeys**. Im Programm erscheint dieser Abschnitt nur, wenn Schlüssel gespeichert sind. Er hat keinen Knopf zum Hinzufügen und sagt in einer Zeile, dass Passkeys im Programm nicht funktionieren. Klicke bei einem Schlüssel auf das Papierkorb-Symbol, bestätige die Rückfrage und gib bei Bedarf dein Passwort ein (Abschnitt 14.8). Danach kannst du die Authenticator-App ausschalten.
+
+### Das Fenster
+
+Die Kopfleiste von Klarix ist zugleich die Titelleiste des Fensters ({{fig:desktop-titlebar}}). Mit gedrückter Maustaste an einer freien Stelle der Kopfleiste verschiebst du das Fenster.
+
+![Die Fensterknöpfe in der Kopfleiste](bilder/desktop-titlebar.png "Der rechte Teil der Kopfleiste mit Benutzermenü und den drei Knöpfen Minimieren, Maximieren und Schließen, nummeriert von 1 bis 3")
+
+Rechts stehen drei Knöpfe:
+
+1. **Minimieren:** legt das Fenster in die Taskleiste.
+2. **Maximieren** oder **Verkleinern:** füllt den Bildschirm oder stellt die vorherige Größe wieder her.
+3. **Schließen:** beendet Klarix.
+
+Das solltest du wissen:
+
+- **Schließen beendet das Programm.** Es bleibt kein Symbol im Hintergrund. Klarix zeigt kurz „Klarix wird beendet …“ und sichert dabei noch, was nötig ist. Warte, bis das Fenster zu ist.
+- Klarix läuft nur **einmal**. Startest du es noch einmal, holt Windows das offene Fenster nach vorn.
+- Klarix merkt sich Größe und Ort des Fensters. Kleiner als etwa 500 Bildpunkte in der Breite und Höhe lässt es sich nicht ziehen.
+- Links zu fremden Webseiten und das **Handbuch** öffnen sich in deinem Standardbrowser, nicht im Klarix-Fenster.
+
+### Daten, Sicherungen und Protokolle
+
+Klarix legt alles in einem Ordner nur für dein Windows-Konto ab: `%LOCALAPPDATA%\SushiFlux\Klarix`. Du erreichst ihn auch, wenn du `%LOCALAPPDATA%\SushiFlux\Klarix` in die Adresszeile des Explorers eingibst. Den Ordner öffnest du in Klarix mit **Datenordner öffnen** (siehe „Der Reiter Programm“ unten).
+
+| Was | Wozu |
+|---|---|
+| `klarix.db` (mit den Hilfsdateien `klarix.db-wal` und `klarix.db-shm`) | die Datenbank mit Konten, Buchungen, Benutzern und Einstellungen |
+| Ordner `backups` | die Sicherungen der Datenbank (Abschnitt 17.1) |
+| Ordner `keys`, darin `klarix-secrets.dat` | die Schlüssel dieser Installation |
+| Ordner `logs` | die Protokolle (siehe unten) |
+| Ordner `webview` | Zwischenspeicher des Fensters |
+| `window.json`, `port.json`, `program.json` | Größe und Ort des Fensters, die gemerkte Adresse und Einstellungen wie Sprache und Kanal |
+
+**Die Schlüssel sind an dein Windows-Konto gebunden.** Klarix verschlüsselt damit deine Bank-PINs. Windows schützt die Datei `klarix-secrets.dat` so, dass nur dein Windows-Konto sie lesen kann. Das schützt die PINs, wenn jemand deinen Ordner kopiert. Es bedeutet auch: Eine Sicherung, die du auf einen anderen PC oder in ein anderes Windows-Konto bringst, hat die Konten und Buchungen, aber die Bank-PINs musst du dort neu eingeben.
+
+**Sicherungen:** Klarix sichert die Datenbank im Programm genauso von selbst wie bei Docker (Abschnitt 17.1). Eine Sicherung von Hand legst du auf dem Reiter **Programm** an (Abschnitt 14.7). Kopiere den Ordner `backups` ab und zu auf einen anderen Datenträger.
+
+**Protokolle:** Klarix schreibt für jeden Tag eine Datei `klarix-<Jahr>-<Monat>-<Tag>.log` in den Ordner `logs`. Eine Datei wird höchstens 10 MB groß, Dateien älter als 14 Tage löscht Klarix. Passwörter und Bank-PINs schreibt Klarix nicht ins Protokoll. Den Ordner öffnest du mit **Protokolle öffnen**. Die Dateien helfen dir und dem Projekt bei der Fehlersuche.
+
+### Mit Windows starten
+
+Klarix kann beim Anmelden bei Windows von selbst starten. Es startet dann **minimiert in der Taskleiste**. Der Schalter ist ab Werk **aus**.
+
+1. Öffne die **App-Administration** und den Reiter **Programm** (nur Administratoren).
+2. Schalte in der Karte **Start** den Schalter **Mit Windows starten** ein.
+
+Hat Windows den Eintrag selbst ausgeschaltet (in den Windows-Einstellungen unter **Apps**, **Autostart**), zeigt Klarix den Schalter als aus und den Hinweis „In den Windows-Einstellungen unter Autostart ausgeschaltet.“. Klicke auf **Windows-Einstellungen öffnen** und schalte Klarix dort wieder ein. Klarix darf das nicht für dich tun. Beim Deinstallieren entfernt Klarix den Eintrag.
+
+### Updates im Programm
+
+Das Programm sucht **selbst** nach neuen Versionen, lädt sie im Hintergrund und installiert sie, wenn du es willst. Es gibt nur zwei Kanäle: **Release** und **Nightly**. Der Kanal steht mit dem Setup fest (siehe oben). Eine **ältere** Version installiert Klarix nie, und ein heruntergeladenes Update spielt es nie von selbst ein.
+
+So läuft es ab:
+
+1. **Suchen:** Klarix sucht kurz nach dem Start, sobald das Fenster zu sehen ist. Danach sucht es wie bei Docker und Unraid nach deiner Wahl, bei **Beim Start und alle 12 Stunden** also alle 12 Stunden, solange das Programm läuft. Während ein Update lädt oder installiert wird, sucht Klarix nicht. Auf dem Reiter **Programm**, Karte **Updates**, wählst du unter **Automatische Suche**, wie oft Klarix sucht, und klickst bei Bedarf auf **Jetzt nach Updates suchen** (Abschnitt 14.5).
+2. **Laden:** Findet Klarix eine neuere Version, lädt es sie sofort herunter. Du arbeitest weiter. Das Info-Symbol in der Kopfleiste zeigt „Update wird geladen“ mit dem Fortschritt in Prozent.
+3. **Prüfen:** Nach dem Laden prüft Klarix die Datei mit einer Prüfsumme (SHA-256). Besteht sie die Prüfung nicht, verwirft Klarix sie.
+4. **Bereit:** Das Info-Symbol zeigt „Update bereit“. Klicke auf **Details**. Es öffnet sich das Fenster **Update bereit** ({{fig:desktop-update-ready}}).
+
+![Das Update ist bereit](bilder/desktop-update-ready.png "Das Fenster Update bereit mit der installierten und der neuen Version, den Neuigkeiten und den Knöpfen Später, Beim Beenden installieren und Jetzt neu starten")
+
+Im Fenster wählst du:
+
+- **Jetzt neu starten:** Klarix schließt sich, installiert die neue Version und startet wieder.
+- **Beim Beenden installieren:** Klarix merkt sich das Update und installiert es, wenn du Klarix das nächste Mal schließt. Bis dahin läuft alles wie gewohnt. Mit **Vormerkung aufheben** nimmst du es zurück. Schließt du Klarix nicht selbst, sondern fährt Windows herunter oder wird das Programm im Task-Manager beendet, installiert Klarix nichts. Die Vormerkung gilt nur, solange Klarix läuft. Nach einem Neustart findet Klarix das Update wieder.
+- **Später:** schließt das Fenster. Nichts ändert sich.
+
+Vor dem Installieren fragt Klarix **dein Passwort** ab ({{fig:desktop-update-password}}), und wenn du die Zwei-Faktor-Anmeldung nutzt, auch den Code (Abschnitt 14.8). Das gilt für **Jetzt neu starten** und für **Beim Beenden installieren**, auch zum Aufheben.
+
+![Passwort vor dem Neustart](bilder/desktop-update-password.png "Das Fenster Zur Sicherheit bestätigen mit dem Passwortfeld und den Knöpfen Abbrechen und Bestätigen")
+
+**Läuft noch etwas?** Ein Neustart bricht laufende Arbeit ab. Hast du in einem Formular noch etwas eingegeben, das nicht gespeichert ist, oder läuft eine Bankabfrage, nennt Klarix das im Fenster **Jetzt neu starten?** ({{fig:desktop-update-running}}). Du hast drei Möglichkeiten: **Beim Beenden installieren**, **Abbrechen** oder **Verwerfen und neu starten**. Eine abgebrochene Bankabfrage holst du danach einfach noch einmal ab (Abschnitt 5.4).
+
+![Der Neustart würde etwas abbrechen](bilder/desktop-update-running.png "Das Fenster Jetzt neu starten mit dem Hinweis auf eine laufende Bankabfrage und den Knöpfen Beim Beenden installieren, Abbrechen und Verwerfen und neu starten")
+
+**Die Sicherung vor dem Update:** Bevor Klarix installiert, legt es eine Sicherung der Datenbank an. Sie liegt im Ordner `backups\manual`, ihr Name enthält `before-update`. Schlägt die Sicherung fehl, installiert Klarix **nichts** und meldet „Vor dem Update konnte keine Datensicherung angelegt werden. Es wurde nichts installiert.“
+
+**Wenn ein Update nicht klappt,** zeigt das Fenster eine Meldung mit einer Fehler-ID ({{fig:desktop-update-failed}}). Die installierte Version läuft unverändert weiter.
+
+![Das Laden des Updates ist fehlgeschlagen](bilder/desktop-update-failed.png "Das Fenster Update-Download fehlgeschlagen mit der Fehlermeldung, den technischen Details und dem Knopf Erneut versuchen")
+
+| Meldung | Das tust du |
+|---|---|
+| „Das Update … konnte nicht geladen werden“ | Meist fehlt die Internetverbindung. Klicke auf **Erneut versuchen**. Die technischen Details nennen den Grund. |
+| „Das geladene Update … besteht die Prüfung nicht“ | Die Datei ist beim Laden beschädigt worden. Klarix verwendet sie nicht. Klicke auf **Erneut versuchen**. |
+| „Zum Update … gibt es kein Paket für das Windows-Programm“ | Die Veröffentlichung enthält kein Setup für das Programm. Warte auf die nächste Version. |
+| „Das Update … ist nicht neuer als die installierte Version“ | Klarix installiert nie eine ältere Version. Du musst nichts tun. |
+| „Vor dem Update konnte keine Datensicherung angelegt werden“ | Prüfe, ob auf dem Laufwerk Platz ist, und versuche es noch einmal. |
+| „Das Programm konnte das Update nicht starten“ | Die installierte Version bleibt. Versuche es noch einmal. Hilft das nicht, nenne dem Projekt die Fehler-ID. |
+
+Ist schon ein Update bereit und eine **noch neuere** Version lässt sich nicht laden, bleibt das bereite Update erhalten. Das Fenster sagt dann, dass die neuere Version nicht geladen werden konnte.
+
+Ein Programm, das **nicht mit dem Setup installiert** wurde (zum Beispiel ein von Hand entpackter Ordner), kann sich nicht selbst aktualisieren. Klarix sagt das auf der Karte **Updates**.
+
+### Der Reiter Programm
+
+Im Windows-Programm hat die App-Administration den Reiter **Programm** statt **Server** ({{fig:desktop-program}}). Er ist nur für Administratoren. Die Reiter **Module und Ankündigung**, **Sicherheit**, **System**, **Benutzer** und **Aktivitätslog** sind wie bei Docker und Unraid.
+
+![Der Reiter Programm](bilder/desktop-program.png "Die Karten Updates, Start und Daten auf dem Reiter Programm, nummeriert von 1 bis 3")
+
+Der Reiter hat diese Karten:
+
+1. **Updates:** Automatische Suche, Kanal, installierte Version und die Knöpfe **Jetzt nach Updates suchen** und **Was ist neu**. Der Kanal ist durch die Installation festgelegt.
+2. **Start:** der Schalter **Mit Windows starten** (siehe oben).
+3. **Daten:** der **Datenordner** und der **Protokollordner** mit dem Knopf **Kopieren** und die Knöpfe **Datenordner öffnen** und **Protokolle öffnen**. Darunter steht, dass der Ordner beim Deinstallieren erhalten bleibt.
+
+Darunter folgen die Karten **Datenbank** und **Systemressourcen** wie auf dem Reiter **Server** bei Docker (Abschnitt 14.7).
+
+### Fehlermeldungen des Programms
+
+Kann Klarix nicht starten oder fällt etwas aus, zeigt es ein eigenes Fenster mit einem **Code** und einer Erklärung. Mit **Kopieren** übernimmst du die ganze Meldung. Die Technischen Details klappst du auf. Je nach Fehler hat das Fenster einen Knopf wie **Download-Seite öffnen**, **Datenordner öffnen** oder **Protokolle öffnen**.
+
+| Code | Das bedeutet es | Das tust du |
+|---|---|---|
+| `KLX-DESK-WV-01` | Die Windows-Komponente WebView2 Runtime fehlt oder ist beschädigt. | Installiere sie über **Download-Seite öffnen** und starte Klarix neu. |
+| `KLX-DESK-START-01` | Der Hintergrunddienst von Klarix ist nicht hochgekommen (Datenbank, Port oder Schlüssel). | Öffne mit **Protokolle öffnen** die neueste Protokolldatei. Dort steht die Ursache. |
+| `KLX-DESK-START-02` | Der Hintergrunddienst läuft, aber die Oberfläche wurde nicht geladen oder hat sich nicht gemeldet. | Starte Klarix neu. Hilft das nicht, nenne dem Projekt den Code und die technischen Details. |
+| `KLX-DESK-DATA-01` | Der Datenordner lässt sich nicht beschreiben (Rechte, voller Datenträger oder von einem anderen Programm gesperrt). | Prüfe den Ordner über **Datenordner öffnen** und den freien Platz. Starte Klarix neu. |
+| `KLX-DESK-DATA-02` | Die Schlüsseldatei `klarix-secrets.dat` ist beschädigt oder gehört zu einem anderen Windows-Konto. Klarix überschreibt sie nicht, damit die gespeicherten Bank-PINs nicht verloren gehen. | Melde dich mit dem ursprünglichen Windows-Konto an. Gibt es das nicht mehr: Sichere die Datei, lösche sie und gib die Bank-PINs neu ein. |
+| `KLX-DESK-RUN-01` | Der Hintergrunddienst von Klarix wurde unerwartet beendet (Titel „Der Hintergrunddienst von Klarix wurde unerwartet beendet“). | Starte Klarix neu. Die Ursache steht im Protokoll. |
+| `KLX-DESK-RUN-02` | Der Browser-Teil des Fensters (WebView2) ist ausgefallen. | Starte Klarix neu. |
+| `KLX-DESK-UPD-01` | Das vorbereitete Update konnte nicht gestartet werden. | Die installierte Version bleibt und läuft weiter. Versuche das Update später noch einmal. |
+| `KLX-DESK-UI-01` | Im Fenster ist ein unerwarteter Fehler aufgetreten. | Kopiere die Meldung, bevor du weiterarbeitest. Nenne sie dem Projekt. |
+
+Antwortet Klarix im Fenster nicht mehr, zeigt es die Seite „Klarix not responding“ und prüft von selbst weiter. Starte Klarix neu, wenn die Seite nicht verschwindet.
+
+### Deinstallieren
+
+1. Beende Klarix.
+2. Öffne **Einstellungen**, **Apps**, **Installierte Apps**.
+3. Wähle bei **Klarix** die drei Punkte und **Deinstallieren**.
+
+Windows entfernt das Programm, die Verknüpfungen und den Autostart-Eintrag. Deine **Daten bleiben erhalten**: Der Ordner `%LOCALAPPDATA%\SushiFlux\Klarix` wird nicht angetastet. Installierst du Klarix später wieder, arbeitest du mit denselben Daten weiter, solange du dasselbe Windows-Konto benutzt.
+
+Willst du **alles löschen**, auch Konten, Buchungen und Schlüssel, lösche nach dem Deinstallieren den Ordner `%LOCALAPPDATA%\SushiFlux\Klarix` selbst. Das lässt sich nicht rückgängig machen.
 
 ## 16.5 Erlaubte Hostnamen und Reverse Proxy
 
@@ -1117,11 +1331,16 @@ Ein **Reverse Proxy** ist ein Programm vor Klarix (zum Beispiel Nginx Proxy Mana
 
 ## 16.6 Weitere Einstellungen
 
-Du setzt sie als Umgebungsvariablen des Containers (bei Docker Compose in `compose.yaml` beim Dienst `klarix` unter `environment:`, Abschnitt 16.2) oder, beim Windows-Installer, in der Datei `appsettings.Production.json` im Ordner `klarix-backend` (danach startest du die Website im IIS-Manager neu).
+Du setzt sie als Umgebungsvariablen des Containers (bei Docker Compose in `compose.yaml` beim Dienst `klarix` unter `environment:`, Abschnitt 16.2).
 
 | Einstellung | Bedeutung |
 |---|---|
-| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Verbindung zu PostgreSQL |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Nur für den einmaligen Umzug aus einer Version mit PostgreSQL (Abschnitt 16.10). Für eine neue Installation leer lassen. Nach dem Umzug entfernst du sie. Statt `DB_PASSWORD` geht auch `DB_PASSWORD_FILE`, der Pfad zu einer Datei mit dem Passwort. |
+| `DB_PROVIDER` | Wird nicht mehr gebraucht. Entferne die Einstellung. `sqlite` ist erlaubt, `postgres` und `postgresql` ignoriert Klarix mit einem Hinweis im Log. Jeder andere Wert, auch `mssql` und `sqlserver`, stoppt den Start. |
+| `BACKUP_PATH` | Ordner für die automatischen Sicherungen. Standard ist der Ordner `backups` im Datenordner. Im Docker-Image setzt Klarix die Einstellung selbst, wenn ein Ordner nach `/backups` eingebunden ist. So macht es das Feld **Backups** der Unraid-Vorlage (Abschnitt 17.1). |
+| `BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP_RECENT`, `BACKUP_KEEP_DAILY_DAYS` | Abstand der automatischen Sicherungen in Stunden (Standard 6), Zahl der neuesten Sicherungen (20) und Tage, für die die erste Sicherung eines Tages bleibt (60). Erlaubt sind ganze Zahlen ab 1. Bei einem ungültigen Wert schreibt Klarix eine Warnung ins Log und nimmt den Standard. Bei Docker Compose setzt du sie in `.env` mit dem Vorsatz `KLARIX_` (Abschnitt 16.2). |
+| `KLARIX_POSTGRES_REIMPORT` | Nur nach einem Umzug aus PostgreSQL: Ein neuer Wert, am besten das heutige Datum, übernimmt die Daten noch einmal aus PostgreSQL (Abschnitt 16.10). |
+| `KLARIX_NEW_DATABASE` | `1` erlaubt einmalig den Start mit einer leeren Datenbank in einem Datenordner, in dem schon eine frühere Installation lag. Entferne die Einstellung nach dem Start wieder (Abschnitt 16.10). |
 | `ALLOWED_HOSTS` | erlaubte Hostnamen (Abschnitt 16.5) |
 | `TRUSTED_PROXIES` | vertrauenswürdige Reverse Proxys (Abschnitt 16.5) |
 | `FINTS_ALLOW_PRIVATE_HOSTS` | Standard `false`. Mit `true` erlaubt Klarix auch FinTS-Adressen im eigenen Netz, nur für einen Bank-Testserver oder ein FinTS-Gateway bei dir zu Hause. Unbestimmte, Multicast-, reservierte und Cloud-Metadaten-Adressen bleiben immer gesperrt. Ein ausgehender Proxy (`HTTPS_PROXY`) wird für FinTS nicht benutzt: Klarix braucht direkten Zugang zu den Banken im Internet. |
@@ -1140,16 +1359,18 @@ Wie Klarix neue Versionen findet und anzeigt, steht in Abschnitt 14.5. So instal
 | Installation | Wie du aktualisierst |
 |---|---|
 | Docker Compose **mit Updater** | Ein Klick auf **Aktualisieren** im Update-Fenster. Klarix sichert vorher die Datenbank und kehrt bei einem Fehler von selbst zurück (Abschnitt 14.5). |
-| Docker Compose **ohne Updater** | Sichere die Datenbank (Kapitel {{chapter:backup}}), dann `docker compose pull && docker compose up -d`. |
+| Docker Compose **ohne Updater** | `docker compose pull && docker compose up -d`. Klarix sichert die Datenbank vor einer Aktualisierung selbst (Kapitel {{chapter:backup}}). Eine eigene Sicherung vorher legst du mit **Jetzt sichern** an. |
 | Unraid | Im Docker-Reiter **Check for Updates**, dann **Update**. |
-| Windows Server | Den neuen Installer über die bestehende Installation ausführen (Abschnitt 16.4). |
+| Windows-Programm | Das Programm lädt Updates selbst. Du installierst sie mit einem Klick (Abschnitt 16.4). |
 
 Nach jedem Update:
 
-1. Öffne Klarix. Es legt neue Datenbank-Tabellen von selbst an. Beim ersten Start nach einem Update schlüsselt Klarix gespeicherte Bankzugangsdaten auf das aktuelle, stärkere Verfahren um.
+1. Öffne Klarix. Es sichert die Datenbank und legt neue Datenbank-Tabellen von selbst an. Beim ersten Start nach einem Update schlüsselt Klarix gespeicherte Bankzugangsdaten auf das aktuelle, stärkere Verfahren um.
 2. Als Administrator siehst du unter **Was ist neu** den Block **Für Admins**. Lies ihn, wenn eine Einstellung nötig ist.
 
-Bei Unraid und Windows Server hat sich nichts geändert: Klarix zeigt dir dort die Schritte, installiert aber nichts selbst.
+Bei Unraid hat sich nichts geändert: Klarix zeigt dir dort die Schritte, installiert aber nichts selbst.
+
+Kommst du von einer Version, die PostgreSQL benutzte, folge dem Abschnitt 16.10. Das erste Update auf diese Version zieht deine Daten in die Datei `klarix.db` um.
 
 ## 16.8 Updates per Klick einrichten (Docker Compose) {#updater}
 
@@ -1164,6 +1385,7 @@ Das tut der Updater, und das tut er nie:
 - Klarix selbst bekommt **keine** Docker-Rechte. Ein Benutzer kann dem Updater keine Befehle geben, sondern nur dieses eine Update anstoßen.
 - Der Updater läuft nicht als root, mit schreibgeschütztem Dateisystem und nur vier Rechten (CHOWN, SETUID, SETGID und KILL). Das Recht KILL braucht nur der kleine Startprozess des Containers, damit der Updater beim Anhalten des Containers geordnet beendet wird. Das Programm des Updaters selbst läuft ohne besondere Rechte.
 - Nur ein Administrator kann ein Update anstoßen, und er muss sein Passwort bestätigen (Abschnitt 14.5).
+- Für die Datenbankdatei startet er kurz einen **Hilfscontainer** aus seinem eigenen Image. Der hat kein Netz, ein schreibgeschütztes Dateisystem und keine besonderen Rechte. Er sichert, prüft und stellt die Datei wieder her, mehr nicht.
 
 **Einschalten:**
 
@@ -1180,7 +1402,7 @@ Das Image des Updaters muss ohne Anmeldung abrufbar sein. Meldet Docker beim Lad
 Wichtig für den Betrieb:
 
 - **Alles in `.env`:** Der Updater ruft Compose selbst auf. Er sieht nur die Einstellungen in `.env` und in `compose.yaml`, keine Variablen aus deiner Shell. Trage deshalb auch `COMPOSE_PROFILES=updater` und jede andere Einstellung dort ein.
-- **Platz:** Die Sicherung vor dem Update braucht im Sicherungsordner das Dreifache der Datenbankgröße. Die Probe-Kopie braucht im Datenspeicher der Datenbank (PostgreSQL) das Doppelte. Reicht der Platz nicht, bricht der Updater ab, ohne etwas zu ändern.
+- **Platz:** Die Sicherung vor dem Update braucht im Sicherungsordner das Doppelte der Datenbankgröße (Datenbank samt Schreibprotokoll). Im Datenordner von Klarix braucht der Updater Platz für eine Kopie der Datenbank plus 10 MB, denn beim Zurücksetzen entsteht dort eine Kopie. Reicht der Platz nicht, bricht der Updater ab, ohne etwas zu ändern.
 - **Feste Versionsnummer:** Steht beim Dienst `klarix` ein Tag mit einer Versionsnummer, verweigert der Updater das Update. Nutze `latest`, `beta` oder `nightly` (`KLARIX_TAG` in `.env`).
 - **Gleiche PUID und PGID:** Klarix und der Updater müssen mit denselben Werten laufen. Die mitgelieferte Compose-Datei sorgt dafür von selbst. Mehr dazu unten.
 - **Alter Updater:** Meldet Klarix, der Updater spreche ein anderes Protokoll, aktualisiere ihn von Hand mit `docker compose pull updater && docker compose up -d updater`.
@@ -1242,130 +1464,314 @@ Klarix hieß früher **Fluxo**. Nur der Name hat sich geändert. Deine Daten, Ko
 
 **Für alle, die Klarix betreiben**
 
-1. Sichere vorher die Datenbank und den Datenordner (Kapitel {{chapter:backup}}).
+1. Sichere vorher die PostgreSQL-Datenbank (zum Beispiel mit `pg_dump`) und den Datenordner (Kapitel {{chapter:backup}}).
 2. **Ändere den Datenordner nicht.** Behalte den bisherigen Ordner oder das bisherige Volume, auch wenn es noch `fluxo` im Namen trägt. Lege **keinen** neuen, leeren Ordner an: Klarix würde dort neue Schlüssel erzeugen, und die gespeicherten Bankzugangsdaten wären nicht mehr lesbar.
 3. Die Schlüsseldatei im Datenordner heißt bei älteren Installationen `fluxo_secrets.env`. Klarix benutzt sie weiter, benennt sie nie um und legt daneben keine zweite an. Neue Installationen nutzen `klarix_secrets.env`.
 4. Tausche nur das **Image**: statt des bisherigen Fluxo-Images `ghcr.io/sushiflux/klarix` (Abschnitt 16.2).
-   - **Docker:** Ändere `image:` und starte mit `docker compose pull && docker compose up -d`. Das Volume und die `DB_*`-Werte bleiben.
+   - **Docker:** Ändere `image:` und starte mit `docker compose pull && docker compose up -d`. Das Volume und die `DB_*`-Werte bleiben. Klarix kopiert beim ersten Start die Daten aus PostgreSQL in die Datei `klarix.db` (Abschnitt 16.10).
    - **Unraid:** Öffne den **bestehenden** Container zum Bearbeiten und ändere nur das Feld **Repository**. Lass den Pfad bei **App Data** unverändert. Installiere Klarix nicht neu aus der Vorlage, sonst entsteht ein leerer Datenordner.
-   - **Windows:** Führe den neuen Installer über die bestehende Installation aus. Er erkennt die alten Ordner (`fluxo-backend`, `fluxo-frontend`, `fluxo-data`) und benutzt sie weiter. Port und Verbindung bleiben. Website und Anwendungspool im IIS heißen jetzt `Klarix`; der Installer entfernt die alte Website `Fluxo`. Die Verknüpfungen im Startmenü werden ersetzt.
-5. Setze `DB_NAME` ausdrücklich auf den Namen deiner bestehenden Datenbank. Ist `DB_NAME` nicht gesetzt, nimmt Klarix weiter den Namen `fluxo`.
+   - **Windows:** Den früheren Installer für Windows Server gibt es nicht mehr. Das Windows-Programm (Abschnitt 16.4) übernimmt keine Daten einer früheren Installation.
+5. Setze `DB_NAME` ausdrücklich auf den Namen deiner bestehenden Datenbank. Ist `DB_NAME` nicht gesetzt oder leer, nimmt Klarix weiter den Namen `fluxo`.
 6. Hast du eigene Einstellungen für die Protokollstufe, benenne sie um: aus `Logging__LogLevel__Fluxo.Api.…` wird `Logging__LogLevel__Klarix.Api.…`. Die alten Namen wirken nicht mehr.
 7. Protokollzeilen beginnen jetzt mit `[Klarix]` statt `[Fluxo]`. Suchst du im Protokoll danach, passe die Suche an.
 8. Die Variablen `FLUXO_CHANNEL` und `FLUXO_HEALTH_PORT` heißen jetzt `KLARIX_CHANNEL` und `KLARIX_HEALTH_PORT`. Die alten Namen liest Klarix noch für eine Version. Danach brauchst du die neuen.
 
 > [!HINWEIS] Beim ersten Start nach dem Umstieg schlüsselt Klarix gespeicherte Bankzugangsdaten auf das aktuelle Verfahren um, wenn deine Version noch das alte benutzt (Abschnitt 16.7). Ein Zurück auf die alte Version geht danach nur mit der Sicherung von vorher.
 
+## 16.10 Umzug von PostgreSQL {#from-postgres}
+
+Frühere Versionen von Klarix speicherten ihre Daten in einer **PostgreSQL**-Datenbank. Das ist ein Datenbankprogramm, das als eigener Dienst läuft. Diese Version braucht es nicht mehr. Hast du eine solche Installation, **kopiert Klarix deine Daten beim ersten Start der neuen Version selbst** in die Datei `klarix.db`. Du musst nichts exportieren und nichts von Hand kopieren. Wer Klarix neu installiert, überspringt diesen Abschnitt.
+
+### Was Klarix dabei tut
+
+- Klarix **liest** die PostgreSQL-Datenbank und kopiert alle Tabellen in eine vorläufige Datei. Die PostgreSQL-Datenbank wird **nie geleert und nie gelöscht**.
+- Eine Ausnahme gibt es: Ist die PostgreSQL-Datenbank noch auf einem älteren Stand, bringt Klarix zuerst ihre Tabellenstruktur auf den letzten Stand. Das ist dasselbe, was ein Start der alten Version getan hätte. Deine Daten ändert es nicht.
+- Dann **prüft** Klarix die Kopie. Für jede Tabelle vergleicht es die Zahl der Zeilen und eine Prüfsumme, also einen Fingerabdruck, der aus dem Inhalt berechnet wird, auf beiden Seiten. Dazu läuft die Integritätsprüfung von SQLite.
+- **Erst wenn alles stimmt**, wird die vorläufige Datei zu `klarix.db`. Stimmt etwas nicht, bricht Klarix ab. Es entsteht dann keine `klarix.db`, und der nächste Start versucht es erneut.
+- Die Schlüssel im Datenordner bleiben, wo sie sind. Gespeicherte Bankzugangsdaten und Zwei-Faktor-Einträge funktionieren danach weiter.
+- Der erste Start dauert wegen der Kopie länger als sonst. Docker kann den Container in dieser Zeit als „unhealthy“ markieren. Es bricht den Start aber nicht ab.
+
+Das Ergebnis siehst du an drei Stellen:
+
+- Im Log steht eine Zeile wie „Übernahme abgeschlossen und geprüft: 19 Tabellen, 1.234 Zeilen, Dauer … s, Gesamt-Prüfsumme …“.
+- In der App-Administration zeigt der Reiter **Server** auf der Karte **Datenbank**: „Aus PostgreSQL übernommen am …: 19 Tabellen, … Zeilen, geprüft.“
+- Im Aktivitätslog steht der Eintrag **Datenbank übernommen**.
+
+### Docker Compose mit der mitgelieferten PostgreSQL
+
+Halte diese Reihenfolge ein. Sie sorgt dafür, dass Klarix die Daten findet.
+
+1. Aktualisiere Klarix **wie gewohnt, noch mit deiner bisherigen Compose-Datei**. Das geht per Klick (Abschnitt 14.5) oder mit `docker compose pull` und danach `docker compose up -d`.
+2. Warte, bis Klarix wieder erreichbar ist. Beim ersten Start kopiert es die Daten. Prüfe mit `docker compose logs klarix`, dass die Zeile „Übernahme abgeschlossen und geprüft“ erscheint.
+3. Öffne Klarix und prüfe deine Daten. Der Reiter **Server** der App-Administration zeigt „Aus PostgreSQL übernommen am …“.
+4. Lade von der Release-Seite die neue Datei `klarix-compose.yaml` und speichere sie als `compose.yaml`. Sie ersetzt die alte Datei. Deine `.env` bleibt. `POSTGRES_PASSWORD` darf darin stehen bleiben, Klarix braucht es nicht mehr.
+5. Führe `docker compose up -d --remove-orphans` aus. Das entfernt die Container `postgres` und `postgres-backup`. Das Volume mit den alten PostgreSQL-Daten (`klarix_postgres_data`) und der Ordner `backups` bleiben.
+6. Meldet Klarix später, der Updater sei veraltet, führe `docker compose pull updater` und `docker compose up -d updater` aus. Nach einem erfolgreichen Update ersetzt sich der Updater sonst selbst (Abschnitt 16.8). Der neue Updater räumt auch alte Sicherungsdateien seiner Namensform `klarix-….dump` auf.
+7. Das Volume `klarix_postgres_data` darfst du behalten. Willst du es nicht mehr, lösche es erst, wenn alles stimmt: `docker volume rm klarix_postgres_data`.
+
+> [!WARNUNG] Tausche die Compose-Datei (Schritt 4) **nicht vor** dem Update (Schritt 1). Die neue Datei kennt PostgreSQL nicht. Klarix fände dann seine Daten nicht und startete nicht mit einer leeren Datenbank, sondern bricht mit der Meldung „In … liegt eine bestehende Klarix-Installation“ ab (siehe unten). Benutze dann wieder die alte Compose-Datei. Führe außerdem nie `docker compose down -v` aus: Das löscht auch das Volume `klarix_data`.
+
+### Unraid und Docker mit einem eigenen PostgreSQL-Server
+
+Klarix kann die Daten auch aus einem PostgreSQL-Server holen, der nicht zu Klarix gehört. Dafür braucht es die bisherigen Angaben: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` und `DB_PASSWORD`. Bei Unraid heißen die Felder **Old PostgreSQL: …** (erweiterte Einstellungen). Statt `DB_PASSWORD` geht auch `DB_PASSWORD_FILE`, der Pfad zu einer Datei mit dem Passwort.
+
+1. Lass im bestehenden Container **alle bisherigen Datenbank-Angaben stehen**. Ändere den Pfad bei **App Data** nicht.
+2. Aktualisiere den Container wie immer (bei Unraid: Docker-Reiter, **Check for Updates**, **Update**).
+3. Prüfe im Log (bei Unraid: Docker-Reiter, Symbol von Klarix, **Logs**), dass „Übernahme abgeschlossen und geprüft“ erscheint. Prüfe deine Daten in Klarix.
+4. Bei jedem weiteren Start vergleicht Klarix, solange `DB_HOST` gesetzt ist, die PostgreSQL-Datenbank mit dem Stand der Übernahme. Unverändert meldet es: „PostgreSQL … ist seit der Übernahme am … unverändert. Die DB_*-Angaben werden nicht mehr gebraucht.“
+5. Bist du zufrieden, **entferne** die Datenbank-Angaben aus dem Container. Bei Unraid: **Edit**, die Variablen entfernen, **Apply**. Dein PostgreSQL-Server und seine Daten bleiben unberührt. Klarix ändert sie nie. Was damit geschieht, entscheidest du.
+6. Entferne die Angaben **nicht vor** der Übernahme. Ohne sie und ohne `klarix.db` startet Klarix nicht.
+
+Der Pfad bei **App Data** bleibt, wie er ist. `klarix.db` entsteht in diesem Ordner.
+
+### Vorher ausprobieren (Probelauf)
+
+Du kannst den Umzug vorher durchspielen. Der **Probelauf** kopiert und prüft alles wie der echte Umzug, schreibt aber nur eine Probedatei `klarix-probe-<Datum>-<Uhrzeit>.db` in den Datenordner. Er ändert weder PostgreSQL noch `klarix.db`. Das Ergebnis ist eine Zeile im Terminal: „Probelauf abgeschlossen und geprüft: … Tabellen, … Zeilen, … Probedatei …“.
+
+Bei **Docker Compose** gehst du so vor, im Ordner mit der bisherigen Compose-Datei. Der Probelauf braucht die neue Version, aber die bisherige darf noch laufen:
+
+1. Lade die neue Version, ohne sie zu starten: `docker compose pull klarix`.
+2. Starte den Probelauf: `docker compose run --rm klarix import --probe`.
+3. Zeige den Ausgangscode an: `echo $?`.
+
+Bei **Unraid** brauchst du den Probelauf normalerweise nicht: Klarix prüft die Kopie ohnehin, bevor es sie veröffentlicht, und lässt PostgreSQL unverändert.
+
+Das bedeuten die **Ausgangscodes** (Zahlen, die ein Programm am Ende zurückgibt):
+
+| Code | Bedeutung |
+|---|---|
+| 0 | Der Probelauf ist fertig und geprüft. Oder: In der PostgreSQL-Datenbank liegen keine Klarix-Daten, es gibt nichts zu prüfen. |
+| 1 | Der Probelauf ist fehlgeschlagen. Die Ursache steht in der Zeile davor. Häufig fehlt `DB_HOST`, oder PostgreSQL ist nicht erreichbar (Tabelle unten). |
+| 2 | Kein Fehler: Die PostgreSQL-Datenbank ist noch auf einem älteren Stand. Der Probelauf ändert PostgreSQL nie und endet deshalb. Der echte Umzug bringt sie zuerst auf den letzten Stand. |
+
+Die Probedatei enthält eine Kopie deiner Daten. Schütze sie wie die Datenbank. Sie wird nicht benutzt. Du kannst sie löschen, bei Docker Compose zum Beispiel mit `docker run --rm -v klarix_data:/data alpine sh -c "rm /data/klarix-probe-*.db"`.
+
+### Den Umzug von Hand starten
+
+Normalerweise kopiert Klarix die Daten beim Start von selbst. Du kannst den Umzug auch ohne Start der App auslösen, mit dem Befehl `import`. Bei Docker Compose ist das `docker compose run --rm klarix import`, nachdem Klarix angehalten ist (`docker compose stop klarix`). Der Befehl hat diese Ausgangscodes:
+
+| Code | Bedeutung |
+|---|---|
+| 0 | Die Daten sind übernommen und geprüft. Oder: Es gab nichts zu übernehmen, weil keine Klarix-Daten in PostgreSQL liegen. |
+| 1 | Der Umzug ist fehlgeschlagen oder wurde verweigert, zum Beispiel weil `DB_HOST` fehlt oder Klarix noch läuft. Die Ursache steht in der Zeile davor, sie beginnt mit „Abgebrochen:“. Es entsteht keine `klarix.db`. |
+| 3 | Es gibt schon eine `klarix.db` in diesem Datenordner. Der Befehl hat nichts getan. |
+
+### Wenn etwas nicht klappt
+
+Klarix bricht den Start mit **einer** Zeile ab, die mit „Start abgebrochen:“ beginnt. Du findest sie im Log. Bei Docker startet der Container danach mit wachsender Pause neu. Jedes Mal steht dieselbe Zeile im Log. Bei einem Umzug bleibt die PostgreSQL-Datenbank dabei unverändert.
+
+| Die Zeile beginnt mit | Das bedeutet | Das tust du |
+|---|---|---|
+| „Die Übernahme aus PostgreSQL (…) ist fehlgeschlagen: …“ | Der Umzug ist gescheitert. Es wurde keine `klarix.db` angelegt. Nach dem Doppelpunkt steht die Ursache (siehe nächste Tabelle). Am Ende steht eine Fehler-ID. | Behebe die Ursache und starte neu. Klarix versucht den Umzug bei jedem Start erneut. |
+| „In … liegt eine bestehende Klarix-Installation …, aber noch keine klarix.db, und DB_HOST ist nicht gesetzt“ | Klarix schützt dich vor einem leeren Neustart. Im Datenordner liegen Schlüssel einer früheren Installation, aber keine Datenbankdatei. Meist sind die Datenbank-Angaben zu früh entfernt oder die neue Compose-Datei zu früh eingesetzt worden. | Trage die bisherigen Angaben (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`) wieder ein oder benutze wieder die alte Compose-Datei. Starte neu. Willst du **bewusst** mit einer leeren Datenbank neu anfangen, setze einmal `KLARIX_NEW_DATABASE=1` und entferne es nach dem Start wieder. |
+| „Die PostgreSQL-Datenbank … wurde nach der Übernahme am … noch geändert“ | Nach dem Umzug hat eine ältere Klarix-Version, zum Beispiel nach einem zurückgesetzten Update, in PostgreSQL weitergearbeitet. Klarix entscheidet nicht selbst, welche Daten gelten. | Siehe „Den Umzug wiederholen“ unten. Die Daten aus der Datei behalten: `DB_*` entfernen. Die Daten aus PostgreSQL neu übernehmen: `KLARIX_POSTGRES_REIMPORT` setzen. |
+| „Die Datenbankdatei … fehlt, obwohl in diesem Datenordner schon eine Klarix-Datenbank war“ | Die Datei `klarix.db` ist verschwunden, die Markierung `klarix-database.json` im Datenordner kennt sie aber. Klarix fängt nicht stillschweigend neu an. | Spiele eine Sicherung zurück (Abschnitt 17.2). Für einen bewussten Neuanfang lösche die Datei `klarix-database.json` im Datenordner. |
+| „Die Datenbank … stammt von einer neueren Klarix-Version (Migration … ist hier unbekannt)“ | Du hast eine ältere Version auf eine Datenbank der neueren gestartet. Klarix wechselt nie auf eine ältere Version. | Starte wieder die neuere Version. Oder spiele eine Sicherung zurück, die diese Version angelegt hat (Abschnitt 17.2). |
+| „Die Datenbank … enthält Datenbank-Objekte, die Klarix nie anlegt (Trigger …, Sicht …)“ | Die Datei `klarix.db` enthält einen Trigger oder eine Sicht. Klarix legt nie welche an. Sie können in der App Befehle ausführen. Das kommt vor, wenn eine nicht von Klarix stammende Datei von Hand als `klarix.db` kopiert wurde. Die Datenbank wurde nicht verändert. | Beende Klarix und spiele eine saubere Sicherung mit dem Befehl `restore` ein (Abschnitt 17.2). Kopiere Sicherungen nicht von Hand. |
+| „Ein anderer Klarix-Prozess nutzt den Datenordner … bereits (Sperrdatei klarix.lock)“ | Eine zweite Klarix-Instanz oder ein Befehl wie `restore` oder `import` nutzt denselben Datenordner. Je Datenordner ist nur eine erlaubt. | Beende die andere Instanz oder warte, bis der Befehl fertig ist. |
+| „Die Sicherung vor der Datenbank-Aktualisierung (… Migrationen) ist fehlgeschlagen: …“ | Klarix aktualisiert die Datenbank nie ohne geprüfte Sicherung. Die Datenbank wurde nicht verändert. Meist fehlt Platz. | Schaffe Platz im Datenordner (oder im Sicherungsordner) und starte neu. |
+| „Die Datenbank … konnte nicht geöffnet oder eingerichtet werden: … Fehler-ID …“ | Die Datei lässt sich nicht öffnen oder einrichten. | Prüfe, ob der Datenordner für `PUID` und `PGID` beschreibbar ist und das Laufwerk nicht voll oder beschädigt ist. Die Einzelheiten stehen mit der Fehler-ID im Log. |
+| „SQL Server wird nicht mehr unterstützt“ oder „DB_PROVIDER=… ist kein gültiger Wert“ | Die Einstellung `DB_PROVIDER` hat einen Wert, den es nicht mehr gibt. | Entferne `DB_PROVIDER`. |
+
+Das steht nach dem Doppelpunkt, wenn der Umzug scheitert:
+
+| Ursache | Das tust du |
+|---|---|
+| PostgreSQL ist nicht erreichbar (…) | Läuft der PostgreSQL-Server? Stimmen `DB_HOST` und `DB_PORT`, und erreicht der Klarix-Container den Server? Bei Docker Compose heißt der Host der mitgelieferten Datenbank `postgres`. |
+| Anmeldung als … abgelehnt; DB_USER und DB_PASSWORD prüfen | Benutzer oder Passwort stimmen nicht. |
+| die Datenbank … gibt es auf diesem Server nicht; DB_NAME prüfen | Der Name stimmt nicht. Klarix legt nie selbst eine PostgreSQL-Datenbank an. Ist `DB_NAME` leer, nimmt Klarix den Namen `fluxo`, den Namen der älteren Versionen. |
+| die PostgreSQL-Datenbank stammt von einer neueren Klarix-Version | Die Datenbank wurde zuletzt von einer neueren Version benutzt. Nimm diese oder eine neuere. |
+| die Tabelle … fehlt in PostgreSQL / die Spalte … gibt es nur in … / die Spalte … hat in PostgreSQL den Typ … | Die Datenbank sieht nicht aus wie eine Klarix-Datenbank, zum Beispiel weil `DB_NAME` auf eine falsche Datenbank zeigt oder Tabellen von Hand verändert wurden. Prüfe `DB_NAME`. Stimmt er, melde den Fehler mit der Fehler-ID im Projekt auf GitHub. |
+| Tabelle …: n Zeilen in PostgreSQL, m in der neuen Datei / Tabelle …: der Inhalt weicht ab | Die Prüfung der Kopie hat einen Unterschied gefunden. Das sollte nie vorkommen. Es wurde nichts übernommen. Starte neu. Kommt es wieder vor, melde den Fehler mit der Fehler-ID im Projekt auf GitHub. |
+| die neue Datei hat die Prüfung nicht bestanden / Fremdschlüssel verletzt in … | Die Kopie war in sich nicht stimmig. Prüfe, ob das Laufwerk des Datenordners in Ordnung ist. Kommt es wieder vor, melde den Fehler mit der Fehler-ID. |
+| zu wenig Platz im Datenordner: … MB nötig, … MB frei | Schaffe Platz im Datenordner. Klarix rechnet mit dem Eineinhalbfachen der PostgreSQL-Datenbank plus 50 MB. |
+| PostgreSQL meldet: … | PostgreSQL hat einen Fehler gemeldet, den Klarix hier wiedergibt. Prüfe die Rechte des Benutzers auf die Datenbank. |
+
+Steht nach dem Doppelpunkt „…, bis auf n ausgeführte Migration(en)“, hat Klarix die Tabellenstruktur von PostgreSQL auf den letzten Stand gebracht. Deine Daten sind unverändert.
+
+Das sind **Warnungen**, bei denen Klarix trotzdem startet:
+
+- „DB_HOST ist gesetzt, wird aber ignoriert: die Daten liegen bereits in …“: Die Daten liegen schon in `klarix.db`. Entferne die Datenbank-Angaben.
+- „PostgreSQL … ist nicht erreichbar; der Vergleich mit dem Stand der Übernahme entfällt bei diesem Start“: Klarix läuft mit `klarix.db` weiter. Gibt es den PostgreSQL-Server nicht mehr, entferne die Datenbank-Angaben.
+- „Der Datenordner … liegt auf einem Netz- oder FUSE-Dateisystem“: Siehe Abschnitt 19.5.
+
+### Nach dem Umzug aufräumen
+
+- Entferne die Datenbank-Angaben (`DB_*`), sobald alles stimmt. Bei Docker Compose sind sie in der neuen Compose-Datei nicht mehr enthalten. Solange sie gesetzt sind, vergleicht Klarix bei jedem Start die PostgreSQL-Datenbank mit dem Stand des Umzugs. Die Karte **Datenbank** erinnert dich daran, sobald PostgreSQL unverändert ist: „Die PostgreSQL-Angaben (DB_HOST und die übrigen DB_*-Werte) werden nicht mehr gebraucht. Entferne sie, wenn alles stimmt; die PostgreSQL-Datenbank selbst bleibt unverändert.“
+- Was mit der PostgreSQL-Datenbank geschieht, entscheidest du. Klarix löscht sie nie. Mein Rat, ohne Pflicht: Behalte sie einige Wochen als zusätzliche Sicherung.
+- Lösche eine Probedatei `klarix-probe-….db`, wenn du eine angelegt hast.
+
+### Den Umzug wiederholen
+
+Du kannst die Daten nach dem Umzug noch einmal aus PostgreSQL übernehmen, zum Beispiel wenn du nach einem zurückgesetzten Update in PostgreSQL weitergearbeitet hast. Die bisherige Datei geht dabei nicht verloren.
+
+1. Lass `DB_HOST` und die übrigen Datenbank-Angaben gesetzt.
+2. Setze die Einstellung `KLARIX_POSTGRES_REIMPORT` auf einen neuen Wert, am besten auf das heutige Datum, zum Beispiel `2026-12-05`.
+3. Starte Klarix neu. Es übernimmt die Daten noch einmal. Die bisherige `klarix.db` bleibt als `klarix.db.replaced-<Zeit>` im Datenordner erhalten.
+4. Der Umzug läuft nur, wenn sich der Wert vom zuletzt benutzten unterscheidet. Bleibt die Einstellung unverändert stehen, passiert beim nächsten Start nichts. Scheitert die Wiederholung, bleibt die bisherige `klarix.db` in Gebrauch.
+
+Hat die neue Version nach dem Umzug nie fertig gestartet, übernimmt Klarix die Daten bei einer Änderung in PostgreSQL von selbst neu. Auch dann bleibt die bisherige Datei erhalten.
+
+Von Hand geht es auch: Halte Klarix an, **verschiebe** `klarix.db`, `klarix.db-wal`, `klarix.db-shm` und `klarix-database.json` aus dem Datenordner an einen anderen Ort (lösche sie nicht) und starte Klarix mit gesetzten Datenbank-Angaben.
+
 # 17 Datensicherung und Wiederherstellung {#backup}
 
-Klarix speichert Daten an **zwei Orten**. Sichere **beide**, und zwar möglichst zur selben Zeit:
+Klarix speichert alles im **Datenordner**. Dort liegt:
 
-| Was | Wo | Wozu |
-|---|---|---|
-| Die **Datenbank** | in PostgreSQL | Konten, Buchungen, Budgets, Benutzer, Einstellungen |
-| Der **Datenordner** | bei Docker Compose das Volume `klarix_data` (im Container `/data`), bei Unraid `/mnt/user/appdata/klarix`, bei Windows `klarix-data` (bei Installationen aus der Fluxo-Zeit `/mnt/user/appdata/fluxo` und `fluxo-data`) | Schlüssel und Signaturschlüssel |
+| Was | Wozu |
+|---|---|
+| Die Datenbank `klarix.db` (solange Klarix läuft, mit den Hilfsdateien `klarix.db-wal` und `klarix.db-shm`) | Konten, Buchungen, Budgets, Benutzer, Einstellungen |
+| Die Schlüssel: die Datei `klarix_secrets.env` (bei Installationen aus der Fluxo-Zeit `fluxo_secrets.env`) und der Ordner `keys` | Signatur der Anmeldung und Verschlüsselung der Bankzugangsdaten |
+| Der Ordner `backups` | die automatischen Sicherungen der Datenbank |
 
-> [!WARNUNG] Ohne den Verschlüsselungsschlüssel im Datenordner kann Klarix die gespeicherten Bankzugangsdaten nicht mehr lesen. Die Bankverbindungen müsstest du dann neu anlegen. Sichere den Ordner deshalb zusammen mit der Datenbank.
+Wo der Datenordner liegt: bei Docker Compose im Volume `klarix_data` (im Container `/data`), bei Unraid im Feld **App Data** (Standard `/mnt/cache/appdata/klarix`, bei älteren Installationen oft `/mnt/user/appdata/klarix` oder `…/fluxo`), beim Windows-Programm in `%LOCALAPPDATA%\SushiFlux\Klarix` (Abschnitt 16.4).
+
+> [!WARNUNG] Ohne den Verschlüsselungsschlüssel im Datenordner kann Klarix die gespeicherten Bankzugangsdaten nicht mehr lesen. Die Bankverbindungen müsstest du dann neu anlegen. Eine Sicherung der Datenbank allein reicht deshalb nicht. Sichere die Schlüssel mit.
+
+> [!HINWEIS] Kopiere `klarix.db` nie einfach, während Klarix läuft. Ein Teil der neuesten Änderungen steht dann noch in der Hilfsdatei `klarix.db-wal`, und die Kopie wäre unvollständig. Nimm die fertigen Sicherungen aus dem Ordner `backups`, oder halte Klarix vorher an.
 
 ## 17.1 Sichern
 
-### Automatisch mit Docker Compose
+### Automatisch: Klarix sichert selbst
 
-Die mitgelieferte Compose-Datei (Abschnitt 16.2) enthält den Dienst **postgres-backup**. Er sichert die **Datenbank** von selbst:
+Klarix sichert seine Datenbank von selbst. Dafür brauchst du nichts einzurichten und keinen zusätzlichen Dienst:
 
-- Er macht eine Sicherung bei jedem Start der Dienste und danach alle 6 Stunden (`KLARIX_BACKUP_INTERVAL_HOURS`).
-- Eine Sicherung bleibt nur, wenn sich die Daten seit der letzten geändert haben. Außerdem prüft der Dienst, ob er sie wieder lesen kann. Eine kaputte oder unveränderte Sicherung wirft er weg. So verdrängt eine leere Datenbank nach einem Datenverlust nie die letzten guten Sicherungen.
-- Die Dateien liegen im Sicherungsordner (`KLARIX_BACKUP_DIR`, Standard `backups` neben der Compose-Datei). Der Ordner liegt bewusst auf dem Rechner und nicht in einem Docker-Volume. Entfernst du die Volumes, bleiben die Sicherungen erhalten.
-  - `backups/auto/recent`: die 20 neuesten Sicherungen (`KLARIX_BACKUP_KEEP_RECENT`).
-  - `backups/auto/daily`: die erste Sicherung jedes Tages, 60 Tage lang (`KLARIX_BACKUP_KEEP_DAILY_DAYS`).
-  - Dateien, die du selbst neben den Ordner `auto` legst, fasst der Dienst nie an.
-  - Dazu kommen die Sicherungen des Updaters vor jedem Update (Abschnitt 14.5), direkt im Ordner `backups`.
-- Die Dateien sind nur für den Benutzer lesbar, unter dem sie angelegt werden (`PUID`). Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten. Schütze den Ordner wie die Datenbank selbst.
-- `docker compose ps` zeigt, ob die letzte Sicherung geklappt hat: Der Dienst `postgres-backup` ist dann „healthy“. Warum nicht, steht in `docker compose logs postgres-backup`.
-- Eine Sicherung sofort: `docker compose kill -s USR1 postgres-backup`.
+- **Wann:** zwei Minuten nach jedem Start, danach alle 6 Stunden (`KLARIX_BACKUP_INTERVAL_HOURS` bei Docker Compose, sonst `BACKUP_INTERVAL_HOURS`). Außerdem **vor jeder Aktualisierung der Datenbank**, wenn eine neue Version Änderungen an der Datenbank braucht. Ohne diese Sicherung aktualisiert Klarix die Datenbank nicht.
+- **Wie:** Klarix nutzt die Sicherungsfunktion von SQLite. Sie liefert einen stimmigen Stand, auch wenn gerade jemand schreibt. Klarix kopiert nie die laufende Datei.
+- **Geprüft:** Jede Kopie wird danach geprüft (Integrität, Verknüpfungen zwischen den Tabellen, lesbarer Migrationsverlauf) und bekommt eine Prüfsummen-Datei `.sha256` daneben. Eine Kopie, die die Prüfung nicht besteht, wirft Klarix weg.
+- **Nur bei Änderungen:** Eine automatische Sicherung bleibt nur, wenn sich die Daten seit der letzten behaltenen geändert haben. So verdrängt eine leere Datenbank nach einem Datenverlust nie die letzten guten Sicherungen.
 
-Die automatische Sicherung deckt **nur die Datenbank** ab. Den **Datenordner** mit den Schlüsseln sicherst du selbst. Bei Docker Compose liegt er im Volume `klarix_data`. Ein Beispiel, das ihn in eine Datei im aktuellen Ordner packt:
+Die Dateien heißen `klarix-<Jahr><Monat><Tag>-<Uhrzeit>.db`, zum Beispiel `klarix-20261205-100512.db`. Die Zeit ist UTC. Sie liegen in diesen Ordnern:
+
+| Ordner in `backups` | Wann | Wie lange |
+|---|---|---|
+| `auto/recent` | die regelmäßigen Sicherungen | die neuesten 20 (`BACKUP_KEEP_RECENT`) |
+| `auto/daily` | die erste behaltene Sicherung jedes Tages | 60 Tage (`BACKUP_KEEP_DAILY_DAYS`) |
+| `before-migration` | vor einer Aktualisierung der Datenbank | die neuesten 10 |
+| `manual` | von dir mit **Jetzt sichern** angelegt | werden nie automatisch gelöscht |
+| `before-restore` | der Stand, den ein Wiederherstellen ersetzt hat (Abschnitt 17.2) | werden nie automatisch gelöscht |
+
+Wo der Ordner `backups` liegt, bestimmst du mit `BACKUP_PATH` (Abschnitt 16.6). Standard ist `backups` im Datenordner. Bei Unraid legt das Feld **Backups** der Vorlage einen anderen Ort fest, zum Beispiel einen Ordner auf dem Array. Die Dateien sind nur für den Benutzer lesbar, unter dem Klarix läuft (`PUID`). Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten, aber nicht die Schlüssel. Schütze den Ordner wie die Datenbank selbst.
+
+Schlägt eine automatische Sicherung fehl, schreibt Klarix eine Warnung ins Log und zeigt sie auf der Karte **Datenbank** (Abschnitt 14.7). Klarix läuft weiter.
+
+### Von Hand: Jetzt sichern
+
+Eine Sicherung sofort legst du so an:
+
+1. Öffne die **App-Administration** und den Reiter **Server** (Abschnitt 14.7).
+2. Klicke auf der Karte **Datenbank** auf **Jetzt sichern**.
+3. Klarix schreibt „Sicherung erstellt: …“ mit dem Dateinamen und der Größe. Die Datei liegt im Ordner `manual`. Dazu gehört der Eintrag **Sicherung erstellt** im Aktivitätslog.
+
+Schlägt die Sicherung fehl, zeigt Klarix eine Meldung mit dem Knopf **Kopieren**:
+
+| Meldung | Das bedeutet | Das tust du |
+|---|---|---|
+| Es läuft bereits eine Sicherung. Versuche es in einer Minute erneut. (`backup.busy`) | Eine andere Sicherung ist gerade in Arbeit. | Warte eine Minute. |
+| Zu wenig Platz für die Sicherung in …: … MB nötig, … MB frei. (`backup.disk_space`) | Im Sicherungsordner ist nicht genug Platz. Klarix braucht Platz für die Datenbank samt Schreibprotokoll plus 10 MB. | Schaffe Platz oder wähle einen anderen Ordner (`BACKUP_PATH`). |
+| Die Sicherung ist fehlgeschlagen (Fehler-ID …). Die Einzelheiten stehen im Server-Log. (`backup.failed`) | Die Kopie ließ sich nicht anlegen oder bestand die Prüfung nicht. Die Datenbank ist unverändert. | Lies das Log (bei Docker Compose `docker compose logs klarix`) und suche die Fehler-ID. Melde den Fehler im Projekt auf GitHub, wenn die Ursache nicht klar wird. |
+
+### Was du zusätzlich tun solltest
+
+Die Sicherungen liegen auf demselben Rechner wie Klarix, bei Docker Compose sogar im selben Volume. Gehen Rechner oder Volume verloren, sind auch sie weg. Kopiere sie deshalb regelmäßig auf einen **anderen** Datenträger oder Rechner, zusammen mit den Schlüsseln.
+
+**Docker Compose.** Dieser Befehl packt die Schlüssel und alle Sicherungen in ein Archiv im aktuellen Ordner. Er liest nur und kopiert nie die laufende Datenbankdatei. Hast du eine Installation aus der Fluxo-Zeit, ersetze `klarix_secrets.env` durch `fluxo_secrets.env`:
 
 ```bash
-docker run --rm -v klarix_data:/data -v "$PWD":/out alpine tar czf /out/klarix-data.tar.gz -C /data .
+docker run --rm -v klarix_data:/data:ro -v "$PWD":/out alpine tar czf /out/klarix-sicherung.tar.gz -C /data keys klarix_secrets.env backups
 ```
 
-Die Sicherungen liegen auf demselben Rechner wie Klarix. Kopiere sie zusätzlich auf einen **anderen** Datenträger oder Rechner, sonst gehen sie mit dem Rechner verloren.
+**Unraid.** Kopiere mit deinem gewohnten Werkzeug den Ordner `backups` (oder den Ordner, den du bei **Backups** eingetragen hast), den Ordner `keys` und die Datei `klarix_secrets.env` (bei älteren Installationen `fluxo_secrets.env`) aus dem App-Data-Ordner auf ein anderes Laufwerk. Kopierst du den **ganzen** App-Data-Ordner samt `klarix.db`, halte Klarix vorher an.
 
-### Sicherungen eines unterbrochenen Updates (Docker Compose)
+### Sicherungen des Updaters (Docker Compose)
 
-Wird der Updater mitten in der Sicherung beendet, zum Beispiel weil der Rechner neu startet, startet er beim nächsten Start die alte Version wieder (Abschnitt 14.5). Außerdem räumt er im Ordner `backups` die Dateien dieses einen Updates auf. Neben einer Sicherung `klarix-….dump` liegt normalerweise eine Datei `klarix-….dump.sha256` mit der Prüfsumme. Das kann der Updater aufräumen:
+Bei einem Update per Klick sichert der Updater die Datenbank zusätzlich selbst (Abschnitt 14.5). Er legt die Kopie im Ordner `KLARIX_BACKUP_DIR` ab, standardmäßig `backups` neben der Compose-Datei. Der Ordner liegt bewusst auf dem Rechner und nicht in einem Docker-Volume. Entfernst du die Volumes, bleiben diese Sicherungen erhalten. Die Dateien heißen `klarix-<alte Version>-to-<neue Version>-<Datum>-<Uhrzeit>.db`, mit einer Prüfsummen-Datei `.sha256` daneben. Der Updater behält die Sicherungen der letzten drei erfolgreichen Updates.
+
+Wird der Updater mitten in der Sicherung beendet, zum Beispiel weil der Rechner neu startet, startet er beim nächsten Start die alte Version wieder (Abschnitt 14.5). Außerdem räumt er im Ordner `backups` die Dateien dieses einen Updates auf:
 
 - Eine Datei mit der Endung `.tmp` ist unvollständig. Der Updater löscht sie, ebenso eine versteckte `.tmp`-Datei, deren Name mit einem Punkt beginnt.
-- Fehlt nur die Datei `.sha256` und lässt sich die Sicherung lesen, trägt der Updater die Prüfsumme nach. Die Sicherung ist dann wie nach einem normalen Update.
-- Fehlt die Datei `.sha256` und lässt sich die Sicherung nicht lesen, benennt der Updater sie in `klarix-….dump.unverified` um. Im Protokoll (`docker compose logs updater`) steht dann „… ist nicht vollständig lesbar und hat keine Prüfsumme“.
+- Fehlt nur die Datei `.sha256` und lässt sich die Sicherung prüfen, trägt der Updater die Prüfsumme nach. Die Sicherung ist dann wie nach einem normalen Update.
+- Fehlt die Datei `.sha256` und lässt sich die Sicherung nicht prüfen, benennt der Updater sie in `klarix-….db.unverified` um. Im Protokoll (`docker compose logs updater`) steht dann „… ist nicht vollständig lesbar und hat keine Prüfsumme“.
 
-Eine Datei mit der Endung `.unverified` gilt **nicht als geprüfte Sicherung**. Verlass dich nicht darauf. Die Datenbank ist ohnehin auf den Stand vor dem Update zurückgesetzt, du brauchst die Datei also nicht. So prüfst du sie trotzdem. Ersetze `DATEI` durch den Namen der Datei:
+Eine Datei mit der Endung `.unverified` gilt **nicht als geprüfte Sicherung**. Verlass dich nicht darauf. Die Datenbank ist ohnehin auf den Stand vor dem Update zurückgesetzt, du brauchst die Datei also nicht. Der Updater löscht sie selbst beim Aufräumen nach dem nächsten erfolgreichen Update.
 
-```bash
-docker compose exec -T postgres pg_restore --list < backups/DATEI.unverified
-```
+### Windows-Programm
 
-Zeigt der Befehl einen Fehler, ist die Datei unbrauchbar, und du kannst sie löschen. Zeigt er eine Liste, lässt sich die Datei lesen. Ob sie vollständig ist, zeigt aber nur ein Zurückspielen auf einem Testrechner. Nimm sie für ein echtes Zurückspielen (Abschnitt 17.2) nur, wenn du keine andere Sicherung hast. Der Updater löscht die Datei selbst beim Aufräumen nach dem nächsten erfolgreichen Update.
+Klarix sichert die Datenbank im Programm von selbst (Abschnitt 16.4). Eine Sicherung von Hand legst du mit **Jetzt sichern** auf dem Reiter **Programm** an (Abschnitt 14.7). Kopiere den Ordner `backups` und den Ordner `keys` aus `%LOCALAPPDATA%\SushiFlux\Klarix` regelmäßig auf einen **anderen** Datenträger. Den Ordner öffnest du in Klarix mit **Datenordner öffnen**.
 
-### Von Hand (alle anderen Installationen)
-
-1. **Datenbank:** Erzeuge eine Sicherungsdatei mit dem Werkzeug von PostgreSQL, zum Beispiel `pg_dump -h <Host> -U <Benutzer> -d klarix -Fc -f klarix-2026-11-26.dump`.
-2. **Datenordner:** Kopiere den ganzen Ordner (bei Docker das Volume `klarix_data`).
-3. Lege beide Sicherungen auf einem **anderen** Datenträger oder Rechner ab.
-4. Wiederhole das regelmäßig, zum Beispiel automatisch jede Nacht.
+Die Schlüssel in `keys` sind an dein Windows-Konto gebunden. Auf einem anderen PC oder in einem anderen Windows-Konto kannst du sie nicht benutzen. Die Bank-PINs musst du dort neu eingeben.
 
 ## 17.2 Wiederherstellen
 
+Beim Wiederherstellen ersetzt eine Sicherung die **ganze** Datenbank. Den jetzigen Stand legt Klarix vorher in den Ordner `before-restore`, damit du einen Weg zurück hast. Klarix selbst muss dabei **angehalten** sein, sonst weigert sich der Befehl.
+
+Eine Sicherung einer **älteren** Klarix-Version kannst du in eine neuere App zurückspielen. Beim nächsten Start aktualisiert Klarix die Datenbank, mit einer Sicherung davor. Umgekehrt nicht: Eine Sicherung einer neueren Version spielst du nur in die Version zurück, die sie angelegt hat. Klarix lehnt sie sonst ab und ändert nichts.
+
 ### Docker Compose
 
-Das Zurückspielen ersetzt die **ganze** Datenbank. Führe die Befehle im Ordner mit der Compose-Datei aus. Ersetze `DATEI` durch eine Datei aus `backups/auto/recent`, `backups/auto/daily` oder, für den Stand vor einem Update, aus `backups`. Passe dann auch den Ordner im letzten Befehl an.
+Führe die Befehle im Ordner mit der Compose-Datei aus.
 
-1. Sichere zuerst den jetzigen Stand, damit du einen Weg zurück hast:
+1. Zeige die vorhandenen Sicherungen an: `docker compose run --rm klarix restore`. Ohne Namen listet der Befehl die neuesten 20 auf. Er endet dabei mit dem Code 1, das ist richtig. Wähle eine Datei, zum Beispiel `klarix-20261205-100512.db`.
+2. Halte die App und den Updater an, damit niemand schreibt: `docker compose stop klarix updater`.
+3. Stelle die Sicherung wieder her. Ersetze den Namen durch deinen: `docker compose run --rm klarix restore klarix-20261205-100512.db`. Klarix sucht den Namen in allen Ordnern unter `backups`.
+4. Die Ausgabe zeigt, was geschieht: Die Sicherung wird geprüft, der bisherige Stand wird gesichert, die Sicherung wird eingesetzt. Zum Schluss steht jede Tabelle mit ihrer Zeilenzahl und „Klarix kann jetzt wieder gestartet werden.“
+5. Starte die App wieder: `docker compose start klarix`.
+6. Öffne Klarix und prüfe deine Daten.
 
-    ```bash
-    docker compose kill -s USR1 postgres-backup
-    ```
+Der Befehl prüft die Sicherung, **bevor** er etwas ändert: die Prüfsumme aus der `.sha256`-Datei, die Integrität und die Version. Besteht sie nicht, bleibt die Datenbank unverändert. Er lehnt eine Datei ab, neben der eine Hilfsdatei `-wal` liegt, denn das ist die Kopie einer laufenden Datenbank. Nimm eine Sicherung aus dem Ordner `backups`. Er lehnt auch eine Sicherung ab, die Trigger oder Sichten enthält. Das sind Datenbank-Objekte, die Klarix nie anlegt und die in der App Befehle ausführen könnten.
 
-    Prüfe in `docker compose logs postgres-backup`, dass die Zeile „Sicherung angelegt und geprüft: …“ oder „Keine Änderung seit der letzten Sicherung - übersprungen.“ erscheint. Jede Zeile beginnt mit `[Klarix-Sicherung`, Datum und Uhrzeit.
-2. Halte die App und den Updater an, damit niemand schreibt:
+Die Datei `.sha256` erkennt nur eine **beschädigte** Sicherung, keine **ausgetauschte**: Wer die Sicherung ersetzen kann, kann auch die Prüfsummen-Datei daneben ersetzen. Bewahre deine Sicherungen deshalb an einem Ort auf, an dem nur du schreiben darfst.
 
-    ```bash
-    docker compose stop klarix updater
-    ```
+Eine Sicherung des Updaters (Ordner `backups` neben der Compose-Datei) liegt nicht im Ordner `backups` von Klarix. Binde den Ordner dafür ein und gib den Pfad an:
 
-3. Ersetze die Datenbank:
+```bash
+docker compose run --rm -v "$PWD/backups":/restore-src:ro klarix restore /restore-src/DATEI
+```
 
-    ```bash
-    docker compose exec -T postgres dropdb -U klarix --force klarix
-    docker compose exec -T postgres createdb -U klarix klarix
-    docker compose exec -T postgres pg_restore -U klarix -d klarix --no-owner --exit-on-error < backups/auto/recent/DATEI
-    ```
-
-4. Starte die App wieder: `docker compose start klarix`. Sie baut die Datenbank beim Start auf ihre Version um, falls nötig.
-5. Öffne Klarix und prüfe deine Daten.
-
-Eine Sicherung einer **älteren** Klarix-Version kannst du in eine neuere App zurückspielen. Umgekehrt nicht: Eine Sicherung einer neueren Version spielst du nur in die Version zurück, die sie angelegt hat.
-
-Den Datenordner stellst du aus dem Archiv `klarix-data.tar.gz` wieder her, das du in Abschnitt 17.1 gemacht hast. Klarix muss dabei angehalten sein. Führe die Befehle im Ordner aus, in dem das Archiv liegt:
+Den **Datenordner** (Schlüssel und Sicherungen) stellst du aus dem Archiv `klarix-sicherung.tar.gz` wieder her, das du in Abschnitt 17.1 gemacht hast. Führe die Befehle im Ordner aus, in dem das Archiv liegt:
 
 1. Halte die App an: `docker compose stop klarix`.
 2. Packe das Archiv in das Volume aus:
 
     ```bash
-    docker run --rm -v klarix_data:/data -v "$PWD":/in:ro alpine tar xzf /in/klarix-data.tar.gz -C /data
+    docker run --rm -v klarix_data:/data -v "$PWD":/in:ro alpine tar xzf /in/klarix-sicherung.tar.gz -C /data
     ```
 
 3. Starte die App wieder: `docker compose start klarix`.
 
-Der Befehl ersetzt gleichnamige Dateien im Volume `klarix_data`. Besitzer und Rechte der Dateien stammen aus dem Archiv. Spielst du auch die Datenbank zurück, mach das zuerst (Schritt 1 bis 3 oben) und lass Schritt 4 oben aus: Dann startet die App erst mit dem letzten Befehl hier.
+Der Befehl ersetzt gleichnamige Dateien im Volume `klarix_data`. Besitzer und Rechte der Dateien stammen aus dem Archiv. Brauchst du auch die Datenbank aus einer Sicherung, mach das danach mit dem Befehl `restore`, bevor du die App startest.
 
-### Alle anderen Installationen
+### Unraid
 
-1. Stoppe Klarix.
-2. Spiele die Datenbank zurück, zum Beispiel mit `pg_restore -h <Host> -U <Benutzer> -d klarix --clean --if-exists klarix-2026-11-26.dump`.
-3. Stelle den Datenordner mit denselben Dateien wieder her.
-4. Starte Klarix und melde dich an.
+Bei Unraid benutzt du den Befehl `restore` in einem einmaligen Container. Der Datenordner ist der App-Data-Ordner, hier `/mnt/cache/appdata/klarix`. Nimm deinen Pfad. Den Container mit der App lässt du dabei **angehalten**.
+
+1. Halte den Container an: Reiter **Docker**, Symbol von Klarix, **Stop**.
+2. Öffne die Shell des Unraid-Servers.
+3. Zeige die vorhandenen Sicherungen an: `docker run --rm -v /mnt/cache/appdata/klarix:/data ghcr.io/sushiflux/klarix:latest restore`. Ohne Namen listet der Befehl die neuesten 20 auf. Er endet dabei mit dem Code 1, das ist richtig. Wähle eine Datei, zum Beispiel `klarix-20261205-100512.db`.
+4. Stelle die Sicherung wieder her. Ersetze den Namen durch deinen: `docker run --rm -v /mnt/cache/appdata/klarix:/data ghcr.io/sushiflux/klarix:latest restore klarix-20261205-100512.db`. Klarix sucht den Namen in allen Ordnern der Sicherungen.
+5. Die Ausgabe zeigt, was geschieht: Die Sicherung wird geprüft, der bisherige Stand wird gesichert, die Sicherung wird eingesetzt. Zum Schluss steht „Klarix kann jetzt wieder gestartet werden.“
+6. Starte den Container wieder: Reiter **Docker**, Symbol von Klarix, **Start**.
+7. Öffne Klarix und prüfe deine Daten.
+
+Drei Angaben passt du bei Bedarf an:
+
+- Hast du im Feld **Backups** einen eigenen Ordner eingetragen, binde ihn mit ein: `-v <dein Sicherungsordner>:/backups`. Sonst liegen die Sicherungen im Ordner `backups` des Datenordners.
+- Statt `latest` steht dort das Tag, das dein Container benutzt (`beta` oder `nightly`). Es muss dieselbe Version sein wie die der Sicherung oder eine neuere.
+- Hast du `PUID` und `PGID` geändert, gib sie mit `-e PUID=<Wert> -e PGID=<Wert>` an. Der Standard ist 99 und 100.
+
+Liegt die Sicherung außerhalb dieser Ordner, binde ihren Ordner schreibgeschützt ein und gib den Pfad an, zum Beispiel `-v /mnt/user/sicherungen:/restore-src:ro` und `restore /restore-src/DATEI`.
+
+> [!WARNUNG] Kopiere eine Sicherung **nicht** von Hand als `klarix.db` in den Datenordner. Der Befehl `restore` prüft die Datei, bevor er etwas ändert, und sichert den bisherigen Stand. Eine von Hand kopierte Datei wird erst beim Start geprüft. Klarix startet nicht, wenn sie Trigger oder Sichten enthält, die es nie anlegt (Abschnitt 16.10).
+
+### Windows-Programm
+
+Im Programm gibt es keinen Knopf zum Wiederherstellen. Du tauschst die Datei von Hand aus. Der Datenordner ist `%LOCALAPPDATA%\SushiFlux\Klarix`.
+
+1. Beende Klarix.
+2. Öffne den Datenordner im Windows-Explorer und lege darin einen Ordner `backups\before-restore` an, falls es ihn noch nicht gibt.
+3. Verschiebe `klarix.db` **mit ihren Hilfsdateien** `klarix.db-wal` und `klarix.db-shm` in diesen Ordner. Gibt es eine der Hilfsdateien nicht, ist das in Ordnung. Bleibt eine alte Hilfsdatei `-wal` neben der zurückgespielten Datei liegen, zerstört sie diese.
+4. Kopiere die gewünschte Sicherung aus dem Ordner `backups` in den Datenordner und nenne sie `klarix.db`.
+5. Starte Klarix und prüfe deine Daten.
 
 Prüfe deine Sicherung ab und zu, indem du sie auf einem Testrechner wiederherstellst. Nur eine Sicherung, die sich zurückspielen lässt, hilft im Ernstfall.
 
@@ -1373,7 +1779,7 @@ Prüfe deine Sicherung ab und zu, indem du sie auf einem Testrechner wiederherst
 
 Klarix läuft auf deinem eigenen Server. Du entscheidest, wer darauf zugreift.
 
-**Auf dem Server, in der Datenbank:**
+**Auf dem Server, in der Datenbankdatei `klarix.db`:**
 
 - Benutzerkonten mit Namen, Anzeigename und (freiwillig) E-Mail-Adresse. Passwörter speichert Klarix nie im Klartext, nur als nicht umkehrbare Prüfwerte.
 - Deine Konten, Buchungen, Kategorien, Budgets, Sparziele und Kredite.
@@ -1381,9 +1787,9 @@ Klarix läuft auf deinem eigenen Server. Du entscheidest, wer darauf zugreift.
 - Die Aktivitätsprotokoll-Einträge mit Zeitpunkt, Aktion und IP-Adresse.
 - Angemeldete Sitzungen, als Prüfwert (Hash) des Erneuerungs-Tokens.
 
-**Im Datenordner auf dem Server:** die Schlüssel von Klarix und, bis zur Einrichtung, der Setup-Code.
+**Im Datenordner auf dem Server:** die Datenbankdatei `klarix.db`, die Schlüssel von Klarix, die automatischen Sicherungen im Ordner `backups` und, bis zur Einrichtung, der Setup-Code.
 
-**Im Sicherungsordner auf dem Server (Docker Compose):** die automatischen Sicherungen der Datenbank und die Sicherungen vor einem Update. Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten, aber nicht die Schlüssel. Nur der Benutzer, unter dem Klarix läuft (`PUID`), kann sie lesen.
+**In den Sicherungsordnern auf dem Server:** die automatischen Sicherungen der Datenbank (Ordner `backups` im Datenordner oder dein `BACKUP_PATH`) und bei Docker Compose die Sicherungen des Updaters vor einem Update. Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten, aber nicht die Schlüssel. Nur der Benutzer, unter dem Klarix läuft (`PUID`), kann sie lesen.
 
 **In deinem Browser:** die Anmeldung (ein Token), die Wahl von Hell oder Dunkel, Sprache und Design, das zuletzt gewählte Konto in der Kontoauswahl, welche Hinweise der Live-Hilfe du gesehen hast, der Zustand der Seitenleiste und einige Ansichten wie der Dashboard-Zeitraum. Ein Cookie dient der Erneuerung der Anmeldung. Es ist für Skripte der Seite unsichtbar und wird nur an Klarix geschickt.
 
@@ -1402,7 +1808,7 @@ Jede Fehlermeldung von Klarix ist vollständig lesbar und hat eine **Fehler-ID**
 ## 19.1 Anmeldung und Konto
 
 **Ich sehe nach dem ersten Aufruf kein Konto und kenne den Setup-Code nicht.**
-Bei Docker und Unraid steht der Code im Log von Klarix (Zeile „Ersteinrichtung offen“) und in der Datei `setup-code.txt` im Datenordner (Abschnitt 2.1). Unter Windows Server gibt es nur die Datei. Fehlt die Datei, starte den Server neu: Solange noch kein Konto existiert, erzeugt er die Datei neu und schreibt den Code wieder ins Log. Das Log zeigt die Zeile bei jedem Start, solange die Einrichtung offen ist. Findest du sie nicht, zum Beispiel weil das Log abgeschnitten ist, lies die Datei (bei Docker Compose: `docker compose exec -u 1000:1000 klarix cat /data/setup-code.txt`).
+Bei Docker und Unraid steht der Code im Log von Klarix (Zeile „Ersteinrichtung offen“) und in der Datei `setup-code.txt` im Datenordner (Abschnitt 2.1). Fehlt die Datei, starte Klarix neu: Solange noch kein Konto existiert, erzeugt er die Datei neu und schreibt den Code wieder ins Log. Das Log zeigt die Zeile bei jedem Start, solange die Einrichtung offen ist. Findest du sie nicht, zum Beispiel weil das Log abgeschnitten ist, lies die Datei (bei Docker Compose: `docker compose exec -u 1000:1000 klarix cat /data/setup-code.txt`). Im Windows-Programm gibt es keinen Setup-Code (Abschnitt 16.4).
 
 **Klarix meldet „Setup-Code“ ist falsch.**
 Prüfe, ob du den ganzen Code kopiert hast (8 Blöcke zu je 4 Zeichen). Striche, Leerzeichen und Großschreibung spielen keine Rolle.
@@ -1426,7 +1832,7 @@ Du hast in kurzer Zeit sehr viele Aktionen ausgelöst. Die Meldung nennt, nach w
 Nutze einen Wiederherstellungscode. Hast du keinen mehr, setzt ein Administrator deine Zwei-Faktor-Anmeldung zurück (Abschnitt 14.6).
 
 **Ich werde laufend abgemeldet.**
-Nach 8 Minuten ohne Eingabe warnt Klarix, nach 10 Minuten meldet es dich ab. Läuft Klarix ohne HTTPS (zum Beispiel beim Windows-Installer), kann die stille Erneuerung der Anmeldung nicht arbeiten (Abschnitt 16.4).
+Nach 8 Minuten ohne Eingabe warnt Klarix, nach 10 Minuten meldet es dich ab. Wirst du früher abgemeldet, prüfe Datum und Uhrzeit des Rechners.
 
 ## 19.2 Erreichbarkeit
 
@@ -1437,10 +1843,10 @@ Der Name, unter dem du Klarix aufrufst, steht nicht in `ALLOWED_HOSTS`. Trage ih
 Die Adresse des Proxys fehlt in `TRUSTED_PROXIES` (Abschnitt 16.5).
 
 **Klarix zeigt „offline“ oder „Wartung“.**
-Bei „offline“ antwortet der Server nicht. Prüfe, ob der Container und die Datenbank laufen. Bei „Wartung“ ist der Wartungsmodus aktiv (Abschnitt 14.4). Nur ein Administrator kann ihn ausschalten.
+Bei „offline“ antwortet der Server nicht. Prüfe, ob der Container läuft. Bei „Wartung“ ist der Wartungsmodus aktiv (Abschnitt 14.4). Nur ein Administrator kann ihn ausschalten.
 
 **Klarix startet nicht und der Container beendet sich.**
-Lies das Protokoll des Containers. Klarix nennt den Grund: zum Beispiel fehlende Datenbank-Einstellungen, ein nicht beschreibbarer Datenordner, `PUID` oder `PGID` mit dem Wert 0, ein zu kurzer oder bekannter Platzhalter-Schlüssel oder eine nicht mehr gültige Datenbank-Einstellung (Abschnitt 16.1).
+Lies das Protokoll des Containers. Klarix nennt den Grund: zum Beispiel ein nicht beschreibbarer Datenordner, `PUID` oder `PGID` mit dem Wert 0, ein zu kurzer oder bekannter Platzhalter-Schlüssel oder eine Zeile, die mit „Start abgebrochen:“ beginnt. Die Meldungen zur Datenbank und was du jeweils tust, stehen in Abschnitt 16.10.
 
 ## 19.3 Bank und Umsätze
 
@@ -1467,9 +1873,8 @@ Buchungen aus einer Bankanbindung sind gesperrt (Abschnitt 6.3).
 **Die Update-Suche meldet, dass die Quelle nicht gefunden wurde.**
 Die Veröffentlichungen des Projekts sind dann für die Suche nicht erreichbar. Die Meldung ist ein Hinweis, kein Fehler deiner Installation. Klarix fragt bei der nächsten Suche neu. In abgeschotteten Netzen stellst du die automatische Suche auf **Nur manuell** (Abschnitt 14.5).
 
-**Nach einem Update mit dem Windows-Installer muss ich mich neu anmelden.**
-Hat der Installer einen unsicheren alten Schlüssel durch einen neuen ersetzt, müssen sich alle Benutzer einmal neu anmelden. Das ist gewollt.
-
+**Ein Update im Windows-Programm klappt nicht.**
+Das Fenster zeigt eine Meldung mit einer Fehler-ID. Was sie bedeutet und was du tust, steht in der Tabelle in Abschnitt 16.4. Die installierte Version läuft unverändert weiter.
 **Im Update-Fenster gibt es keinen Knopf „Aktualisieren“.**
 Dann installiert Klarix das Update nicht selbst. Schau in der App-Administration, Reiter **System**, Karte **Updates** unter **Installation** nach:
 
@@ -1484,16 +1889,14 @@ Der Updater hat vor jeder Änderung etwas Ungewöhnliches gefunden und nichts ve
 
 | Code | Was es heißt und was du tust |
 |---|---|
-| `updater.disk_space` | Zu wenig Platz. Die Meldung nennt den Ort: den Sicherungsordner oder den Datenspeicher der Datenbank (PostgreSQL). Schaffe dort Platz oder vergrößere das Volume. |
+| `updater.disk_space` | Zu wenig Platz. Die Meldung nennt den Ort: den Sicherungsordner oder den Datenordner von Klarix. Schaffe dort Platz oder vergrößere das Volume. |
 | `updater.disk_unmeasurable` | Der freie Platz ließ sich nicht messen. Aus Vorsicht wurde nichts verändert. Die Ursache steht in den Einzelheiten. |
-| `updater.image_pinned` | Die Compose-Datei nennt für Klarix eine feste Versionsnummer. Nutze `latest`, `beta` oder `nightly` (`KLARIX_TAG`). |
+| `updater.image_pinned` | Die Compose-Datei nennt für Klarix eine feste Versionsnummer. Nutze `latest` oder `nightly` (`KLARIX_TAG`). |
 | `updater.mounts_differ` | Ein Ordner der App ist ein relativer Pfad und würde im Updater anders aufgelöst. Nutze benannte Volumes oder absolute Pfade. |
 | `updater.reboot_pending` | Auf dem Rechner steht ein Neustart aus. Starte ihn neu und versuche es dann erneut. |
 | `updater.docker_unreachable` | Docker ist für den Updater nicht erreichbar. Prüfe den Pfad des Sockets (`DOCKER_SOCKET`). |
 | `updater.pull_failed`, `updater.source_failed` | Das Image oder die Liste der Veröffentlichungen ließ sich nicht laden. Prüfe die Internetverbindung des Rechners. Meldet Docker eine fehlende Berechtigung für `klarix-updater`, ist das Image nicht öffentlich abrufbar. |
-| `updater.db_unreachable` | Die Datenbank ist für den Updater nicht erreichbar. Prüfe `POSTGRES_PASSWORD` und `docker compose ps`. |
-| `updater.db_privileges` | Der Datenbankbenutzer darf keine Datenbanken anlegen. Das braucht die Probe-Kopie. |
-| `updater.pg_version` | Die Datenbank ist neuer als die Sicherungswerkzeuge des Updaters. Aktualisiere den Updater. |
+| `updater.db_unreachable` | Der Updater erreicht die Datenbankdatei oder den Datenordner nicht. Der Grund steht in den Einzelheiten. `data_file_missing` heißt: Im Datenordner liegt keine `klarix.db`. Prüfe, ob Klarix schon einmal gestartet ist, und lies `docker compose logs updater`. |
 | `updater.request_expired` | Die Anfrage ist zu alt oder die Uhr des Servers geht falsch. Prüfe die Uhr. |
 | `updater.target_outdated`, `updater.target_not_offered` | Es gibt inzwischen eine neuere Version, oder die gewünschte steht nicht in der Liste. Suche erneut nach Updates. |
 | `update.updater_not_responding` | Der Updater hat die Anfrage 60 Sekunden lang nicht übernommen. Prüfe `docker compose logs updater`. |
@@ -1505,7 +1908,7 @@ Die neue Version war nicht gesund oder ließ sich nicht starten. Klarix ist zur 
 Auch die Rückkehr zur alten Version ist gescheitert. Klarix läuft möglicherweise nicht. Das Fenster zeigt die genauen Schritte mit deinen Werten, und der Updater schreibt sie ins Protokoll (`docker compose logs updater`). Die Schritte haben diese Form, im Ordner der Compose-Datei:
 
 1. Halte die App an: `docker compose stop klarix`.
-2. Hole die Datenbank zurück. Existiert die geprüfte Kopie noch, benennst du sie wieder um. Die genauen Befehle stehen in den Schritten. Sonst spielst du die Sicherung vor dem Update zurück, die im Ordner `backups` liegt, mit `pg_restore` (Abschnitt 17.2).
+2. Hole die Datenbank zurück. Existiert die geprüfte Kopie noch, benennst du sie wieder um. Die genauen Befehle stehen in den Schritten. Sonst holst du die geprüfte Sicherung vor dem Update aus dem Ordner `backups`: Der Befehl in den Schritten legt sie als `klarix.db` zurück und sichert den jetzigen Stand im Datenordner als `klarix.db.failed-…`. Ohne den Updater-Container benennst du `klarix.db`, `klarix.db-wal` und `klarix.db-shm` selbst um und kopierst die Sicherung als `klarix.db` hinein (Abschnitt 17.2).
 3. Setze das alte Image wieder als Kanal-Tag: `docker tag <altes Image> ghcr.io/sushiflux/klarix:<Kanal>`.
 4. Erstelle die App neu: `docker compose up -d --no-deps --force-recreate --pull never klarix`.
 5. Prüfe mit `docker compose ps klarix` und `docker compose logs klarix`.
@@ -1528,6 +1931,27 @@ Der Updater wurde mitten im Update angehalten und hat beim nächsten Start bewus
 **Nach einem Update steht „Der Updater wurde mitten im Update neu gestartet“, oder im Ordner `backups` liegt eine Datei mit `.unverified`.**
 Der Updater wurde während des Updates angehalten oder beendet, zum Beispiel durch `docker compose stop updater` oder einen Neustart des Rechners. Beim nächsten Start hat er den Lauf in Ordnung gebracht. Klarix zeigt dann „Update fehlgeschlagen“ mit dem Code `updater.interrupted` und der Meldung „Der Updater wurde mitten im Update neu gestartet. Er hat den Zustand vor dem Update wiederhergestellt.“ Die alte Version läuft. Es kann auch anders ausgehen (Abschnitt 14.5): War die neue Version schon gestartet und läuft gesund, bleibt sie, und das Update zählt als erfolgreich. Misslingt die Rückkehr zur alten Version, zeigt Klarix „Update fehlgeschlagen: Eingriff nötig“ (siehe oben). Eine Datei mit `.unverified` ist eine Sicherung dieses Updates, die sich nicht lesen ließ. Was du damit tust, steht in Abschnitt 17.1. Versuche das Update danach erneut, wenn die alte Version läuft.
 
+## 19.5 Datenbank und Sicherung
+
+**Klarix warnt: „Der Datenordner … liegt auf einem Netz- oder FUSE-Dateisystem“.**
+Klarix speichert seine Daten in einer SQLite-Datei, und SQLite braucht ein lokales Laufwerk. Dieselbe Warnung zeigt die Karte **Datenbank** auf dem Reiter **Server** der App-Administration. Auf Netzfreigaben und unter Unraids Benutzerfreigaben (`/mnt/user`) arbeitet SQLite nicht zuverlässig. Lege den Datenordner auf ein lokales Laufwerk:
+
+1. Halte Klarix an.
+2. Bei Unraid: Liegt dein Share `appdata` nur auf dem Cache oder einem Pool, ist der Ordner unter `/mnt/cache/appdata/klarix` (oder `/mnt/<Pool>/appdata/klarix`) derselbe Ordner wie unter `/mnt/user/appdata/klarix`. Dann musst du nichts kopieren. Sonst kopiere den ganzen Datenordner mit `cp -a` an den neuen Ort.
+3. Ändere das Feld **App Data** (bei Docker Compose das Volume) auf den neuen Pfad und starte Klarix.
+
+**Eine Sicherung schlägt fehl.**
+Die Meldung nennt den Code (`backup.busy`, `backup.disk_space` oder `backup.failed`). Was sie bedeuten und was du tust, steht in der Tabelle in Abschnitt 17.1.
+
+**Klarix startet nicht, und im Log steht „Start abgebrochen: …“.**
+Die Zeile nennt den Grund. Die Meldungen zur Datenbank und was du jeweils tust, stehen in Abschnitt 16.10.
+
+**Ich habe die falsche Sicherung zurückgespielt.**
+Der Stand davor liegt im Ordner `before-restore` unter `backups`. Spiele ihn auf demselben Weg zurück (Abschnitt 17.2).
+
+**Wie viel Platz brauchen die Sicherungen?**
+Klarix behält bis zu etwa 90 Dateien in der Größe deiner Datenbank: 20 regelmäßige, 60 Tageskopien und 10 vor Aktualisierungen. Dazu kommen deine Sicherungen von Hand (Ordner `manual`) und die des Wiederherstellens (Ordner `before-restore`), die Klarix nie löscht. Lösche die, die du nicht mehr brauchst.
+
 # 20 Lizenz {#license}
 
 Klarix ist **source-available**: Der Quelltext ist öffentlich einsehbar, aber Klarix ist kein „Open Source“ im Sinne der Open-Source-Definition. Der Code steht unter der **PolyForm Shield License 1.0.0**. Die Lizenz liegt Klarix im Projekt bei (Datei `LICENSE`).
@@ -1549,21 +1973,27 @@ Die Pflichthinweise und eine Zusatzerlaubnis für die mitgelieferte Bibliothek l
 | Authenticator-App | App auf dem Handy, die alle 30 Sekunden einen Code für die Anmeldung erzeugt |
 | BIC | Internationaler Code einer Bank (Bank Identifier Code), 8 oder 11 Zeichen |
 | BLZ | Bankleitzahl, 8 Ziffern |
+| Datenordner | Ordner, in dem Klarix alles ablegt, was es speichert: die Datenbank `klarix.db`, die Schlüssel und die Sicherungen (Kapitel 17) |
 | Docker | Programm, mit dem Anwendungen in abgeschlossenen „Containern“ laufen |
-| Docker Compose | Werkzeug, das mehrere Container nach einer gemeinsamen Datei startet (Klarix, Datenbank, Sicherungsdienst, Updater) |
+| Docker Compose | Werkzeug, das mehrere Container nach einer gemeinsamen Datei startet (Klarix und Updater) |
 | Docker-Socket | Schnittstelle, über die ein Programm Docker steuert. Wer sie hat, hat auf dem Rechner Root-Rechte. Nur der Updater bekommt sie |
 | FinTS | Schnittstelle, über die deutsche Banken Programmen den Zugriff auf Konten erlauben (früher HBCI) |
 | FinTS-URL | Internetadresse, unter der eine Bank FinTS anbietet |
 | HTTPS | verschlüsselte Verbindung zwischen Browser und Server |
-| IIS | Webserver von Windows |
 | Image | fertig verpacktes Programm, aus dem Docker einen Container startet. Der Tag hinter dem Namen (`latest`, `beta`, `nightly`) wählt den Kanal |
 | Kanal | Art der Veröffentlichung: Release (stabil), Beta oder Nightly (Vorabversionen) |
 | Passkey | Schlüssel, den dein Gerät verwaltet und der Passwort und Code ersetzt |
-| PostgreSQL | freies Datenbankprogramm, in dem Klarix alle Daten speichert |
+| PostgreSQL | freies Datenbankprogramm, das ältere Versionen von Klarix für ihre Daten brauchten. Heute nur noch für den einmaligen Umzug (Abschnitt 16.10) |
+| Prüfsumme | Fingerabdruck, der aus dem Inhalt einer Datei oder Tabelle berechnet wird. Gleicher Inhalt ergibt dieselbe Prüfsumme |
 | PUID, PGID | Nummern von Benutzer und Gruppe, unter denen ein Container läuft. Für Klarix und den Updater müssen sie gleich sein (Abschnitt 16.8) |
 | Reverse Proxy | Programm vor Klarix, das Verbindungen annimmt und weiterleitet |
 | Setup-Code | einmaliger Code für das erste Administratorkonto |
+| Sicherung | geprüfte Kopie der Datenbank, die Klarix selbst anlegt (Kapitel 17) |
+| SQLite | Datenbank, die als einzelne Datei gespeichert wird. Klarix speichert alle Daten in der Datei `klarix.db` |
 | TAN | einmalige Zahl, mit der du einen Vorgang bei der Bank bestätigst |
 | Updater | optionaler Container, der ein Update per Klick installiert: Sicherung, neue Version, Prüfung, bei einem Fehler Rückkehr zur alten Version (Abschnitt 16.8) |
 | Volume | von Docker verwalteter Speicher für Daten, der ein Entfernen des Containers überlebt |
+| WAL (Schreibprotokoll) | Hilfsdatei `klarix.db-wal`, in die SQLite Änderungen zuerst schreibt. Sie gehört zur Datenbank. Kopiere oder ersetze sie nie einzeln |
+| WebView2 | Windows-Komponente, mit der Klarix im Windows-Programm sein Fenster anzeigt (Abschnitt 16.4) |
+| Windows-Programm | Klarix als Programm für Windows 11 mit eigenem Fenster, ohne Browser und Server (Abschnitt 16.4) |
 | Zwei-Faktor-Authentifizierung (2FA) | Anmeldung mit Passwort und zusätzlichem Code |

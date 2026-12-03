@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router'
 import Segmented from '../../components/controls/Segmented'
 import { useScreenHints } from '../../components/helper/useScreenHints'
 import type { ScreenHints } from '../../components/helper/types'
+import { useEdition } from '../../desktop/editionState'
 import AdminAppSettings from './AdminAppSettings'
 import { EMPTY } from './classes'
 
@@ -12,7 +13,9 @@ const AdminUsers = lazy(() => import('./AdminUsers'))
 const AdminActivityLog = lazy(() => import('./AdminActivityLog'))
 
 const ADMIN_TABS = ['general', 'security', 'system', 'server', 'users', 'log'] as const
-type AdminTab = typeof ADMIN_TABS[number]
+// The Windows program has "Program" instead of "Server": updates, start with Windows, the data folder, the database and the PC's resources
+const DESKTOP_ADMIN_TABS = ['general', 'security', 'system', 'program', 'users', 'log'] as const
+type AdminTab = typeof ADMIN_TABS[number] | typeof DESKTOP_ADMIN_TABS[number]
 
 // Hints of this screen (live helper). Controls that are not on the current tab are skipped. Texts: admin:hints.<id>.title / .body
 const SCREEN_HINTS: ScreenHints = {
@@ -23,6 +26,7 @@ const SCREEN_HINTS: ScreenHints = {
     { id: 'announcement', target: 'admin-announcement', titleKey: 'admin:hints.announcement.title', bodyKey: 'admin:hints.announcement.body' },
     { id: 'policy', target: 'admin-policy', titleKey: 'admin:hints.policy.title', bodyKey: 'admin:hints.policy.body' },
     { id: 'maintenance', target: 'admin-maintenance', titleKey: 'admin:hints.maintenance.title', bodyKey: 'admin:hints.maintenance.body' },
+    { id: 'program', target: 'admin-program', titleKey: 'admin:hints.program.title', bodyKey: 'admin:hints.program.body' },
     { id: 'save', target: 'admin-save', titleKey: 'admin:hints.save.title', bodyKey: 'admin:hints.save.body' },
   ],
 }
@@ -33,12 +37,14 @@ const SCREEN_HINTS: ScreenHints = {
 export default function AdminHub() {
   const { t } = useTranslation('frame')
   const [params, setParams] = useSearchParams()
+  const { desktop } = useEdition()
   useScreenHints(SCREEN_HINTS)
+  const tabs: readonly AdminTab[] = desktop ? DESKTOP_ADMIN_TABS : ADMIN_TABS
   const tabParam = params.get('tab') ?? 'general'
   // A tab switch starts the new tab clean: filters, pages and dialogs of the previous tab do not follow
   const setTab = (v: AdminTab) => setParams(v === 'general' ? {} : { tab: v }, { replace: true })
-  const tab: AdminTab = (ADMIN_TABS as readonly string[]).includes(tabParam) ? (tabParam as AdminTab) : 'general'
-  const settingsSection = tab === 'general' || tab === 'security' || tab === 'system' ? tab : null
+  const tab: AdminTab = (tabs as readonly string[]).includes(tabParam) ? (tabParam as AdminTab) : 'general'
+  const settingsSection = tab === 'general' || tab === 'security' || tab === 'system' || tab === 'program' ? tab : null
 
   return (
     <div className="cl-page">
@@ -54,7 +60,7 @@ export default function AdminHub() {
           ariaLabel={t('admin.tabs')}
           value={tab}
           onChange={setTab}
-          options={ADMIN_TABS.map(id => ({ value: id, label: t(`admin.tab.${id}`) }))}
+          options={tabs.map(id => ({ value: id, label: t(`admin.tab.${id}`) }))}
         />
       </div>
 

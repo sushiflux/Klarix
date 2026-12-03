@@ -50,7 +50,12 @@
       "notInstalled": "Info · Update failed",
       "rolledBack": "Info · Update failed, previous version restored",
       "recoverySkipped": "Info · Update interrupted, nothing reset",
-      "rollbackFailed": "Info · Update failed, action needed"
+      "rollbackFailed": "Info · Update failed, action needed",
+      "downloading": "Info · Downloading update {{percent}} %",
+      "verifying": "Info · Verifying update",
+      "ready": "Info · Update ready",
+      "scheduled": "Info · Update will be installed on exit",
+      "downloadFailed": "Info · Update download failed"
     },
     "channel": {
       "release": "Release",
@@ -80,7 +85,14 @@
       "notInstalled": "Update not installed · {{code}}",
       "rolledBack": "Update failed · {{version}} is running again",
       "recoverySkipped": "Update interrupted · nothing reset",
-      "rollbackFailed": "Update failed · action needed"
+      "rollbackFailed": "Update failed · action needed",
+      "downloading": "Downloading update · {{percent}} %",
+      "verifying": "Checking the checksum (SHA-256) …",
+      "ready": "Update ready · {{version}}",
+      "scheduled": "Will be installed on exit · {{version}}",
+      "downloadFailed": "Update download failed · {{code}}",
+      "unsupportedDev": "Development build: no updates.",
+      "unsupportedNotInstalled": "This copy was not installed with the setup and cannot update itself."
     },
     "detail": {
       "unknown": "Automatic check: {{frequency}}",
@@ -91,8 +103,7 @@
       "manual": {
         "docker": "Install by hand, steps in the window",
         "generic": "Install by hand, steps in the window",
-        "unraid": "Through the Docker tab of Unraid",
-        "windows": "With the new installer"
+        "unraid": "Through the Docker tab of Unraid"
       },
       "started": "Started {{time}}",
       "startedBy": "Started {{time}} by {{name}}",
@@ -103,15 +114,29 @@
       "rolledBack": "Data reset to the state before the update",
       "recoverySkipped": "Klarix runs as it is set up now",
       "rollbackFailed": "Instructions in the details",
-      "nothingChanged": "Nothing was changed."
+      "nothingChanged": "Nothing was changed.",
+      "desktopSize": "Size {{size}} MB.",
+      "desktopBackground": "The download starts in the background, you can keep working.",
+      "desktopLoaded": "{{done}} of {{total}} MB.",
+      "desktopUsable": "The program stays usable; the installation only starts after your click.",
+      "desktopVerifying": "Download finished. The checksum is checked before the update is ready.",
+      "desktopReady": "Downloaded and checked. Installing restarts the program with the new version.",
+      "desktopScheduled": "Scheduled. The new version is installed as soon as you close the program.",
+      "desktopNewerFailed": "Newer version {{version}} could not be downloaded."
     },
     "main": {
       "details": "Details",
-      "progress": "Show progress"
+      "progress": "Show progress",
+      "restart": "Restart now",
+      "unschedule": "Cancel scheduling",
+      "retry": "Try again"
     },
     "checkReason": {
       "dev": "Not possible in development builds",
-      "installing": "Not possible while installing"
+      "installing": "Not possible while installing",
+      "downloading": "Not possible during the download",
+      "verifying": "Not possible during the check",
+      "notInstalled": "This copy was not installed with the setup"
     },
     "step": {
       "pull": "Pull image",
@@ -143,7 +168,13 @@
         "not-installed": "Update not installed",
         "rolled-back": "Update failed",
         "recovery-skipped": "Update interrupted",
-        "rollback-failed": "Update failed: action needed"
+        "rollback-failed": "Update failed: action needed",
+        "available-desktop": "Update available",
+        "downloading": "Downloading update",
+        "verifying": "Verifying update",
+        "ready": "Update ready",
+        "scheduled": "Update scheduled",
+        "download-failed": "Update download failed"
       },
       "installed": "Installed",
       "new": "New",
@@ -155,7 +186,15 @@
       "retry": "Try again",
       "canClose": "You can close this window, the installation goes on. Started by {{name}}.",
       "canCloseAnonymous": "You can close this window, the installation goes on.",
-      "nowOn": "Klarix is now on {{version}}"
+      "nowOn": "Klarix is now on {{version}}",
+      "installOnExit": "Install on exit",
+      "restartNow": "Restart now",
+      "unschedule": "Cancel scheduling",
+      "desktopBackground": "The download runs in the background, you can keep using Klarix. Nothing is installed until you click.",
+      "desktopReady": "The update is downloaded and checked. On restart Klarix closes, installs the new version and starts again.",
+      "desktopScheduled": "The update is installed as soon as you close Klarix. Until then everything works as usual.",
+      "desktopSize": "Size",
+      "desktopVerified": "Checksum (SHA-256) matches"
     },
     "allChanges": {
       "title": "All changes"
@@ -166,7 +205,6 @@
       "imageDocker": "The Compose file must name exactly this image for the service, because this tag decides which versions arrive:",
       "unraid": "Unraid manages the update. Open the Docker tab of Unraid, choose \"Check for Updates\" and then \"Update\" on the Klarix entry. The page then reloads with the new version.",
       "imageUnraid": "The container must use exactly this image under \"Repository\", because this tag decides which versions arrive:",
-      "windows": "Download the new installer from the release page and run it over the existing installation. Your data is kept.",
       "generic": "Check your platform's update function or download the new version from the release page.",
       "updaterHint": "Updates by one click are done by the updater (manual, section 16.8). If you have switched it on and still see these steps, the reason is in the updater's log:",
       "updaterOutdated": "The updater for one-click updates is older than this Klarix version. Update it first: docker compose pull updater && docker compose up -d updater",
@@ -190,7 +228,12 @@
       "rolledBack": "Update to {{version}} failed, {{old}} is running again",
       "recoverySkipped": "Update to {{version}} interrupted, the updater reset nothing",
       "rollbackFailed": "Update failed, and so did the return to the old version",
-      "installFailed": "The update could not be started"
+      "installFailed": "The update could not be started",
+      "downloadFailed": "Update {{version}} could not be downloaded",
+      "newerFailed": "The newer version {{version}} could not be downloaded",
+      "restartFailed": "The restart to install failed",
+      "scheduleFailed": "The scheduling could not be changed",
+      "retryFailed": "The download could not be started again"
     },
     "facts": {
       "from": "From",
@@ -204,6 +247,18 @@
       "duration": "Duration",
       "log": "Updater log",
       "logUnavailable": "The log could not be loaded."
+    },
+    "restart": {
+      "title": "Restart now?",
+      "text": "Klarix closes, installs {{version}} and starts again. The following will be lost:",
+      "none": "No unsaved input is known.",
+      "note": "You can also let the update install when you close the program. Then everything stays until you close the window yourself.",
+      "installOnExit": "Install on exit",
+      "discard": "Discard and restart",
+      "cancel": "Cancel",
+      "serverWork": "Something is still running on the server",
+      "work": "Unsaved input in the window",
+      "closing": "Closing Klarix …"
     }
   }
 }

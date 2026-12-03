@@ -23,8 +23,8 @@
   <Support>https://github.com/sushiflux/Klarix/issues</Support>
   <Project>https://github.com/sushiflux/Klarix</Project>
   <ReadMe>https://github.com/sushiflux/Klarix#readme</ReadMe>
-  <Overview>Klarix (formerly Fluxo) is a household budget app you run yourself. It connects directly to your German bank via FinTS, so your transactions arrive without a third-party service. Sort them into categories, plan budgets, savings goals and debts, and follow everything on a dashboard.[br][br]Requirements: an external PostgreSQL database (version 19 recommended, 18 also works). The database and its user must exist before the first start.[br][br]Klarix (vormals Fluxo) ist eine Haushaltsbuch-App, die du selbst betreibst. Sie verbindet sich über FinTS direkt mit deiner deutschen Bank, deine Umsätze kommen also ohne Drittanbieter an. Sortiere sie in Kategorien, plane Budgets, Sparziele und Schulden und behalte alles auf einem Dashboard im Blick.[br][br]Voraussetzungen: eine externe PostgreSQL-Datenbank (Version 19 empfohlen, 18 geht auch). Datenbank und Benutzer müssen vor dem ersten Start existieren.</Overview>
-  <Requires>PostgreSQL database, version 19 recommended (18 also works; external, created beforehand) / PostgreSQL-Datenbank, Version 19 empfohlen (18 geht auch; extern, vorher angelegt)</Requires>
+  <Overview>Klarix (formerly Fluxo) is a household budget app you run yourself. It connects directly to your German bank via FinTS, so your transactions arrive without a third-party service. Sort them into categories, plan budgets, savings goals and debts, and follow everything on a dashboard.[br][br]Requirements: nothing else. Klarix keeps all its data in one file in its data folder, which should be on a cache or pool drive.[br][br]Klarix (vormals Fluxo) ist eine Haushaltsbuch-App, die du selbst betreibst. Sie verbindet sich über FinTS direkt mit deiner deutschen Bank, deine Umsätze kommen also ohne Drittanbieter an. Sortiere sie in Kategorien, plane Budgets, Sparziele und Schulden und behalte alles auf einem Dashboard im Blick.[br][br]Voraussetzungen: nichts weiter. Klarix speichert alle Daten in einer Datei im Datenordner, der auf einem Cache- oder Pool-Laufwerk liegen sollte.</Overview>
+  <Requires>Nothing else. Updating from a version that used PostgreSQL: keep the database settings until Klarix has moved the data (see the manual). / Nichts weiter. Update von einer Version mit PostgreSQL: die Datenbank-Angaben stehen lassen, bis Klarix die Daten übernommen hat (siehe Handbuch).</Requires>
   <Category>Productivity: Finance:</Category>
   <WebUI>http://[IP]:[PORT:80]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/sushiflux/Klarix/main/deploy/unraid/klarix.xml</TemplateURL>
@@ -46,67 +46,79 @@
     Required="true"
     Mask="false">8080</Config>
 
-  <!-- App data volume -->
+  <!-- App data volume. SQLite needs a local disk: on Unraid the cache or a pool path, never the FUSE layer /mnt/user and never a network share. -->
   <Config
     Name="App Data"
     Target="/data"
-    Default="/mnt/user/appdata/klarix"
-    Description="Holds the automatically generated secrets (sign-in signing key, encryption key for the bank credentials). Back it up together with your database; without the encryption key stored bank connections cannot be read any more. An existing installation keeps its folder (for example /mnt/user/appdata/fluxo) and its file fluxo_secrets.env: do not change the path when you switch an existing container to Klarix. / Enthält die automatisch erzeugten Schlüssel (Anmelde-Signatur, Verschlüsselung der Bankzugangsdaten). Sichere den Ordner zusammen mit deiner Datenbank; ohne den Verschlüsselungsschlüssel sind gespeicherte Bankverbindungen nicht mehr lesbar. Eine bestehende Installation behält ihren Ordner (zum Beispiel /mnt/user/appdata/fluxo) und ihre Datei fluxo_secrets.env: den Pfad nicht ändern, wenn du einen vorhandenen Container auf Klarix umstellst."
+    Default="/mnt/cache/appdata/klarix"
+    Description="Holds klarix.db (all your data), the automatically generated keys and the automatic backups (folder backups). Use a cache or pool path like /mnt/cache/appdata/klarix: Klarix keeps its data in an SQLite file, which needs a local drive and does not work reliably through Unraid's user-share layer (/mnt/user) or on a network share. If your appdata share lives on another pool, use /mnt/POOLNAME/appdata/klarix. Back up the whole folder: the database and the keys belong together; without the encryption key stored bank connections cannot be read any more. An existing installation keeps its folder and its file fluxo_secrets.env (do not change the path when you switch an existing container to Klarix); if it starts with /mnt/user/ and the share sits on the cache or a pool, the same folder under /mnt/cache/... is the better path (Klarix warns in its log when the folder is on a network or FUSE file system). / Enthält klarix.db (alle deine Daten), die automatisch erzeugten Schlüssel und die automatischen Sicherungen (Ordner backups). Nimm einen Cache- oder Pool-Pfad wie /mnt/cache/appdata/klarix: Klarix speichert seine Daten in einer SQLite-Datei, die ein lokales Laufwerk braucht und über die Benutzerfreigaben-Schicht von Unraid (/mnt/user) oder auf einer Netzfreigabe nicht zuverlässig läuft. Liegt dein appdata-Share auf einem anderen Pool, nimm /mnt/POOLNAME/appdata/klarix. Sichere immer den ganzen Ordner: Datenbank und Schlüssel gehören zusammen; ohne den Verschlüsselungsschlüssel sind gespeicherte Bankverbindungen nicht mehr lesbar. Eine bestehende Installation behält ihren Ordner und ihre Datei fluxo_secrets.env (den Pfad nicht ändern, wenn du einen vorhandenen Container auf Klarix umstellst); beginnt er mit /mnt/user/ und liegt der Share auf dem Cache oder einem Pool, ist derselbe Ordner unter /mnt/cache/... der bessere Pfad (Klarix warnt im Log, wenn der Ordner auf einem Netz- oder FUSE-Dateisystem liegt)."
     Mode="rw"
     Type="Path"
     Display="always"
     Required="true"
-    Mask="false">/mnt/user/appdata/klarix</Config>
+    Mask="false">/mnt/cache/appdata/klarix</Config>
 
-  <!-- Database -->
+  <!-- Optional: a second folder for the automatic backups, for example on the array, so that they survive the loss of the cache drive. Empty = inside the data folder. -->
   <Config
-    Name="Database Host"
+    Name="Backups"
+    Target="/backups"
+    Default=""
+    Description="Optional. A folder for the automatic database backups, for example on the array: /mnt/user/backups/klarix. Use a folder meant only for Klarix (its content is handed to the app user). Leave empty to keep them inside the data folder (folder backups of App Data). A copy on another drive survives the loss of the drive the data folder lives on. Klarix writes a checked copy shortly after every start, every few hours and before every database update. / Optional. Ein Ordner für die automatischen Datenbank-Sicherungen, zum Beispiel auf dem Array: /mnt/user/backups/klarix. Nimm einen Ordner nur für Klarix (sein Inhalt wird dem App-Benutzer übergeben). Leer lassen, um sie im Datenordner zu behalten (Ordner backups von App Data). Eine Kopie auf einem anderen Laufwerk übersteht den Verlust des Laufwerks, auf dem der Datenordner liegt. Klarix legt kurz nach jedem Start, alle paar Stunden und vor jeder Datenbank-Aktualisierung eine geprüfte Kopie an."
+    Mode="rw"
+    Type="Path"
+    Display="advanced"
+    Required="false"
+    Mask="false"></Config>
+
+  <!-- Old PostgreSQL settings: only for moving the data of a Klarix version that used PostgreSQL. Klarix reads them at the first start, copies the data once into klarix.db and checks it. The PostgreSQL database itself is never changed. -->
+  <Config
+    Name="Old PostgreSQL: Host"
     Target="DB_HOST"
     Default=""
-    Description="IP address or host name of your PostgreSQL server, e.g. 192.0.2.10. / IP-Adresse oder Hostname deines PostgreSQL-Servers, z. B. 192.0.2.10."
+    Description="Only for moving data from a Klarix version that used PostgreSQL. Klarix copies the data once into klarix.db and checks it; the PostgreSQL database stays unchanged. Leave empty for a new installation and remove after the move. Host name or IP address of the PostgreSQL server, e.g. 192.0.2.10. / Nur zum Umzug aus einer Klarix-Version mit PostgreSQL. Klarix kopiert die Daten einmal nach klarix.db und prüft sie; die PostgreSQL-Datenbank bleibt unverändert. Bei einer Neuinstallation leer lassen und nach dem Umzug entfernen. Hostname oder IP-Adresse des PostgreSQL-Servers, z. B. 192.0.2.10."
     Type="Variable"
-    Display="always"
-    Required="true"
+    Display="advanced"
+    Required="false"
     Mask="false"></Config>
 
   <Config
-    Name="Database Port"
+    Name="Old PostgreSQL: Port"
     Target="DB_PORT"
-    Default="5432"
-    Description="PostgreSQL port. / PostgreSQL-Port."
+    Default=""
+    Description="Only for moving data from a Klarix version that used PostgreSQL. Leave empty for a new installation and remove after the move. PostgreSQL port; empty means 5432. / Nur zum Umzug aus einer Klarix-Version mit PostgreSQL. Bei einer Neuinstallation leer lassen und nach dem Umzug entfernen. PostgreSQL-Port; leer bedeutet 5432."
     Type="Variable"
-    Display="always"
-    Required="true"
-    Mask="false">5432</Config>
+    Display="advanced"
+    Required="false"
+    Mask="false"></Config>
 
   <Config
-    Name="Database Name"
+    Name="Old PostgreSQL: Database"
     Target="DB_NAME"
-    Default="klarix"
-    Description="Name of the database. It must exist before the first start. / Name der Datenbank. Sie muss vor dem ersten Start existieren."
+    Default=""
+    Description="Only for moving data from a Klarix version that used PostgreSQL. Leave empty for a new installation and remove after the move. Name of the PostgreSQL database that held the data; empty means fluxo (the name of the older versions). / Nur zum Umzug aus einer Klarix-Version mit PostgreSQL. Bei einer Neuinstallation leer lassen und nach dem Umzug entfernen. Name der PostgreSQL-Datenbank mit den bisherigen Daten; leer bedeutet fluxo (der Name der älteren Versionen)."
     Type="Variable"
-    Display="always"
-    Required="true"
-    Mask="false">klarix</Config>
+    Display="advanced"
+    Required="false"
+    Mask="false"></Config>
 
   <Config
-    Name="Database User"
+    Name="Old PostgreSQL: User"
     Target="DB_USER"
     Default=""
-    Description="PostgreSQL user with full access to that database. / PostgreSQL-Benutzer mit vollem Zugriff auf diese Datenbank."
+    Description="Only for moving data from a Klarix version that used PostgreSQL. Leave empty for a new installation and remove after the move. PostgreSQL user with access to that database. / Nur zum Umzug aus einer Klarix-Version mit PostgreSQL. Bei einer Neuinstallation leer lassen und nach dem Umzug entfernen. PostgreSQL-Benutzer mit Zugriff auf diese Datenbank."
     Type="Variable"
-    Display="always"
-    Required="true"
+    Display="advanced"
+    Required="false"
     Mask="false"></Config>
 
   <Config
-    Name="Database Password"
+    Name="Old PostgreSQL: Password"
     Target="DB_PASSWORD"
     Default=""
-    Description="Password of the PostgreSQL user. / Passwort des PostgreSQL-Benutzers."
+    Description="Only for moving data from a Klarix version that used PostgreSQL. Leave empty for a new installation and remove after the move. Password of the PostgreSQL user. / Nur zum Umzug aus einer Klarix-Version mit PostgreSQL. Bei einer Neuinstallation leer lassen und nach dem Umzug entfernen. Passwort des PostgreSQL-Benutzers."
     Type="Variable"
-    Display="always"
-    Required="true"
+    Display="advanced"
+    Required="false"
     Mask="true"></Config>
 
   <!-- Host names and reverse proxy. Without ALLOWED_HOSTS Klarix answers only on localhost and IP addresses. -->

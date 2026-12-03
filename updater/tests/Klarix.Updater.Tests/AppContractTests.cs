@@ -14,7 +14,8 @@ public sealed class AppContractTests
     {
         var ours = typeof(Codes).GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!).Order(StringComparer.Ordinal);
-        Assert.Equal(UpdaterErrorCodes.All.Order(StringComparer.Ordinal), ours);
+        // Protocol 2 has no database server: the two codes about it come from updaters of protocol 1 only.
+        Assert.Equal(UpdaterErrorCodes.All.Except(UpdaterErrorCodes.OnlyProtocol1).Order(StringComparer.Ordinal), ours);
     }
 
     [Fact]

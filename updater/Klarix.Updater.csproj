@@ -1,9 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The Klarix updater: a small console program that installs a newer Klarix release in a Docker Compose installation
-       (verified database dump, pull by version tag, recreate only the app container, health check, automatic rollback).
-       It runs in its own container (updater/Dockerfile) and is published self-contained for linux-musl-x64 and linux-musl-arm64,
-       trimmed, as a single file. No NuGet package: the BCL is all it needs. -->
+       (verified copy of the app's SQLite file, pull by version tag, recreate only the app container, health check, automatic
+       rollback). It runs in its own container (updater/Dockerfile) and is published self-contained for linux-musl-x64 and
+       linux-musl-arm64, trimmed, as a single file. One NuGet package: Microsoft.Data.Sqlite (with SQLitePCLRaw and the native
+       SQLite library e_sqlite3, which the publish puts next to the program); the same version as the app. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
@@ -41,6 +42,11 @@
     <Compile Include="..\backend\Versioning\VersionId.cs" Link="Shared\VersionId.cs" />
     <Compile Include="..\backend\Versioning\ReleaseOffers.cs" Link="Shared\ReleaseOffers.cs" />
     <Compile Include="..\backend\Versioning\UpdateProtocol.cs" Link="Shared\UpdateProtocol.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The "db" verbs (backup, verify, fingerprint, restore ...) that the helper container runs on the app's klarix.db. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
 
   <ItemGroup>

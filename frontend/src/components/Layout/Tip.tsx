@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 
 // Own tooltip (no browser `title`): appears on hover and on keyboard focus, positioned with fixed coordinates so no scroll
 // container or overflow clips it. The text is also exposed to assistive technology through aria-describedby.
-type Side = 'right' | 'bottom' | 'top'
+// bottom-end: below the element, right edges aligned (the last button of a bar, so the tooltip stays inside the window)
+type Side = 'right' | 'bottom' | 'top' | 'bottom-end'
 
 interface Props {
   label: string
@@ -26,6 +27,7 @@ export default function Tip({ label, side = 'bottom', block = false, disabled = 
     const r = el.getBoundingClientRect()
     if (side === 'right') setPos({ top: r.top + r.height / 2, left: r.right + 8 })
     else if (side === 'top') setPos({ top: r.top - 8, left: r.left + r.width / 2 })
+    else if (side === 'bottom-end') setPos({ top: r.bottom + 8, left: r.right })
     else setPos({ top: r.bottom + 8, left: r.left + r.width / 2 })
   }, [side])
   const hide = useCallback(() => setPos(null), [])

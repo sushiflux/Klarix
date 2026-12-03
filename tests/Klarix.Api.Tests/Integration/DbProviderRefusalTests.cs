@@ -4,8 +4,8 @@ using Klarix.Api.Tests.Support;
 
 namespace Klarix.Api.Tests.Integration;
 
-// Klarix runs on PostgreSQL only. An old configuration that still asks for SQL Server (or any value nobody understands) must
-// stop the start with exit code 1 and one specific line; it must never fall back to PostgreSQL silently.
+// Klarix keeps its data in the SQLite file klarix.db. An old configuration that still asks for SQL Server (or any value nobody
+// understands) must stop the start with exit code 1 and one specific line; an old "postgres" value is accepted with a note.
 public class DbProviderRefusalTests
 {
     [Theory]
@@ -16,7 +16,9 @@ public class DbProviderRefusalTests
     [InlineData("Postgres")]
     [InlineData("POSTGRESQL")]
     [InlineData(" postgresql ")]
-    public void PostgreSQL_settings_are_accepted(string? value)
+    [InlineData("sqlite")]
+    [InlineData("SQLite")]
+    public void Accepted_settings_pass(string? value)
     {
         Assert.Null(DbProviders.StartupProblem(value));
     }
@@ -35,20 +37,43 @@ public class DbProviderRefusalTests
         Assert.NotNull(problem);
         Assert.StartsWith(DbProviders.RefusalPrefix + "SQL Server wird nicht mehr unterstützt", problem);
         Assert.Contains($"DB_PROVIDER={value.Trim()}", problem);
-        Assert.Contains("PostgreSQL", problem);
+        Assert.Contains("klarix.db", problem);
+        Assert.DoesNotContain("PostgreSQL", problem);
         Assert.DoesNotContain('\n', problem);
     }
 
     [Theory]
     [InlineData("mysql")]
     [InlineData("pg")]
-    [InlineData("sqlite")]
+    [InlineData("sqlite3")]
     public void An_unknown_provider_is_refused_instead_of_falling_back(string value)
     {
         var problem = DbProviders.StartupProblem(value);
 
         Assert.NotNull(problem);
         Assert.StartsWith(DbProviders.RefusalPrefix + $"DB_PROVIDER={value} ist kein gültiger Wert", problem);
+    }
+
+    [Theory]
+    [InlineData("postgres")]
+    [InlineData(" PostgreSQL ")]
+    public void An_old_postgres_value_gets_a_note_that_it_is_ignored(string value)
+    {
+        var notice = DbProviders.ObsoleteNotice(value);
+
+        Assert.NotNull(notice);
+        Assert.StartsWith($"DB_PROVIDER={value.Trim()} wird nicht mehr gebraucht und ignoriert", notice);
+        Assert.Contains("DB_HOST", notice);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("sqlite")]
+    [InlineData("mssql")]
+    public void Other_values_get_no_note(string? value)
+    {
+        Assert.Null(DbProviders.ObsoleteNotice(value));
     }
 
     [Fact]
@@ -126,7 +151,7 @@ public class DbProviderRefusalTests
         var line = Assert.Single(errorLines);
         Assert.StartsWith("[Klarix] Start abgebrochen: SQL Server wird nicht mehr unterst", line);
         Assert.Contains($"DB_PROVIDER={value}", line);
-        Assert.Contains("PostgreSQL", line);
+        Assert.Contains("klarix.db", line);
         Assert.DoesNotContain("Now listening", output);
         Assert.Empty(Directory.GetDirectories(data.Path));   // stopped before the data folder (keys) was prepared
     }

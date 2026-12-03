@@ -9,6 +9,7 @@ import type { ScreenHints } from '../components/helper/types'
 import { useUrlState } from '../hooks/useUrlState'
 import { formatDate, formatNumber } from '../i18n/format'
 import { useNow } from './goals/clock'
+import DesktopFrameStrip from '../desktop/DesktopFrameStrip'
 
 // Class strings used more than once (the page shell is shared by the loading state; the three units and the two dots repeat)
 const PAGE = 'cl-cd flex min-h-[100vh] flex-col gap-6 p-[2.5rem_1.5rem_2rem] [background:var(--c-bg)]'
@@ -154,6 +155,7 @@ export default function Countdown() {
 
   if (loading) return (
     <div className={PAGE + ' cl-cd--loading items-center justify-center'}>
+      <DesktopFrameStrip />
       <div className="cl-spinner" />
     </div>
   )
@@ -164,6 +166,7 @@ export default function Countdown() {
 
   return (
     <div className={PAGE}>
+      <DesktopFrameStrip />
       <div className={HEAD}>
         <div className="cl-cd-badge inline-flex h-[52px] w-[52px] items-center justify-center rounded-md text-on-primary [background:var(--c-primary)]" aria-hidden><Clock size={24} /></div>
       </div>

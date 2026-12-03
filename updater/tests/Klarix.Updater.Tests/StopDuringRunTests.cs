@@ -13,7 +13,6 @@ namespace Klarix.Updater.Tests;
 public sealed class StopDuringRunTests
 {
     private const string Lock = "/state/lock";
-    private const string RollbackCopy = "klarix_rollback";
 
     // Claims a request the way the service does and runs it until the stop arranged by the test cancels it.
     private static async Task<UpdateRequest> RunUntilStopped(Scenario s, CancellationTokenSource stop)
@@ -23,7 +22,7 @@ public sealed class StopDuringRunTests
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new UpdaterService(s.Services()).PollOnceAsync(stop.Token));
         s.Clock.OnDelay = null;
         s.Docker.FailOn.Clear();
-        s.Db.FailOn.Clear();
+        s.Data.FailOn.Clear();
         return request;
     }
 
@@ -56,17 +55,16 @@ public sealed class StopDuringRunTests
     public async Task Stop_during_backup_verify_is_recovered_at_the_next_start_with_the_old_version_and_unchanged_data()
     {
         var s = new Scenario();
-        var rowsBefore = new Dictionary<string, long>(s.Db.Dbs["klarix"].Rows);
+        var rowsBefore = new Dictionary<string, long>(s.Data.Current!.Rows);
         using var stop = new CancellationTokenSource();
-        // The stop arrives while the copy is checked: the dump is still "<name>.tmp", klarix_rollback exists.
-        s.Db.FailOn["rowcounts"] = () => { stop.Cancel(); return new OperationCanceledException(stop.Token); };
+        // The stop arrives while the copy is checked: it is still "<name>.tmp".
+        s.Data.FailOn["verify"] = () => { stop.Cancel(); return new OperationCanceledException(stop.Token); };
 
         var request = await RunUntilStopped(s, stop);
 
         LeftAsAKillLeavesIt(s, request, StepIds.BackupVerify, RollbackPhases.Stopped);
         var dump = RollbackStore.Read(s.Fs, s.Options, request.Id, out _)!.BackupFile!;
         Assert.True(s.Fs.FileExists("/backups/" + dump + ".tmp"));
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
         Assert.False(s.Docker.App().Running);
         Assert.True(s.PublicStatus()!.AppOffline);
 
@@ -89,10 +87,9 @@ public sealed class StopDuringRunTests
         Assert.True(s.Docker.App().Running);
         Assert.Equal(Scenario.AppId, s.Docker.App().Id);
         Assert.Equal(Scenario.OldImage, s.ChannelTagTarget);
-        Assert.Equal(rowsBefore, s.Db.Dbs["klarix"].Rows);
-        Assert.False(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Equal(rowsBefore, s.Data.Current!.Rows);
         Assert.False(s.Fs.FileExists("/backups/" + dump + ".tmp"));
-        Assert.DoesNotContain(s.Db.Calls, c => c.StartsWith("swap", StringComparison.Ordinal));
+        Assert.DoesNotContain(s.Data.Calls, c => c.StartsWith("restore", StringComparison.Ordinal));
 
         // The next install is not "busy": it runs and succeeds.
         s.Clock.UtcNow = s.Clock.UtcNow.AddMinutes(5);
@@ -115,11 +112,10 @@ public sealed class StopDuringRunTests
         var request = await RunUntilStopped(s, stop);
 
         LeftAsAKillLeavesIt(s, request, StepIds.Health, RollbackPhases.Started);
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
         Assert.True(s.Docker.Tags.ContainsKey(Scenario.Repo + ":klarix-rollback"));
 
         bool? lockDuringRecovery = null;
-        s.Db.FailOn["drop"] = () => { lockDuringRecovery ??= s.Fs.FileExists(Lock); return null; };
+        s.Data.FailOn["prune_failed"] = () => { lockDuringRecovery ??= s.Fs.FileExists(Lock); return null; };
         await Restart(s);
 
         Assert.True(lockDuringRecovery);
@@ -132,13 +128,12 @@ public sealed class StopDuringRunTests
         Assert.Equal("done", status.Steps.Single(x => x.Id == StepIds.Cleanup).State);
 
         // The healthy new version is kept with its migrated database (never the old version on it); the success
-        // cleanup ran: no rollback copy, no rollback tag, the verified dump stays with its checksum.
+        // cleanup ran: no rollback tag, the verified backup stays with its checksum.
         Assert.Equal(Scenario.NewImage, s.Docker.App().ImageId);
         Assert.True(s.Docker.App().Running);
         Assert.Equal(Scenario.NewImage, s.ChannelTagTarget);
-        Assert.Contains("20261212000000_UpdateE2eMarker", s.Db.Dbs["klarix"].Migrations);
-        Assert.DoesNotContain(s.Db.Calls, c => c.StartsWith("swap", StringComparison.Ordinal));
-        Assert.False(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Contains("20261212000000_UpdateE2eMarker", s.Data.Current!.Migrations);
+        Assert.DoesNotContain(s.Data.Calls, c => c.StartsWith("restore", StringComparison.Ordinal));
         Assert.False(s.Docker.Tags.ContainsKey(Scenario.Repo + ":klarix-rollback"));
         Assert.True(s.Fs.FileExists("/backups/" + status.BackupFile));
         Assert.True(s.Fs.FileExists("/backups/" + status.BackupFile + ".sha256"));
@@ -161,14 +156,13 @@ public sealed class StopDuringRunTests
 
         Assert.StartsWith(request.Id + "\n", s.Fs.Text(Lock));
         Assert.Equal(RunStates.Running, s.PublicStatus()!.State);
-        Assert.True(s.Db.Dbs.ContainsKey(RollbackCopy));
         Assert.Contains("während der Wiederherstellung gestoppt", s.RunLog(request.Id));
 
         await Restart(s);
 
         Assert.False(s.Fs.FileExists(Lock));
         Assert.Equal(RunStates.Succeeded, s.PublicStatus()!.State);
-        Assert.False(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.Contains("20261212000000_UpdateE2eMarker", s.Data.Current!.Migrations);
     }
 
     [Fact]
@@ -176,21 +170,21 @@ public sealed class StopDuringRunTests
     {
         var s = new Scenario();
         using var stop = new CancellationTokenSource();
-        // The stop ends the copy's check with a database error (the tool was terminated), not with a cancellation.
-        s.Db.FailOn["rowcounts"] = () => { stop.Cancel(); return new DatabaseException("psql_exit_2", "terminating connection"); };
+        // The stop ends the copy's check with an error of the helper (its docker client was terminated), not with a cancellation.
+        s.Data.FailOn["verify"] = () => { stop.Cancel(); return new DatabaseException("helper_exit_137", "killed"); };
 
         var request = await RunUntilStopped(s, stop);
 
         LeftAsAKillLeavesIt(s, request, StepIds.BackupVerify, RollbackPhases.Stopped);
         Assert.DoesNotContain(s.Docker.Calls, c => c.StartsWith("start", StringComparison.Ordinal));
-        Assert.DoesNotContain(s.Db.Calls, c => c.StartsWith("drop", StringComparison.Ordinal));
+        Assert.DoesNotContain(s.Data.Calls, c => c.StartsWith("restore", StringComparison.Ordinal));
 
         await Restart(s);
 
         Assert.False(s.Fs.FileExists(Lock));
         Assert.Equal(RunStates.Interrupted, s.PublicStatus()!.State);
         Assert.True(s.Docker.App().Running);
-        Assert.False(s.Db.Dbs.ContainsKey(RollbackCopy));
+        Assert.True(s.Data.Current!.SameAs(s.Original()));
     }
 
     // Defence in depth: an updater build that released the lock on a stop left a "running" run without a lock.
@@ -210,7 +204,6 @@ public sealed class StopDuringRunTests
         var status = s.PublicStatus()!;
         Assert.Equal(request.Id, status.RunId);
         Assert.Equal(RunStates.Succeeded, status.State);
-        Assert.False(s.Db.Dbs.ContainsKey(RollbackCopy));
         Assert.Contains("keine Sperre mehr", s.RunLog(request.Id));
     }
 
@@ -226,7 +219,7 @@ public sealed class StopDuringRunTests
 
         Assert.False(s.Fs.FileExists(Lock));
         Assert.Empty(s.Docker.Calls);
-        Assert.Empty(s.Db.Calls);
+        Assert.Empty(s.Data.Calls);
     }
 
     [Fact]
@@ -239,7 +232,7 @@ public sealed class StopDuringRunTests
 
         Assert.False(s.Fs.FileExists(Lock));
         Assert.Empty(s.Docker.Calls);
-        Assert.Empty(s.Db.Calls);
+        Assert.Empty(s.Data.Calls);
     }
 
     private static void PutRecord(Scenario s, string id, string state, DateTime started)

@@ -1,0 +1,90 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Windows program: its own window (WinForms + WebView2) around the same web UI the Docker version serves. The Klarix server runs
+    inside this process (backend/Hosting/KlarixHost, desktop edition, loopback only); there is no browser tab and no separate server.
+    Built and tested only in Windows jobs (the Linux jobs use the solution filter without the desktop projects).
+    Packaging (Velopack) is done by deploy/windows_desktop/build.ps1 and kept out of this project.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Klarix.Desktop</RootNamespace>
+    <AssemblyName>Klarix</AssemblyName>
+    <AssemblyTitle>Klarix</AssemblyTitle>
+    <Product>Klarix</Product>
+    <Description>Klarix for Windows</Description>
+    <Authors>SushiFlux</Authors>
+    <Company>SushiFlux</Company>
+    <Copyright>© 2026 SushiFlux</Copyright>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- The Klarix sign: exe icon (Explorer, Start menu, taskbar, Alt+Tab); the window and the dialogs use the embedded copy below -->
+    <ApplicationIcon>..\..\deploy\windows_desktop\Assets\klarix.ico</ApplicationIcon>
+    <!-- Per monitor DPI: crisp on mixed setups; the window and the dialogs take the scale of the monitor they are on -->
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <ApplicationUseCompatibleTextRendering>false</ApplicationUseCompatibleTextRendering>
+    <ApplicationDefaultFont>Segoe UI, 9.5pt</ApplicationDefaultFont>
+    <!-- The server (an executable of its own for Docker) runs as a library inside this exe -->
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+    <!-- No forms designer is used: positions and values are set in code -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+    <!-- Needed by the generated P/Invoke code of LibraryImport (Native.cs) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Where the built web UI comes from (frontend/dist); a build can name another folder with -p:KlarixFrontendDist=... -->
+    <KlarixFrontendDist Condition="'$(KlarixFrontendDist)' == ''">$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\frontend\dist'))</KlarixFrontendDist>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <!-- WebView2 SDK: Microsoft's own licence text (BSD-3-Clause wording), allowed; >= 1.0.2420.47 is needed for IsNonClientRegionSupportEnabled -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <!-- Velopack: MIT -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\backend\Klarix.Api.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The window icon and the wordmarks of the loading view are read at run time -->
+    <EmbeddedResource Include="..\..\deploy\windows_desktop\Assets\klarix.ico" LogicalName="klarix.ico" />
+    <EmbeddedResource Include="..\..\branding\wordmark.png" LogicalName="wordmark.png" />
+    <EmbeddedResource Include="..\..\branding\wordmark-white.png" LogicalName="wordmark-white.png" />
+    <InternalsVisibleTo Include="Klarix.Desktop.Tests" />
+  </ItemGroup>
+
+  <!-- The channel this build was made for (nightly | release); no metadata = a developer build -->
+  <ItemGroup>
+    <AssemblyMetadata Include="KlarixChannel" Value="$(KlarixChannel)" Condition="'$(KlarixChannel)' != ''" />
+  </ItemGroup>
+
+  <!-- The built web UI becomes the program's wwwroot (build output and publish folder) -->
+  <ItemGroup Condition="Exists('$(KlarixFrontendDist)\index.html')">
+    <Content Include="$(KlarixFrontendDist)\**\*" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The WebView2 package always references its WPF control too; this program uses only the WinForms one. Dropping the WPF
+       assembly avoids a WindowsBase version conflict warning and keeps an unused DLL out of the program folder. -->
+  <Target Name="KlarixDropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="KlarixWarnWithoutFrontend" BeforeTargets="CoreCompile" Condition="!Exists('$(KlarixFrontendDist)\index.html')">
+    <Warning Code="KLXDESK001"
+             Text="frontend/dist/index.html is missing: the program has no user interface (run 'npm run build' in frontend/ first). The development mode (--dev) loads the interface from the Vite server and does not need it." />
+  </Target>
+
+  <!-- A published program without its UI is broken: stop there instead of shipping it -->
+  <Target Name="KlarixRequireFrontendForPublish" BeforeTargets="PrepareForPublish" Condition="!Exists('$(KlarixFrontendDist)\index.html')">
+    <Error Code="KLXDESK002" Text="frontend/dist/index.html is missing: nothing is published without the built interface (run 'npm run build' in frontend/ first)." />
+  </Target>
+
+</Project>

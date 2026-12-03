@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Klarix.Api.Desktop;
 using Klarix.Api.Localization;
 using Klarix.Api.Security;
 using Klarix.Api.Services;
@@ -12,10 +13,12 @@ namespace Klarix.Api.Controllers;
 // Update check and one-click update for administrators. The check says whether
 // a newer build of the installation's channel is published; the install endpoint hands a request to the updater
 // container (optional, Compose profile "updater"), which does the work: the app itself has no Docker rights.
+// The updater endpoints exist on the server only; their services are not registered in the Windows program, so they are
+// taken per action instead of by the constructor.
 [ApiController]
 [Route("api/updates")]
 [Authorize(Policy = Policies.AdminOnly)]
-public class UpdatesController(UpdateCheckService updates, UpdateInstallService install, UpdateRunLogService runs, UpdateExchange exchange)
+public class UpdatesController(UpdateCheckService updates)
     : ApiControllerBase
 {
     private const int MaxBodyBytes = 4 * 1024;
@@ -32,9 +35,10 @@ public class UpdatesController(UpdateCheckService updates, UpdateInstallService 
     // "Aktualisieren": admin + step-up. The body is read by hand (not bound), so a malformed body is judged after the
     // step-up check, in a fixed order (authorization, step-up, then validation, then the server's checks).
     [HttpPost("install")]
+    [ServerOnly]
     [EnableRateLimiting(RateLimitPolicies.Sensitive)]
     [RequireStepUp]
-    public async Task<IActionResult> Install(CancellationToken cancellationToken)
+    public async Task<IActionResult> Install([FromServices] UpdateInstallService install, CancellationToken cancellationToken)
     {
         var body = await ReadBodyAsync(cancellationToken);
         if (body.Failure is { } failure) return failure;
@@ -49,7 +53,8 @@ public class UpdatesController(UpdateCheckService updates, UpdateInstallService 
 
     // The active or the last run; 204 when none is known.
     [HttpGet("run")]
-    public async Task<IActionResult> GetRun()
+    [ServerOnly]
+    public async Task<IActionResult> GetRun([FromServices] UpdateRunLogService runs)
     {
         var run = await runs.GetRunAsync(Language);
         return run is null ? NoContent() : Ok(run);
@@ -57,7 +62,8 @@ public class UpdatesController(UpdateCheckService updates, UpdateInstallService 
 
     // The log of a run as plain text for the "Details" dialog (at most the last 256 KB).
     [HttpGet("run/{runId}/log")]
-    public IActionResult GetRunLog(string runId)
+    [ServerOnly]
+    public IActionResult GetRunLog([FromServices] UpdateExchange exchange, string runId)
     {
         var text = exchange.ReadRunLog(runId);
         return text is null

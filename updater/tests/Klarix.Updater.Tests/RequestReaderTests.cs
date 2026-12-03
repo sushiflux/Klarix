@@ -48,10 +48,13 @@ public sealed class RequestReaderTests
     }
 
     [Theory]
-    [InlineData("{\"schema\":1,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12.0.88\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"},\"image\":\"evil\"}", "unknown_member:image")]
-    [InlineData("{\"schema\":1,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12.0.88; rm -rf /\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"}}", "invalid:targetVersion")]
-    [InlineData("{\"schema\":1,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"}}", "invalid:targetVersion")]
+    [InlineData("{\"schema\":2,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12.0.88\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"},\"image\":\"evil\"}", "unknown_member:image")]
+    [InlineData("{\"schema\":2,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12.0.88; rm -rf /\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"}}", "invalid:targetVersion")]
+    [InlineData("{\"schema\":2,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"}}", "invalid:targetVersion")]
     [InlineData("not json", "not_json")]
+    // An app of protocol 1 (PostgreSQL) writes schema 1: this updater (protocol 2) refuses it before anything happens. The
+    // app of protocol 1 never sends one to it anyway (it reads the heartbeat's protocol 2 as updater_too_new).
+    [InlineData("{\"schema\":1,\"id\":\"3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11\",\"action\":\"update\",\"fromVersion\":\"v2026.12.1.0.1\",\"targetVersion\":\"v2026.12.12.0.88\",\"targetChannel\":\"nightly\",\"requestedAt\":\"2026-12-01T14:05:00Z\",\"requestedBy\":{\"userId\":1,\"userName\":\"admin\"}}", "schema_unsupported:schema")]
     public void Malformed_requests_are_invalid(string json, string reason)
     {
         var s = new Scenario();

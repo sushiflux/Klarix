@@ -1,18 +1,26 @@
 // Direct database access for what the product deliberately offers no way to do: bank-synced bookings (manual entry was removed on
 // purpose) and users from "before the What's new feature". Only used to seed data, never to change what a test asserts.
-import pg from 'pg'
-import { readState } from '../scripts/config.ts'
+// The app keeps everything in one SQLite file in its data folder; node:sqlite opens it next to the running app (WAL mode: the app reads and
+// writes meanwhile, a short busy timeout covers the moment both write).
+import { DatabaseSync, type SQLInputValue } from 'node:sqlite'
+import { join } from 'node:path'
+import { DB_FILE_NAME, readState } from '../scripts/config.ts'
 
-export async function sql<T extends pg.QueryResultRow = any>(text: string, params: unknown[] = []): Promise<T[]> {
-  const { pg: cfg } = readState()
-  const client = new pg.Client({ host: cfg.host, port: cfg.port, user: cfg.user, password: cfg.password, database: cfg.database })
-  await client.connect()
+/**
+ * Runs one statement against the database of the running stack and returns its rows. Parameters are positional (`?`). Values go in the way the app
+ * writes them: decimals as text ('12.5'), booleans as 0/1, times as 'YYYY-MM-DD HH:MM:SS.fff' (UTC, no 'T' and no 'Z'; use `nowMinusDays` below).
+ */
+export async function sql<T = Record<string, unknown>>(text: string, params: SQLInputValue[] = []): Promise<T[]> {
+  const database = new DatabaseSync(join(readState().dataDir, DB_FILE_NAME), { timeout: 30_000 })
   try {
-    return (await client.query<T>(text, params)).rows
+    return database.prepare(text).all(...params) as T[]
   } finally {
-    await client.end()
+    database.close()
   }
 }
+
+/** SQL expression for "now" in the format the app stores times in (UTC). */
+export const NOW_SQL = `strftime('%Y-%m-%d %H:%M:%f', 'now')`
 
 export interface SeedTransaction {
   description: string
@@ -32,8 +40,8 @@ export async function seedTransactions(userId: number, accountId: number, rows: 
   for (const row of rows) {
     await sql(
       `insert into "Transactions" ("UserId","Amount","Description","Date","Type","Notes","AccountId","IsBankSynced","IsPending","CategoryId")
-       values ($1,$2,$3,case when $7::text is null then now() - ($4 || ' days')::interval else ($7::text || ' 12:00')::timestamp end,$5,'',$6,false,false,$8::int)`,
-      [userId, row.amount, row.description, String(row.daysAgo ?? 0), row.type === 'Income' ? 0 : 1, accountId, row.date ?? null, row.categoryId ?? null],
+       values (?,?,?,case when ? is null then strftime('%Y-%m-%d %H:%M:%f', 'now', '-' || ? || ' days') else ? || ' 12:00:00' end,?,'',?,0,0,?)`,
+      [userId, String(row.amount), row.description, row.date ?? null, String(row.daysAgo ?? 0), row.date ?? null, row.type === 'Income' ? 0 : 1, accountId, row.categoryId ?? null],
     )
   }
 }

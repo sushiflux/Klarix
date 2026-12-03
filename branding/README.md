@@ -1,13 +1,13 @@
 # Klarix branding
 
-The single source for the brand assets. Copies elsewhere in the repository (frontend, installer, Unraid
+The single source for the brand assets. Copies elsewhere in the repository (frontend, Windows program, Unraid
 template) are generated or copied from here and never edited by hand. All logo files are PNG with a transparent
 background (32 bit, straight alpha), tightly cropped with a margin of 1 % of the long side. They are raster images: the
 mark is 484 x 433 px plus margin, so it is never scaled up beyond the sizes below.
 
 | File | Size (px) | Use |
 |---|---|---|
-| `branding.json` | - | Product name, publisher, tagline, description, repository, image, brand colours. The product name is read from here (frontend and installer images), not typed again. |
+| `branding.json` | - | Product name, publisher, tagline, description, repository, image, brand colours. The product name is read from here (frontend and Windows program), not typed again. |
 | `logo.png` | 494 x 443 | The mark, a coloured X (pink on the left, violet on the right, darker lens in the middle), for any background. Full source resolution. |
 | `logo-256.png` | 256 x 230 | The same mark in the size the app uses (largest use 84 px wide, 3x for sharp screens). |
 | `icon.png` | 494 x 494 | The mark centred on a square transparent canvas, pixel for pixel the same as `logo.png`, for app icons (for example the Unraid template). |
@@ -17,7 +17,6 @@ mark is 484 x 433 px plus margin, so it is never scaled up beyond the sizes belo
 | `wordmark-mono-dark.png` | 1159 x 338 | "Klarix" entirely in `#1D1D1D`, including the x. The same use on light backgrounds. |
 | `favicon.ico` | 16, 32, 48 | Browser tab and shortcut icon, three sizes in one file. |
 | `favicon-16.png`, `favicon-32.png`, `favicon-48.png`, `favicon-64.png` | 16, 32, 48, 64 (square) | The mark centred on a square canvas with a 3 % margin (none at 16 px). |
-| `vorlagen/installer-wizard.html` | - | Template of the Windows installer images; `deploy/windows_server/assets/build-assets.ps1` renders it to the wizard bitmaps and `klarix.ico`. |
 
 ## Which file the app shows
 
@@ -56,7 +55,7 @@ The colours of the app interface itself are theme tokens (light and dark) in `fr
   space is added when placing them).
 - The single-colour wordmarks (`wordmark-mono-white.png`, `wordmark-mono-dark.png`) are for the rare case that the wordmark has to
   stand right next to the coloured mark, so the X appears only once. The app itself uses the versions with the coloured x.
-- The mark alone for small sizes (icon, favicon, 55 px wizard image), the wordmark below or next to the mark for large
+- The mark alone for small sizes (icon, favicon), the wordmark below or next to the mark for large
   areas. Where the wordmark fits it is used alone; the mark stands in only where the wordmark cannot (rail, icons).
 - Do not enlarge the PNG files beyond their pixel size; for print or posters a vector or a higher-resolution drawing
   would be needed.

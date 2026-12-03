@@ -1,25 +1,40 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Klarix.Api.Data;
+using Klarix.Api.Data.Models;
+using Klarix.Api.Data.Postgres;
+using Klarix.Api.Data.Sqlite;
+using Klarix.Api.Data.Sqlite.Backups;
+using Klarix.Api.Desktop;
+using Klarix.Api.Dtos;
 using Klarix.Api.Security;
+using Klarix.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Controllers;
 
 // Server and database status for the admin area. Admin-only on the server (it exposes instance-
-// wide counts and infrastructure details). The database connection is read-only here: it comes
-// from configuration/environment (DB_HOST, DB_PORT, ...) and is never written by the API —
-// a former PUT endpoint that rewrote appsettings.json was removed because any signed-in user
-// could point the backend at a foreign database with it.
+// wide counts and infrastructure details). The database is the SQLite file of the data folder:
+// where it lives follows from DATA_PATH and is never written by the API (a former PUT endpoint
+// that rewrote the connection was removed because any signed-in user could point the backend at
+// a foreign database with it). The backups of that file are listed and made here.
 [ApiController]
 [Route("api/system")]
 [Authorize(Policy = Policies.AdminOnly)]
 public class SystemController(
     IDbContextFactory<AppDbContext> factory,
     IWebHostEnvironment env,
-    Klarix.Api.Versioning.VersionService version) : ApiControllerBase
+    Klarix.Api.Versioning.VersionService version,
+    DatabaseLocation location,
+    DatabaseBackupService backups,
+    WalCheckpointService checkpoint,
+    StorageLocationCheck storageCheck,
+    ImportComparisonState comparison,
+    ActivityLogService log) : ApiControllerBase
 {
     // ── Info ─────────────────────────────────────────────────
     [HttpGet("info")]
@@ -42,67 +57,114 @@ public class SystemController(
     }
 
     // ── Connection (read-only) ───────────────────────────────
-    // Reports the PostgreSQL connection the running backend actually uses (after the DB_HOST
-    // override), never the password.
+    // The database is the SQLite file of the data folder; its place follows from DATA_PATH and is never written by the API.
+    // Server only: the Windows program shows its data folder in the program settings (GET /api/desktop) instead.
     [HttpGet("connection")]
-    public async Task<IActionResult> GetConnection()
-    {
-        await using var db = await factory.CreateDbContextAsync();
-        var cs = db.Database.GetConnectionString() ?? "";
-        var p = new Npgsql.NpgsqlConnectionStringBuilder(cs);
-        return Ok(new
-        {
-            provider = "postgres",
-            host     = p.Host ?? "",
-            port     = p.Port.ToString(),
-            database = p.Database ?? "",
-            username = p.Username ?? "",
-            readOnly = true,
-        });
-    }
+    [ServerOnly]
+    public IActionResult GetConnection() =>
+        Ok(new ConnectionDto("sqlite", location.FilePath, ReadOnly: true));
 
     // ── DB Monitoring ────────────────────────────────────────
     [HttpGet("db-stats")]
-    public async Task<IActionResult> GetDbStats()
+    public async Task<IActionResult> GetDbStats(CancellationToken cancellationToken)
     {
-        await using var db = await factory.CreateDbContextAsync();
-        await db.Database.OpenConnectionAsync();
-        await using var cmd = db.Database.GetDbConnection().CreateCommand();
+        await using var db = await factory.CreateDbContextAsync(cancellationToken);
+        // Opened through EF so the per-connection pragmas of the app (synchronous, busy_timeout) are applied before they are read.
+        await db.Database.OpenConnectionAsync(cancellationToken);
+        var connection = db.Database.GetDbConnection();
 
-        cmd.CommandText = @"
-            SELECT
-                pg_size_pretty(pg_database_size(current_database()))  AS db_size,
-                pg_database_size(current_database())                   AS db_size_bytes,
-                numbackends                                            AS active_connections,
-                (SELECT setting::int FROM pg_settings WHERE name = 'max_connections') AS max_connections,
-                xact_commit                                            AS commits,
-                xact_rollback                                          AS rollbacks,
-                CASE WHEN blks_hit + blks_read > 0
-                     THEN round(blks_hit * 100.0 / (blks_hit + blks_read), 1)
-                     ELSE 100 END                                      AS cache_hit_ratio,
-                deadlocks,
-                temp_files,
-                pg_postmaster_start_time()                             AS started_at
-            FROM pg_stat_database
-            WHERE datname = current_database()";
+        // The settings are read on a connection of the app itself, so "synchronous" shows what the app really runs with.
+        var sqliteVersion = await ScalarAsync(connection, "SELECT sqlite_version();", cancellationToken);
+        var journalMode = await ScalarAsync(connection, "PRAGMA journal_mode;", cancellationToken);
+        var synchronous = await ScalarAsync(connection, "PRAGMA synchronous;", cancellationToken);
+        var pageSize = await ScalarAsync(connection, "PRAGMA page_size;", cancellationToken);
+        var freePages = await ScalarAsync(connection, "PRAGMA freelist_count;", cancellationToken);
 
-        await using var reader = await cmd.ExecuteReaderAsync();
-        if (!await reader.ReadAsync()) return Ok(null);
+        var language = Language;
+        var backupList = backups.List();
+        var failure = backups.LastError;
 
-        return Ok(new
-        {
-            dbSize            = reader["db_size"].ToString(),
-            dbSizeBytes       = Convert.ToInt64(reader["db_size_bytes"]),
-            activeConnections = Convert.ToInt32(reader["active_connections"]),
-            maxConnections    = Convert.ToInt32(reader["max_connections"]),
-            commits           = Convert.ToInt64(reader["commits"]),
-            rollbacks         = Convert.ToInt64(reader["rollbacks"]),
-            cacheHitRatio     = Convert.ToDouble(reader["cache_hit_ratio"]),
-            deadlocks         = Convert.ToInt64(reader["deadlocks"]),
-            tempFiles         = Convert.ToInt64(reader["temp_files"]),
-            startedAt         = Convert.ToDateTime(reader["started_at"]),
-        });
+        return Ok(new DbStatsDto(
+            Provider: "sqlite",
+            SqliteVersion: Convert.ToString(sqliteVersion, CultureInfo.InvariantCulture) ?? "",
+            File: location.FilePath,
+            DbSizeBytes: SizeOf(location.FilePath),
+            WalSizeBytes: SizeOf(location.WalPath),
+            JournalMode: (Convert.ToString(journalMode, CultureInfo.InvariantCulture) ?? "").ToLowerInvariant(),
+            Synchronous: SynchronousName(Convert.ToInt64(synchronous, CultureInfo.InvariantCulture)),
+            PageSizeBytes: Convert.ToInt32(pageSize, CultureInfo.InvariantCulture),
+            FreePages: Convert.ToInt64(freePages, CultureInfo.InvariantCulture),
+            LastCheckpointAt: checkpoint.LastCheckpointAt?.UtcDateTime,
+            StorageWarning: storageCheck.FileSystemType,
+            Backups: new BackupStatsDto(
+                backups.Folder,
+                backupList.Count,
+                backupList.Count > 0 ? ToDto(backupList[0]) : null,
+                failure is null ? null : new BackupErrorDto(failure.Code, failure.Message.In(language), failure.At)),
+            Import: await ReadImportAsync(db, cancellationToken)));
     }
+
+    private static async Task<object?> ScalarAsync(System.Data.Common.DbConnection connection, string sql, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return await command.ExecuteScalarAsync(cancellationToken);
+    }
+
+    private static long SizeOf(string path)
+    {
+        try { return System.IO.File.Exists(path) ? new FileInfo(path).Length : 0; }
+        catch (IOException) { return 0; }
+    }
+
+    // PRAGMA synchronous answers a number; the page shows the name.
+    private static string SynchronousName(long value) => value switch
+    {
+        0 => "off",
+        1 => "normal",
+        2 => "full",
+        3 => "extra",
+        _ => value.ToString(CultureInfo.InvariantCulture),
+    };
+
+    // The record of the move from PostgreSQL (SystemSettings "database.import"), and what the comparison with PostgreSQL at this
+    // start found. Missing or unreadable record: no import part.
+    private async Task<ImportStatsDto?> ReadImportAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var row = await db.SystemSettings.AsNoTracking().FirstOrDefaultAsync(s => s.Key == ImportRecord.Key, cancellationToken);
+        if (ImportRecord.Parse(row?.Value) is not { } record) return null;
+        return new ImportStatsDto(DateTime.SpecifyKind(record.ImportedAt, DateTimeKind.Utc), record.Source.Display,
+            record.Tables.Count, record.TotalRows, comparison.PostgresUnchanged);
+    }
+
+    // ── Backups ──────────────────────────────────────────────
+    // Admin only, like the whole controller. No step-up: a backup shows nobody any data. Restoring is not offered here on
+    // purpose (it would have to replace the running database); that is the command "restore" of the app.
+    [HttpGet("backups")]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public IActionResult GetBackups() =>
+        Ok(new BackupListDto(backups.Folder, backups.List().Select(ToDto).ToList()));
+
+    [HttpPost("backups")]
+    [EnableRateLimiting(RateLimitPolicies.Sensitive)]
+    public async Task<IActionResult> CreateBackup(CancellationToken cancellationToken)
+    {
+        BackupInfo backup;
+        try
+        {
+            backup = await backups.CreateAsync("manual", cancellationToken);
+        }
+        catch (BackupException ex)
+        {
+            return new ApiErrorResult(BackupErrors.Status(ex.Code), ex.Code, ex.UserMessage, ex, errorId: BackupErrors.ErrorIdOf(ex));
+        }
+
+        await log.LogAsync(UserSecurityCache.UserIdOf(User), User.FindFirst("name")?.Value ?? "", LogActions.BackupCreated,
+            LogCategories.Admin, detail: $"{backup.FileName}, {BackupFiles.Megabytes(backup.SizeBytes)} MB");
+        return StatusCode(StatusCodes.Status201Created, ToDto(backup));
+    }
+
+    private static BackupItemDto ToDto(BackupInfo backup) => new(backup.FileName, backup.Kind.Name(), backup.CreatedAt, backup.SizeBytes);
 
     // ── Server Stats ─────────────────────────────────────────
     [HttpGet("server-stats")]

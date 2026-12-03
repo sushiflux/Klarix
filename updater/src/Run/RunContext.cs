@@ -18,7 +18,7 @@ public sealed record OwnIdentity(string Uid, string Gid, IReadOnlyList<string> G
 public sealed record UpdaterServices(
     UpdaterOptions Options,
     IDocker Docker,
-    IDatabase Database,
+    IDataStore Data,
     IReleaseSource Source,
     IAppProbe Probe,
     IFileSystem Fs,
@@ -45,9 +45,10 @@ public sealed class RunContext(UpdateRequest request, RunStatus status)
     public string? OldImageId { get; set; }
     public string? NewImageId { get; set; }
     public string? NewImageReference { get; set; }
+    // Where the helper container finds klarix.db and /backups (pre-flight), and the size of klarix.db plus its -wal.
+    public DataStoreTarget? Data { get; set; }
     public long DatabaseSize { get; set; }
     public Fingerprint? Before { get; set; }
-    public string? DumpTemp { get; set; }
     public RollbackState? Rollback { get; set; }
 
     // Where the run left the forward path, for the choice of the end state.

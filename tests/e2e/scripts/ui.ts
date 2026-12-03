@@ -1,6 +1,6 @@
 // "npm run test:ui": the same stack as "npm test", but Playwright runs in UI mode, served as a web page on 127.0.0.1 (never on another interface).
 // The script prints the address; open it in a browser to start tests and follow every step (action list, DOM snapshots, screenshots, console,
-// network). The browser that runs the tests stays in the Playwright container; UI mode shows what it does, it is not a window of its own.
+// network). The browser that runs the tests stays the headless Chromium of the stack; UI mode shows what it does, it is not a window of its own.
 // Phase: "main" by default, "npm run test:ui:instance" (or E2E_PHASE=instance) for the instance phase. E2E_SKIP_BUILD=1 reuses the last build.
 // Arguments after "--" go to Playwright (for example a project filter). Ctrl+C or closing UI mode tears the stack down again.
 import { spawn, spawnSync } from 'node:child_process'

@@ -28,6 +28,11 @@ public static class ErrorCodes
     public const string CsrfHeaderMissing = "csrf_header_missing";
     public const string HostNotAllowed    = "host_not_allowed";
 
+    // Windows program (desktop edition)
+    public const string DesktopAccessDenied = "desktop.access_denied";   // API request without the window's cookie
+    public const string DesktopNotAvailable = "desktop.not_available";   // endpoint that exists only on the server
+    public const string DesktopActionFailed = "desktop.action_failed";   // the program could not do what was asked
+
     // Authentication / session
     public const string Unauthenticated         = "auth.unauthenticated";
     public const string TokenExpired            = "auth.token_expired";
@@ -38,6 +43,7 @@ public static class ErrorCodes
     public const string TwoFactorSessionExpired = "auth.two_factor_session_expired";
     public const string TwoFactorInvalid        = "auth.two_factor_invalid";
     public const string WebAuthnFailed          = "auth.webauthn_failed";
+    public const string PasskeyOnlyUnavailable  = "auth.passkey_only_unavailable";   // Windows program: the only second factor is a passkey
     public const string RefreshMissing          = "auth.refresh_missing";
     public const string RefreshInvalid          = "auth.refresh_invalid";
     public const string RefreshReused           = "auth.refresh_reused";
@@ -63,6 +69,7 @@ public static class ErrorCodes
     public const string SelfDelete            = "user.self_delete";
     public const string TwoFactorNoSetup      = "two_factor.no_setup_pending";
     public const string TwoFactorRequiredByAdmin = "two_factor.required_by_admin";
+    public const string TwoFactorBlockedByPasskey = "two_factor.blocked_by_passkey";   // Windows program: turning TOTP off would leave a passkey-only account that cannot sign in
 
     // Domain
     public const string ForeignReference      = "reference.not_owned";
@@ -93,9 +100,25 @@ public static class ErrorCodes
     // Only inside run.error (a request nobody claimed), never an HTTP answer of its own
     public const string UpdateUpdaterNotResponding = "update.updater_not_responding";
 
+    // Updates of the Windows program (the program's own download and install, see DesktopUpdateCoordinator)
+    public const string UpdateDesktopNotSupported   = "update.desktop.not_supported";
+    public const string UpdateDesktopDownloadFailed = "update.desktop.download_failed";
+    public const string UpdateDesktopChecksumFailed = "update.desktop.checksum_failed";
+    public const string UpdateDesktopNoPackage      = "update.desktop.no_package";
+    public const string UpdateDesktopDowngradeRefused = "update.desktop.downgrade_refused";
+    public const string UpdateDesktopInProgress     = "update.desktop.in_progress";
+    public const string UpdateDesktopBackupFailed   = "update.desktop.backup_failed";
+    public const string UpdateDesktopRunningWork    = "update.desktop.running_work";
+    public const string UpdateDesktopApplyFailed    = "update.desktop.apply_failed";
+
     // Instance state set by an administrator
     public const string FeatureDisabled       = "feature.disabled";
     public const string Maintenance           = "maintenance";
+
+    // Backups of the SQLite database
+    public const string BackupBusy            = "backup.busy";
+    public const string BackupDiskSpace       = "backup.disk_space";
+    public const string BackupFailed          = "backup.failed";
 }
 
 // An error a service reports: stable code, text in every language (see Msg) and the HTTP status.

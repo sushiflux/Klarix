@@ -167,14 +167,18 @@ public static partial class Messages
             public static readonly Msg DiskSpace = new(
                 "Zu wenig Platz für die Sicherung: {0} MB nötig, {1} MB frei. Es wurde nichts verändert.",
                 "Not enough space for the backup: {0} MB needed, {1} MB free. Nothing was changed.");
-            // Params: needed MB, free MB, location (backups | database_volume). The text is picked by the location.
+            // Params: needed MB, free MB, location (backups | database_volume | data_volume). The text is picked by the location.
+            // database_volume comes from updaters of protocol 1 (PostgreSQL), data_volume from protocol 2 (SQLite).
             public static readonly Msg DiskSpaceBackups = new(
                 "Zu wenig Platz im Sicherungsordner: {0} MB nötig, {1} MB frei. Schaffe dort Platz und versuche es erneut. Es wurde nichts verändert.",
                 "Not enough space in the backup folder: {0} MB needed, {1} MB free. Free up space there and try again. Nothing was changed.");
             public static readonly Msg DiskSpaceDatabaseVolume = new(
                 "Zu wenig Platz im Datenspeicher der Datenbank (PostgreSQL): {0} MB nötig, {1} MB frei. Die Prüfkopie der Sicherung wird dort angelegt. Schaffe Platz oder vergrößere das Volume und versuche es erneut. Es wurde nichts verändert.",
                 "Not enough space in the database's data volume (PostgreSQL): {0} MB needed, {1} MB free. The verification copy of the backup is restored there. Free up space or enlarge the volume and try again. Nothing was changed.");
-            // Param: location (backups | database_volume). The cause is in the detail of the error.
+            // Param: location (backups | database_volume | data_volume). The cause is in the detail of the error.
+            public static readonly Msg DiskSpaceDataVolume = new(
+                "Zu wenig Platz im Datenordner von Klarix: {0} MB nötig, {1} MB frei. Dort entsteht beim Zurücksetzen eine Kopie der Datenbank. Schaffe Platz und versuche es erneut. Es wurde nichts verändert.",
+                "Not enough space in Klarix's data folder: {0} MB needed, {1} MB free. A copy of the database is placed there when an update is rolled back. Free up space and try again. Nothing was changed.");
             public static readonly Msg DiskUnmeasurable = new(
                 "Der freie Platz konnte nicht gemessen werden. Aus Vorsicht wurde nichts verändert; die Ursache steht in den Einzelheiten.",
                 "The free space could not be measured. To be safe nothing was changed; the cause is in the details.");
@@ -184,6 +188,9 @@ public static partial class Messages
             public static readonly Msg DiskUnmeasurableDatabaseVolume = new(
                 "Der freie Platz im Datenspeicher der Datenbank (PostgreSQL) konnte nicht gemessen werden. Aus Vorsicht wurde nichts verändert; die Ursache steht in den Einzelheiten.",
                 "The free space in the database's data volume (PostgreSQL) could not be measured. To be safe nothing was changed; the cause is in the details.");
+            public static readonly Msg DiskUnmeasurableDataVolume = new(
+                "Der freie Platz im Datenordner von Klarix konnte nicht gemessen werden. Aus Vorsicht wurde nichts verändert; die Ursache steht in den Einzelheiten.",
+                "The free space in Klarix's data folder could not be measured. To be safe nothing was changed; the cause is in the details.");
             public static readonly Msg BackupFailed = new(
                 "Die Datensicherung ist fehlgeschlagen ({0}). Klarix läuft wieder mit der alten Version, die Daten sind unverändert.",
                 "The backup failed ({0}). Klarix runs again with the old version, the data is unchanged.");
@@ -279,6 +286,7 @@ public static partial class Messages
                 {
                     UpdateProtocol.DiskLocations.Backups => UpdaterErrors.DiskSpaceBackups,
                     UpdateProtocol.DiskLocations.DatabaseVolume => UpdaterErrors.DiskSpaceDatabaseVolume,
+                    UpdateProtocol.DiskLocations.DataVolume => UpdaterErrors.DiskSpaceDataVolume,
                     _ => null,
                 };
                 return text?.With(Location(0) ?? "?", Location(1) ?? "?");
@@ -288,6 +296,7 @@ public static partial class Messages
                 {
                     UpdateProtocol.DiskLocations.Backups => UpdaterErrors.DiskUnmeasurableBackups,
                     UpdateProtocol.DiskLocations.DatabaseVolume => UpdaterErrors.DiskUnmeasurableDatabaseVolume,
+                    UpdateProtocol.DiskLocations.DataVolume => UpdaterErrors.DiskUnmeasurableDataVolume,
                     _ => null,
                 };
             return null;

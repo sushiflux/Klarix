@@ -126,6 +126,32 @@ public sealed class TargetSelectionTests
         Assert.Equal(["not_json"], Assert.Throws<StepFailure>(() => ReleaseSource.Parse("<html>"u8.ToArray())).Params);
     }
 
+    // The app (UpdateCheckService) offers only releases that carry the server marker asset; the updater compiles the same
+    // ReleaseOffers file and must apply the same rule, or a desktop-only release newest in the list refuses every one-click update.
+    [Fact]
+    public void Release_list_parsing_skips_releases_without_the_server_assets_like_the_app()
+    {
+        Assert.Equal("klarix-compose.yaml", ReleaseOffers.ServerMarkerAsset);
+        var json = """
+            [ { "tag_name": "v2026.12.14.0.1", "draft": false, "assets": [ { "name": "Klarix-Setup-v2026.12.14.exe" }, { "name": "releases.release.json" } ] },
+              { "tag_name": "v2026.12.12.0.88-nightly", "draft": false, "assets": [ { "name": "klarix-compose.yaml" } ] },
+              { "tag_name": "v2026.12.9", "draft": false } ]
+            """;
+        var offers = ReleaseSource.Parse(System.Text.Encoding.UTF8.GetBytes(json));
+        Assert.Equal(["v2026.12.12.0.88-nightly", "v2026.12.9"], offers.Select(o => o.Tag));
+    }
+
+    [Fact]
+    public void A_desktop_only_release_newest_in_the_list_does_not_make_the_server_target_outdated()
+    {
+        var json = """
+            [ { "tag_name": "v2026.12.14.0.1", "draft": false, "assets": [ { "name": "releases.release.json" } ] },
+              { "tag_name": "v2026.12.12.0.88-nightly", "draft": false, "assets": [ { "name": "klarix-compose.yaml" } ] } ]
+            """;
+        var offers = ReleaseSource.Parse(System.Text.Encoding.UTF8.GetBytes(json));
+        Assert.Equal("v2026.12.12.0.88-nightly", ReleaseOffers.Best(offers, BuildChannel.Nightly)!.Tag);
+    }
+
     [Fact]
     public async Task Release_source_sends_the_generic_request_and_caps_the_size()
     {

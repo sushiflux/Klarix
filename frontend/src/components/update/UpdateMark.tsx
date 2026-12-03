@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import type { UpdateMark as Mark } from './updateState'
 
 const RADIUS = 13
@@ -18,8 +19,9 @@ interface Props {
 
 /**
  * The small mark at the top right of the info icon: a filled dot (update available), a thin ring that fills with the progress plus the dot
- * (installing), a turning ring plus the dot (restarting; static with reduced motion), a warning triangle (failed). Decorative: the state
- * is carried by the tooltip and the aria-label of the button, never by the mark alone.
+ * (installing, downloading), a turning ring plus the dot (restarting; static with reduced motion), a closed ring plus the dot (verifying),
+ * a closed ring with a check (ready), an empty ring (scheduled for the exit), a warning triangle (failed). Decorative: the state is
+ * carried by the tooltip and the aria-label of the button, never by the mark alone.
  */
 export default function UpdateMark({ mark, progress = 0, placement = 'icon', variant = 'full' }: Props) {
   if (mark === 'plain') return null
@@ -34,20 +36,30 @@ export default function UpdateMark({ mark, progress = 0, placement = 'icon', var
     )
   }
   const ring = placement === 'icon' && variant === 'full' && mark !== 'dot'
-  const filled = (CIRCUMFERENCE * Math.max(0, Math.min(100, progress ?? 0))) / 100
+  const closed = mark === 'ring-full' || mark === 'ring-check'
+  const filled = closed ? CIRCUMFERENCE : (CIRCUMFERENCE * Math.max(0, Math.min(100, progress ?? 0))) / 100
+  // The empty ring (hollow) carries no progress arc at all; the check badge replaces the dot on a ready package
+  const showArc = mark !== 'hollow'
   return (
     <>
       {ring && (
         <svg className={`cl-update-mark-ring${mark === 'ring-spin-dot' ? ' cl-update-mark-ring--spin' : ''}`} viewBox="0 0 30 30" aria-hidden="true" data-mark={mark}>
           <circle className="cl-update-mark-track" cx="15" cy="15" r={RADIUS} />
-          <circle
-            className="cl-update-mark-prog"
-            cx="15" cy="15" r={RADIUS}
-            strokeDasharray={mark === 'ring-spin-dot' ? '20 62' : `${filled.toFixed(2)} ${CIRCUMFERENCE.toFixed(2)}`}
-          />
+          {showArc && (
+            <circle
+              className="cl-update-mark-prog"
+              cx="15" cy="15" r={RADIUS}
+              strokeDasharray={mark === 'ring-spin-dot' ? '20 62' : `${filled.toFixed(2)} ${CIRCUMFERENCE.toFixed(2)}`}
+            />
+          )}
         </svg>
       )}
-      <span className={`${cls} cl-update-mark-dot`} aria-hidden="true" data-mark="dot" />
+      {mark === 'ring-check' && ring ? (
+        <span className={`${cls} cl-update-mark-chk`} aria-hidden="true" data-mark="check"><Check size={10} strokeWidth={3.5} aria-hidden /></span>
+      ) : mark === 'hollow' && ring ? null : (
+        // Where no ring is drawn (menu entry, phone menu button) the empty ring becomes an empty dot
+        <span className={`${cls} cl-update-mark-dot${mark === 'hollow' ? ' cl-update-mark-dot--hollow' : ''}`} aria-hidden="true" data-mark="dot" />
+      )}
     </>
   )
 }

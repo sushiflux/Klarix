@@ -4,14 +4,16 @@ name: Release
 #   v<year>.<month>.<commit>                  release  -> Docker <version> + latest + beta + nightly
 #   v<year>.<month>.<commit>.<n>.<n>-beta     beta     -> Docker <id> + beta
 #   v<year>.<month>.<commit>.<n>.<n>-nightly  nightly  -> Docker <id> + nightly
-# The annotated tag message may carry one line "platform: unraid, docker, windows-server" (default: all).
+# The annotated tag message may carry one line "platform: unraid, docker, windows-desktop" (default: all). windows-desktop is the Windows
+# program (Velopack installer and update package, channels nightly and release only); the old windows-server target was removed.
 # The Docker tags go to two images with the same tags: the app (ghcr.io/<owner>/klarix) and the updater of Docker Compose installations
 # (ghcr.io/<owner>/klarix-updater). Both are built and scanned in parallel and promoted only when both scans succeeded; the Docker
 # release also carries the customer Compose file and its settings file as assets.
 # The source code of every GPL, LGPL and MPL package in the two images (exactly the versions in the scanned digests) is collected by the
 # "sources" job before the images are promoted and published as assets of the same GitHub release; a package whose source cannot be
 # fetched fails the run, so no image reaches a release tag without its source.
-# The GitHub (pre-)release is created only after every selected job succeeded.
+# The GitHub (pre-)release is created only after every selected job succeeded: the files are checked before anything exists, uploaded to a
+# draft, compared with what the draft holds (names, sizes, SHA-256), and only then published.
 # To rebuild the same commit, delete the tag and push it again.
 
 on:
@@ -33,10 +35,6 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   # Scanner image pinned by version and digest.
   TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
-  # Inno Setup 7.1.1 (license.txt of jrsoftware/issrc: use for any purpose incl. commercial is permitted; a commercial licence is requested
-  # of commercial users, not required), the x64 installer pinned by SHA-256 (the digest GitHub shows for the release asset).
-  INNO_VERSION: "7.1.1"
-  INNO_SHA256: 8a5a6711c3766a6e5fb74f280ba0e3551e719ce94538d901fdbd1f8f9920b3f0
 
 jobs:
   prepare:
@@ -51,7 +49,7 @@ jobs:
       readable: ${{ steps.ctx.outputs.readable }}
       five_segment_id: ${{ steps.ctx.outputs.five_segment_id }}
       build_image: ${{ steps.ctx.outputs.build_image }}
-      build_installer: ${{ steps.ctx.outputs.build_installer }}
+      build_desktop: ${{ steps.ctx.outputs.build_desktop }}
       image: ${{ steps.image.outputs.image }}
       updater_image: ${{ steps.image.outputs.updater_image }}
     steps:
@@ -143,13 +141,18 @@ jobs:
     needs: prepare
     uses: ./.github/workflows/ci.yml
 
-  installer:
-    name: Windows Server installer
+  # The Windows program (target windows-desktop): the host is published self-contained, checked, run once with --smoke (no window), and Velopack
+  # packs the installer and the update package (deploy/windows_desktop/build.ps1). The script writes exactly five files: Klarix-Setup-<tag>.exe,
+  # its .sha256, Klarix-<pack>-<channel>-full.nupkg, releases.<channel>.json (the feed the program's updater reads) and build-result.json.
+  # Nothing is installed or started from the package. Only the channels nightly and release exist; a Beta never gets here (release-context.ts).
+  # Without the signing secrets the build is unsigned (SmartScreen warns); a release stops unless that was allowed on purpose (build.ps1).
+  windows-desktop:
+    name: Windows program (Velopack)
     needs: [prepare, quality]
-    if: needs.prepare.outputs.build_installer == 'true'
+    if: needs.prepare.outputs.build_desktop == 'true'
     runs-on: windows-latest
-    env:
-      KLARIX_CHANNEL: ${{ needs.prepare.outputs.channel }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
 
@@ -163,110 +166,42 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      # The freshly generated notices (the program ships them next to Klarix.exe).
       - uses: actions/download-artifact@v8
         with:
           name: third-party-notices
           path: .
 
-      # Occupies a port first and checks what the installer's port check reports (free, taken with holder, invalid, excluded).
-      - name: Installer port check test
-        shell: powershell
-        run: .\deploy\windows_server\tests\Test-PortCheck.ps1
+      # This version's entry and the newest older ones of the channel; Velopack embeds them in the package and the feed.
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: notes
 
-      - name: Build frontend
-        working-directory: frontend
-        run: |
-          npm ci
-          # The prebuild step generates the HTML manual (frontend/public/handbuch, not in git) from docs/handbuch.
-          npm run build
-          foreach ($lang in 'de', 'en') {
-            if (-not (Test-Path "dist/handbuch/$lang/index.html")) { throw "dist/handbuch/$lang/index.html is missing (HTML manual not generated)" }
-          }
-
-      - name: Publish backend and collect the installer payload
-        shell: pwsh
-        run: |
-          $pub = 'deploy/windows_server/publish'
-          dotnet publish backend/Klarix.Api.csproj --configuration Release -warnaserror --output "$pub/backend"
-          if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed' }
-          node .github/scripts/check-publish-output.ts "$pub/backend"
-          if ($LASTEXITCODE -ne 0) { throw 'The publish output contains Microsoft SqlClient / Azure client components' }
-          New-Item -ItemType Directory -Force -Path "$pub/frontend" | Out-Null
-          Copy-Item -Recurse -Force 'frontend/dist/*' "$pub/frontend"
-          # The backend reads these next to its binaries (version display, "What's new", About page).
-          foreach ($f in 'version.txt', 'CHANGELOG.md', 'CHANGELOG.beta.md', 'CHANGELOG.nightly.md', 'THIRD-PARTY-NOTICES.md') {
-            if (Test-Path $f) { Copy-Item $f "$pub/backend" } else { Write-Host "::warning::$f does not exist, not shipped." }
-          }
-
-      - name: Install Inno Setup (pinned)
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $dl = Join-Path $env:RUNNER_TEMP 'inno-download'
-          New-Item -ItemType Directory -Force -Path $dl | Out-Null
-          $tag = 'is-' + ($env:INNO_VERSION -replace '\.', '_')
-          # Inno Setup 7 ships a 64-bit and a 32-bit edition (both build 32-bit and 64-bit installers); the 64-bit one is used.
-          $asset = "innosetup-$($env:INNO_VERSION)-x64.exe"
-          gh release download $tag --repo jrsoftware/issrc --pattern $asset --dir $dl
-          if ($LASTEXITCODE -ne 0) { throw 'Inno Setup download failed' }
-          $exe = Join-Path $dl $asset
-          $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
-          if ($hash -ne $env:INNO_SHA256) { throw "Inno Setup SHA-256 mismatch: $hash" }
-          Start-Process -FilePath $exe -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait
-
-      - name: Compile and sign the installer
+      - name: Only nightly and release have a Windows program
         shell: pwsh
         env:
           CHANNEL: ${{ needs.prepare.outputs.channel }}
-          FILE_VERSION: ${{ needs.prepare.outputs.file_version }}
-          VERSION: ${{ needs.prepare.outputs.five_segment_id || needs.prepare.outputs.version }}
+        run: |
+          if ($env:CHANNEL -ne 'nightly' -and $env:CHANNEL -ne 'release') { throw "The Windows program has no $($env:CHANNEL) channel (only nightly and release)." }
+
+      # Frontend build (web UI and HTML manual), publish, checks, self test, vpk pack, release folder and its gate check.
+      - name: Build, self test and pack (Velopack)
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
           SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
           SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
           ALLOW_UNSIGNED: ${{ vars.ALLOW_UNSIGNED_INSTALLER }}
-        run: |
-          # Inno Setup 7 installs next to a possible Inno Setup 6 (folder "Inno Setup 7"); the 64-bit edition goes to Program Files.
-          $iscc = @("$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 7\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-          if (-not $iscc) { throw 'ISCC.exe of Inno Setup 7 not found after the installation' }
-          # The installer script reads version, channel and file name from these variables (see klarix-setup.iss).
-          # VersionInfo must be four numbers: year.month.commit.prompts
-          $parts = @($env:VERSION.Split('.') + '0', '0', '0', '0')[0..3]
-          $env:KLARIX_VERSION = $env:VERSION
-          $env:KLARIX_FILE_VERSION = $env:FILE_VERSION
-          $env:KLARIX_VERSION_INFO = ($parts -join '.')
-          $isccArgs = @()
+        run: ./deploy/windows_desktop/build.ps1 -Tag $env:TAG -Smoke -ReleaseNotes notes/release-notes.md
 
-          if ($env:SIGN_PFX_BASE64) {
-            $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
-            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:SIGN_PFX_BASE64))
-            $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1
-            if (-not $signtool) { throw 'signtool.exe not found on the runner' }
-            $sign = "`"$($signtool.FullName)`" sign /f `"$pfx`" /p `"$($env:SIGN_PFX_PASSWORD)`" /fd sha256 /tr http://timestamp.digicert.com /td sha256 `$f"
-            $isccArgs += '/DSign=1', "/Sklarixsign=$sign"
-          } elseif ($env:CHANNEL -eq 'release' -and $env:ALLOW_UNSIGNED -ne 'true') {
-            throw 'Release installer without a code signing certificate. Set the secrets WINDOWS_SIGN_PFX_BASE64 and WINDOWS_SIGN_PFX_PASSWORD, or set the repository variable ALLOW_UNSIGNED_INSTALLER=true on purpose.'
-          } else {
-            Write-Host '::warning::The installer is NOT code signed (no certificate configured). Windows SmartScreen will warn.'
-          }
-
-          & $iscc @isccArgs 'deploy\windows_server\klarix-setup.iss'
-          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
-
-          if ($pfx) { Remove-Item $pfx -Force }
-
-          $out = Get-ChildItem 'deploy\windows_server\output\klarix-setup-*-server.exe'
-          if ($out.Count -ne 1) { throw "Expected exactly one installer, found $($out.Count)" }
-          $hash = (Get-FileHash -Algorithm SHA256 $out.FullName).Hash.ToLower()
-          Set-Content -NoNewline -Path ($out.FullName + '.sha256') -Value "$hash  $($out.Name)`n"
-          Write-Host "$($out.Name)  $hash"
-
+      # The setup and the package are compressed already.
       - uses: actions/upload-artifact@v7
         with:
-          name: installer
-          path: |
-            deploy/windows_server/output/klarix-setup-*-server.exe
-            deploy/windows_server/output/klarix-setup-*-server.exe.sha256
+          name: desktop-release
+          path: artifacts/desktop/release/
           if-no-files-found: error
+          compression-level: 0
 
   # One build, one image: the multi-arch image (amd64 + arm64) is pushed once under a staging tag, EVERY platform of that exact digest is
   # checked and scanned, and only that digest is promoted to the release tags (image-push). Nothing is rebuilt after the scan, so the
@@ -339,15 +274,16 @@ jobs:
           cache-from: type=gha,scope=klarix-image
           cache-to: type=gha,scope=klarix-image,mode=max
 
-      # The image must not contain the proprietary Microsoft SqlClient / Azure client components (decision 2026-11-26), on either architecture.
-      - name: No Microsoft SqlClient / Azure client components in the image
+      # The image must not contain the proprietary Microsoft SqlClient / Azure client components (decision 2026-11-26), and it must carry the
+      # native SQLite library, on either architecture.
+      - name: No Microsoft SqlClient / Azure client components, native SQLite present in the image
         env:
           IMAGE: ${{ needs.prepare.outputs.image }}
           DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           for platform in linux/amd64 linux/arm64; do
             echo "::group::$platform"
-            docker run --rm --platform "$platform" --entrypoint find "${IMAGE}@${DIGEST}" /app -type f | node .github/scripts/check-publish-output.ts -
+            docker run --rm --platform "$platform" --entrypoint find "${IMAGE}@${DIGEST}" /app -type f | node .github/scripts/check-publish-output.ts - --require-sqlite=linux
             echo "::endgroup::"
           done
 
@@ -538,10 +474,10 @@ jobs:
 
   image-push:
     name: Publish images (ghcr.io)
-    needs: [prepare, image-scan, updater-scan, sources, installer]
-    # Both images are promoted only when both scans succeeded and their source code was collected. The installer job is skipped for
-    # targets without it; a failed one stops the publication.
-    if: ${{ !cancelled() && needs.image-scan.result == 'success' && needs.updater-scan.result == 'success' && needs.sources.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') }}
+    needs: [prepare, image-scan, updater-scan, sources, windows-desktop]
+    # Both images are promoted only when both scans succeeded and their source code was collected. The windows-desktop job must have
+    # succeeded when the tag selects it and must have been skipped when it does not; a failed one stops the publication.
+    if: ${{ !cancelled() && needs.image-scan.result == 'success' && needs.updater-scan.result == 'success' && needs.sources.result == 'success' && ((needs.prepare.outputs.build_desktop == 'true' && needs.windows-desktop.result == 'success') || (needs.prepare.outputs.build_desktop != 'true' && needs.windows-desktop.result == 'skipped')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -583,24 +519,47 @@ jobs:
           docker buildx imagetools create "${args[@]}" "${IMAGE}@${DIGEST}"
           docker buildx imagetools inspect "${IMAGE}:${T[0]}"
 
+  # The publishing gate. Nothing is public until everything was checked twice:
+  #   1. before any release exists: the Windows program's files are checked against the tag (file set, names, hashes, feed);
+  #   2. the release is created as a DRAFT with all assets;
+  #   3. what the draft holds is compared with the files that were uploaded (names, sizes, SHA-256); any difference deletes the draft and fails;
+  #   4. only then the draft is published (a pre-release for nightly and beta, the latest release for a full release);
+  #   5. the public address of the Windows program's update feed must answer anonymously.
+  # One publication per channel at a time (a nightly never races another nightly).
   publish:
     name: GitHub release
-    needs: [prepare, quality, installer, sources, image-push]
-    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.quality.result == 'success' && (needs.installer.result == 'success' || needs.installer.result == 'skipped') && (needs.sources.result == 'success' || needs.sources.result == 'skipped') && (needs.image-push.result == 'success' || needs.image-push.result == 'skipped') }}
+    needs: [prepare, quality, windows-desktop, sources, image-push]
+    # Each target by what the tag selected: a selected one must have succeeded, an unselected one must have been skipped. "skipped" alone
+    # is no proof: a failed image or updater scan skips the sources job and the image promotion that need it.
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.quality.result == 'success' && ((needs.prepare.outputs.build_desktop == 'true' && needs.windows-desktop.result == 'success') || (needs.prepare.outputs.build_desktop != 'true' && needs.windows-desktop.result == 'skipped')) && ((needs.prepare.outputs.build_image == 'true' && needs.sources.result == 'success' && needs.image-push.result == 'success') || (needs.prepare.outputs.build_image != 'true' && needs.sources.result == 'skipped' && needs.image-push.result == 'skipped')) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: release-publish-${{ needs.prepare.outputs.channel }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
     steps:
+      # The check scripts of the repository (the publish job needs no build).
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
       - uses: actions/download-artifact@v8
         with:
           name: release-notes
           path: out
 
+      # The Windows program: setup, its checksum file, the update package and the update feed of the channel (windows-desktop job).
       - uses: actions/download-artifact@v8
-        if: needs.installer.result == 'success'
+        if: needs.windows-desktop.result == 'success'
         with:
-          name: installer
-          path: out
+          name: desktop-release
+          path: desktop-release
 
       # The ready Compose file and its settings file of the Docker target (built in the prepare job).
       - uses: actions/download-artifact@v8
@@ -616,21 +575,23 @@ jobs:
           name: image-sources
           path: out
 
-      - name: Create the release
+      # Before anything exists: the Windows files must be exactly what the tag says (names from the tag, build-result.json, one full package in
+      # the feed with the right id, version, size and hashes, .sha256 equal to the setup). A wrong build stops here.
+      - name: Check the Windows program files
+        if: needs.windows-desktop.result == 'success'
+        run: node .github/scripts/desktop-release.ts check desktop-release "$TAG"
+
+      - name: Collect the assets
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-          TITLE: ${{ needs.prepare.outputs.readable }}
-          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
           SOURCES: ${{ needs.sources.result }}
         run: |
-          # A re-run of the same tag replaces its release; the tag itself stays.
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
-          fi
-          if [ "$PRERELEASE" = "true" ]; then FLAG="--prerelease"; else FLAG="--latest"; fi
           shopt -s nullglob
-          ASSETS=(out/klarix-setup-*)
+          ASSETS=()
+          # The Windows program: Klarix-Setup-<tag>.exe, its .sha256, Klarix-<pack>-<channel>-full.nupkg, releases.<channel>.json (build-result.json
+          # is a build record and stays out of the release)
+          for f in desktop-release/*; do
+            case "$(basename "$f")" in build-result.json) ;; *) ASSETS+=("$f") ;; esac
+          done
           # The Compose files belong to the Docker target: attached whenever the prepare job made them
           for f in out/klarix-compose.yaml out/klarix.env.example; do
             if [ -f "$f" ]; then ASSETS+=("$f"); fi
@@ -641,5 +602,80 @@ jobs:
           if [ "$SOURCES" = "success" ] && [ "${#archives[@]}" != "2" ]; then
             echo "::error::the source archives of the two images are missing"; exit 1
           fi
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$TITLE" --notes-file out/release-notes.md "$FLAG" "${ASSETS[@]}"
+          printf '%s\n' "${ASSETS[@]}" > "${RUNNER_TEMP}/assets.txt"
+          echo "${#ASSETS[@]} assets:"; cat "${RUNNER_TEMP}/assets.txt"
+
+      - name: Create the release as a draft
+        id: draft
+        env:
+          TITLE: ${{ needs.prepare.outputs.readable }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          # A re-run of the same tag replaces its release (published or still a draft); the tag itself stays.
+          while read -r id; do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${id}"
+          done < <(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate --jq '.[] | select(.tag_name == env.TAG) | .id')
+          left="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate --jq '.[] | select(.tag_name == env.TAG) | .id')"
+          test -z "$left" || { echo "::error::an earlier release of ${TAG} could not be removed"; exit 1; }
+          FLAGS=()
+          if [ "$PRERELEASE" = "true" ]; then FLAGS=(--prerelease); fi
+          mapfile -t ASSETS < "${RUNNER_TEMP}/assets.txt"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "$TITLE" --notes-file out/release-notes.md "${FLAGS[@]}" "${ASSETS[@]}"
+          id="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate --jq '.[] | select(.tag_name == env.TAG and .draft == true) | .id' | head -n 1)"
+          test -n "$id" || { echo "::error::the draft release of ${TAG} was not found"; exit 1; }
+          echo "id=${id}" >> "$GITHUB_OUTPUT"
+
+      # What the draft holds must be what was uploaded: the same names (no more, no fewer), the same sizes, and the same SHA-256 (from the
+      # digest GitHub reports for an asset; where it reports none, the asset is downloaded and hashed here). A difference deletes the draft.
+      - name: Compare the draft with the uploaded files
+        env:
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+        run: |
+          mapfile -t ASSETS < "${RUNNER_TEMP}/assets.txt"
+          drop_draft() { gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" || true; }
+          gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}/assets?per_page=100" --paginate --jq '.[] | {id, name, size, state, digest}' | jq -s . > "${RUNNER_TEMP}/remote.json"
+          set +e
+          node .github/scripts/desktop-release.ts verify-upload --remote "${RUNNER_TEMP}/remote.json" -- "${ASSETS[@]}"
+          code=$?
+          set -e
+          if [ "$code" = "3" ]; then
+            mkdir -p "${RUNNER_TEMP}/downloaded"
+            while read -r name; do
+              asset_id="$(jq -r --arg n "$name" '.[] | select(.name == $n) | .id' "${RUNNER_TEMP}/remote.json")"
+              gh api -H "Accept: application/octet-stream" "repos/${GITHUB_REPOSITORY}/releases/assets/${asset_id}" > "${RUNNER_TEMP}/downloaded/${name}"
+            done < <(node .github/scripts/desktop-release.ts verify-upload --remote "${RUNNER_TEMP}/remote.json" -- "${ASSETS[@]}" | sed -n 's/^need-download: //p')
+            set +e
+            node .github/scripts/desktop-release.ts verify-upload --remote "${RUNNER_TEMP}/remote.json" --downloaded "${RUNNER_TEMP}/downloaded" -- "${ASSETS[@]}"
+            code=$?
+            set -e
+          fi
+          if [ "$code" != "0" ]; then
+            echo "::error::the draft release does not match the uploaded files; the draft is deleted and nothing was published"
+            drop_draft
+            exit 1
+          fi
+
+      - name: Publish the release
+        env:
+          RELEASE_ID: ${{ steps.draft.outputs.id }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          if [ "$PRERELEASE" = "true" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -F prerelease=true
+          else
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" -F draft=false -F prerelease=false -f make_latest=true
+          fi
+
+      # The update feed of the Windows program is read anonymously by the installed program: it must answer on its public address.
+      - name: The public update feed answers
+        if: needs.windows-desktop.result == 'success'
+        env:
+          CHANNEL: ${{ needs.prepare.outputs.channel }}
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/releases.${CHANNEL}.json"
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsSIL -o /dev/null "$url"; then echo "OK: ${url}"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::${url} does not answer anonymously"; exit 1

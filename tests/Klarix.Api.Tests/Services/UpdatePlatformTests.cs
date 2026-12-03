@@ -28,24 +28,25 @@ public class UpdatePlatformTests
     {
         // Unraid runs the app in a container too: the container signs must not win.
         Assert.Equal("unraid", UpdateCheckService.DetectPlatform(
-            Env(("HOST_OS", hostOs), ("DOTNET_RUNNING_IN_CONTAINER", "true")), dockerEnvFileExists: true, isWindows: false));
+            Env(("HOST_OS", hostOs), ("DOTNET_RUNNING_IN_CONTAINER", "true")), dockerEnvFileExists: true));
     }
 
     [Theory]
-    [InlineData(null, true, false, "docker")]      // the container variable
-    [InlineData(null, false, false, "docker")]     // the /.dockerenv file (variable set below instead)
-    [InlineData("Debian", true, false, "docker")]  // another host OS: Compose steps
-    [InlineData("", true, false, "docker")]
-    [InlineData(null, false, true, "windows")]
-    [InlineData(null, false, false, "other")]
-    public void Without_HOST_OS_the_existing_detection_stays(string? hostOs, bool inContainer, bool isWindows, string expected)
+    [InlineData(null, true, "docker")]      // the container variable
+    [InlineData(null, false, "docker")]     // the /.dockerenv file (variable set below instead)
+    [InlineData("Debian", true, "docker")]  // another host OS: Compose steps
+    [InlineData("", true, "docker")]
+    // A process outside a container that is not the Windows program (a hand-started run, on Windows too) is "other": there is
+    // no platform "windows" any more, the program is "windows-desktop" and decided by the edition (see below).
+    [InlineData(null, false, "other")]
+    public void Without_HOST_OS_the_existing_detection_stays(string? hostOs, bool inContainer, string expected)
     {
         var env = new List<(string, string)>();
         if (hostOs is not null) env.Add(("HOST_OS", hostOs));
         var viaFile = !inContainer && expected == "docker";
         if (inContainer) env.Add(("DOTNET_RUNNING_IN_CONTAINER", "true"));
 
-        Assert.Equal(expected, UpdateCheckService.DetectPlatform(Env([.. env]), dockerEnvFileExists: viaFile, isWindows));
+        Assert.Equal(expected, UpdateCheckService.DetectPlatform(Env([.. env]), dockerEnvFileExists: viaFile));
     }
 
     [Fact]
@@ -53,7 +54,7 @@ public class UpdatePlatformTests
     {
         Assert.Equal("docker compose pull && docker compose up -d", UpdateCheckService.CommandFor("docker"));
         Assert.Null(UpdateCheckService.CommandFor("unraid"));
-        Assert.Null(UpdateCheckService.CommandFor("windows"));
+        Assert.Null(UpdateCheckService.CommandFor("windows-desktop"));
         Assert.Null(UpdateCheckService.CommandFor("other"));
     }
 

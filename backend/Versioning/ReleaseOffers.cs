@@ -171,6 +171,33 @@ public static partial class ReleaseOffers
     public static ReleaseOffer? BestUpdate(IEnumerable<ReleaseOffer> offers, BuildChannel offered, VersionId running, BuildChannel runningChannel) =>
         Best(offers, offered) is { } best && IsNewer(best, running, runningChannel) ? best : null;
 
+    // ── Assets: which edition a release is built for ──────────
+
+    // A release of the Docker target carries the Compose file; the Windows program has its own feed file per package
+    // channel. One tag can be published for one target only, so each edition offers only releases that carry its files.
+    public const string ServerMarkerAsset = "klarix-compose.yaml";
+
+    // The channel name Velopack packs a build under: "release" or "nightly". Null for the channels the program never ships.
+    public static string? PackageChannelOf(BuildChannel channel) => channel switch
+    {
+        BuildChannel.Release => "release",
+        BuildChannel.Nightly => "nightly",
+        _                    => null,
+    };
+
+    // "releases.release.json" / "releases.nightly.json": the feed file of a package channel on the release page.
+    public static string FeedAssetNameOf(string packageChannel) => $"releases.{packageChannel}.json";
+
+    // The server edition. `assetNames` is null when the release list carried no "assets" property at all (GitHub always
+    // sends it, as an empty list at least; a mirror or a minimal feed may not): such an entry is not judged by its assets.
+    public static bool CarriesServerAssets(IReadOnlyCollection<string>? assetNames) =>
+        assetNames is null || assetNames.Contains(ServerMarkerAsset, StringComparer.Ordinal);
+
+    // The Windows program: strict, the feed file of the build's package channel must be there.
+    public static bool CarriesDesktopAssets(IReadOnlyCollection<string>? assetNames, BuildChannel channel) =>
+        assetNames is not null && PackageChannelOf(channel) is { } packageChannel &&
+        assetNames.Contains(FeedAssetNameOf(packageChannel), StringComparer.Ordinal);
+
     // ── Images and repository ─────────────────────────────────
 
     public static bool IsValidRepository(string? repository) =>

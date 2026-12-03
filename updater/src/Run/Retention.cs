@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Klarix.Api.Versioning;
+using Klarix.Updater.Database;
 
 namespace Klarix.Updater.Run;
 
 // What is kept:
 //   - run records: the last 20 runs in /state/runs and their log copies in /update/runs, counted apart for refused
 //     requests (the last 20 of those as well), plus always the runs whose dumps are kept;
-//   - dumps in /backups: those of the last 3 successful runs; a dump of a failed run stays until the next
-//     success. Only files of the updater's own naming scheme are ever deleted; anything else in /backups
-//     (the operator's own dumps) is never touched.
+//   - backups in /backups: those of the last 3 successful runs; a backup of a failed run stays until the next
+//     success. Only files of the updater's own naming scheme are ever deleted (klarix-...db, and klarix-...dump of
+//     the PostgreSQL time); anything else in /backups (the operator's own files) is never touched.
 public sealed class Retention(UpdaterServices s)
 {
     private sealed record RunRecord(string Id, DateTime StartedAt, string? State, string? BackupFile);
@@ -82,7 +83,8 @@ public sealed class Retention(UpdaterServices s)
                 : name.EndsWith(".tmp", StringComparison.Ordinal) ? name[..^4]
                 : name.EndsWith(BackupRepair.UnverifiedSuffix, StringComparison.Ordinal) ? name[..^BackupRepair.UnverifiedSuffix.Length]
                 : name;
-            if (!RollbackStore.IsBackupFileName(dump) || keep.Contains(dump)) continue;
+            // Both names the updater ever wrote: .db (protocol 2) and the .dump of protocol 1 left from before the move to SQLite.
+            if (!BackupNames.IsKnown(dump) || keep.Contains(dump)) continue;
             s.Fs.DeleteFile(file);
             s.Log.Info($"Alte Sicherung {name} gelöscht.");
         }

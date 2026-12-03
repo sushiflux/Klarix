@@ -9,7 +9,9 @@
 # Docker) nothing is created and nothing is reported; a changed PUID/PGID hands /data AND /update over, content included, and never follows
 # a link out of the folder; when /update cannot be handed over the app still starts and says so; with the updater image: both services with
 # new equal IDs start without a manual step (the updater first waits, the app takes /update over, the updater then starts), and a real
-# mismatch (different IDs) is refused by the updater while the app keeps the folder.
+# mismatch (different IDs) is refused by the updater while the app keeps the folder. The data lives in the SQLite file klarix.db, so the app
+# starts without any DB_* value; it is told that the secrets file was created only in the start that really created it (a value from
+# outside is dropped, an existing or old secrets file never sets it); an unusable DB_PROVIDER is refused before a secrets file is written.
 # Uses only volumes and containers named klarix-upd-e2e-ap-*.
 set -euo pipefail
 # shellcheck source=lib.sh
@@ -20,7 +22,7 @@ updater_image="${1:-}"
 app_test_image="klarix-upd-e2e-ap-app:local"
 upd_test_image="klarix-upd-e2e-ap-upd:local"
 base_image="mcr.microsoft.com/dotnet/aspnet:11.0"
-vols=(klarix-upd-e2e-ap-data klarix-upd-e2e-ap-update klarix-upd-e2e-ap-other klarix-upd-e2e-ap-data2 klarix-upd-e2e-ap-update2 klarix-upd-e2e-ap-state klarix-upd-e2e-ap-backups)
+vols=(klarix-upd-e2e-ap-data klarix-upd-e2e-ap-update klarix-upd-e2e-ap-other klarix-upd-e2e-ap-data2 klarix-upd-e2e-ap-update2 klarix-upd-e2e-ap-state klarix-upd-e2e-ap-backups klarix-upd-e2e-ap-refused klarix-upd-e2e-ap-legacy)
 failed=0
 ctx="$(mktemp -d)"
 
@@ -47,6 +49,7 @@ cat > "$ctx/dotnet" <<'EOF'
 #!/bin/sh
 echo "stub args=$*"
 echo "uid=$(id -u) gid=$(id -g) groups=$(id -G)"
+echo "secrets_created=${KLARIX_SECRETS_CREATED:-unset} db_host=${DB_HOST:-unset}"
 grep -E "^NoNewPrivs" /proc/self/status
 for d in /data /update; do if [ -d "$d" ]; then echo "dir $d $(stat -c "%u:%g %a" "$d")"; else echo "nodir $d"; fi; done
 touch /data/stub.txt && echo "data writable"
@@ -66,7 +69,7 @@ docker volume rm "${vols[@]}" >/dev/null 2>&1 || true
 for v in "${vols[@]}"; do docker volume create "$v" >/dev/null; done
 
 hardened=(--security-opt no-new-privileges:true --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID --read-only --tmpfs /tmp)
-appenv=(-e DB_HOST=db -e DB_USER=u -e DB_PASSWORD=p -e KLARIX_UPDATE_DIR=/update)
+appenv=(-e KLARIX_UPDATE_DIR=/update)
 run_app() { # data volume, update volume or "-" , extra docker arguments...
   local data="$1" update="$2"; shift 2
   local mounts=(-v "$data:/data")
@@ -84,13 +87,38 @@ expect "no new privileges" "$out" 'NoNewPrivs:[[:space:]]+1'
 expect "/data is owned by 1000:1000" "$out" 'dir /data 1000:1000 '
 expect "/update is owned by 1000:1000" "$out" 'dir /update 1000:1000 '
 expect "both folders are writable" "$out" 'data writable'
+expect "the application starts without any DB_* setting" "$out" 'db_host=unset'
+expect "the first start announces the secrets file it created" "$out" 'secrets_created=1 '
 expect "the shared folder is writable" "$out" 'update writable'
 refute "nothing is reported" "$out" 'WARNUNG|FEHLER'
 
 echo "restart on the 700 folders (root can no longer enter them)"
 out="$(run_app "${vols[0]}" "${vols[1]}" -e PUID=1000 -e PGID=1000)"
 expect "the second start works" "$out" 'uid=1000 gid=1000'
+expect "the second start does not claim to have created the secrets file" "$out" 'secrets_created=unset '
 refute "nothing is reported" "$out" 'WARNUNG|FEHLER'
+out="$(run_app "${vols[0]}" "${vols[1]}" -e PUID=1000 -e PGID=1000 -e KLARIX_SECRETS_CREATED=1)"
+expect "a KLARIX_SECRETS_CREATED from outside is dropped" "$out" 'secrets_created=unset '
+
+echo "DB_PROVIDER: sqlite and the old PostgreSQL values pass, anything else is refused before a secrets file is written"
+out="$(run_app "${vols[3]}" - -e PUID=1000 -e PGID=1000 -e DB_PROVIDER=SQLite)"
+expect "sqlite is accepted" "$out" 'uid=1000 gid=1000'
+out="$(run_app "${vols[3]}" - -e PUID=1000 -e PGID=1000 -e DB_PROVIDER=postgresql)"
+expect "an old postgresql value is accepted (the application logs that it is ignored)" "$out" 'uid=1000 gid=1000'
+out="$(run_app "${vols[7]}" - -e PUID=1000 -e PGID=1000 -e DB_PROVIDER=mssql)"
+expect "SQL Server is refused with the line of the backend" "$out" '^\[Klarix\] Start abgebrochen: SQL Server wird nicht mehr unterstützt \(DB_PROVIDER=mssql\)\. Klarix speichert seine Daten in der SQLite-Datei klarix\.db im Datenordner; DB_PROVIDER entfernen\.$'
+out="$(run_app "${vols[7]}" - -e PUID=1000 -e PGID=1000 -e DB_PROVIDER=sqlite3)"
+expect "an unknown value is refused" "$out" 'Start abgebrochen: DB_PROVIDER=sqlite3 ist kein gültiger Wert\. Klarix speichert seine Daten'
+refute "the application did not start" "$out" 'uid=1000 gid=1000'
+got="$(docker run --rm -v "${vols[7]}:/data:ro" --entrypoint sh "$app_test_image" -c 'ls -A /data | wc -l' 2>&1 || true)"
+expect "a refused start leaves no secrets file behind" "$got" '^0$'
+
+echo "a secrets file of an installation from before the rename is never announced as created"
+docker run --rm -v "${vols[8]}:/data" --entrypoint sh "$app_test_image" -c \
+  'printf "Jwt__Secret=aaa\nEncryption__Key=bbb=\n" > /data/fluxo_secrets.env' >/dev/null
+out="$(run_app "${vols[8]}" - -e PUID=1000 -e PGID=1000)"
+expect "the old secrets file is used" "$out" 'Verwende vorhandene fluxo_secrets.env'
+expect "its start does not claim to have created a secrets file" "$out" 'secrets_created=unset '
 
 echo "no shared folder (Unraid, plain Docker)"
 out="$(run_app "${vols[3]}" - -e PUID=1000 -e PGID=1000)"

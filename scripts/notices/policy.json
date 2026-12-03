@@ -17,12 +17,13 @@
     "OFL-1.1",
     "CC-BY-3.0",
     "CC-BY-4.0",
-    "BlueOak-1.0.0"
+    "BlueOak-1.0.0",
+    "blessing",
+    "Unicode-3.0"
   ],
   "review": [
     "MPL-2.0",
-    "EPL-*",
-    "Inno-Setup-License"
+    "EPL-*"
   ],
   "disallowed": [
     "GPL-*",
@@ -49,8 +50,8 @@
     }
   },
   "forbiddenInShipped": {
-    "Microsoft.Data.SqlClient.SNI.runtime": "Proprietary Microsoft licence. SQL Server support was removed completely (owner decision 2026-11-27); this component must not return through a dependency into the Docker image, the Windows installer or any release artifact.",
-    "Microsoft.Identity.Client.NativeInterop": "Proprietary Microsoft licence. SQL Server support was removed completely (owner decision 2026-11-27); this component must not return through a dependency into the Docker image, the Windows installer or any release artifact."
+    "Microsoft.Data.SqlClient.SNI.runtime": "Proprietary Microsoft licence. SQL Server support was removed completely (owner decision 2026-11-27); this component must not return through a dependency into the Docker image, the Windows program or any release artifact.",
+    "Microsoft.Identity.Client.NativeInterop": "Proprietary Microsoft licence. SQL Server support was removed completely (owner decision 2026-11-27); this component must not return through a dependency into the Docker image, the Windows program or any release artifact."
   },
   "decisions": {
     "libfintx.FinTS": {
@@ -83,12 +84,6 @@
       "date": "2026-11-26",
       "notice": "Licensed under the GNU Lesser General Public License. The library is used unmodified as a separate assembly. The source code of the version in the image (the git commit it was built from) is published with every release of Klarix, see \"Source code of the container images\" in the third-party notices; it is also available at https://github.com/libfintx/libfintx."
     },
-    "Inno Setup runtime": {
-      "status": "accepted",
-      "reason": "Free installer builder; licence re-checked on 2026-11-26: use for any purpose including commercial, notices must be kept.",
-      "date": "2026-11-26",
-      "notice": "Part of the Windows installer. Inno Setup is free software with its own permissive licence."
-    },
     "updater-image-gnu-system-tools": {
       "status": "accepted",
       "reason": "GPL-2.0-only / GPL-2.0-or-later programs of the Alpine Linux base system in the updater image (BusyBox, apk-tools, util-linux setpriv, scanelf, musl-utils, alpine-baselayout). Separate executables started by the image's entrypoint script, never linked into Klarix code (aggregation on one medium). Needed: the licence text and a source pointer in the image (both there). Accepted by the owner on 2026-12-01: unmodified, separate programs and shared libraries of the Alpine base system and the tool binaries, shipped as an aggregate next to Klarix; licence texts in the image; complete corresponding source published with every release (see the notice text).",
@@ -120,5 +115,14 @@
       "notice": "Libraries of the Alpine Linux distribution under permissive licences (OpenLDAP Public License 2.8, X11, BSD with attribution); the texts are in /app/licenses/spdx/."
     }
   },
-  "overrides": {}
+  "overrides": {
+    "SQLite": {
+      "license": "blessing",
+      "source": "https://sqlite.org/copyright.html (SQLite is in the public domain; the source files carry the blessing instead of a legal notice, SPDX id blessing; checked 2026-12-03)"
+    },
+    "Microsoft.Web.WebView2": {
+      "license": "BSD-3-Clause",
+      "source": "LICENSE.txt inside the NuGet package Microsoft.Web.WebView2 1.0.4370.26 (https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4370.26): the BSD 3-clause wording with \"Microsoft\" in the third clause; the package metadata only points to that file (checked 2026-12-03). Covers the WebView2 SDK only; the WebView2 Runtime is a Microsoft product that is not shipped (see the Windows program section)."
+    }
+  }
 }

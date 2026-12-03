@@ -4,8 +4,9 @@
 // icon colours of the top bar buttons, and everything of the update slot in every state (text 4.5:1, status icons, accent lines and the progress
 // fill 3:1). Checked: light/klassisch, light/leicht, dark/klassisch, dark/leicht.
 import type { Page } from '@playwright/test'
+import { fontsLoaded } from '../support/layout.ts'
 import { measureElements, measureTokenPairs, sweepText, type ElementCheck, type Measured } from '../support/contrast.ts'
-import { DEMO_STATES, demoPath } from '../support/update.ts'
+import { DEMO_STATES, DESKTOP_GALLERY, demoPath } from '../support/update.ts'
 import { expect, test } from '../support/test.ts'
 
 const THEMES = ['light', 'dark'] as const
@@ -69,7 +70,7 @@ for (const theme of THEMES) {
         await expect(page.locator('html')).toHaveAttribute('klarix-update-demo', key)
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
         await expect(page.locator('html')).toHaveAttribute('data-design', design)
-        await page.evaluate(() => document.fonts.ready)
+        await fontsLoaded(page)
       }
 
       test('marks of the "i" and the top bar buttons: on a normal page and on the page on display', async ({ page, asNewUser }) => {
@@ -124,7 +125,7 @@ for (const theme of THEMES) {
         await asNewUser({ role: 'Administrator', path: '/' })
         await page.goto(demoPath('gallery'))
         await settled(page, 'gallery')
-        await expect(page.locator('[data-demo-state]')).toHaveCount(DEMO_STATES.length)
+        await expect(page.locator('[data-demo-state]')).toHaveCount(DEMO_STATES.length + DESKTOP_GALLERY.length)
         // the spinners of the cells are inert but run; their colours do not depend on the frame
         const sweep = await sweepText(page)
         expect(sweep.checked, 'the sweep looked at the texts of the gallery').toBeGreaterThan(40)

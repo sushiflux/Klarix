@@ -52,7 +52,6 @@ public class RenameTransitionTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_refresh_with_only_the_old_cookie_name_succeeds_and_hands_out_the_new_cookie_and_expires_the_old_one()
     {
-        PgTest.Require();
         var user = await NewUserAsync("legacyrefresh");
         var raw = RawRefreshToken(user.Response);
 
@@ -88,14 +87,13 @@ public class RenameTransitionTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Replaying_an_old_refresh_token_under_the_old_cookie_name_is_refused_as_reuse()
     {
-        PgTest.Require();
         var user = await NewUserAsync("legacyreplay");
         var raw = RawRefreshToken(user.Response);
         using var client = app.Client();
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(Post("/api/auth/refresh", LegacyNames.LegacyRefreshCookieName + "=" + raw), Ct)).StatusCode);
 
         // Past the short window in which a second tab may legitimately present the just-rotated token.
-        await app.ExecuteSqlAsync($"UPDATE \"RefreshTokens\" SET \"RevokedAt\" = now() - interval '10 minutes' WHERE \"UserId\" = {user.UserId} AND \"ReplacedByTokenHash\" IS NOT NULL");
+        await app.ExecuteSqlAsync($"UPDATE \"RefreshTokens\" SET \"RevokedAt\" = {EfSqlFormat.MinutesAgo(10)} WHERE \"UserId\" = {user.UserId} AND \"ReplacedByTokenHash\" IS NOT NULL");
         var replay = await client.SendAsync(Post("/api/auth/refresh", LegacyNames.LegacyRefreshCookieName + "=" + raw), Ct);
 
         await replay.ShouldBeErrorAsync(HttpStatusCode.Unauthorized, "auth.refresh_reused");
@@ -104,7 +102,6 @@ public class RenameTransitionTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Logout_with_only_the_old_cookie_name_ends_the_session_and_clears_both_names()
     {
-        PgTest.Require();
         var user = await NewUserAsync("legacylogout");
         var raw = RawRefreshToken(user.Response);
 
@@ -124,7 +121,6 @@ public class RenameTransitionTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task When_both_cookie_names_arrive_the_new_one_decides()
     {
-        PgTest.Require();
         var user = await NewUserAsync("bothcookies");
         var raw = RawRefreshToken(user.Response);
 
@@ -140,7 +136,6 @@ public class RenameTransitionTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public void The_data_protection_application_name_stays_the_original_one()
     {
-        PgTest.Require();
         // Part of the key derivation of data protection: a changed name would make everything protected under the old
         // one unreadable. Not a product label, so it does not follow the rename.
         var options = app.Services.GetRequiredService<IOptions<DataProtectionOptions>>().Value;
@@ -179,7 +174,6 @@ public class LegacyIssuerTests(KnownKeyApp app) : IClassFixture<KnownKeyApp>
     [Fact]
     public async Task The_issuer_and_audience_of_new_tokens_are_the_new_names()
     {
-        PgTest.Require();
         var real = new JwtSecurityTokenHandler().ReadJwtToken(await app.AdminTokenAsync());
         Assert.Equal("klarix-api", real.Issuer);
         Assert.Contains("klarix-ui", real.Audiences);
@@ -190,7 +184,6 @@ public class LegacyIssuerTests(KnownKeyApp app) : IClassFixture<KnownKeyApp>
     [InlineData(LegacyNames.LegacyIssuer, LegacyNames.LegacyAudience)]     // an access token issued before the rename (15 minutes) must still pass
     public async Task A_correctly_signed_token_with_the_old_or_the_new_issuer_and_audience_is_accepted(string issuer, string audience)
     {
-        PgTest.Require();
         var response = await MeAsync(await TokenFor(issuer, audience));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -202,7 +195,6 @@ public class LegacyIssuerTests(KnownKeyApp app) : IClassFixture<KnownKeyApp>
     [InlineData(LegacyNames.LegacyIssuer, "evil-ui")]
     public async Task A_correctly_signed_token_with_a_foreign_issuer_or_audience_is_refused(string issuer, string audience)
     {
-        PgTest.Require();
         var response = await MeAsync(await TokenFor(issuer, audience));
         await response.ShouldBeErrorAsync(HttpStatusCode.Unauthorized, "auth.unauthenticated");
     }
@@ -210,7 +202,6 @@ public class LegacyIssuerTests(KnownKeyApp app) : IClassFixture<KnownKeyApp>
     [Fact]
     public async Task A_token_with_the_old_names_and_a_foreign_signature_is_still_refused()
     {
-        PgTest.Require();
         var forged = TestSecrets.ForgedAdminJwt(LegacyNames.LegacyIssuer, LegacyNames.LegacyAudience);
         await (await MeAsync(forged)).ShouldBeErrorAsync(HttpStatusCode.Unauthorized, "auth.unauthenticated");
     }

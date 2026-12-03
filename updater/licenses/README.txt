@@ -8,7 +8,9 @@ The list of every program and library with its version, licence and upstream add
   docker-compose-LICENSE.txt, docker-compose-NOTICE.txt     Docker Compose plugin (Apache-2.0) and its NOTICE
   go-modules-docker-cli.tsv / .txt                          the Go modules linked into the Docker CLI: module, version, licence;
   go-modules-docker-compose.tsv / .txt                      and the Compose plugin: the licence texts, each distinct text once
-  postgresql-COPYRIGHT.txt                                  PostgreSQL client tools and libpq (PostgreSQL licence)
+  microsoft-data-sqlite-LICENSE.txt                         Microsoft.Data.Sqlite, inside the updater program (MIT)
+  sqlitepclraw-LICENSE.txt                                  SQLitePCLRaw, inside the updater program (Apache-2.0)
+  sqlite-LICENSE.txt                                        SQLite, the native library /app/libe_sqlite3.so (public domain)
   musl-COPYRIGHT.txt                                        musl libc, the C library of this image (MIT, with the holders of the code)
   dotnet-runtime/                                           the .NET runtime inside the updater program: licence and third-party notices
   spdx/<id>.txt                                             the standard text of every licence the Alpine packages and the Go modules
@@ -28,8 +30,8 @@ org.opencontainers.image.version), with -nightly or -beta appended for a Nightly
 every package with its version, licence, origin and the SHA-256 sum of each file. How to find it is also described in
 THIRD-PARTY-NOTICES.md, section "Source code of the container images".
 
-Docker CLI, Compose, PostgreSQL and the other Go modules are used unmodified; their sources are at the addresses in
-THIRD-PARTY-NOTICES.md (github.com/docker/cli, github.com/docker/compose, github.com/postgres/postgres, one repository per Go module as
-named in the .tsv files).
+Docker CLI, Compose, the other Go modules and the SQLite packages are used unmodified; their sources are at the addresses in
+THIRD-PARTY-NOTICES.md (github.com/docker/cli, github.com/docker/compose, github.com/dotnet/dotnet, github.com/ericsink/SQLitePCL.raw,
+sqlite.org, one repository per Go module as named in the .tsv files).
 
 The source code of the Klarix updater itself is the repository https://github.com/sushiflux/Klarix (folder updater/).

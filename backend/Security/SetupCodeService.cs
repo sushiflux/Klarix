@@ -170,9 +170,9 @@ public sealed class SetupCodeService(DataPaths paths, ILogger<SetupCodeService> 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
     private static FileSecurity OwnerOnlySecurity()
     {
-        // Explicit DACL with the account the app runs as (service/app-pool identity) and, read-only,
-        // the local Administrators group, no inherited entries from the data folder. Under IIS
-        // the app pool owns the file, so the person installing the server (an administrator)
+        // Explicit DACL with the account the app runs as (the signed-in user or the service account) and, read-only,
+        // the local Administrators group, no inherited entries from the data folder. A service account
+        // owns the file, so the person installing the server (an administrator)
         // could not read the code otherwise.
         var security = new FileSecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);

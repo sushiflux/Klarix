@@ -19,14 +19,14 @@ test('beta tag: version tag plus beta only, never latest', () => {
   assert.deepEqual(c.dockerTags, ['2026.11.12.13.557', 'beta'])
   assert.equal(c.symbol, 'β')
   assert.equal(c.buildImage, true)
-  assert.equal(c.buildInstaller, false)
+  assert.equal(c.buildDesktop, false)
 })
 
 test('nightly tag: version tag plus nightly only', () => {
   const c = buildContext('v2026.11.12.13.557-nightly', '')
   assert.deepEqual(c.dockerTags, ['2026.11.12.13.557', 'nightly'])
   assert.equal(c.symbol, 'α')
-  assert.equal(c.buildImage && c.buildInstaller, true)
+  assert.equal(c.buildImage && c.buildDesktop, true)
 })
 
 test('tags that do not follow the scheme are rejected', () => {
@@ -36,21 +36,46 @@ test('tags that do not follow the scheme are rejected', () => {
 })
 
 test('platform line: lowercase list, all wins, unknown is an error', () => {
-  assert.deepEqual(parsePlatforms('Beta\n\nplatform: Unraid, Windows-Server'), ['unraid', 'windows-server'])
+  assert.deepEqual(parsePlatforms('Nightly\n\nplatform: Unraid, Windows-Desktop'), ['unraid', 'windows-desktop'])
   assert.deepEqual(parsePlatforms('platform: docker, all'), ['all'])
   assert.deepEqual(parsePlatforms('no line here'), ['all'])
   assert.throws(() => parsePlatforms('platform: ios'), /Unknown platform/)
 })
 
-test('windows-server selects only the installer, linux has no job', () => {
-  const c = buildContext('v2026.11.12', 'platform: windows-server, linux')
+test('windows-desktop selects only the Windows program, linux has no job', () => {
+  const c = buildContext('v2026.11.12', 'platform: windows-desktop, linux')
   assert.equal(c.buildImage, false)
-  assert.equal(c.buildInstaller, true)
+  assert.equal(c.buildDesktop, true)
   assert.deepEqual(c.noJob, ['linux'])
 })
 
+test('windows-server (the removed IIS installer) is refused with a pointer to windows-desktop', () => {
+  assert.throws(() => parsePlatforms('platform: windows-server'), /windows-server was removed \(2026-12-02\); use windows-desktop\./)
+  assert.throws(() => buildContext('v2026.11.12', 'platform: unraid, windows-server'), /use windows-desktop/)
+})
+
+test('"windows all" and "all" build the image and the Windows program on nightly and release', () => {
+  for (const tag of ['v2026.11.12', 'v2026.11.12.13.557-nightly']) {
+    const all = buildContext(tag, '')
+    assert.equal(all.buildImage, true, tag)
+    assert.equal(all.buildDesktop, true, tag)
+    assert.deepEqual(all.warnings, [], tag)
+    const docker = buildContext(tag, 'platform: docker')
+    assert.equal(docker.buildDesktop, false, tag)
+  }
+})
+
+test('the Windows program has no Beta: "all" leaves it out with a note, asking for it by name is an error', () => {
+  const all = buildContext('v2026.11.12.13.557-beta', '')
+  assert.equal(all.buildImage, true)
+  assert.equal(all.buildDesktop, false)
+  assert.match(all.warnings.join(' '), /no Windows program/)
+  assert.throws(() => buildContext('v2026.11.12.13.557-beta', 'platform: windows-desktop'), /no Beta channel/)
+  assert.throws(() => buildContext('v2026.11.12.13.557-beta', 'platform: unraid, windows-desktop'), /no Beta channel/)
+})
+
 test('a platform line without any buildable target fails', () => {
-  assert.throws(() => buildContext('v2026.11.12', 'platform: linux'), /selects nothing/)
+  assert.throws(() => buildContext('v2026.11.12', 'platform: linux'), /selects nothing this repository builds \(jobs exist for unraid, docker and windows-desktop\)/)
 })
 
 test('version.txt must agree with the tag', () => {

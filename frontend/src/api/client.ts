@@ -6,7 +6,7 @@ import { currentLanguage } from '../i18n'
 
 export { takeSessionNotice }
 
-// Same origin in every real topology (Caddy, Vite proxy, IIS, the backend serving the build), so no withCredentials and no CORS.
+// Same origin in every real topology (Caddy, Vite proxy, the Windows program, the backend serving the build), so no withCredentials and no CORS.
 // The CSRF header is required by the server on every non-GET request; harmless on GET.
 const api = axios.create({ baseURL: '/api', headers: { 'X-Klarix-Request': '1' } })
 
@@ -17,6 +17,8 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean }
 export const AUTH_SIGNAL_EVENT = 'klarix:auth-signal'
 export const MAINTENANCE_EVENT = 'klarix:maintenance'
 export const NETWORK_ERROR_EVENT = 'klarix:network-error'
+// Windows program only: the server refused a request that did not come from the program window (403 desktop.access_denied)
+export const DESKTOP_DENIED_EVENT = 'klarix:desktop-denied'
 
 export type AuthSignalDetail = { code: string; target: '/change-password' | '/setup-2fa' }
 
@@ -127,7 +129,8 @@ api.interceptors.response.use(
     }
 
     if (status === 403) {
-      if (apiError.code === 'auth.password_change_required') signalAuthRequired(apiError.code, '/change-password')
+      if (apiError.code === 'desktop.access_denied') window.dispatchEvent(new CustomEvent(DESKTOP_DENIED_EVENT, { detail: { message: apiError.message } }))
+      else if (apiError.code === 'auth.password_change_required') signalAuthRequired(apiError.code, '/change-password')
       else if (apiError.code === 'auth.two_factor_setup_required') signalAuthRequired(apiError.code, '/setup-2fa')
     }
 

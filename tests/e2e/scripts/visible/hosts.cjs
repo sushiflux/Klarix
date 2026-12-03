@@ -1,5 +1,5 @@
-// Preloaded into the Playwright server of the visible browser mode (node --require): inside the Docker container, the name host.docker.internal
-// resolves to the host. The visible Chromium gets the same name through an argument (--host-resolver-rules), but requests the SERVER makes for the
+// Preloaded into the Playwright server of the suite's browser (node --require; visible and headless): the specs reach the app under the name
+// host.docker.internal. The Chromium gets the name through an argument (--host-resolver-rules), but requests the SERVER makes for the
 // tests (route.fetch, page.request, context.request) go through Node's resolver, which on the host does not know the name. This makes Node resolve
 // it to the loopback address as well, so both sides reach the app under the name the specs use.
 'use strict'

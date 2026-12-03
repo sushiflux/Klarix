@@ -12,7 +12,6 @@ public class MaintenanceTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Maintenance_closes_the_API_for_regular_users_but_not_for_administrators_and_can_be_switched_off_again()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(app, admin, "maintainee");
         var user = (await ApiHelpers.LoginAsync(app, "maintainee")).Token;

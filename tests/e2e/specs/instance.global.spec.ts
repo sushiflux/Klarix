@@ -4,7 +4,7 @@ import { ADMIN } from '../scripts/config.ts'
 import { adminClient } from '../support/api.ts'
 import { expectNothingMoved, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
-import { dashboardData, fieldMessage, successMessage, typeInto } from '../support/ui.ts'
+import { dashboardData, fieldMessage, loadedAfter, successMessage, typeInto } from '../support/ui.ts'
 import { filler } from '../support/secrets.ts'
 
 async function setSettings(patch: Record<string, unknown>) {
@@ -24,7 +24,7 @@ test.afterEach(async () => {
 
 test.describe('maintenance mode', () => {
   test('the administrator switches it on and off in the settings and stays in place; administrators keep working meanwhile', async ({ page, asAdmin }) => {
-    await asAdmin('/admin?tab=system')
+    await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
     await expect(page.getByRole('heading', { name: 'App-Administration', level: 1 })).toBeVisible()
     const toggle = page.getByRole('switch', { name: 'Wartungsmodus aktivieren' })
     await expect(toggle).not.toBeChecked()
@@ -44,7 +44,7 @@ test.describe('maintenance mode', () => {
     // the administrator's own session is not affected
     await page.getByRole('link', { name: 'Dashboard' }).first().click()
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
-    await page.goto('/admin?tab=system')
+    await loadedAfter(page, '/app-settings', () => page.goto('/admin?tab=system'))
     await page.getByRole('switch', { name: 'Wartungsmodus aktivieren' }).click()
     await page.getByRole('button', { name: 'Speichern' }).click()
     // the confirmation lives in the memory of the page: after the reload it has to be given again
@@ -85,7 +85,9 @@ test.describe('maintenance mode', () => {
     await expect(page.getByRole('heading', { name: 'Temporarily unavailable' })).toBeVisible()
 
     await setSettings({ maintenanceEnabled: false, maintenanceMessage: '' })
-    await page.getByRole('button', { name: 'Try again' }).click()
+    // The notice also checks again by itself every 30 s (ApiStatusGate): on a slow machine that check can end it before the click. Either way the app
+    // must be back at once, which the two assertions below demand; a button that did nothing would leave the notice up and fail them.
+    await page.getByRole('button', { name: 'Try again' }).click({ timeout: 3_000 }).catch(() => undefined)
     await expect(page.getByRole('heading', { name: 'Temporarily unavailable' })).toBeHidden()
     await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 }).or(page.getByRole('heading', { name: 'Konten', level: 1 }))).toBeVisible()
   })
@@ -166,7 +168,7 @@ test.describe('password policy', () => {
 
 test.describe('cache', () => {
   test('"Zwischenspeicher leeren" confirms in place', async ({ page, asAdmin }) => {
-    await asAdmin('/admin?tab=system')
+    await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
     await page.getByRole('button', { name: 'Zwischenspeicher leeren' }).click()
     await expect(successMessage(page, 'Zwischenspeicher geleert.')).toBeVisible()
     expect(new URL(page.url()).searchParams.get('tab')).toBe('system')

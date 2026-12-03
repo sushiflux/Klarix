@@ -12,7 +12,7 @@ import { filler } from '../support/secrets.ts'
 test('first administrator is created with the setup code', async ({ page, request }) => {
   const required = await (await request.get(`${API_URL}/api/auth/setup-required`)).json()
   // Outside the browser the check goes straight to the API (host side)
-  expect(required).toEqual({ required: true, codeFile: 'setup-code.txt' })
+  expect(required).toEqual({ required: true, codeRequired: true, codeFile: 'setup-code.txt' })
 
   await page.goto('/login')
   await expect(page.getByRole('heading', { name: 'Willkommen bei Klarix' })).toBeVisible()

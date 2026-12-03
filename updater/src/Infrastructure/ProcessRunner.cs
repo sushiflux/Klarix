@@ -11,8 +11,8 @@ namespace Klarix.Updater.Infrastructure;
 
 // One child process: a program and its arguments as a list (never a shell command line), and the
 // COMPLETE environment of the child. The child inherits nothing from the updater's own environment, so
-// the database password reaches only the PostgreSQL tools (as PGPASSWORD) and never docker, and nothing
-// the operator set for the updater leaks into Compose's variable interpolation.
+// no secret the updater was started with reaches docker, and nothing the operator set for the updater
+// leaks into Compose's variable interpolation.
 public sealed record ProcessSpec(
     string FileName,
     IReadOnlyList<string> Arguments,

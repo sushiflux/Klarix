@@ -14,7 +14,7 @@ public sealed record UserSecurityInfo(int UserId, string Role, int SessionVersio
 // change, admin reset, role change or deleted account takes effect on the next request instead of
 // after the token's 15-minute lifetime. Writes call Invalidate so the cache never serves a stale
 // "still admin" answer within this process.
-public sealed class UserSecurityCache(IDbContextFactory<AppDbContext> factory, IMemoryCache cache)
+public sealed class UserSecurityCache(IDbContextFactory<AppDbContext> factory, IMemoryCache cache, Klarix.Api.Hosting.EditionContext? edition = null)
 {
     public const string SessionVersionClaim = "sv";
     private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(30);
@@ -51,8 +51,10 @@ public sealed class UserSecurityCache(IDbContextFactory<AppDbContext> factory, I
                 .Where(s => s.Key == AppSettingsService.Keys.SecurityRequire2FA)
                 .Select(s => s.Value)
                 .FirstOrDefaultAsync() == "true";
+            // A stored passkey satisfies "2FA required" only where passkeys can be used (not in the Windows program).
+            var hasUsablePasskey = u.HasWebAuthn && (edition ?? Klarix.Api.Hosting.EditionContext.Server).PasskeysAvailable;
             info = new UserSecurityInfo(u.Id, u.Role, u.SessionVersion, u.MustChangePassword,
-                require2Fa && !u.TwoFactorEnabled && !u.HasWebAuthn);
+                require2Fa && !u.TwoFactorEnabled && !hasUsablePasskey);
         }
 
         cache.Set(key, info, Ttl);

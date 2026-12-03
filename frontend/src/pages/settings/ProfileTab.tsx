@@ -5,6 +5,7 @@ import { useAuthRules } from '../../hooks/useAuthRules'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { displayNameRules, email as emailRule, required } from '../../lib/rules'
 import Field from '../../components/form/Field'
+import { saveEnabled } from '../../components/form/loadGate'
 import LoadingButton from '../../components/controls/LoadingButton'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
 import SettingsSection, { SettingsFooter, SettingsNotice, SettingsRow } from '../../components/settings/SettingsSection'
@@ -16,7 +17,7 @@ export default function ProfileTab({ settings }: { settings: ProfileSettings }) 
   const { t: ta } = useTranslation('account')
   const { user } = useAuth()
   const authRules = useAuthRules()
-  const { draft, edit, save, status } = settings
+  const { draft, edit, save, status, loaded } = settings
   const st = status.profile
 
   const form = useFormValidation(
@@ -26,7 +27,7 @@ export default function ProfileTab({ settings }: { settings: ProfileSettings }) 
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!form.attempt()) return
+    if (!loaded || !form.attempt()) return
     void save('profile')
   }
 
@@ -38,7 +39,7 @@ export default function ProfileTab({ settings }: { settings: ProfileSettings }) 
       onSubmit={submit}
       footer={
         <SettingsFooter saved={{ show: st.saved, text: t('account.saved') }}>
-          <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={st.saving}>
+          <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={st.saving} disabled={!saveEnabled(loaded, false)}>
             <Save size={15} aria-hidden="true" /> {t('account.save')}
           </LoadingButton>
         </SettingsFooter>
@@ -48,11 +49,11 @@ export default function ProfileTab({ settings }: { settings: ProfileSettings }) 
         <Field name="username" label={t('account.username')} value={user?.username ?? ''} onChange={() => {}} disabled autoComplete="username" className="cl-set-field relative w-full max-w-[420px]" />
       </SettingsRow>
       <SettingsRow fields label={t('account.displayName')} description={ta('settings.profile.displayNameDesc')}>
-        <Field {...form.field('displayName')} label={t('account.displayName')} value={draft.displayName} onChange={v => edit('profile', 'displayName', v)}
+        <Field {...form.field('displayName')} label={t('account.displayName')} value={draft.displayName} onChange={v => edit('profile', 'displayName', v)} disabled={!loaded}
           serverError={st.fields.displayName} autoComplete="name" className="cl-set-field relative w-full max-w-[420px]" />
       </SettingsRow>
       <SettingsRow fields label={t('account.email')} description={ta('settings.profile.emailDesc')}>
-        <Field {...form.field('email')} label={t('account.email')} type="email" value={draft.email} onChange={v => edit('profile', 'email', v)}
+        <Field {...form.field('email')} label={t('account.email')} type="email" value={draft.email} onChange={v => edit('profile', 'email', v)} disabled={!loaded}
           serverError={st.fields.email} autoComplete="email" className="cl-set-field relative w-full max-w-[420px]" />
       </SettingsRow>
       {st.error != null && <SettingsNotice><ErrorNotice error={st.error} title={t('account.saveFailed')} /></SettingsNotice>}

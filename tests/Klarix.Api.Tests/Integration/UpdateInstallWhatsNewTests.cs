@@ -20,7 +20,6 @@ public sealed class UpdateInstallWhatsNewTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task Limit_zero_returns_all_entries_of_the_channel_and_a_limit_returns_at_most_that_many()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var all = await (await HistoryAsync(admin, "?limit=0")).JsonAsync();
@@ -40,7 +39,6 @@ public sealed class UpdateInstallWhatsNewTests(DefaultApp app) : IClassFixture<D
     [InlineData("?limit=1000000")]
     public async Task Any_other_limit_is_a_validation_error_on_the_limit_field(string query)
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var body = await (await HistoryAsync(admin, query)).ShouldBeErrorAsync(HttpStatusCode.BadRequest, "validation_failed");
@@ -51,7 +49,6 @@ public sealed class UpdateInstallWhatsNewTests(DefaultApp app) : IClassFixture<D
     [Fact]
     public async Task A_normal_user_reads_the_history_without_the_admin_lines_and_the_unseen_entry_is_at_most_one()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(app, admin, "pt-carla");
         var user = (await ApiHelpers.LoginAsync(app, "pt-carla")).Token;

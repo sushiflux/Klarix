@@ -144,6 +144,11 @@
   --sidebar-w-rail: 56px;
   --topbar-h:       56px;
   --target:         48px;   /* minimum hit area of icon buttons and list rows */
+
+  /* ── Windows program: the close button's hover (the one place to change its look; Windows' own red with a white glyph) ── */
+  --c-winclose-bg:   #c42b1c;
+  --c-winclose-fg:   #ffffff;
+  --c-winclose-down: #b22a1b;
 }
 
 [data-theme="light"] { color-scheme: light; }

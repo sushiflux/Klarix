@@ -13,3 +13,4 @@ Caddyfile text eol=lf
 *.ico binary
 *.dll binary
 *.exe binary
+*.pdf binary

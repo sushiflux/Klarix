@@ -3,11 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace Klarix.Api;
 
-// Postgres (mit Npgsql.EnableLegacyTimestampBehavior, siehe Program.cs/AppDbContextFactory.cs) liest
-// "timestamp without time zone"-Spalten als DateTimeKind.Unspecified zurück, obwohl die App überall
-// DateTime.UtcNow schreibt. Ohne diesen Converter serialisiert System.Text.Json solche Werte OHNE
-// "Z"-Suffix — das Frontend interpretiert sie dann per `new Date(...)` als lokale statt als UTC-Zeit,
-// wodurch z.B. "letzter Sync" im Sommer (CEST, UTC+2) zwei Stunden zu früh angezeigt wird.
+// The database stores timestamps without a time zone and reads them back as DateTimeKind.Unspecified (SQLite keeps them as
+// text "yyyy-MM-dd HH:mm:ss.FFFFFFF", the PostgreSQL columns of earlier versions were "timestamp without time zone"), although
+// the app writes DateTime.UtcNow everywhere. Without this converter System.Text.Json would write such values WITHOUT the "Z"
+// suffix; the frontend would then read them with `new Date(...)` as local instead of UTC time, and e.g. "last sync" would be
+// shown two hours early in summer (CEST, UTC+2).
 public class UtcDateTimeConverter : JsonConverter<DateTime>
 {
     public override DateTime Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>

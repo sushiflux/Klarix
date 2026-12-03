@@ -1,9 +1,17 @@
 // Driver of the update end-to-end test: the API side of the scenario (setup with TOTP, invented data, fingerprints, update requests, run
 // polling) and the Docker side (container facts), for the test stack of scripts/stack.sh. Plain Node (type stripping), no dependencies.
 //
+// The database of the stack is the SQLite file klarix.db in the data volume of the stack (E2E_DB=sqlite, the default). Only the old side of
+// the "transition" scenario runs on PostgreSQL (E2E_DB=postgres, the stack of the last PostgreSQL release with its postgres service). Both
+// are reached through helper containers or the Compose project, never through a database port.
+//
 //   node drive.ts setup                 first administrator with the setup code and an authenticator secret; invented data is not created here
 //   node drive.ts seed                  invented accounts and bookings (SQL into the stack's database)
-//   node drive.ts fingerprint [label]   row counts and checksums of the user data tables, printed as JSON
+//   node drive.ts fingerprint [label]   row counts and checksums of the user data tables, printed as JSON (the SQLite side also lists the files
+//                                       of the data folder: klarix.db, its sidecars, the marker file and any klarix.db.failed-* of a rollback,
+//                                       and the database helper containers of the updater still around: after a run there must be none)
+//   node drive.ts digest [label]        row counts and checksums of what the API returns (accounts, categories, goals, bookings): the same
+//                                       view on PostgreSQL and on SQLite, so it can be compared across the move
 //   node drive.ts status                GET /api/updates (short)
 //   node drive.ts check                 POST /api/updates/check, prints status and offer
 //   node drive.ts install <version>     POST /api/updates/install with step-up; prints the run id
@@ -15,7 +23,7 @@
 // The credentials live in .run/creds.json (git-ignored, random per run, never printed).
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
-import { createHmac, randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes } from 'node:crypto'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,7 +46,21 @@ const posix = (p: string) => p.replace(/\\/g, '/')
 // Both files named explicitly, like scripts/lib.sh: the stack's .env also sets COMPOSE_FILE with ":", which Docker on Windows does not split.
 const compose = (...args: string[]) =>
   sh('docker', ['compose', '--project-name', PROJECT, '--project-directory', posix(PROJECT_DIR), '-f', posix(join(PROJECT_DIR, 'compose.yaml')), '-f', posix(join(PROJECT_DIR, 'compose.e2e.yml')), ...args])
+// PostgreSQL side (only the old stack of the transition scenario has a postgres service)
+const DB = process.env.E2E_DB ?? 'sqlite'
 const psql = (sql: string) => compose('exec', '-T', 'postgres', 'psql', '-U', 'klarix', '-d', 'klarix', '-tA', '-F', '|', '-c', sql).trim()
+// SQLite side: a throwaway container with Node's built-in sqlite module opens the file in the data volume (same user as the app, no network).
+// The script gets the database as "db", and "print(value)" writes one JSON line. A WAL database may be opened by a second process.
+const SQLITE_IMAGE = process.env.E2E_SQLITE_IMAGE ?? 'node:26-alpine'
+function sqliteRun(body: string, readOnly = false): any {
+  const script = `const { DatabaseSync } = require('node:sqlite'); const crypto = require('node:crypto'); const fs = require('node:fs');
+    const db = new DatabaseSync('/data/klarix.db'${readOnly ? ', { readOnly: true }' : ''}); db.exec('PRAGMA busy_timeout = 10000');
+    const print = (v) => console.log(JSON.stringify(v)); const sha = (rows) => crypto.createHash('sha256').update(rows.map((r) => JSON.stringify(r)).join('\\n')).digest('hex');
+    ${body}`
+  const uid = process.env.E2E_PUID ?? '1000'
+  const text = sh('docker', ['run', '--rm', '--network', 'none', '--user', `${uid}:${process.env.E2E_PGID ?? uid}`, '-v', `${PROJECT}_data:/data`, SQLITE_IMAGE, 'node', '--no-warnings', '-e', script]).trim()
+  return JSON.parse(text.split('\n').pop() as string)
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
@@ -142,41 +164,89 @@ async function setup() {
 
 async function seed() {
   // Invented: three accounts, 60 bookings with made-up descriptions and amounts. No name or figure comes from a real database.
-  const rows: string[] = []
-  const insertAccounts = `
-    insert into "Accounts" ("UserId","Name","Type","Color","IsDefault","CurrentBalance")
-    select u."Id", a.name, 0, '#3457d5', a.def, a.bal
-    from "Users" u, (values ('Testkonto Alpha', true, 1200.00), ('Testkonto Beta', false, 300.50), ('Testkonto Gamma', false, 75.25)) as a(name, def, bal)
-    where u."Username" = '${readCreds().username}' returning "Id";`
-  const ids = psql(insertAccounts).split('\n').filter((l) => /^\d+$/.test(l.trim())).map((l) => l.trim())
-  if (ids.length !== 3) throw new Error(`accounts not created: ${ids}`)
-  for (let i = 0; i < 60; i += 1) {
-    const account = ids[i % 3]
-    const amount = ((i * 37) % 250) + 5 + (i % 7) / 10
-    rows.push(`('${account}','Testbuchung ${String(i + 1).padStart(2, '0')}',${amount.toFixed(2)},${i % 4 === 0 ? 0 : 1},now() - interval '${i} days')`)
+  const user = readCreds().username
+  const amounts = Array.from({ length: 60 }, (_, i) => ({ n: i + 1, amount: (((i * 37) % 250) + 5 + (i % 7) / 10).toFixed(2), type: i % 4 === 0 ? 0 : 1 }))
+  if (DB === 'postgres') {
+    const rows: string[] = []
+    const insertAccounts = `
+      insert into "Accounts" ("UserId","Name","Type","Color","IsDefault","CurrentBalance")
+      select u."Id", a.name, 0, '#3457d5', a.def, a.bal
+      from "Users" u, (values ('Testkonto Alpha', true, 1200.00), ('Testkonto Beta', false, 300.50), ('Testkonto Gamma', false, 75.25)) as a(name, def, bal)
+      where u."Username" = '${user}' returning "Id";`
+    const ids = psql(insertAccounts).split('\n').filter((l) => /^\d+$/.test(l.trim())).map((l) => l.trim())
+    if (ids.length !== 3) throw new Error(`accounts not created: ${ids}`)
+    for (const a of amounts) rows.push(`('${ids[(a.n - 1) % 3]}','Testbuchung ${String(a.n).padStart(2, '0')}',${a.amount},${a.type},now() - interval '${a.n - 1} days')`)
+    psql(`insert into "Transactions" ("UserId","AccountId","Description","Amount","Type","Date","Notes","IsBankSynced","IsPending")
+      select a."UserId", v.acc::int, v.d, v.amt, v.t, v.dt, '', false, false from (values ${rows.join(',')}) as v(acc,d,amt,t,dt)
+      join "Accounts" a on a."Id" = v.acc::int;`)
+    out({ db: 'postgres', accounts: ids.length, bookings: rows.length })
+    return
   }
-  psql(`insert into "Transactions" ("UserId","AccountId","Description","Amount","Type","Date","Notes","IsBankSynced","IsPending")
-    select a."UserId", v.acc::int, v.d, v.amt, v.t, v.dt, '', false, false from (values ${rows.join(',')}) as v(acc,d,amt,t,dt)
-    join "Accounts" a on a."Id" = v.acc::int;`)
-  out({ accounts: ids.length, bookings: rows.length })
+  const result = sqliteRun(`
+    const user = db.prepare('select "Id" from "Users" where "Username" = ?').get(${JSON.stringify(user)});
+    if (!user) throw new Error('no such user');
+    const addAccount = db.prepare('insert into "Accounts" ("UserId","Name","Type","Color","IsDefault","CurrentBalance") values (?,?,0,\\'#3457d5\\',?,?) returning "Id"');
+    const ids = [['Testkonto Alpha', 1, '1200.00'], ['Testkonto Beta', 0, '300.50'], ['Testkonto Gamma', 0, '75.25']].map((a) => addAccount.get(user.Id, a[0], a[1], a[2]).Id);
+    const addBooking = db.prepare('insert into "Transactions" ("UserId","AccountId","Description","Amount","Type","Date","Notes","IsBankSynced","IsPending") values (?,?,?,?,?,?,\\'\\',0,0)');
+    db.exec('begin');
+    for (const a of ${JSON.stringify(amounts)}) {
+      const day = new Date(Date.now() - (a.n - 1) * 86400000).toISOString().replace('T', ' ').replace('Z', '').padEnd(27, '0');
+      addBooking.run(user.Id, ids[(a.n - 1) % 3], 'Testbuchung ' + String(a.n).padStart(2, '0'), a.amount, a.type, day);
+    }
+    db.exec('commit');
+    print({ db: 'sqlite', accounts: ids.length, bookings: ${amounts.length} });`)
+  out(result)
 }
 
 function fingerprint(label = '') {
-  const table = (name: string, order = '"Id"') => {
-    const r = psql(`select count(*), coalesce(md5(string_agg(t::text, '|' order by ${order})), '-') from "${name}" t`).split('|')
-    return { rows: Number(r[0]), md5: r[1] }
+  if (DB === 'postgres') {
+    const table = (name: string, order = '"Id"') => {
+      const r = psql(`select count(*), coalesce(md5(string_agg(t::text, '|' order by ${order})), '-') from "${name}" t`).split('|')
+      return { rows: Number(r[0]), md5: r[1] }
+    }
+    out({
+      label,
+      db: 'postgres',
+      at: new Date().toISOString(),
+      Users: { rows: Number(psql('select count(*) from "Users"')) },
+      Accounts: table('Accounts'),
+      Transactions: table('Transactions'),
+      marker: psql(`select to_regclass('public.update_e2e_marker') is not null`) === 't',
+      migrations: Number(psql('select count(*) from "__EFMigrationsHistory"')),
+      markerMigration: psql(`select count(*) from "__EFMigrationsHistory" where "MigrationId" like '%UpdateE2eMarker'`),
+      databases: psql(`select string_agg(datname, ',' order by datname) from pg_database where datname like 'klarix%'`),
+    })
+    return
   }
-  out({
-    label,
-    at: new Date().toISOString(),
-    Users: { rows: Number(psql('select count(*) from "Users"')) },
-    Accounts: table('Accounts'),
-    Transactions: table('Transactions'),
-    marker: psql(`select to_regclass('public.update_e2e_marker') is not null`) === 't',
-    migrations: Number(psql('select count(*) from "__EFMigrationsHistory"')),
-    markerMigration: psql(`select count(*) from "__EFMigrationsHistory" where "MigrationId" like '%UpdateE2eMarker'`),
-    databases: psql(`select string_agg(datname, ',' order by datname) from pg_database where datname like 'klarix%'`),
-  })
+  const result = sqliteRun(`
+    const table = (name) => { const rows = db.prepare('select * from "' + name + '" order by "Id"').all(); return { rows: rows.length, sha256: rows.length ? sha(rows) : '-' }; };
+    const hasTable = (name) => !!db.prepare("select 1 from sqlite_schema where type = 'table' and name = ?").get(name);
+    print({
+      Users: { rows: db.prepare('select count(*) as n from "Users"').get().n },
+      Accounts: table('Accounts'),
+      Transactions: table('Transactions'),
+      marker: hasTable('update_e2e_marker'),
+      migrations: db.prepare('select count(*) as n from "__EFMigrationsHistory"').get().n,
+      markerMigration: db.prepare('select count(*) as n from "__EFMigrationsHistory" where "MigrationId" like ?').get('%UpdateE2eMarker').n,
+      integrity: db.prepare('pragma integrity_check').get().integrity_check,
+      files: fs.readdirSync('/data').filter((n) => n.startsWith('klarix')).sort(),
+    });`)
+  // The updater starts a short-lived helper container per database action and removes it again (label com.klarix.updater.helper=db).
+  const helpers = sh('docker', ['ps', '-a', '--filter', 'label=com.klarix.updater.helper=db', '--format', '{{.Names}}']).trim().split('\n').filter(Boolean)
+  out({ label, db: 'sqlite', at: new Date().toISOString(), ...result, helpers })
+}
+
+/** What the API returns, summarised: the same on PostgreSQL and on SQLite, so a move from one to the other can be compared. */
+async function digest(label = '') {
+  const sha = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex')
+  const result: Record<string, unknown> = { label, at: new Date().toISOString() }
+  for (const what of ['accounts', 'categories', 'goals', 'transactions']) {
+    const r = await authed('GET', `/api/${what}`)
+    if (r.status !== 200) throw new Error(`${what}: ${r.status}`)
+    const list = (r.body as any[]).slice().sort((a, b) => a.id - b.id)
+    result[what] = { rows: list.length, sha256: sha(list) }
+  }
+  out(result)
 }
 
 async function status() {
@@ -202,7 +272,7 @@ async function wait() {
     try {
       const r = await authed('GET', '/api/updates/run')
       const b = r.body
-      const line = r.status === 204 ? 'no run' : `${b.state} step=${b.step ?? '-'} ${b.progress ?? 0}% appOffline=${b.appOffline} migrationsRan=${b.migrationsRan} dbRestored=${b.databaseRestored}${b.error ? ` error=${b.error.code}` : ''}`
+      const line = r.status === 204 ? 'no run' : `${b.state} step=${b.step ?? '-'} ${b.progress ?? 0}% appOffline=${b.appOffline} migrationsRan=${b.migrationsRan} dbRestored=${b.databaseRestored} backup=${b.backupFile ?? '-'}${b.error ? ` error=${b.error.code}` : ''}`
       if (line !== last) { console.log(`${new Date().toISOString().slice(11, 19)} ${line}`); last = line }
       if (r.status === 200 && ['succeeded', 'refused', 'failed', 'rolled_back', 'rollback_failed', 'interrupted'].includes(b.state)) { out(b); return }
     } catch (e) {
@@ -253,6 +323,7 @@ try {
   if (cmd === 'setup') await setup()
   else if (cmd === 'seed') await seed()
   else if (cmd === 'fingerprint') fingerprint(args[0])
+  else if (cmd === 'digest') await digest(args[0])
   else if (cmd === 'status') await status()
   else if (cmd === 'check') await check()
   else if (cmd === 'install') await install(args[0])
@@ -263,7 +334,7 @@ try {
   else if (cmd === 'untilend') { const id = args[0]; for (let i = 0; i < 150; i += 1) { const r = runfile(); if (r.runId === id && ['succeeded', 'refused', 'failed', 'rolled_back', 'rollback_failed', 'interrupted'].includes(r.state)) { out({ runId: r.runId, state: r.state, step: r.step, error: r.error }); break } await sleep(2000) } }
   else if (cmd === 'totp') { const c = readCreds(); out(await nextCode(c)) }
   else if (cmd === 'api') { const r = await authed(args[0], args[1], args[2] ? JSON.parse(args[2]) : undefined, args[0] !== 'GET'); out({ http: r.status, body: r.body }) }
-  else { console.error('usage: node drive.ts setup|seed|fingerprint|status|check|install <version>|wait|facts|api <METHOD> <path> [json]'); process.exitCode = 2 }
+  else { console.error('usage: node drive.ts setup|seed|fingerprint|digest|status|check|install <version>|wait|facts|api <METHOD> <path> [json]'); process.exitCode = 2 }
 } catch (e) {
   console.error(`[drive] ${(e as Error).message}`)
   process.exitCode = 1

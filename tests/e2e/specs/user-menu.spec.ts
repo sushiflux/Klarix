@@ -1,6 +1,6 @@
 // The user menu under the name in the top bar: complete (nothing cut off by the menu or the window, language switch fully inside), flush under the
 // name group, opening it moves nothing, and the sign-out button is visibly coloured at rest. German and English, 1440 px and the narrowest width (360 px).
-import { expectNothingMoved, snapshot } from '../support/layout.ts'
+import { expectNothingMoved, fontsLoaded, snapshot } from '../support/layout.ts'
 import { expect, test } from '../support/test.ts'
 
 const TEXTS = {
@@ -18,7 +18,7 @@ for (const language of ['de', 'en'] as const) {
       test('the menu is complete inside the window and the panel, hangs flush under the group, and opening it moves nothing', async ({ page, asNewUser }) => {
         await asNewUser({ path: '/' })
         await expect(page.locator('.cl-statcard, .cl-page-title').first()).toBeVisible()
-        await page.evaluate(() => document.fonts.ready)
+        await fontsLoaded(page)
         await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
         const before = await snapshot(page)
 

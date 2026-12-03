@@ -1,9 +1,12 @@
 # Klarix end-to-end suite
 
-Playwright tests against the **real Release backend** (`dotnet publish -c Release`), a **throwaway PostgreSQL** and the
-**built frontend** (release channel, served by the backend itself). The browser runs in the official Playwright Docker image
-(`mcr.microsoft.com/playwright:v<version>-noble`, the version of `@playwright/test` in `package.json`) and the tests run on the host; on a Windows
-desktop with a second monitor the browser is instead one visible window on that monitor (see "Watching the browser" below).
+Playwright tests against the **real Release backend** (`dotnet publish -c Release`) with its own throwaway **SQLite file** (the app creates
+`klarix.db` in a fresh data folder) and the **built frontend** (release channel, served by the backend itself). No Docker and no database server: the
+browser is Playwright's own Chromium on this machine (the headless shell of the `@playwright/test` version in `package.json`, downloaded once by the
+first run into `~/.cache/ms-playwright`, started by `scripts/browser.ts` through `playwright run-server`: one browser per test worker, its clipboard in memory,
+so the real clipboard is never touched), headless; on a Windows desktop with a second monitor it is instead one visible window on that monitor (see "Watching the browser" below).
+The few specs that seed what the product offers no way to do (a bank-synced booking, an unseen "What's new") write into that SQLite file with
+`node:sqlite` (`support/db.ts`); everything else goes through the app.
 
 The frontend is built with `vite build --mode e2e`: only that mode contains the update demo switch (`?updateDemo=<state>|gallery`) that
 `specs/update-demo.spec.ts` drives; shipped builds never do. The backend is pointed at a release feed served by the proxy
@@ -16,7 +19,7 @@ play the updater by writing `updater.json` / `status.json` (`support/update.ts`)
 ```
 npm ci                 # once, in tests/e2e (and in frontend/ for the build)
 npm test               # build, fresh stack, both phases, tear down, report
-npm test -- --grep layout        # arguments after -- go to Playwright (main phase; visible mode: then the container phase for the narrowed specs that need it)
+npm test -- --grep layout        # arguments after -- go to Playwright (main phase; visible mode: then the headless phase for the narrowed specs that need it)
 E2E_PHASE=instance npm test      # only the instance phase (settings of the whole instance)
 E2E_SKIP_BUILD=1 npm test        # reuse the last build
 ```
@@ -24,7 +27,7 @@ E2E_SKIP_BUILD=1 npm test        # reuse the last build
 From the repository root: `scripts\test-e2e.ps1` (Windows PowerShell 5.1 or newer) with the same options (`-SkipBuild`, `-Workers 2`, `-Headless`). What is no
 parameter of the script goes to Playwright, with or without `--` in front: `.\scripts\test-e2e.ps1 update-demo.spec.ts`,
 `.\scripts\test-e2e.ps1 -- --grep layout`, `.\scripts\test-e2e.ps1 -SkipBuild update-demo.spec.ts --grep hint` (a spec as a file name or with forward slashes).
-Needs Docker, Node.js 26 and the .NET 11 SDK. Reports: `.run/report-main/index.html`, `.run/report-instance/index.html`, backend log `.run/backend.log`.
+Needs Node.js 26 and the .NET 11 SDK (nothing else; the first run downloads Chromium). Reports: `.run/report-main/index.html`, `.run/report-instance/index.html`, backend log `.run/backend.log`.
 
 Iterating on one spec without a rebuild: `npm run stack:up`, then `npx playwright test --project=chromium --no-deps specs/<file>`, finally `npm run stack:down`.
 The first administrator is created by the project `setup`; against a stack that already has it use `--no-deps`.
@@ -39,27 +42,28 @@ E2E_SKIP_BUILD=1 npm run test:ui  # reuse the last build
 
 The script starts the stack, serves Playwright's UI mode on `127.0.0.1` (a free port, never another interface) and prints the address.
 Open it in a browser: there you start tests and follow every step (action list, DOM snapshots, screenshots, console, network).
-The browser itself still runs headless in the Playwright container; UI mode shows each step, it is not a window of its own.
+The browser itself still runs headless (the one of the stack); UI mode shows each step, it is not a window of its own.
 The address works as `127.0.0.1` or `localhost` only (other host names get 403). Ctrl+C, or closing UI mode, tears the stack down.
 The two phases stay separate runs: the instance phase changes instance-wide settings and must not run next to the main phase.
 
 ## Watching the browser (visible mode)
 
 On a Windows desktop with a second monitor, `npm test` (and `scripts\test-e2e.ps1`) runs the tests in **one real Chromium window on the second
-monitor**, one test after the other, instead of in the headless browser of the container. The window is opened once at the start of the run, is never
+monitor**, one test after the other, instead of in the headless browser. The window is opened once at the start of the run, is never
 closed or reopened, and is driven like one application window. Same tests, same viewports, same locales, same stack.
 
 ```
 npm test                          # visible by default on a Windows desktop with a second monitor
-E2E_HEADLESS=1 npm test           # everything headless in the Playwright container (what CI does); scripts\test-e2e.ps1 -Headless
+E2E_HEADLESS=1 npm test           # everything headless, no window (what CI does); scripts\test-e2e.ps1 -Headless
 E2E_VISIBLE=1 npm test            # insist on visible: refuses to start where that cannot be done safely instead of falling back
 E2E_SLOWMO=300 npm test           # visible, 300 ms after every action so steps can be followed; scripts\test-e2e.ps1 -SlowMo 300
 E2E_FOREGROUND_STRICT=1 npm test  # also fail when the foreground changes for a reason other than the run (you switching programs)
 ```
 
 CI, Linux, macOS and a machine with only one monitor use the headless browser (with one monitor and no explicit `E2E_VISIBLE=1` the run says so and
-continues headless; with `E2E_VISIBLE=1` it stops: nothing is ever opened on the primary monitor). The pixel comparison (`pixel/`) stays headless
-in the container, always.
+continues headless; with `E2E_VISIBLE=1` it stops: nothing is ever opened on the primary monitor). The pixel comparison (`pixel/`) is a
+separate tool and not part of this run: it renders in the official Playwright Docker image for a fixed rendering environment and is the one place
+that still needs Docker (it never needs a database).
 
 **One window, tests one after another.**
 
@@ -72,7 +76,7 @@ in the container, always.
   language is the one such option the specs vary (`de-DE` or `en-GB`): `support/test.ts` takes it out of the creation options and applies it to the
   page of each test through the DevTools protocol (`Emulation.setLocaleOverride` and the `Accept-Language` of the user agent override, the commands
   Playwright itself uses for a context locale; detaching the session at the end of the test removes it). The base URL is the same for all visible specs.
-- **Specs that cannot share the window run in the container** as a last phase of the same run (phase `headless`, after `main` and `instance`; the
+- **Specs that cannot share the window run in the headless browser** as a last phase of the same run (phase `headless`, after `main` and `instance`; the
   browser window stays open and untouched meanwhile, no extra window opens). They are tagged `@headless` in their file, with the reason next to the tag:
   the specs that press a copy button (they write the real clipboard, see below) and the ones that need another origin than the shared context has
   (`update-demo.spec.ts` "the gallery", and the project `secure`, whose WebAuthn needs the origin `localhost`). The final report names them and how many
@@ -105,13 +109,13 @@ in the container, always.
   cleans up and exits with code 3 and a clear message. `support/focus.ts` (an automatic fixture of `support/test.ts`) also checks the guard before
   and after every test; a missing or stale guard fails the test, because then nobody watches. Changes caused by other programs (you switching
   windows) are counted and reported, they do not stop the run unless `E2E_FOREGROUND_STRICT=1`.
-- *Report:* at the end the run prints, per phase, the passed/failed counts, the specs that ran in the container, and the guard's numbers: foreground
+- *Report:* at the end the run prints, per phase, the passed/failed counts, the specs that ran in the headless browser, and the guard's numbers: foreground
   changes caused by the run (must be 0), changes by other programs, and the number of browser windows opened (must be 1; the run fails otherwise).
 
 Good to know:
 
 - The browser is Playwright's own Chromium build for Windows (`chromium-<n>` of `npx playwright install --no-shell chromium`, the same Chromium
-  version as the container's; `scripts/run.ts` installs it when it is missing). It is not Edge or Chrome. It lives in `PLAYWRIGHT_BROWSERS_PATH` when that
+  version as the headless one; `scripts/run.ts` installs it when it is missing). It is not Edge or Chrome. It lives in `PLAYWRIGHT_BROWSERS_PATH` when that
   is set, otherwise in `.cache/ms-playwright` of the user's home folder, deliberately not in the Playwright default below AppData: a process inside a
   packaged (MSIX) app sees a different AppData than the browser server, which runs outside it, and Windows refuses to start `chrome.exe` through the
   redirected path (side-by-side error). A folder outside AppData looks the same to both.
@@ -120,24 +124,25 @@ Good to know:
 - **One visible run at a time.** `.run/visible.lock` names the run that owns the window (the suite or a UI script of the update harness). A second
   visible run waits for it (up to `E2E_VISIBLE_WAIT_S` seconds, default 300, a message every 15 s) and then refuses; it never opens a second window and
   never touches the browser or the guard of the first. A lock of a process that is gone is ignored.
-- The browser reaches the app as `host.docker.internal:5327` like in the container (the argument `--host-resolver-rules` maps the name to 127.0.0.1
+- The browser reaches the app as `host.docker.internal:5327` (the argument `--host-resolver-rules` maps the name to 127.0.0.1
   inside the browser, and `scripts/visible/hosts.cjs` does the same for the requests the server makes for the tests: `route.fetch`, `page.request`).
 - The state of the guard and the log (`guard.log`, `server.log`) are in `.run/visible/`.
-- `npm run test:ui` (Playwright UI mode) stays on the container. The update harness `tests/update-e2e/ui/*.mjs` uses the same visible mode
+- `npm run test:ui` (Playwright UI mode) uses the headless browser of the stack. The update harness `tests/update-e2e/ui/*.mjs` uses the same visible mode
   (`ui/browser.mjs`: one window for the script); do not run them at the same time as the suite (they share `.run/visible/`).
 
 ## How it is built
 
 | Part | What |
 |---|---|
-| `scripts/stack.ts` | `build` (vite build, dotnet publish into `.run/`), `up` (PostgreSQL container on a free 127.0.0.1 port or the CI service, fresh data folder, backend on 127.0.0.1:5326, proxy on 5327, Playwright server on 5328), `down` |
+| `scripts/stack.ts` | `build` (vite build, dotnet publish into `.run/`), `up` (fresh data folder, backend on 127.0.0.1:5326 that creates its SQLite file there, proxy on 5327, headless browser on 5328), `down` |
 | `scripts/proxy.ts` | tiny reverse proxy (the role of Caddy): turns the header `x-e2e-client-ip` into `X-Forwarded-For`, so every test has its own rate-limit bucket and the limiter stays on |
-| `scripts/run.ts` | `npm test`: build, stack, browser (container or visible), phase `main`, phase `instance`, backend log check, tear down |
+| `scripts/browser.ts` | the headless browser: installs Playwright's headless shell when missing, starts `playwright run-server --unsafe` on 127.0.0.1:5328 (the host name mapping reaches it as launch options of `playwright.config.ts`; `--unsafe` is what allows browser arguments, the server listens on loopback only) and ends it again |
+| `scripts/run.ts` | `npm test`: build, stack, browser (headless or visible), phase `main`, phase `instance`, backend log check, tear down |
 | `scripts/visible/` | visible mode: `visible.ts` (mode choice, monitor, layout, start/stop, `startBrowserHost`), `desktop.ps1` (monitor pick, WMI start, foreground guard and window handling), `server.ts` (the one browser, served to the workers), `hosts.cjs` |
 | `fixtures/` | fixed `version.txt` and `CHANGELOG.md` copied next to the published binaries ("What's new" needs known content) |
 | `support/test.ts` | test base: own client address per test, guard that fails on native dialogs and uncaught page errors, `newUser`, `signIn`, `asNewUser`, `asAdmin`, the foreground check of visible mode (`support/focus.ts`) |
-| `support/api.ts`, `support/db.ts` | API client with step-up; direct SQL only for what the product cannot do (bank-synced bookings, "unseen" What's new) |
-| `support/layout.ts`, `support/contrast.ts` | "nothing moves" snapshots; WCAG contrast read from the live CSS |
+| `support/api.ts`, `support/db.ts` | API client with step-up; direct SQL on the SQLite file (`node:sqlite`, `?` parameters, decimals as text, times as `YYYY-MM-DD HH:MM:SS.fff`) only for what the product cannot do (bank-synced bookings, "unseen" What's new) |
+| `support/layout.ts`, `support/contrast.ts` | "nothing moves" snapshots (`fontsLoaded`: measure only in the final font); WCAG contrast read from the live CSS |
 
 Phases: **main** = project `setup` (first administrator through the setup code) then `chromium` (everything else, parallel, every test with its own user).
 **instance** = tests that change settings of the whole instance (maintenance mode, module switches, announcement, password policy), alone, one worker, last.
@@ -145,7 +150,7 @@ Phases: **main** = project `setup` (first administrator through the setup code) 
 Three details of the stack worth knowing:
 
 - The backend runs with `FINTS_ALLOW_PRIVATE_HOSTS=true` (operator switch for a bank test server): the bank specs point a connection at `https://127.0.0.1:1/fints`, which the SSRF protection would otherwise refuse with `bank.url_not_allowed`. The cloud metadata address stays refused even with the switch, which `specs/security.spec.ts` uses to test the refusal against the real server.
-- WebAuthn needs a secure context, and `http://host.docker.internal` is none. Specs named `*.secure.spec.ts` run in the project `secure`, which uses `http://localhost:5327` (a relay inside the Playwright container, `scripts/relay.ts`; on Linux, with the host network, localhost is the host itself; an IP address such as 127.0.0.1 is a secure context too, but the browser refuses it as a WebAuthn relying party ID with "This is an invalid domain") and answers the browser's ceremony with Chromium's virtual authenticator (CDP `WebAuthn.*`).
+- WebAuthn needs a secure context, and `http://host.docker.internal` is none. Specs named `*.secure.spec.ts` run in the project `secure`, which uses `http://localhost:5327` (the browser runs on this machine, so localhost is the host itself; an IP address such as 127.0.0.1 is a secure context too, but the browser refuses it as a WebAuthn relying party ID with "This is an invalid domain") and answers the browser's ceremony with Chromium's virtual authenticator (CDP `WebAuthn.*`).
 - TOTP codes are computed in the test (`support/totp.ts`, RFC 6238). The server accepts a step only within one step of its own clock and never twice, so a test that needs several codes of one secret uses the steps -1, 0, +1 in that order after `waitForStepRoom()`. Expired access tokens are signed with the secret of the run (`support/jwt.ts`).
 
 ## Rules

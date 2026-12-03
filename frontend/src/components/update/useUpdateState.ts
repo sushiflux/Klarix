@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  checkForUpdates, getServedVersion, getUpdateRun, getUpdateStatus, installUpdate, isConnectionLost, setUpdateRestarting,
+  checkForUpdates, getServedVersion, getUpdateRun, getUpdateStatus, installUpdate, isConnectionLost, restartDesktopUpdate, retryDesktopDownload,
+  setDesktopApplyOnExit, setUpdateRestarting,
   type UpdateInstallRequest, type UpdateRun, type UpdateStatus,
 } from '../../api/updates'
-import { extractApiError } from '../../api/errors'
+import { extractApiError, type ApiError } from '../../api/errors'
+import { isStepUpCancelled, useStepUp } from '../dialogs/useStepUp'
+import { getRunningWork } from '../../desktop/runningWork'
+import { isRunningWorkRefusal, serverWorkOnRestart, type DesktopActionError, type ApplyResult, type DesktopActionKind, type RestartResult } from './desktopRestart'
 import { getWhatsNewHistory, type WhatsNewEntry } from '../../api/whatsNew'
 import { useLanguage } from '../../hooks/useLanguage'
 import { STORAGE_KEYS } from '../../storage/keys'
@@ -20,6 +24,7 @@ const DEMO_PARAM = 'updateDemo'
 
 const POLL_FAST_MS = 2000
 const POLL_SLOW_MS = 5000
+const POLL_DOWNLOAD_MS = 1500
 const UNREACHABLE_AFTER_S = 15 * 60
 
 // Run id the administrator already looked at by a successful check: its result (triangle, "Aktualisiert auf") no longer shows.
@@ -29,6 +34,29 @@ const readAck = (): string | null => {
 }
 const writeAck = (id: string) => {
   try { localStorage.setItem(ACK_KEY, id) } catch { /* storage refused: the result shows again after a reload */ }
+}
+
+/** The actions of the Windows program's package (contract 4.5). Not available (and never called) in the server edition. */
+export interface DesktopActions {
+  /** What a restart would lose right now: the unsaved input of this window (demo: made-up list). */
+  lostWork: () => string[]
+  /** The server's own list (409 running work) after a refused restart; null until then. */
+  serverWork: string | null
+  /** Forget the server's list of running work (the dialog closed): the next dialog asks the server again. */
+  clearServerWork: () => void
+  /** The action in flight. */
+  busy: DesktopActionKind | null
+  /** The program is closing to install: nothing else is to be started. */
+  closing: boolean
+  /** The last failed action, until the next one starts or it is dismissed. */
+  error: DesktopActionError | null
+  clearError: () => void
+  /** "Jetzt neu starten" / "Verwerfen und neu starten": backup, close, install, start again. */
+  restart: (confirmRunningWork: boolean) => Promise<RestartResult>
+  /** "Beim Beenden installieren" (true) and "Vormerkung aufheben" (false). Both ask for the password first (step-up). */
+  setApplyOnExit: (enabled: boolean) => Promise<ApplyResult>
+  /** "Erneut versuchen" after a failed download. */
+  retryDownload: () => Promise<boolean>
 }
 
 export interface UpdateController {
@@ -50,6 +78,7 @@ export interface UpdateController {
   refresh: () => Promise<void>
   /** The complete changelog of the channel, newest first ("Alle Änderungen anzeigen"). */
   loadHistory: () => Promise<WhatsNewEntry[]>
+  desktop: DesktopActions
 }
 
 export const demoRequested = (): boolean => DEMO_ENABLED && new URLSearchParams(window.location.search).has(DEMO_PARAM)
@@ -72,6 +101,10 @@ export function useUpdateState(enabled: boolean): UpdateController {
   const [restartSeconds, setRestartSeconds] = useState(0)
   const [ackedRunId, setAckedRunId] = useState<string | null>(readAck)
   const [demoInputs, setDemoInputs] = useState<DemoInputs | null>(null)
+  const [desktopBusy, setDesktopBusy] = useState<DesktopActionKind | null>(null)
+  const [desktopError, setDesktopError] = useState<DesktopActionError | null>(null)
+  const [serverWork, setServerWork] = useState<string | null>(null)
+  const [closing, setClosing] = useState(false)
 
   const baselineVersion = useRef<string | null>(null) // the version this page was loaded against
   const sawOffline = useRef(false)
@@ -106,6 +139,16 @@ export function useUpdateState(enabled: boolean): UpdateController {
     const timer = setInterval(() => void refresh(), POLL_FAST_MS)
     return () => clearInterval(timer)
   }, [live, otherWindowChecking, refresh])
+
+  // The program's package: poll while it downloads or is verified, and slowly while an offer waits for its download to start by itself
+  const packageState = status?.desktop?.state
+  const packagePollMs = packageState === 'downloading' || packageState === 'verifying' ? POLL_DOWNLOAD_MS
+    : packageState === 'idle' && status?.status === 'update_available' ? POLL_SLOW_MS : 0
+  useEffect(() => {
+    if (!live || !packagePollMs) return
+    const timer = setInterval(() => void refresh(), packagePollMs)
+    return () => clearInterval(timer)
+  }, [live, packagePollMs, refresh])
 
   // ── Run: poll while one is active or the app is unreachable ─────────────────────
   const polling = live && (isRunActive(run) || connectionLost)
@@ -218,6 +261,86 @@ export function useUpdateState(enabled: boolean): UpdateController {
     return runId
   }, [wantsDemo, status?.currentVersion])
 
+  // ── Windows program: restart, install on exit, retry ────────────────────────────
+  const failDesktop = useCallback((kind: DesktopActionKind, e: unknown): ApiError => {
+    const err = extractApiError(e)
+    setDesktopError({ kind, error: err })
+    return err
+  }, [])
+
+  const { run: withStepUp } = useStepUp()
+
+  const restart = useCallback(async (confirmRunningWork: boolean): Promise<RestartResult> => {
+    if (closing) return 'started'
+    if (wantsDemo) { setClosing(true); return 'started' }
+    setDesktopBusy('restart')
+    setDesktopError(null)
+    setServerWork((cur) => serverWorkOnRestart(cur, confirmRunningWork))
+    try {
+      await withStepUp(() => restartDesktopUpdate(confirmRunningWork))
+      setClosing(true) // the program closes: connection errors from here on are expected
+      return 'started'
+    } catch (e) {
+      if (isStepUpCancelled(e)) return 'cancelled'
+      const err = extractApiError(e)
+      if (isRunningWorkRefusal(err, confirmRunningWork)) { setServerWork(err.message); return 'running-work' }
+      failDesktop('restart', e)
+      return 'failed'
+    } finally {
+      setDesktopBusy(null)
+    }
+  }, [closing, wantsDemo, failDesktop, withStepUp])
+
+  const clearServerWork = useCallback(() => setServerWork(null), [])
+
+  const setApplyOnExit = useCallback(async (enabled: boolean): Promise<ApplyResult> => {
+    if (wantsDemo) {
+      if (!DEMO_ENABLED) return 'failed'
+      const m = await import('./updateDemo')
+      setDemoInputs(m.demoInputs(enabled ? 'desktop-scheduled' : 'desktop-ready'))
+      return 'done'
+    }
+    setDesktopBusy('schedule')
+    setDesktopError(null)
+    try {
+      await withStepUp(() => setDesktopApplyOnExit(enabled))
+      await refresh()
+      return 'done'
+    } catch (e) {
+      if (isStepUpCancelled(e)) return 'cancelled'
+      failDesktop('schedule', e)
+      return 'failed'
+    } finally {
+      setDesktopBusy(null)
+    }
+  }, [wantsDemo, refresh, failDesktop, withStepUp])
+
+  const retryDownload = useCallback(async (): Promise<boolean> => {
+    if (wantsDemo) {
+      if (!DEMO_ENABLED) return false
+      const m = await import('./updateDemo')
+      clearDemoTimers()
+      for (const step of m.demoRetryScript()) demoTimers.current.push(setTimeout(() => setDemoInputs(step.inputs), step.delay))
+      return true
+    }
+    setDesktopBusy('retry')
+    setDesktopError(null)
+    try {
+      await retryDesktopDownload()
+      await refresh()
+      return true
+    } catch (e) {
+      failDesktop('retry', e)
+      return false
+    } finally {
+      setDesktopBusy(null)
+    }
+  }, [wantsDemo, refresh, failDesktop])
+
+  const demoLost = demoInputs?.lostWork
+  const lostWork = useCallback((): string[] => (wantsDemo ? (demoLost ?? []) : getRunningWork()), [wantsDemo, demoLost])
+  const clearDesktopError = useCallback(() => setDesktopError(null), [])
+
   const loadHistory = useCallback(async (): Promise<WhatsNewEntry[]> => {
     if (wantsDemo) return DEMO_ENABLED ? (await import('./updateDemo')).demoHistory() : []
     return (await getWhatsNewHistory(0)).entries
@@ -234,9 +357,9 @@ export function useUpdateState(enabled: boolean): UpdateController {
   )
 
   useEffect(() => {
-    setUpdateRestarting(ui.state === 'restarting')
+    setUpdateRestarting(ui.state === 'restarting' || closing)
     return () => setUpdateRestarting(false)
-  }, [ui.state])
+  }, [ui.state, closing])
 
   const demoSeconds = demoInputs && wantsDemo ? demoInputs.restartSeconds : 0
   const seconds = wantsDemo ? demoSeconds : restartSeconds
@@ -251,5 +374,6 @@ export function useUpdateState(enabled: boolean): UpdateController {
     install,
     refresh,
     loadHistory,
+    desktop: { lostWork, serverWork, clearServerWork, busy: desktopBusy, closing, error: desktopError, clearError: clearDesktopError, restart, setApplyOnExit, retryDownload },
   }
 }

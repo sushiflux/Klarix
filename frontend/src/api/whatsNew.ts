@@ -1,4 +1,5 @@
 import api from './client'
+import { tidyDisplay } from './version'
 
 export type WhatsNewCategory = 'new' | 'change' | 'fix' | 'security' | 'removed' | 'deprecated'
 
@@ -21,7 +22,13 @@ export interface WhatsNewResponse {
   entries: WhatsNewEntry[]
 }
 
-export const getWhatsNew = () => api.get<WhatsNewResponse>('/whats-new').then((r) => r.data)
+const tidyResponse = (r: WhatsNewResponse): WhatsNewResponse => ({
+  ...r,
+  display: tidyDisplay(r.display),
+  entries: r.entries.map((e) => ({ ...e, display: tidyDisplay(e.display) })),
+})
+
+export const getWhatsNew = () => api.get<WhatsNewResponse>('/whats-new').then((r) => tidyResponse(r.data))
 export const getWhatsNewHistory = (limit = 20) =>
-  api.get<WhatsNewResponse>('/whats-new/history', { params: { limit } }).then((r) => r.data)
+  api.get<WhatsNewResponse>('/whats-new/history', { params: { limit } }).then((r) => tidyResponse(r.data))
 export const markWhatsNewSeen = () => api.post('/whats-new/seen')

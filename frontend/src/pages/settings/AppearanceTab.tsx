@@ -14,7 +14,7 @@ import SettingsSection, { SettingsFooter, SettingsNotice, SettingsRow } from '..
 import type { ProfileSettings } from './useProfileSettings'
 
 // Icon style tile; the selected one ("active", its accent line stays CSS) is filled
-const ICON_TILE = 'cl-icon-pack-tile relative flex min-h-[4.9rem] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-sm p-[0.75rem_0.5rem] [border:1px_solid_var(--c-border)] [font:inherit] [transition:border-color_0.12s,background_0.12s] hover:[border-color:var(--c-border-strong)] focus-visible:[outline:2px_solid_var(--c-focus)] focus-visible:[outline-offset:2px] motion-reduce:[transition:none] to-640:min-h-(--target) to-640:flex-row to-640:justify-start to-640:gap-[0.875rem] to-640:p-[0.5rem_0.875rem] to-640:text-left text-text-2 [background:var(--c-surface-2)]'
+const ICON_TILE = 'cl-icon-pack-tile relative flex min-h-[4.9rem] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-sm p-[0.75rem_0.5rem] [border:1px_solid_var(--c-border)] [font:inherit] [transition:border-color_0.12s,background_0.12s] hover:[border-color:var(--c-border-strong)] disabled:cursor-default focus-visible:[outline:2px_solid_var(--c-focus)] focus-visible:[outline-offset:2px] motion-reduce:[transition:none] to-640:min-h-(--target) to-640:flex-row to-640:justify-start to-640:gap-[0.875rem] to-640:p-[0.5rem_0.875rem] to-640:text-left text-text-2 [background:var(--c-surface-2)]'
 const ICON_TILE_ACTIVE = 'cl-icon-pack-tile active relative flex min-h-[4.9rem] cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-sm p-[0.75rem_0.5rem] [border:1px_solid_var(--c-border)] [font:inherit] [transition:border-color_0.12s,background_0.12s] hover:[border-color:var(--c-border-strong)] focus-visible:[outline:2px_solid_var(--c-focus)] focus-visible:[outline-offset:2px] motion-reduce:[transition:none] to-640:min-h-(--target) to-640:flex-row to-640:justify-start to-640:gap-[0.875rem] to-640:p-[0.5rem_0.875rem] to-640:text-left text-text [background:var(--c-primary-l)]'
 
 // A small preview of three typical category icons so the difference between the packs is visible without creating a category first.
@@ -30,7 +30,7 @@ export default function AppearanceTab({ settings }: { settings: ProfileSettings 
   const { design, setDesign } = useDesign()
   // On a narrow screen the sidebar is a drawer: the shortcut then lives in the menu on the left
   const { narrow } = useSidebarState()
-  const { draft, edit, save, status } = settings
+  const { draft, edit, save, status, loaded } = settings
   const st = status.prefs
   const dark = theme === 'dark'
 
@@ -80,14 +80,14 @@ export default function AppearanceTab({ settings }: { settings: ProfileSettings 
         onSubmit={e => { e.preventDefault(); void save('prefs') }}
         footer={
           <SettingsFooter note={ta('settings.account.note')} saved={{ show: st.saved, text: t('account.saved') }}>
-            <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={st.saving}>
+            <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={st.saving} disabled={!loaded}>
               <Save size={15} aria-hidden="true" /> {t('account.save')}
             </LoadingButton>
           </SettingsFooter>
         }
       >
         <SettingsRow label={ta('settings.account.animationsTitle')} description={ta('settings.account.animationsDesc')}>
-          <Toggle checked={draft.animDash} onChange={v => edit('prefs', 'animDash', v)} aria-label={t('account.animations')} />
+          <Toggle checked={draft.animDash} disabled={!loaded} onChange={v => edit('prefs', 'animDash', v)} aria-label={t('account.animations')} />
         </SettingsRow>
         <SettingsRow label={t('account.iconStyle')} description={ta('settings.account.iconStyleDesc')}>
           <div className="cl-icon-pack-grid grid w-full max-w-160 grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-[0.625rem] to-640:max-w-none to-640:grid-cols-[minmax(0,1fr)]" role="radiogroup" aria-label={t('account.iconStyle')}>
@@ -96,6 +96,7 @@ export default function AppearanceTab({ settings }: { settings: ProfileSettings 
                 key={pack.id}
                 type="button"
                 role="radio"
+                disabled={!loaded}
                 aria-checked={draft.iconPack === pack.id}
                 className={draft.iconPack === pack.id ? ICON_TILE_ACTIVE : ICON_TILE}
                 onClick={() => edit('prefs', 'iconPack', pack.id)}

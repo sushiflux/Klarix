@@ -5,6 +5,8 @@
 //   v<five-segment id>-beta                -> beta,    Docker <id> + beta
 //   v<five-segment id>-nightly             -> nightly, Docker <id> + nightly
 //   annotated tag message line "platform: <list>" selects the targets, no line or "all" = all.
+//   targets with a job: unraid, docker (the images) and windows-desktop (the Windows program: Velopack installer and update packages for
+//   the channels nightly and release; a Beta has none). linux has no job. windows-server (the old IIS installer) was removed.
 //
 // Only erasable TypeScript syntax is used, so the file runs with plain `node` (type stripping).
 
@@ -28,12 +30,20 @@ export interface ReleaseContext {
   symbol: '' | 'α' | 'β'
   platforms: string[]
   buildImage: boolean
-  buildInstaller: boolean
+  /** The Windows program (Velopack installer and packages), built by the windows-desktop job. */
+  buildDesktop: boolean
   /** Targets named in the tag that this repository has no build for. */
   noJob: string[]
+  /** Notes for the run log that do not stop it (a target left out on purpose). */
+  warnings: string[]
 }
 
-const KNOWN_PLATFORMS = ['unraid', 'docker', 'linux', 'windows-server', 'windows-desktop']
+const KNOWN_PLATFORMS = ['unraid', 'docker', 'linux', 'windows-desktop']
+
+/** Targets that existed once and are refused with their own message (the IIS installer was never published). */
+const REMOVED_PLATFORMS: Record<string, string> = {
+  'windows-server': 'windows-server was removed (2026-12-02); use windows-desktop.',
+}
 
 const RE_PRERELEASE = /^v(\d{4}\.(?:[1-9]|1[0-2])\.\d+\.\d+\.\d+)-(nightly|beta)$/
 const RE_RELEASE = /^v(\d{4}\.(?:[1-9]|1[0-2])\.\d+)$/
@@ -58,6 +68,7 @@ export function parsePlatforms(tagMessage: string): string[] {
     .filter((s) => s.length > 0)
   if (list.length === 0) return ['all']
   for (const p of list) {
+    if (REMOVED_PLATFORMS[p]) throw new Error(REMOVED_PLATFORMS[p])
     if (p !== 'all' && !KNOWN_PLATFORMS.includes(p)) {
       throw new Error(`Unknown platform "${p}" in the tag message. Known: ${KNOWN_PLATFORMS.join(', ')}, all.`)
     }
@@ -75,13 +86,20 @@ export function buildContext(tag: string, tagMessage: string): ReleaseContext {
   else dockerTags.push(channel)
 
   const buildImage = all || platforms.includes('unraid') || platforms.includes('docker')
-  const buildInstaller = all || platforms.includes('windows-server')
-  const noJob = all ? [] : platforms.filter((p) => p === 'linux' || p === 'windows-desktop')
+  const warnings: string[] = []
+  // The Windows program exists on the channels nightly and release only. "all" on a Beta simply has no desktop part; asking for it by name
+  // on a Beta is a mistake that must be seen.
+  if (channel === 'beta' && platforms.includes('windows-desktop')) {
+    throw new Error('The Windows program has no Beta channel (only nightly and release). Tag it as nightly or release, or leave windows-desktop out.')
+  }
+  const buildDesktop = (all || platforms.includes('windows-desktop')) && channel !== 'beta'
+  if (all && channel === 'beta') warnings.push('A Beta has no Windows program (only nightly and release): the windows-desktop target is left out.')
+  const noJob = all ? [] : platforms.filter((p) => p === 'linux')
 
-  if (!buildImage && !buildInstaller) {
+  if (!buildImage && !buildDesktop) {
     throw new Error(
       `The platform line "${platforms.join(', ')}" selects nothing this repository builds ` +
-        `(jobs exist for unraid, docker and windows-server).`,
+        `(jobs exist for unraid, docker and windows-desktop).`,
     )
   }
 
@@ -96,8 +114,9 @@ export function buildContext(tag: string, tagMessage: string): ReleaseContext {
     symbol: channel === 'beta' ? 'β' : channel === 'nightly' ? 'α' : '',
     platforms,
     buildImage,
-    buildInstaller,
+    buildDesktop,
     noJob,
+    warnings,
   }
 }
 
@@ -167,10 +186,11 @@ function main(argv: string[]): number {
       `five_segment_id=${check.id}`,
       `platforms=${ctx.platforms.join(',')}`,
       `build_image=${ctx.buildImage}`,
-      `build_installer=${ctx.buildInstaller}`,
+      `build_desktop=${ctx.buildDesktop}`,
       `no_job=${ctx.noJob.join(',')}`,
     ]
     for (const t of ctx.noJob) console.error(`::warning::No job for platform "${t}" in this repository, skipped.`)
+    for (const w of ctx.warnings) console.error(`::warning::${w}`)
     if (outFile) appendFileSync(outFile, lines.join('\n') + '\n')
     else console.log(lines.join('\n'))
     return 0

@@ -88,7 +88,8 @@ export default function HelpTab() {
           <Wordmark width={150} className="cl-set-wordmark h-auto" />
         </SettingsRow>
         <SettingsRow label={t('about.version')} description={ta('settings.about.versionDesc')}>
-          <VersionLabel badge className="cl-set-version flex-wrap text-[1rem] text-text" />
+          {/* The width of the longest version line ("2026.12.13.0.80 (</>)" plus the channel badge) is reserved, so "Neuigkeiten anzeigen" stays where it is whatever the build */}
+          <VersionLabel badge className="cl-set-version min-w-[18rem] max-w-full flex-wrap text-[1rem] text-text" />
           <button type="button" className="cl-btn cl-btn-ghost" onClick={() => openWhatsNew()} disabled={!version}>
             <Sparkles size={15} aria-hidden="true" /> {t('about.whatsNew')}
           </button>

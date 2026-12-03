@@ -12,7 +12,8 @@ import path from 'node:path'
 import { chromium } from 'playwright'
 import { mockApi, NOW } from './demo-data.mjs'
 
-const [DIST, OUT, LANG_ARG, ONLY_ARG, REPORT] = process.argv.slice(2)
+const [DIST_ARG, OUT, LANG_ARG, ONLY_ARG, REPORT] = process.argv.slice(2)
+const DIST = path.resolve(DIST_ARG) // resolved, so the folder check below also holds with Windows paths
 const LANGS = LANG_ARG && LANG_ARG !== 'all' ? [LANG_ARG] : ['de', 'en']
 const ONLY = ONLY_ARG ? new Set(ONLY_ARG.split(',')) : null
 const PORT = 5562
@@ -119,11 +120,22 @@ const SHOTS = [
   { id: 'admin-general', path: '/admin?tab=general', w: 1100, h: 1100, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="admin-tabs"]', 1], ['[data-hint="admin-modules"]', 2], ['[data-hint="admin-announcement"]', 3], ['[data-hint="admin-save"]', 4]] },
   { id: 'admin-security', path: '/admin?tab=security', w: 1100, h: 900, clip: ['.cl-page'], pad: 8, marks: [['[data-hint="admin-policy"]', 1]] },
   { id: 'admin-system', path: '/admin?tab=system', w: 1100, h: 1500, opts: { update: 'available' }, clip: ['.cl-page'], pad: 8, padTop: 0, marks: [['[data-hint="admin-maintenance"]', 1], ['.cl-admin-section:has([data-hint="admin-update-frequency"])', 2]] },
-  { id: 'admin-server', path: '/admin?tab=server', w: 1100, h: 1300, clip: ['.cl-page'], pad: 8 },
+  { id: 'admin-server', path: '/admin?tab=server', w: 1100, h: 1300, clip: ['.cl-page'], pad: 8, padTop: 0 },
   { id: 'admin-users', path: '/admin?tab=users', w: 1100, h: 900, clip: ['.cl-page'], pad: 8 },
   { id: 'admin-user-dialog', path: '/admin?tab=users&dialog=create', h: 1100, clip: [DIALOG], pad: 8 },
   { id: 'admin-log', path: '/admin?tab=log', w: 1100, h: 1000, clip: ['.cl-page'], pad: 8 },
   { id: 'stepup', path: '/admin?tab=general', h: 900, opts: { stepUp: true }, act: async (p) => { await p.locator('[data-hint="admin-save"]').click(); await p.waitForTimeout(900) }, clip: [DIALOG], pad: 8 },
+
+  // ── the Windows program (desktop edition: window buttons in the top bar, no setup code, no passkeys, tab "Programm"; the page is the same
+  // production build, the mocked /api/version tells it that it runs in the program)
+  { id: 'desktop-titlebar', path: '/', desktop: true, h: 700, clip: ['.cl-topbar-actions', '.cl-usergroup', '.cl-winctl'], pad: 20, marks: [['[data-win="minimize"]', 1, { below: true }], ['[data-win="maximize"]', 2, { below: true }], ['[data-win="close"]', 3, { below: true }]] },
+  { id: 'desktop-setup', path: '/login', desktop: true, guest: true, opts: { setupRequired: true }, h: 900, clip: ['.cl-login-box'], pad: 28 },
+  { id: 'desktop-passkey', path: '/login', desktop: true, guest: true, opts: { passkeyOnly: true }, h: 1400, act: signInRefused, clip: ['.cl-login-box'], pad: 28 },
+  { id: 'desktop-program', path: '/admin?tab=program', desktop: true, w: 1100, h: 2000, opts: { update: 'desktop-idle' }, clip: ['[data-hint="admin-tabs"]', '.cl-admin-section:has([data-hint="admin-update-frequency"])', '#start', '#data'], pad: 14, marks: [['.cl-admin-section:has([data-hint="admin-update-frequency"])', 1], ['#start', 2], ['#data', 3]] },
+  { id: 'desktop-update-ready', path: '/profile?tab=help&dialog=update', desktop: true, h: 1100, opts: { update: 'desktop-ready' }, clip: [DIALOG], pad: 8 },
+  { id: 'desktop-update-password', path: '/profile?tab=help&dialog=update', desktop: true, h: 1100, opts: { update: 'desktop-ready', restart: 'step-up' }, backdrop: true, act: restartDialog, clip: ['[data-doc-clip]'], pad: 8 },
+  { id: 'desktop-update-running', path: '/profile?tab=help&dialog=update', desktop: true, h: 1100, opts: { update: 'desktop-ready', restart: 'running-work' }, backdrop: true, act: async (p) => { await p.locator('[data-act="restart"]').click(); await p.waitForTimeout(500); await p.locator('input[type="password"]').first().fill('Beispielpasswort1'); await p.getByRole('button', { name: /Bestätigen|Confirm/ }).click(); await p.waitForTimeout(1000); await p.evaluate(() => { [...document.querySelectorAll('.cl-dialog')].at(-1)?.setAttribute('data-doc-clip', '') }) }, clip: ['[data-doc-clip]'], pad: 8 },
+  { id: 'desktop-update-failed', path: '/profile?tab=help&dialog=update', desktop: true, h: 1100, opts: { update: 'desktop-failed' }, clip: [DIALOG], pad: 8 },
 
   // ── about
   { id: 'about', path: '/profile?tab=help', w: 1100, h: 1300, clip: ['.cl-page'], pad: 8, padTop: 0 },
@@ -145,7 +157,7 @@ async function newShotPage(ctx, lang, shot) {
     }
     localStorage.setItem('klarix_helper_seen', JSON.stringify(seen))
   }, [lang, !!shot.guest, seen])
-  const opts = shot.opts ?? {}
+  const opts = { ...(shot.opts ?? {}), ...(shot.desktop ? { desktop: true } : {}) }
   await mockApi(page, lang, opts)
   if (opts.noAccount) await page.route('**/api/accounts', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }))
   if (opts.stepUp) await page.route('**/api/app-settings', (r) => r.request().method() === 'PUT'
@@ -171,6 +183,21 @@ async function infoMarkStates(page, _t, { ctx, lang }) {
 async function confirmDialog(page) {
   await page.locator('[data-act="install"]').click()
   await page.waitForTimeout(700)
+  await page.evaluate(() => { [...document.querySelectorAll('.cl-dialog')].at(-1)?.setAttribute('data-doc-clip', '') })
+}
+
+/** Windows program: signs in with an account the program refuses (its only second factor is a passkey); the message stays on the page. */
+async function signInRefused(page) {
+  await page.locator('input').nth(0).fill('jonas')
+  await page.locator('input[type="password"]').first().fill('Beispielpasswort1')
+  await page.locator('button[type="submit"]').first().click()
+  await page.waitForTimeout(900)
+}
+
+/** Windows program: clicks "Jetzt neu starten" in the update window; the dialog that opens on top (password or running work) is the one cut out. */
+async function restartDialog(page) {
+  await page.locator('[data-act="restart"]').click()
+  await page.waitForTimeout(900)
   await page.evaluate(() => { [...document.querySelectorAll('.cl-dialog')].at(-1)?.setAttribute('data-doc-clip', '') })
 }
 

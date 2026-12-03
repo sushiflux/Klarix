@@ -29,7 +29,6 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task A_fresh_instance_writes_the_code_file_and_reports_setup_as_required()
     {
-        PgTest.Require();
         Assert.True(File.Exists(CodeFile));
         Assert.Matches("^[A-Z2-7]{4}(-[A-Z2-7]{4}){7}$", Code);
 
@@ -42,13 +41,12 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task A_wrong_code_is_refused_and_does_not_burn_the_real_one()
     {
-        PgTest.Require();
         var real = Code;
 
         var response = await PostSetup("AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH");
 
         var body = await response.ShouldBeErrorAsync(HttpStatusCode.BadRequest, "setup.code_invalid");
-        // Accurate on every platform: under IIS the console log goes nowhere, so the file comes first.
+        // Accurate on every platform: a program without a console window has no log to read, so the file comes first.
         Assert.Equal(
             "Setup-Code ist falsch. Er steht in der Datei setup-code.txt im Datenordner auf dem Server, bei Docker und Unraid auch im Container-Log.",
             body.GetProperty("message").GetString());
@@ -61,7 +59,6 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task No_administrator_is_created_by_a_wrong_code_so_the_instance_stays_unclaimed()
     {
-        PgTest.Require();
         await PostSetup("not-the-code");
         await PostSetup("");
 
@@ -73,7 +70,6 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task The_right_code_creates_the_first_administrator_and_is_used_up()
     {
-        PgTest.Require();
         var code = Code;
 
         var response = await PostSetup(code.ToLowerInvariant().Replace("-", ""));   // typed from the file, grouping ignored
@@ -100,7 +96,6 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task A_weak_password_is_refused_without_using_up_the_code()
     {
-        PgTest.Require();
         var code = Code;
 
         var response = await PostSetup(code, password: TestSecrets.TooShortPassword());
@@ -113,7 +108,6 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task Two_simultaneous_setups_with_the_right_code_create_exactly_one_administrator()
     {
-        PgTest.Require();
         var code = Code;
 
         var responses = await Task.WhenAll(
@@ -128,7 +122,6 @@ public sealed class SetupFlowTests : IAsyncLifetime
     [Fact]
     public async Task A_missing_code_file_answers_503_with_instructions_instead_of_letting_anyone_in()
     {
-        PgTest.Require();
         var code = Code;
         File.Delete(CodeFile);
 

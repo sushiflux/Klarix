@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -63,13 +65,19 @@ public sealed class Recovery(UpdaterServices s)
             s.Log.Warn($"Der Updater wurde während des Updates {runId} neu gestartet. Wiederherstellung startet.");
             var status = LoadStatus(runId!);
             var rollback = RollbackStore.Read(s.Fs, o, runId!, out var problem);
-            if (rollback is null && problem is not null)
+            if (rollback is null && problem is not null and not RollbackStore.LegacySchema)
                 s.Log.Error($"Die Rücksicherungsdaten des Laufs sind unlesbar ({problem}).");
 
             if (status is not null && status.IsFinished)
             {
                 // The run had already ended; only the lock was left behind.
                 s.Log.Info($"Der Lauf war bereits beendet ({status.State}).");
+                return;
+            }
+
+            if (problem == RollbackStore.LegacySchema)
+            {
+                LegacyHandOff(runId!, status);
                 return;
             }
 
@@ -84,6 +92,17 @@ public sealed class Recovery(UpdaterServices s)
             if (status is null)
             {
                 status = new RunStatus(runId!, rollback.FromVersion, rollback.TargetVersion, rollback.StartedAt);
+            }
+
+            // A helper container the stopped updater left behind may still copy or restore (it outlives its docker client):
+            // it finishes, or is removed, before the state of the files is judged.
+            try { await s.Data.SettleLeftoverHelperAsync(rollback.Project, ct).ConfigureAwait(false); }
+            catch (DatabaseException ex)
+            {
+                s.Log.Error($"Ein übrig gebliebener Hilfscontainer konnte nicht abgewartet werden ({ex.Reason}); die Wiederherstellung ändert nichts.");
+                if (ex.Detail is { Length: > 0 } detail) s.Log.Block("Technische Einzelheiten:", detail);
+                Finish(status, RunStates.RollbackFailed, Rollback.FailureFor(s, rollback, cause, databaseRestored: false, "database:" + ex.Reason));
+                return;
             }
 
             // Only an installation that is still the one this run left behind is recovered (InstallationCheck). Checked
@@ -102,8 +121,8 @@ public sealed class Recovery(UpdaterServices s)
                 await HandOffAsync(rollback, status, InstallationChanged, change, ct).ConfigureAwait(false);
                 return;
             }
-            // The database swap below is only sound while the new version ran no longer than its health window: it moves
-            // what that version wrote into <db>_failed_*, which the next successful update drops. A run whose last record
+            // The restore below is only sound while the new version ran no longer than its health window: it moves what
+            // that version wrote into klarix.db.failed-*, which the next successful update deletes. A run whose last record
             // is older than this may have had users on the new version for hours or days (the updater was stopped, the app
             // was not), so it is handed to the operator instead. A kill, a stop and restart or a host reboot recover well
             // within it.
@@ -111,8 +130,8 @@ public sealed class Recovery(UpdaterServices s)
             var stale = RollbackPhases.DatabaseMayHaveChanged(rollback.Phase) && found.AppContainers > 0
                         && s.Clock.UtcNow - found.LastRecord > SwapOnlyWithin;
 
-            // The backup folder may hold a half-written dump or a dump without its checksum of this run. (Not for a stale
-            // run, which may be handed off below: its dump was verified before the new version started, nothing to repair.)
+            // The backup folder may hold a half-written copy or a copy without its checksum of this run. (Not for a stale
+            // run, which may be handed off below: its backup was verified before the new version started, nothing to repair.)
             if (!stale) await new BackupRepair(s).RunAsync(rollback, ct).ConfigureAwait(false);
 
             if (rollback.Phase == RollbackPhases.Cleanup)
@@ -229,76 +248,112 @@ public sealed class Recovery(UpdaterServices s)
         return s.Fs.TryCreateNew(o.LockPath, Encoding.UTF8.GetBytes(run.Id + "\n" + FormatTimestamp(s.Clock.UtcNow) + "\n"));
     }
 
-    // Hands an interrupted run to the operator without touching anything: no database swapped, created or dropped, no
-    // container started, stopped or recreated, no image or tag changed or removed, no backup file changed or deleted.
+    // Hands an interrupted run to the operator without touching anything: no database file restored, moved or deleted, no
+    // app container started, stopped or recreated, no image or tag changed or removed, no backup file changed or deleted.
+    // (The list of leftovers in the data folder is read by a read-only "db inspect" helper.)
     // The log says what was found, what was left in place and how to remove it by hand; the run ends "interrupted" with
     // updater.recovery_skipped, and the lock is released by the caller, so the next update can run.
     private async Task HandOffAsync(RollbackState r, RunStatus status, string reason, string finding, CancellationToken ct)
     {
         s.Log.Warn(finding);
-        s.Log.Warn("Die Wiederherstellung ändert deshalb nichts: keine Datenbank wird getauscht oder gelöscht, kein Container gestartet, " +
-                   "gestoppt oder neu erstellt, kein Image und kein Tag geändert oder entfernt, keine Sicherung gelöscht. Klarix bleibt so, wie es jetzt läuft.");
+        s.Log.Warn(NothingChanged);
         var leftovers = await LeftoversAsync(r, ct).ConfigureAwait(false);
-        const string title = "Reste dieses Laufs (bei Bedarf von Hand entfernen, im Projektordner auf dem Host):";
-        s.Log.Block(title, leftovers);
+        s.Log.Block(LeftoversTitle, leftovers);
         status.AppOffline = false;
         Finish(status, RunStates.Interrupted,
-            StepFailure.WithDetail(Codes.RecoverySkipped, finding + "\n\n" + title + "\n" + leftovers, reason));
+            StepFailure.WithDetail(Codes.RecoverySkipped, finding + "\n\n" + LeftoversTitle + "\n" + leftovers, reason));
     }
 
-    // What the run may have left, each with the command that removes it. Only read here (existence checks).
+    private const string NothingChanged =
+        "Die Wiederherstellung ändert deshalb nichts: keine Datenbankdatei wird zurückgesichert, verschoben oder gelöscht, kein App-Container " +
+        "gestartet, gestoppt oder neu erstellt, kein Image und kein Tag geändert oder entfernt, keine Sicherung gelöscht. Klarix bleibt so, wie es jetzt läuft.";
+
+    private const string LeftoversTitle = "Reste dieses Laufs (bei Bedarf von Hand entfernen, im Projektordner auf dem Host):";
+
+    // What the run may have left, each with the command that removes it. Only read here (existence checks; the data folder
+    // through a read-only "db inspect").
     private async Task<string> LeftoversAsync(RollbackState r, CancellationToken ct)
     {
         var o = s.Options;
-        var (pgService, user) = Rollback.PsqlTarget(o);
-        string Drop(string db) =>
-            $"docker compose exec {pgService} psql -U {user} -d {o.MaintenanceDatabase} -c 'DROP DATABASE \"{db}\"'";
         var sb = new StringBuilder();
 
-        async Task<bool?> DatabaseExists(string db)
-        {
-            try { return await s.Database.ExistsAsync(db, ct).ConfigureAwait(false); }
-            catch (DatabaseException) { return null; }
-        }
-        static string Unknown(bool? exists) => exists is null ? " (nicht prüfbar, falls vorhanden)" : "";
-
-        if (await DatabaseExists(r.RollbackDatabase).ConfigureAwait(false) is not false and var copy)
-            sb.Append("- Datenbank ").Append(r.RollbackDatabase).Append(Unknown(copy))
-              .Append(": geprüfte Kopie von vor dem Update; das nächste Update ersetzt sie ohnehin. Entfernen: ").Append(Drop(r.RollbackDatabase)).Append('\n');
-
+        IReadOnlyList<string>? inData;
+        try { inData = (await s.Data.InspectAsync(r.DataTarget(), ct).ConfigureAwait(false)).Leftovers; }
+        catch (DatabaseException) { inData = null; }
         var archive = Rollback.ArchiveName(r);
-        if (await DatabaseExists(archive).ConfigureAwait(false) is not false and var failed)
-            sb.Append("- Datenbank ").Append(archive).Append(Unknown(failed))
-              .Append(": Stand der neuen Version aus einer früheren Rücksicherung dieses Laufs. Das nächste erfolgreiche Update löscht sie; ")
-              .Append("vorher prüfen, ob darin noch etwas gebraucht wird. Entfernen: ").Append(Drop(archive)).Append('\n');
+        var prune = Rollback.HelperCommand(o, r, ["prune-failed"]);
+        if (inData is null)
+            sb.Append("- Im Datenordner von Klarix möglicherweise ").Append(archive).Append(" (mit -wal, -shm; nicht prüfbar, falls vorhanden): ")
+              .Append("Stand der neuen Version aus einer Rücksicherung. Das nächste erfolgreiche Update löscht ihn. Entfernen (bei angehaltener App): ")
+              .Append(prune).Append('\n');
+        else if (inData.Count > 0)
+            sb.Append("- Im Datenordner von Klarix: ").Append(string.Join(", ", inData))
+              .Append(". Stände fehlgeschlagener Versionen aus Rücksicherungen; das nächste erfolgreiche Update löscht sie, ")
+              .Append("vorher prüfen, ob darin noch etwas gebraucht wird. Entfernen: ").Append(prune).Append('\n');
 
         var rollbackImage = r.ImageRepository + ":" + ComposeResolver.RollbackTag;
         bool? tagged;
         try { tagged = await s.Docker.InspectImageAsync(rollbackImage, ct).ConfigureAwait(false) is not null; }
         catch (DockerException) { tagged = null; }
         if (tagged is not false)
-            sb.Append("- Image-Tag ").Append(rollbackImage).Append(Unknown(tagged))
+            sb.Append("- Image-Tag ").Append(rollbackImage).Append(tagged is null ? " (nicht prüfbar, falls vorhanden)" : "")
               .Append(" (altes Image ").Append(r.OldImageId).Append("). Entfernen: docker image rm ").Append(rollbackImage).Append('\n');
 
-        if (r.BackupFile is { } dump)
-        {
-            var final = Path.Combine(o.BackupDir, dump);
-            bool Exists(string path)
-            {
-                try { return s.Fs.FileExists(path); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
-            }
-            if (Exists(final))
-                sb.Append("- Sicherung backups/").Append(dump).Append(Exists(final + ".sha256") ? " (mit .sha256)" : " (ohne Prüfsumme)")
-                  .Append(": Stand vor dem Update. Das nächste erfolgreiche Update löscht sie; wer sie behalten will, kopiert sie vorher woanders hin. ")
-                  .Append("Entfernen: rm backups/").Append(dump).Append(" backups/").Append(dump).Append(".sha256\n");
-            if (Exists(final + ".tmp"))
-                sb.Append("- Unvollständige Sicherung backups/").Append(dump).Append(".tmp. Entfernen: rm backups/").Append(dump).Append(".tmp\n");
-            if (Exists(final + BackupRepair.UnverifiedSuffix))
-                sb.Append("- Ungeprüfte Sicherung backups/").Append(dump).Append(BackupRepair.UnverifiedSuffix)
-                  .Append(". Entfernen: rm backups/").Append(dump).Append(BackupRepair.UnverifiedSuffix).Append('\n');
-        }
+        if (r.BackupFile is { } backup) AppendBackupFiles(sb, backup);
         return sb.Length == 0 ? "Keine gefunden.\n" : sb.ToString();
+    }
+
+    private void AppendBackupFiles(StringBuilder sb, string backup)
+    {
+        var final = Path.Combine(s.Options.BackupDir, backup);
+        bool Exists(string path)
+        {
+            try { return s.Fs.FileExists(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        }
+        if (Exists(final))
+            sb.Append("- Sicherung backups/").Append(backup).Append(Exists(final + ".sha256") ? " (mit .sha256)" : " (ohne Prüfsumme)")
+              .Append(": Stand vor dem Update. Das nächste erfolgreiche Update löscht sie; wer sie behalten will, kopiert sie vorher woanders hin. ")
+              .Append("Entfernen: rm backups/").Append(backup).Append(" backups/").Append(backup).Append(".sha256\n");
+        if (Exists(final + ".tmp"))
+            sb.Append("- Unvollständige Sicherung backups/").Append(backup).Append(".tmp. Entfernen: rm backups/").Append(backup).Append(".tmp\n");
+        if (Exists(final + BackupRepair.UnverifiedSuffix))
+            sb.Append("- Ungeprüfte Sicherung backups/").Append(backup).Append(BackupRepair.UnverifiedSuffix)
+              .Append(". Entfernen: rm backups/").Append(backup).Append(BackupRepair.UnverifiedSuffix).Append('\n');
+    }
+
+    // A run of an updater of protocol 1 (PostgreSQL) that stopped in the middle and was then replaced by this updater (by
+    // hand; the self-update only follows a finished run). This updater has no PostgreSQL tools and the app it would bring
+    // back is a PostgreSQL version, so it touches nothing: the run is handed to the operator like a changed installation,
+    // with what the old run may have left. Nothing here is checked (no database connection); each item says so.
+    private void LegacyHandOff(string runId, RunStatus? status)
+    {
+        var legacy = RollbackStore.ReadLegacy(s.Fs, s.Options, runId);
+        status ??= new RunStatus(runId, legacy?.FromVersion ?? "v0.0.0", legacy?.TargetVersion ?? "v0.0.0", legacy?.StartedAt ?? s.Clock.UtcNow);
+        var finding = "Dieser Lauf wurde von einem Updater der PostgreSQL-Zeit (Protokoll 1) begonnen und unterbrochen" +
+                      (legacy?.Phase is { } phase ? $" (Phase {phase})" : "") +
+                      ". Dieser Updater arbeitet nur mit der SQLite-Datei von Klarix und kann diesen Lauf nicht zu Ende führen.";
+        s.Log.Warn(finding);
+        s.Log.Warn(NothingChanged);
+
+        var sb = new StringBuilder();
+        var db = legacy?.Database ?? "<Datenbank>";
+        var stamp = legacy?.StartedAt is { } started ? started.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) : "<Zeitstempel>";
+        sb.Append("- Ist die App angehalten, starte sie wieder: docker compose up -d ").Append(s.Options.AppService).Append('\n');
+        sb.Append("- Möglicherweise in PostgreSQL (nicht prüfbar, falls vorhanden): die Datenbanken ").Append(db).Append("_rollback und ")
+          .Append(db).Append("_failed_").Append(stamp).Append(". Entfernen: docker compose exec postgres psql -U <Datenbankbenutzer> -d postgres -c 'DROP DATABASE \"<Name>\"'\n");
+        if (legacy?.ImageRepository is { } repository)
+            sb.Append("- Möglicherweise der Image-Tag ").Append(repository).Append(':').Append(ComposeResolver.RollbackTag)
+              .Append(legacy.OldImageId is { } old ? " (altes Image " + old + ")" : "")
+              .Append(". Entfernen: docker image rm ").Append(repository).Append(':').Append(ComposeResolver.RollbackTag).Append('\n');
+        if (legacy?.BackupFile is { } dump)
+            sb.Append("- Die Sicherung backups/").Append(dump).Append(" (PostgreSQL-Dump) mit .sha256 und gegebenenfalls .tmp. ")
+              .Append("Das nächste erfolgreiche Update löscht sie; wer sie behalten will, kopiert sie vorher woanders hin.\n");
+        var leftovers = sb.ToString();
+        s.Log.Block(LeftoversTitle, leftovers);
+        status.AppOffline = false;
+        Finish(status, RunStates.Interrupted,
+            StepFailure.WithDetail(Codes.RecoverySkipped, finding + "\n\n" + LeftoversTitle + "\n" + leftovers, InstallationChanged));
     }
 
     private RunStatus? LoadStatus(string runId)

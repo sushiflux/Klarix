@@ -20,11 +20,12 @@ public class PaymentMethodsController(IDbContextFactory<AppDbContext> factory) :
     public async Task<IActionResult> GetAll()
     {
         await using var db = await factory.CreateDbContextAsync();
-        return Ok(await db.PaymentMethods
+        var methods = await db.PaymentMethods
             .Where(p => p.UserId == UserId)
-            .OrderBy(p => p.Name)
             .Select(p => new { p.Id, p.Name, p.Icon, p.Color })
-            .ToListAsync());
+            .ToListAsync();
+        // Sorted in memory: SQLite would sort names by bytes (see TextOrder).
+        return Ok(methods.OrderBy(p => p.Name, TextOrder.Comparer).ThenBy(p => p.Id).ToList());
     }
 
     [HttpPost]

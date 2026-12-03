@@ -27,9 +27,9 @@ public static class Codes
     public const string SourceFailed = "updater.source_failed";
     public const string PullFailed = "updater.pull_failed";
     public const string ImageUnverified = "updater.image_unverified";
+    // The app's klarix.db or the folders around it cannot be reached (param: reason, e.g. data_file_missing). Protocol 1
+    // also sent updater.pg_version and updater.db_privileges; protocol 2 has no database server, the app keeps their texts.
     public const string DbUnreachable = "updater.db_unreachable";
-    public const string PgVersion = "updater.pg_version";
-    public const string DbPrivileges = "updater.db_privileges";
     public const string DiskSpace = "updater.disk_space";
     public const string DiskUnmeasurable = "updater.disk_unmeasurable";
     public const string BackupFailed = "updater.backup_failed";

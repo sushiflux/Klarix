@@ -1,6 +1,7 @@
 {
   "hints": {
     "tabs": { "title": "Areas", "body": "App administration is sorted by topic. The chosen area is part of the address, so reloading brings you back to the same place." },
+    "program": { "title": "Program", "body": "Only in the Windows program: updates, start with Windows and the folder that holds your data. The database and the backups are here too." },
     "modules": { "title": "Modules", "body": "Switch savings goals, loans and budget on or off for every user of this installation." },
     "announcement": { "title": "Announcement banner", "body": "A short notice that every signed-in user sees above the page, for example for maintenance work." },
     "policy": { "title": "Password policy", "body": "Minimum length and character kinds for new passwords. Users see the rules while they type." },

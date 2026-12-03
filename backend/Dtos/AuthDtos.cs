@@ -15,7 +15,8 @@ public record SetupRequest(
     [StringLength(FieldRules.UsernameMaxLength, ErrorMessage = ModelMsg.MaxLen)] string Username,
     [StringLength(FieldRules.PasswordMaxLength, ErrorMessage = ModelMsg.MaxLen)] string Password,
     [StringLength(FieldRules.DisplayNameMaxLength, ErrorMessage = ModelMsg.MaxLen)] string DisplayName,
-    [StringLength(FieldRules.CodeMaxLength, ErrorMessage = ModelMsg.MaxLen)] string SetupCode);
+    // Required on the server (checked by the setup endpoint), not sent by the Windows program.
+    [StringLength(FieldRules.CodeMaxLength, ErrorMessage = ModelMsg.MaxLen)] string? SetupCode);
 
 public record LoginResponse(string Token, int UserId, string Username, string DisplayName, string Role, bool MustChangePassword, bool ShowCountdown, bool MustSetup2FA);
 

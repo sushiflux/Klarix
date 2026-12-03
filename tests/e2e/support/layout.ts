@@ -15,6 +15,21 @@ export interface LayoutSnapshot {
   page: { scrollWidth: number; clientWidth: number }
 }
 
+/**
+ * Waits until the text of the page is in its final font. The faces load with font-display: swap and only when text that uses them has been laid
+ * out: waiting for document.fonts.ready alone can return before that (nothing has asked for a face yet), and a face that arrives after the
+ * measurement widens every text box. So style and layout are forced first (which starts the load of every face the page uses), then the faces are awaited,
+ * twice, for text that only rendered meanwhile. Under load (several browsers at once) this is what keeps "nothing moves" measurements stable.
+ */
+export async function fontsLoaded(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    for (let round = 0; round < 2; round += 1) {
+      document.body.getBoundingClientRect()
+      await document.fonts.ready
+    }
+  })
+}
+
 const SELECTOR = 'h1, h2, h3, label, input, textarea, select, button, a[href], [role="switch"], [role="radio"], .cl-card, .cl-field, .cl-notice, .cl-modal, .cl-dialog, .cl-set-panel, .cl-set-row, .cl-set-foot'
 
 /** Boxes of everything visible inside the scope (the whole page when no scope is given). */

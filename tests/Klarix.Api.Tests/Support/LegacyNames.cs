@@ -10,6 +10,5 @@ public static class LegacyNames
     public const string LegacyAudience = "fluxo-ui";
     public const string LegacyChannelVariable = "FLUXO_CHANNEL";
     public const string LegacyDefaultDatabaseName = "fluxo";
-    public const string LegacyFrontendFolder = "fluxo-frontend";
     public const string LegacyDataProtectionApplicationName = "fluxo";
 }

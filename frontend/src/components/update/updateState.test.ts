@@ -226,7 +226,6 @@ describe('mapUpdateState: every state', () => {
   it.each([
     ['Compose without updater', { platform: 'docker', command: 'docker compose pull && docker compose up -d', install: { mode: 'manual' } }, 'docker'],
     ['Unraid', { platform: 'unraid', install: { mode: 'platform' } }, 'unraid'],
-    ['Windows', { platform: 'windows', install: { mode: 'platform' } }, 'windows'],
     ['other', { platform: 'other', install: { mode: 'none' } }, 'generic'],
   ] as const)('available-manual: %s', (_n, over, kind) => {
     const ui = map({ status: offer(over as Partial<UpdateStatus>) })
@@ -401,7 +400,7 @@ describe('helpers', () => {
     expect(installMode(status({ install: { mode: 'one_click' } }))).toBe('one_click')
     expect(installMode(status({ platform: 'docker', install: undefined }))).toBe('manual')
     expect(installMode(status({ platform: 'unraid', install: undefined }))).toBe('platform')
-    expect(installMode(status({ platform: 'windows', install: undefined }))).toBe('platform')
+    expect(installMode(status({ platform: 'windows-desktop', install: undefined }))).toBe('desktop')
     expect(installMode(status({ platform: 'other', install: undefined }))).toBe('none')
     expect(installMode(null)).toBe('none')
   })
@@ -414,5 +413,104 @@ describe('updater access denied (install.updater.problem)', () => {
     expect(ui.state).toBe('available-manual')
     expect(ui.steps.kind).toBe('docker')
     expect(s.install?.updater?.problem).toBe('access_denied')
+  })
+})
+
+describe('Windows program: states of the package (contract 4.3)', () => {
+  const desk = (desktop: NonNullable<UpdateStatus['desktop']>, over: Partial<UpdateStatus> = {}): UpdateStatus =>
+    offer({ platform: 'windows-desktop', install: { mode: 'desktop' }, desktop, ...over })
+  const failedError = { code: 'update.desktop.checksum_failed', message: 'Die Prüfsumme stimmt nicht. Zweiter Satz.', errorId: 'ABCDEF0123' }
+
+  it('idle with an offer: available-desktop with the details window and the progress button', () => {
+    const ui = map({ status: desk({ state: 'idle', version: '2031.4.2' }) })
+    expect(ui.state).toBe('available-desktop')
+    expect(ui.mark).toBe('dot')
+    expect(ui.main).toBe('progress')
+    expect(ui.hasWindow).toBe(true)
+    expect(ui.mode).toBe('desktop')
+  })
+
+  it('downloading: ring with the percent, check disabled with its reason', () => {
+    const ui = map({ status: desk({ state: 'downloading', percent: 41.6 }) })
+    expect(ui.state).toBe('downloading')
+    expect(ui.mark).toBe('ring-dot')
+    expect(ui.progress).toBe(42)
+    expect(ui.tooltip).toBe('downloading')
+    expect(ui.check).toBe('disabled')
+    expect(ui.checkDisabledReason).toBe('downloading')
+    expect(ui.filled).toBe('main')
+  })
+
+  it('verifying: full ring, 100 percent, check disabled', () => {
+    const ui = map({ status: desk({ state: 'verifying', percent: 100 }) })
+    expect(ui.state).toBe('verifying')
+    expect(ui.mark).toBe('ring-full')
+    expect(ui.progress).toBe(100)
+    expect(ui.checkDisabledReason).toBe('verifying')
+  })
+
+  it('ready: ring with a check, "Jetzt neu starten" is the filled button, checking stays possible', () => {
+    const ui = map({ status: desk({ state: 'ready', version: '2031.4.2' }) })
+    expect(ui.state).toBe('ready')
+    expect(ui.mark).toBe('ring-check')
+    expect(ui.main).toBe('restart')
+    expect(ui.filled).toBe('main')
+    expect(ui.check).toBe('enabled')
+    expect(ui.tooltip).toBe('ready')
+  })
+
+  it('ready keeps its card while a check runs, the check button shows the spinner', () => {
+    const ui = map({ status: desk({ state: 'ready' }), checking: true })
+    expect(ui.state).toBe('ready')
+    expect(ui.check).toBe('busy')
+  })
+
+  it('scheduled: empty ring, "Vormerkung aufheben" as the main action', () => {
+    const ui = map({ status: desk({ state: 'scheduled' }) })
+    expect(ui.state).toBe('scheduled')
+    expect(ui.mark).toBe('hollow')
+    expect(ui.main).toBe('unschedule')
+    expect(ui.tooltip).toBe('scheduled')
+  })
+
+  it('failed: warning with the complete error and "Erneut versuchen"', () => {
+    const ui = map({ status: desk({ state: 'failed', error: failedError }) })
+    expect(ui.state).toBe('download-failed')
+    expect(ui.mark).toBe('warn')
+    expect(ui.main).toBe('retry')
+    expect(ui.error).toMatchObject({ code: 'update.desktop.checksum_failed', source: 'check' })
+    expect(ui.tooltip).toBe('downloadFailed')
+  })
+
+  it('failed without an error object is not claimed as a failure', () => {
+    expect(map({ status: desk({ state: 'failed', error: null }) }).state).not.toBe('download-failed')
+  })
+
+  it('unsupported: no dot, no window, the check is off with the reason', () => {
+    const dev = map({ status: desk({ state: 'unsupported', unsupportedReason: 'dev' }) })
+    expect(dev.state).toBe('unsupported')
+    expect(dev.mark).toBe('plain')
+    expect(dev.hasWindow).toBe(false)
+    expect(dev.check).toBe('disabled')
+    expect(dev.checkDisabledReason).toBe('dev')
+    expect(map({ status: desk({ state: 'unsupported', unsupportedReason: 'not-installed' }) }).checkDisabledReason).toBe('notInstalled')
+  })
+
+  it('disabled with reason not-installed maps to unsupported even without the desktop block', () => {
+    const ui = map({ status: status({ status: 'disabled', disabledReason: 'not-installed', platform: 'windows-desktop', updateAvailable: false, latest: undefined, checkedAt: undefined }) })
+    expect(ui.state).toBe('unsupported')
+    expect(ui.hasWindow).toBe(false)
+    expect(ui.check).toBe('disabled')
+    expect(ui.checkDisabledReason).toBe('notInstalled')
+    expect(ui.desktop?.unsupportedReason).toBe('not-installed')
+  })
+
+  it('a failed manual check wins over a ready package', () => {
+    const ui = map({ status: desk({ state: 'ready' }), requestError: err })
+    expect(ui.state).toBe('check-failed')
+  })
+
+  it('a non-administrator sees nothing of the package', () => {
+    expect(map({ admin: false, status: desk({ state: 'ready' }) }).state).toBe('hidden')
   })
 })

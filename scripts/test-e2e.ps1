@@ -1,21 +1,22 @@
 <#
-  Runs the end-to-end suite (tests\e2e) with one command: builds the frontend and the Release backend, starts a throwaway PostgreSQL, a fresh data
-  folder and the Playwright server (official Docker image), runs every test and removes everything again.
+  Runs the end-to-end suite (tests\e2e) with one command: builds the frontend and the Release backend, starts the backend with a fresh data folder
+  (it creates its own SQLite file there) and the browser (Playwright's Chromium on this machine), runs every test and removes everything again.
 
     .\scripts\test-e2e.ps1                       # the whole suite
     .\scripts\test-e2e.ps1 -SkipBuild            # reuse the build of the last run
     .\scripts\test-e2e.ps1 update-demo.spec.ts   # one spec: whatever is no parameter of this script goes to Playwright
-    .\scripts\test-e2e.ps1 -- --grep "layout"    # the same with "--" in front (a narrowed run: main phase, in visible mode then the container phase for the specs that need it)
+    .\scripts\test-e2e.ps1 -- --grep "layout"    # the same with "--" in front (a narrowed run: main phase, in visible mode then the headless phase for the specs that need it)
     .\scripts\test-e2e.ps1 -SkipBuild update-demo.spec.ts --grep "hint"
     .\scripts\test-e2e.ps1 -Workers 2
-    .\scripts\test-e2e.ps1 -Headless             # browser headless in the Playwright container (what CI does)
+    .\scripts\test-e2e.ps1 -Headless            # browser headless, no window (what CI does)
     .\scripts\test-e2e.ps1 -SlowMo 300           # visible browser, 300 ms after every action so steps can be followed
 
   Browser: on a Windows desktop with a second monitor all tests run one after another in ONE real Chromium window on that monitor (it never takes
-  the focus; a guard watches the foreground and stops the run if the run would change it; specs that cannot share the window run headless at the end). With only one monitor, or with -Headless, the headless browser of the
-  Playwright container runs. -Visible insists on the visible browser and refuses to start where that is not safe. Details: tests\e2e\README.md.
+  the focus; a guard watches the foreground and stops the run if the run would change it; specs that cannot share the window run headless at the end). With only one monitor, or with -Headless, the headless Chromium
+  runs. -Visible insists on the visible browser and refuses to start where that is not safe. Details: tests\e2e\README.md.
 
-  Needs: Docker, Node.js 24 or newer and the .NET SDK. Ports (127.0.0.1 only): 5326 backend, 5327 reverse proxy / frontend, 5328 Playwright server.
+  Needs: Node.js 24 or newer and the .NET SDK (no Docker, no database server); the first run downloads Playwright's Chromium once.
+  Ports (127.0.0.1 only): 5326 backend, 5327 reverse proxy / frontend, 5328 Playwright server.
   Windows PowerShell 5.1 compatible. Console output is German and ASCII-only.
 #>
 # PositionalBinding off: otherwise the first free argument (a spec file, or "--") is taken for the first parameter ($Workers) in Windows PowerShell 5.1
@@ -39,11 +40,9 @@ function Fail([string]$Message) {
     exit 1
 }
 
-foreach ($tool in @('docker', 'node', 'npm', 'dotnet')) {
+foreach ($tool in @('node', 'npm', 'dotnet')) {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { Fail "$tool wurde nicht gefunden." }
 }
-& docker info *> $null
-if ($LASTEXITCODE -ne 0) { Fail 'Docker laeuft nicht. Bitte Docker Desktop starten.' }
 
 # Dependencies of the frontend (the build needs them) and of the suite itself
 if (-not (Test-Path (Join-Path $root 'frontend\node_modules'))) {
@@ -62,7 +61,7 @@ if ($Headless) { $env:E2E_HEADLESS = '1' } else { Remove-Item Env:E2E_HEADLESS -
 if ($Visible) { $env:E2E_VISIBLE = '1' } else { Remove-Item Env:E2E_VISIBLE -ErrorAction SilentlyContinue }
 if ($SlowMo -gt 0) { $env:E2E_SLOWMO = "$SlowMo" } else { Remove-Item Env:E2E_SLOWMO -ErrorAction SilentlyContinue }
 
-Write-Host '-> E2E-Suite startet (Build, frischer Stack, Browser, Tests, Aufraeumen)' -ForegroundColor Cyan
+Write-Host '-> E2E-Suite startet (Build, frischer Stack mit eigener SQLite-Datei, Browser, Tests, Aufraeumen)' -ForegroundColor Cyan
 Push-Location $e2e
 try {
     $argsList = @('scripts/run.ts')

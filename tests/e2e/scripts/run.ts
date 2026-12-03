@@ -1,28 +1,27 @@
 // One command for the whole suite: "npm test" (or scripts/test-e2e.ps1 from the repository root).
-// Builds the frontend and publishes the Release backend, starts a fresh stack (throwaway PostgreSQL, fresh data folder, Playwright server in the
-// official Docker image), runs Playwright in two phases (see playwright.config.ts), tears everything down again, and reports the failures the
+// Builds the frontend and publishes the Release backend, starts a fresh stack (fresh data folder with its own SQLite file, headless Chromium of
+// Playwright on this machine), runs Playwright in two phases (see playwright.config.ts), tears everything down again, and reports the failures the
 // backend logged on its own during the run.
 // Browser: on a Windows desktop with a second monitor the whole run happens in ONE real browser window on that monitor (visible mode,
 // scripts/visible/visible.ts: one worker, tests one after another, with a foreground guard that stops the run when it would take the focus); the specs
-// that cannot share that window (tagged @headless, the secure-origin specs) then run in the container as a last phase of the same run. Everywhere
-// else, and in CI, everything runs in the headless browser of the Playwright container.
+// that cannot share that window (tagged @headless, the secure-origin specs) then run in the headless browser as a last phase of the same run. Everywhere
+// else, and in CI, everything runs in the headless browser (scripts/browser.ts; no Docker, nothing opens on any monitor).
 // E2E_HEADLESS=1 forces headless, E2E_VISIBLE=1 insists on visible (and refuses to start where that cannot be done safely), E2E_SLOWMO=<ms> slows the
 // visible browser down so steps can be followed, E2E_FOREGROUND_STRICT=1 also fails the run on a change of the foreground that the run did not cause.
-// Arguments after "--" go to Playwright and run the main phase (visible mode: then the headless phase for the narrowed specs that need the container) (for example: npm test -- --grep "layout"); E2E_PHASE=instance runs the
+// Arguments after "--" go to Playwright and run the main phase (visible mode: then the headless phase for the narrowed specs that need the headless browser) (for example: npm test -- --grep "layout"); E2E_PHASE=instance runs the
 // instance phase only. E2E_SKIP_BUILD=1 reuses the last build.
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { E2E_DIR, RUN_DIR } from './config.ts'
-import { BACKEND_LOG, build, down, freePort, startBrowserContainer, up } from './stack.ts'
+import { BACKEND_LOG, build, down, freePort, startBrowser, up } from './stack.ts'
 import * as visible from './visible/visible.ts'
 
 const passThrough = process.argv.slice(2)
 
-// What the suite provokes on purpose and the backend therefore logs as a failure: the first connection probe of a database that does not
-// exist yet, the answers of maintenance mode (503) and the bank fetch against a closed port that the account test runs.
+// What the suite provokes on purpose and the backend therefore logs as a failure: the answers of maintenance mode (503) and the bank fetch
+// against a closed port that the account test runs.
 const EXPECTED: ((category: string, text: string) => boolean)[] = [
-  (category) => category === 'EFCore.Database.Connection',
   (_category, text) => text.includes(': 503 maintenance bei '),
   (category, text) => category === 'Klarix.Api.Services.BankSyncService' && text.includes('127.0.0.1:1'),
 ]
@@ -67,13 +66,13 @@ interface ReportSuite {
   specs?: { file: string }[]
   suites?: ReportSuite[]
 }
-let containerUp = false
+let browserUp = false
 
 async function runPhase(name: Phase, env: NodeJS.ProcessEnv, extraArgs: string[] = []): Promise<number> {
-  // the headless phase of a visible run (and E2E_PHASE=headless) needs the browser container, which the visible run did not start
-  if (name === 'headless' && !containerUp) {
-    await startBrowserContainer()
-    containerUp = true
+  // the headless phase of a visible run (and E2E_PHASE=headless) needs the headless browser, which the visible run did not start
+  if (name === 'headless' && !browserUp) {
+    await startBrowser()
+    browserUp = true
   }
   const playwright = join(E2E_DIR, 'node_modules', '@playwright', 'test', 'cli.js')
   const child = spawn(process.execPath, [playwright, 'test', ...passThrough, ...extraArgs], { cwd: E2E_DIR, stdio: 'inherit', env: { ...process.env, ...env, E2E_PHASE: name } })
@@ -97,14 +96,14 @@ async function main() {
   // reports of earlier runs must not be mistaken for this one
   for (const name of ['main', 'instance', 'headless']) rmSync(join(RUN_DIR, `results-${name}.json`), { force: true })
   const mode = visible.chooseMode()
-  say(mode.visible ? `browser: visible (Chromium on ${mode.monitor.device})` : `browser: headless in the Playwright container (${mode.reason})`)
+  say(mode.visible ? `browser: visible (Chromium on ${mode.monitor.device})` : `browser: headless Chromium on this machine (${mode.reason})`)
   if (mode.visible && mode.monitor.note) say(`note: ${mode.monitor.note}`)
 
   // Leftovers of an aborted run first: a running backend locks the files the build is about to replace
   await down({ quiet: true })
   if (process.env.E2E_SKIP_BUILD !== '1') build()
-  const state = await up({ browser: mode.visible || process.env.E2E_PHASE === 'headless' ? 'none' : 'container' })
-  containerUp = !mode.visible && process.env.E2E_PHASE !== 'headless'
+  const state = await up({ browser: mode.visible || process.env.E2E_PHASE === 'headless' ? 'none' : 'headless' })
+  browserUp = !mode.visible && process.env.E2E_PHASE !== 'headless'
 
   const phaseEnv: NodeJS.ProcessEnv = {}
   const visible_ = mode.visible
@@ -129,7 +128,7 @@ async function main() {
     const only: Phase = process.env.E2E_PHASE === 'instance' ? 'instance' : process.env.E2E_PHASE === 'headless' ? 'headless' : 'main'
     exitCode = await runPhase(only, only === 'headless' ? {} : phaseEnv)
   } else if (passThrough.length > 0) {
-    // A narrowed run (arguments for Playwright) runs the main phase; in the visible mode the narrowed specs that must run in the container (tagged
+    // A narrowed run (arguments for Playwright) runs the main phase; in the visible mode the narrowed specs that must run in the headless browser (tagged
     // @headless, the secure-origin ones) follow in the headless phase, so a spec run through the visible mode still runs all of its tests.
     const none = ['--pass-with-no-tests']
     const first = await runPhase('main', phaseEnv, visible_ ? none : [])
@@ -147,7 +146,7 @@ async function main() {
     // The instance phase changes instance-wide settings and runs alone, after the main phase; a red test there does not skip it
     const first = await runPhase('main', phaseEnv)
     const second = violation ? 3 : await runPhase('instance', phaseEnv)
-    // Visible mode: what cannot share the one window runs in the container now, with the browser window still open and untouched
+    // Visible mode: what cannot share the one window runs in the headless browser now, with the browser window still open and untouched
     const third = visible_ && !violation ? await runPhase('headless', {}) : 0
     exitCode = first !== 0 ? first : second !== 0 ? second : third
   }
@@ -189,7 +188,7 @@ function totalTests(name: Phase): number {
   }
 }
 
-/** What each phase did, from its JSON report, and the specs that ran in the container because they cannot share the one window. */
+/** What each phase did, from its JSON report, and the specs that ran in the headless browser because they cannot share the one window. */
 function summarisePhases() {
   const phases: Phase[] = ['main', 'instance', 'headless']
   for (const name of phases) {
@@ -200,14 +199,14 @@ function summarisePhases() {
       const { expected, unexpected, flaky, skipped, duration } = report.stats
       say(`phase ${name}: ${expected} passed, ${unexpected} failed, ${flaky} flaky, ${skipped} skipped, ${Math.round(duration / 1000)} s`)
       if (name === 'headless') {
-        // which specs ran in the container instead of the one window, and how many tests each
+        // which specs ran in the headless browser instead of the one window, and how many tests each
         const counts = new Map<string, number>()
         const walk = (suite: ReportSuite) => {
           for (const spec of suite.specs ?? []) counts.set(spec.file, (counts.get(spec.file) ?? 0) + 1)
           for (const child of suite.suites ?? []) walk(child)
         }
         for (const suite of (report as unknown as { suites: ReportSuite[] }).suites) walk(suite)
-        say(`ran in the container, not in the one window (${[...counts.values()].reduce((a, b) => a + b, 0)} tests): ${[...counts].map(([f, n]) => `${f} ${n}`).join(', ')}`)
+        say(`ran in the headless browser, not in the one window (${[...counts.values()].reduce((a, b) => a + b, 0)} tests): ${[...counts].map(([f, n]) => `${f} ${n}`).join(', ')}`)
       }
     } catch {
       /* no report for this phase */

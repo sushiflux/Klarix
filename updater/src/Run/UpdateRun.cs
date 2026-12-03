@@ -20,8 +20,8 @@ namespace Klarix.Updater.Run;
 // and where a failure leaves the system:
 //   preflight, fetch_list           nothing changed                         -> refused
 //   pull                            only an image was downloaded            -> failed
-//   stop_app, backup, backup_verify app stopped, database untouched         -> old container started again -> failed
-//   start_app, health               new container started (data may change) -> Rollback: image AND database back -> rolled_back
+//   stop_app, backup, backup_verify app stopped, klarix.db untouched        -> old container started again -> failed
+//   start_app, health               new container started (data may change) -> Rollback: image AND klarix.db back -> rolled_back
 //   any failure of the way back                                             -> rollback_failed (manual steps in log and detail)
 //   a stop of the updater at any point (also during the way back)           -> left exactly as a kill leaves it (lock,
 //                                                                              rollback record, "running"); Recovery
@@ -248,12 +248,13 @@ public sealed class UpdateRun(UpdaterServices s)
     private async Task StopAppAsync(RunContext ctx, CancellationToken ct)
     {
         var compose = ctx.Compose!;
+        var data = ctx.Data!;
         ctx.Rollback = new RollbackState(
-            Schema: 1, RunId: ctx.RunId, Phase: RollbackPhases.Stopping,
+            Schema: RollbackState.CurrentSchema, RunId: ctx.RunId, Phase: RollbackPhases.Stopping,
             Project: compose.Project, AppService: compose.AppService, ProjectDirectory: compose.Target.ProjectDirectory,
             ComposeFiles: compose.Target.Files, ImageRepository: compose.ImageRepository, ChannelTag: compose.ChannelTag,
             OldImageId: ctx.OldImageId!, NewImageId: ctx.NewImageId, OldContainerId: compose.AppContainerId,
-            Database: O.Database, RollbackDatabase: O.RollbackDatabase, BackupFile: null,
+            DataMount: data.DataMount, BackupsMount: data.BackupsMount, HelperUser: data.User, HelperImage: data.Image, BackupFile: null,
             FromVersion: ctx.Request.FromVersion, TargetVersion: ctx.Request.TargetVersion, TargetChannel: ctx.Request.TargetChannel,
             RunningChannel: ctx.RunningChannel is { } rc ? ReleaseOffers.ChannelNameOf(rc) : null,
             MigrationsBefore: null, SchemaHashBefore: null, StartedAt: ctx.Status.StartedAt);
@@ -269,27 +270,26 @@ public sealed class UpdateRun(UpdaterServices s)
 
     private async Task BackupAsync(RunContext ctx, CancellationToken ct)
     {
+        var data = ctx.Data!;
         try
         {
-            ctx.Before = await s.Database.FingerprintAsync(O.Database, ct).ConfigureAwait(false);
+            ctx.Before = await s.Data.FingerprintAsync(data, ct).ConfigureAwait(false);
         }
         catch (DatabaseException ex) { throw StepFailure.WithDetail(Codes.BackupFailed, ex.Detail, ex.Reason); }
         ctx.Rollback = ctx.Rollback! with { MigrationsBefore = ctx.Before.Migrations, SchemaHashBefore = ctx.Before.SchemaHash };
         RollbackStore.Write(s.Fs, O, ctx.Rollback);
         s.Log.Info($"Stand vor dem Update: {ctx.Before.Migrations.Count} Migrationen, Schema-Prüfsumme {ctx.Before.SchemaHash[..16]}.");
 
-        var name = string.Create(CultureInfo.InvariantCulture,
-            $"klarix-{Text.Bare(ctx.Request.FromVersion)}-to-{Text.Bare(ctx.Request.TargetVersion)}-{s.Clock.UtcNow:yyyyMMdd-HHmmss}.dump");
-        ctx.DumpTemp = Path.Combine(O.BackupDir, name + ".tmp");
-        // The record names the file BEFORE it is written: an updater killed during the dump leaves the half-written
+        var name = BackupName(ctx.Request.FromVersion, ctx.Request.TargetVersion, s.Clock.UtcNow);
+        // The record names the file BEFORE it is written: an updater killed during the copy leaves the half-written
         // ".tmp" file, and the recovery (BackupRepair) finds it by this name.
         var withoutBackup = ctx.Rollback;
         ctx.Rollback = ctx.Rollback with { BackupFile = name };
         RollbackStore.Write(s.Fs, O, ctx.Rollback);
-        try { await s.Database.DumpAsync(O.Database, ctx.DumpTemp, ct).ConfigureAwait(false); }
+        try { await s.Data.BackupAsync(data, name, ct).ConfigureAwait(false); }
         catch (DatabaseException ex)
         {
-            // A failed dump is not a backup: the record says so again, as it did before the name was written early.
+            // A failed copy is not a backup: the record says so again, as it did before the name was written early.
             ctx.Rollback = withoutBackup;
             RollbackStore.Write(s.Fs, O, ctx.Rollback);
             throw StepFailure.WithDetail(Codes.BackupFailed, ex.Detail, ex.Reason);
@@ -297,61 +297,31 @@ public sealed class UpdateRun(UpdaterServices s)
         s.Log.Info($"Sicherung geschrieben: {name}.tmp");
     }
 
+    // klarix-<from>-to-<target>-<yyyyMMdd-HHmmss>.db (versions without "v"), see BackupNames.
+    public static string BackupName(string fromVersion, string targetVersion, DateTime utcNow) =>
+        string.Create(CultureInfo.InvariantCulture, $"klarix-{Text.Bare(fromVersion)}-to-{Text.Bare(targetVersion)}-{utcNow:yyyyMMdd-HHmmss}.db");
+
+    // The helper checks the copy against klarix.db (integrity_check, foreign_key_check, migrations, rows per table), and only
+    // then gives it its final name and the checksum file.
     private async Task VerifyAsync(RunContext ctx, CancellationToken ct)
     {
-        var db = s.Database;
         var name = ctx.Rollback!.BackupFile!;
-        try
-        {
-            var entries = await db.ListDumpAsync(ctx.DumpTemp!, ct).ConfigureAwait(false);
-            if (entries <= 0) throw new StepFailure(Codes.BackupVerifyFailed, "empty_dump");
-            s.Log.Info($"Inhaltsverzeichnis der Sicherung lesbar ({entries} Einträge).");
-
-            if (await db.ExistsAsync(O.RollbackDatabase, ct).ConfigureAwait(false))
-            {
-                s.Log.Warn($"Eine alte Datenbank {O.RollbackDatabase} lag noch vor und wird ersetzt.");
-                await db.DropAsync(O.RollbackDatabase, ct).ConfigureAwait(false);
-            }
-            await db.CreateLikeAsync(O.RollbackDatabase, O.Database, ct).ConfigureAwait(false);
-            await db.RestoreAsync(ctx.DumpTemp!, O.RollbackDatabase, ct).ConfigureAwait(false);
-            s.Log.Info($"Sicherung vollständig in {O.RollbackDatabase} zurückgespielt.");
-
-            var original = await db.RowCountsAsync(O.Database, ct).ConfigureAwait(false);
-            var copy = await db.RowCountsAsync(O.RollbackDatabase, ct).ConfigureAwait(false);
-            if (FirstCountDifference(original, copy) is { } diff)
-                throw StepFailure.WithDetail(Codes.BackupVerifyFailed, diff, "row_counts");
-            var copyFingerprint = await db.FingerprintAsync(O.RollbackDatabase, ct).ConfigureAwait(false);
-            if (!copyFingerprint.Migrations.SequenceEqual(ctx.Before!.Migrations, StringComparer.Ordinal))
-                throw StepFailure.WithDetail(Codes.BackupVerifyFailed,
-                    $"Migrations: original {ctx.Before.Migrations.Count}, copy {copyFingerprint.Migrations.Count}.", "migrations");
-            s.Log.Info($"Kopie geprüft: {original.Count} Tabellen mit {original.Values.Sum()} Zeilen, Migrationen gleich.");
-        }
+        BackupCheck check;
+        try { check = await s.Data.VerifyAsync(ctx.Data!, name, ct).ConfigureAwait(false); }
         catch (DatabaseException ex) { throw StepFailure.WithDetail(Codes.BackupVerifyFailed, ex.Detail, ex.Reason); }
-
-        var final = Path.Combine(O.BackupDir, name);
-        s.Fs.Move(ctx.DumpTemp!, final);
-        var sha = s.Fs.Sha256Hex(final);
-        s.Fs.WriteAtomic(final + ".sha256", Encoding.UTF8.GetBytes(sha + "  " + name + "\n"));
+        if (check.Migrations != ctx.Before!.Migrations.Count)
+            throw StepFailure.WithDetail(Codes.BackupVerifyFailed,
+                $"Migrations: before the backup {ctx.Before.Migrations.Count}, copy {check.Migrations}.", "migrations");
+        s.Log.Info($"Kopie geprüft: Integrität in Ordnung, {check.Tables} Tabellen mit {check.Rows} Zeilen, {check.Migrations} Migrationen, alles gleich wie im Original.");
         ctx.Status.BackupFile = name;
         SetPhase(ctx, RollbackPhases.Verified);
-        s.Log.Info($"Sicherung geprüft und abgelegt: {name} (SHA-256 {sha}).");
-    }
-
-    internal static string? FirstCountDifference(IReadOnlyDictionary<string, long> a, IReadOnlyDictionary<string, long> b)
-    {
-        foreach (var table in a.Keys.Union(b.Keys).OrderBy(k => k, StringComparer.Ordinal))
-        {
-            var x = a.TryGetValue(table, out var va) ? va : -1;
-            var y = b.TryGetValue(table, out var vb) ? vb : -1;
-            if (x != y) return $"Table {table}: original {(x < 0 ? "missing" : x)}, copy {(y < 0 ? "missing" : y)}.";
-        }
-        return null;
+        s.Log.Info($"Sicherung geprüft und abgelegt: {name} (SHA-256 {check.Sha256}).");
     }
 
     private async Task StartAppAsync(RunContext ctx, CancellationToken ct)
     {
         var compose = ctx.Compose!;
-        // From this point on the database is always swapped back on failure.
+        // From this point on klarix.db is always restored on failure.
         SetPhase(ctx, RollbackPhases.Starting);
         await s.Docker.TagAsync(ctx.OldImageId!, compose.RollbackImage, ct).ConfigureAwait(false);
         await s.Docker.TagAsync(ctx.NewImageId!, compose.ChannelImage, ct).ConfigureAwait(false);

@@ -10,7 +10,7 @@ namespace Klarix.Api.Tests.Integration;
 // gone. The fault is a trigger that makes every insert into "PaymentMethods" raise, the same technique
 // the penetration test used live. Both creation paths are covered: the first administrator through
 // the setup form (serializable transaction) and every later user through POST /api/users. Runs on
-// PostgreSQL like all full-app tests; every test starts a fresh instance of its own.
+// SQLite like all full-app tests; every test starts a fresh instance of its own.
 public sealed class UserCreationRollbackTests : IAsyncLifetime
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -26,19 +26,13 @@ public sealed class UserCreationRollbackTests : IAsyncLifetime
     private string CodeFile => Path.Combine(_app.DataPath, SetupCodeService.FileName);
 
     private Task InstallFaultAsync() => _app.ExecuteSqlAsync("""
-        CREATE FUNCTION test_fail_default_lists() RETURNS trigger LANGUAGE plpgsql AS $$
-        BEGIN
-            RAISE EXCEPTION 'forced failure while seeding the default lists' USING ERRCODE = 'P0001';
-        END
-        $$;
         CREATE TRIGGER test_fail_default_lists BEFORE INSERT ON "PaymentMethods"
-            FOR EACH ROW EXECUTE FUNCTION test_fail_default_lists();
+        BEGIN
+            SELECT RAISE(ABORT, 'forced failure while seeding the default lists');
+        END;
         """);
 
-    private Task RemoveFaultAsync() => _app.ExecuteSqlAsync("""
-        DROP TRIGGER test_fail_default_lists ON "PaymentMethods";
-        DROP FUNCTION test_fail_default_lists();
-        """);
+    private Task RemoveFaultAsync() => _app.ExecuteSqlAsync("""DROP TRIGGER test_fail_default_lists;""");
 
     private async Task<long> CountAsync(string table, string? where = null) =>
         (long)(await _app.ScalarAsync($"SELECT COUNT(*) FROM \"{table}\"" + (where is null ? "" : " WHERE " + where)))!;
@@ -55,13 +49,13 @@ public sealed class UserCreationRollbackTests : IAsyncLifetime
     {
         var body = await response.ShouldBeErrorAsync(HttpStatusCode.InternalServerError, ErrorCodes.Internal);
         Assert.DoesNotContain("forced failure", body.GetProperty("message").GetString());
-        Assert.DoesNotContain("P0001", body.GetRawText().Replace("details", ""));
+        Assert.DoesNotContain("SQLite", body.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("RAISE", body.GetRawText());
     }
 
     [Fact]
     public async Task A_failing_default_seeding_rolls_the_first_administrator_back_completely_and_the_setup_can_be_repeated()
     {
-        PgTest.Require();
         var code = (await File.ReadAllTextAsync(CodeFile, Ct)).Trim();
         await InstallFaultAsync();
 
@@ -100,7 +94,6 @@ public sealed class UserCreationRollbackTests : IAsyncLifetime
     [Fact]
     public async Task A_failing_default_seeding_rolls_a_new_user_back_completely_and_creating_it_again_works()
     {
-        PgTest.Require();
         var admin = await _app.AdminTokenAsync();
         var before = await SnapshotAsync();
         Assert.Equal(new Counts(1, before.Categories, DefaultPaymentMethodCount, DefaultLenderCount, 0), before);

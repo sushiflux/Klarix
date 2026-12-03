@@ -2,7 +2,7 @@ namespace Klarix.Api.Security;
 
 // Refuses to start with a missing, short or publicly known signing/encryption secret. The
 // repository's appsettings.json carries no secrets at all; Docker (entrypoint.sh), the Windows
-// installer and the dev start script generate per-installation values. Running with a value
+// program (its protected key store) and the dev start script generate per-installation values. Running with a value
 // that anyone can read in the repo would let them forge admin tokens or decrypt bank PINs.
 public static class SecretsGuard
 {

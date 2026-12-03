@@ -1,19 +1,18 @@
 // Builds, starts and stops the e2e stack:
 //   - the REAL Release backend (dotnet publish -c Release) with a fresh data folder and a fresh database,
-//   - a throwaway PostgreSQL (container, own free loopback port) or an external server (CI service) with a new database per run,
+//     (the app creates its own SQLite file, klarix.db, in that folder: nothing else to start, nothing shared between runs),
 //   - the built frontend (served by the backend itself, as in production),
-//   - a small reverse proxy in front (scripts/proxy.ts) and the Playwright server (official Docker image).
+//   - a small reverse proxy in front (scripts/proxy.ts) and the headless browser (scripts/browser.ts: Playwright's Chromium on this machine).
 // Every port is bound to 127.0.0.1. Usage: node scripts/stack.ts build|up|down
 import { spawn, spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:net'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
-import pg from 'pg'
 import { stopLeftovers as stopVisibleLeftovers } from './visible/visible.ts'
-import { E2E_DIR, FEED_PATH, PG_CONTAINER, PG_IMAGE, PORTS, PW_CONTAINER, REPO_ROOT, RUN_DIR, STATE_FILE, UPDATE_DIR, type StackState } from './config.ts'
+import { killTree, startHeadlessBrowser } from './browser.ts'
+import { E2E_DIR, FEED_PATH, PORTS, REPO_ROOT, RUN_DIR, STATE_FILE, UPDATE_DIR, type StackState } from './config.ts'
 
-const isWindows = process.platform === 'win32'
 const PUBLISH_DIR = join(RUN_DIR, 'publish')
 const WEB_DIR = join(RUN_DIR, 'web')
 const DATA_DIR = join(RUN_DIR, 'data')
@@ -36,11 +35,6 @@ function run(cmd: string, args: string[], options: { cwd?: string; env?: NodeJS.
 function mustRun(cmd: string, args: string[], options: { cwd?: string; env?: NodeJS.ProcessEnv } = {}) {
   const result = run(cmd, args, options)
   if (result.status !== 0) throw new Error(`${cmd} ${args.join(' ')} failed with exit code ${result.status}`)
-}
-
-/** On Windows a path for a Docker bind mount must use forward slashes and keep the drive letter. */
-function dockerPath(path: string): string {
-  return path.replace(/\\/g, '/')
 }
 
 export async function freePort(): Promise<number> {
@@ -101,20 +95,6 @@ export function build() {
 
 // ── processes ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-function killTree(pid: number | undefined) {
-  if (!pid) return
-  try {
-    if (isWindows) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' })
-    else process.kill(pid, 'SIGTERM')
-  } catch {
-    /* already gone */
-  }
-}
-
-function dockerRemove(name: string) {
-  run('docker', ['rm', '-f', name], { quiet: true })
-}
-
 function readStateIfAny(): StackState | null {
   try {
     return JSON.parse(readFileSync(STATE_FILE, 'utf8')) as StackState
@@ -124,77 +104,33 @@ function readStateIfAny(): StackState | null {
 }
 
 /**
- * The headless browser: the official Playwright image as a Playwright server on 127.0.0.1:5328 (and, on Docker Desktop, the localhost relay).
- * The visible mode starts it late, only for the specs that must run headless (scripts/run.ts).
+ * The headless browser (scripts/browser.ts) on 127.0.0.1:5328; its process id goes into the run state, so `down` ends it. The visible mode starts it
+ * late, only for the specs that must run headless (scripts/run.ts).
  */
-export async function startBrowserContainer() {
-  // The Playwright server from the official image; the npm package of this folder is mounted, so client and server versions match
-  const version = (JSON.parse(readFileSync(join(E2E_DIR, 'node_modules', '@playwright', 'test', 'package.json'), 'utf8')) as { version: string }).version
-  const image = `mcr.microsoft.com/playwright:v${version}-noble`
-  log(`starting the Playwright server (${image}) on 127.0.0.1:${PORTS.playwright}`)
-  const dockerArgs = ['run', '-d', '--rm', '--name', PW_CONTAINER, '--init', '--ipc=host', '-v', `${dockerPath(E2E_DIR)}:/work:ro`, '-w', '/work']
-  if (process.platform === 'linux') dockerArgs.push('--network', 'host')
-  else dockerArgs.push('-p', `127.0.0.1:${PORTS.playwright}:${PORTS.playwright}`)
-  dockerArgs.push(image, 'npx', 'playwright', 'run-server', '--port', String(PORTS.playwright), '--host', process.platform === 'linux' ? '127.0.0.1' : '0.0.0.0', '--path', '/klarix')
-  mustRun('docker', dockerArgs, { env: { MSYS_NO_PATHCONV: '1' } })
-  await waitFor('the Playwright server', async () => {
-    const logs = run('docker', ['logs', PW_CONTAINER], { quiet: true })
-    return `${logs.stdout}${logs.stderr}`.includes('Listening on')
-  }, 120_000)
-
-  // Docker Desktop: the browser reaches the app as host.docker.internal (plain http, not a secure context). A small relay inside the container
-  // also offers it as localhost, which is one: specs that need WebAuthn use that address (BROWSER_SECURE_URL). On Linux (host network) no relay is
-  // needed, localhost already is the host. An IP address (127.0.0.1) would not do for WebAuthn: the browser refuses it as a relying party ID.
-  if (process.platform !== 'linux') {
-    const port = String(PORTS.frontend)
-    mustRun('docker', ['exec', '-d', PW_CONTAINER, 'node', '/work/scripts/relay.ts', port, 'host.docker.internal', port], { env: { MSYS_NO_PATHCONV: '1' } })
-    await waitFor('the localhost relay in the Playwright container', async () => {
-      const script = `fetch('http://localhost:${port}/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))`
-      return run('docker', ['exec', PW_CONTAINER, 'node', '-e', script], { quiet: true }).status === 0
-    }, 30_000)
+export async function startBrowser() {
+  const pid = await startHeadlessBrowser(log)
+  const state = readStateIfAny()
+  if (state) {
+    state.pids.browser = pid
+    writeFileSync(STATE_FILE, JSON.stringify(state, null, 2))
+  } else {
+    killTree(pid)
+    throw new Error('The e2e stack is not running: start it before the browser.')
   }
 }
 
 // ── up ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Starts the stack. `browser: 'none'` skips the Playwright container: the visible browser mode (scripts/visible/visible.ts) serves the browser from the host.
+ * Starts the stack. `browser: 'none'` skips the headless browser: the visible browser mode (scripts/visible/visible.ts) serves its own browser.
  */
-export async function up(options: { browser?: 'container' | 'none' } = {}): Promise<StackState> {
-  // Leftovers of an aborted run (processes, containers, database) go first
+export async function up(options: { browser?: 'headless' | 'none' } = {}): Promise<StackState> {
+  // Leftovers of an aborted run (processes, browser) go first
   await down({ quiet: true })
   mkdirSync(RUN_DIR, { recursive: true })
   if (!existsSync(join(PUBLISH_DIR, 'Klarix.Api.dll')) || !existsSync(join(WEB_DIR, 'index.html'))) {
     throw new Error('Nothing built yet. Run "npm run stack:build" (npm test does it for you).')
   }
-
-  // PostgreSQL: the CI service container (E2E_PG_HOST) or a throwaway container on a free loopback port
-  const database = `klarix_e2e_${Date.now().toString(36)}`
-  let pgState: StackState['pg']
-  if (process.env.E2E_PG_HOST) {
-    pgState = {
-      host: process.env.E2E_PG_HOST, port: Number(process.env.E2E_PG_PORT || 5432),
-      user: process.env.E2E_PG_USER || 'postgres', password: process.env.E2E_PG_PASSWORD || '', database, external: true,
-    }
-  } else {
-    const port = await freePort()
-    const password = randomBytes(12).toString('hex')
-    log(`starting ${PG_IMAGE} on 127.0.0.1:${port}`)
-    mustRun('docker', [
-      'run', '-d', '--rm', '--name', PG_CONTAINER, '-e', `POSTGRES_PASSWORD=${password}`, '-p', `127.0.0.1:${port}:5432`, PG_IMAGE,
-    ])
-    pgState = { host: '127.0.0.1', port, user: 'postgres', password, database, external: false }
-  }
-  await waitFor('PostgreSQL', async () => {
-    const client = new pg.Client({ host: pgState.host, port: pgState.port, user: pgState.user, password: pgState.password, database: 'postgres' })
-    try {
-      await client.connect()
-      await client.query('select 1')
-      return true
-    } finally {
-      await client.end().catch(() => {})
-    }
-  })
 
   rmSync(DATA_DIR, { recursive: true, force: true })
   mkdirSync(DATA_DIR, { recursive: true })
@@ -224,10 +160,10 @@ export async function up(options: { browser?: 'container' | 'none' } = {}): Prom
       DATA_PATH: DATA_DIR,
       Frontend__Path: WEB_DIR,
       KLARIX_CHANNEL: 'release',
-      DB_HOST: pgState.host, DB_PORT: String(pgState.port), DB_NAME: pgState.database, DB_USER: pgState.user, DB_PASSWORD: pgState.password,
+      // The app keeps its data in one SQLite file in DATA_PATH (klarix.db, created on the first start); nothing to configure
       Jwt__Secret: jwtSecret,
       Encryption__Key: randomBytes(48).toString('base64'),
-      // The browser inside the container reaches the app under this host name (a name other than localhost needs the allowlist)
+      // The browser reaches the app under this host name (a name other than localhost needs the allowlist)
       ALLOWED_HOSTS: 'host.docker.internal',
       // The suite points bank connections at 127.0.0.1 (a port nobody listens on, so the first fetch fails with 'connection refused'). The SSRF
       // protection refuses loopback by default (bank.url_not_allowed); this is the documented operator switch for a bank test server in the own
@@ -244,7 +180,7 @@ export async function up(options: { browser?: 'container' | 'none' } = {}): Prom
     },
   })
   backend.unref()
-  const state: StackState = { dataDir: DATA_DIR, jwtSecret, adminPassword, userPassword, pg: pgState, pids: { backend: backend.pid }, startedAt: new Date().toISOString() }
+  const state: StackState = { dataDir: DATA_DIR, jwtSecret, adminPassword, userPassword, pids: { backend: backend.pid }, startedAt: new Date().toISOString() }
   writeFileSync(STATE_FILE, JSON.stringify(state, null, 2))
   await waitFor('the backend', async () => (await fetch(`http://127.0.0.1:${PORTS.backend}/api/health`)).ok, 120_000)
 
@@ -261,7 +197,7 @@ export async function up(options: { browser?: 'container' | 'none' } = {}): Prom
   writeFileSync(STATE_FILE, JSON.stringify(state, null, 2))
   await waitFor('the proxy', async () => (await fetch(`http://127.0.0.1:${PORTS.frontend}/api/health`)).ok)
 
-  if ((options.browser ?? 'container') === 'container') await startBrowserContainer()
+  if ((options.browser ?? 'headless') === 'headless') await startBrowser()
 
   // The first start writes the setup code; wait for it so the first test can read it without a race
   await waitFor('the setup code file', async () => existsSync(join(DATA_DIR, 'setup-code.txt')), 30_000)
@@ -275,21 +211,8 @@ export async function down(options: { quiet?: boolean } = {}) {
   const state = readStateIfAny()
   killTree(state?.pids.backend)
   killTree(state?.pids.proxy)
+  killTree(state?.pids.browser)
   stopVisibleLeftovers()
-  dockerRemove(PW_CONTAINER)
-  dockerRemove(PG_CONTAINER)
-  if (state?.pg.external) {
-    // A CI service container lives on: drop the database of this run
-    const client = new pg.Client({ host: state.pg.host, port: state.pg.port, user: state.pg.user, password: state.pg.password, database: 'postgres' })
-    try {
-      await client.connect()
-      await client.query(`drop database if exists "${state.pg.database}" with (force)`)
-    } catch {
-      /* the server may already be gone */
-    } finally {
-      await client.end().catch(() => {})
-    }
-  }
   // Give the OS a moment to release the ports: wait until nothing answers any more
   if (state) {
     await waitFor('the backend to stop', async () => {
@@ -314,7 +237,7 @@ if (process.argv[1] && process.argv[1].replace(/\\/g, '/').endsWith('scripts/sta
     else if (command === 'up') {
       try {
         // --no-browser: the visible mode starts its own browser server (scripts/run.ts)
-        await up({ browser: process.argv.includes('--no-browser') ? 'none' : 'container' })
+        await up({ browser: process.argv.includes('--no-browser') ? 'none' : 'headless' })
       } catch (error) {
         await down({ quiet: true })
         throw error

@@ -43,6 +43,11 @@ export function tooltipText(ui: Pick<UpdateUi, 'tooltip' | 'progress'>, t: TFunc
   return t(`updates.tooltip.${ui.tooltip}`, { percent: ui.progress ?? 0 })
 }
 
+const MB = 1024 * 1024
+/** "30 von 71 MB" while the size is known, else empty. */
+const loaded = (percent: number, total: number | null | undefined): { done: number; total: number } | null =>
+  total && total > 0 ? { done: Math.round((total * percent) / 100 / MB), total: Math.round(total / MB) } : null
+
 export function updateTexts(ui: UpdateUi, status: UpdateStatus | null, t: TFunction, ctx: TextContext = {}): UpdateTexts {
   const tooltip = tooltipText(ui, t)
   const hint = ui.tooltip === 'info' ? '' : tooltip.replace(/^Info · /, '')
@@ -122,5 +127,34 @@ export function updateTexts(ui: UpdateUi, status: UpdateStatus | null, t: TFunct
       }
     case 'rollback-failed':
       return { ...base, status: t('updates.status.rollbackFailed'), detail: t('updates.detail.rollbackFailed') }
+
+    // ── Windows program ──
+    case 'unsupported':
+      return { ...base, status: t(ui.desktop?.unsupportedReason === 'dev' ? 'updates.status.unsupportedDev' : 'updates.status.unsupportedNotInstalled'), detail: '' }
+    case 'available-desktop': {
+      const total = ui.desktop?.bytesTotal
+      return { ...base, status: t('updates.status.available', { version }), detail: [total ? t('updates.detail.desktopSize', { size: Math.round(total / MB) }) : '', t('updates.detail.desktopBackground')].filter(Boolean).join(' ') }
+    }
+    case 'downloading': {
+      const size = loaded(ui.progress ?? 0, ui.desktop?.bytesTotal)
+      return {
+        ...base,
+        status: t('updates.status.downloading', { percent: ui.progress ?? 0 }),
+        detail: [size ? t('updates.detail.desktopLoaded', size) : '', t('updates.detail.desktopUsable')].filter(Boolean).join(' '),
+      }
+    }
+    case 'verifying':
+      return { ...base, status: t('updates.status.verifying'), detail: t('updates.detail.desktopVerifying') }
+    case 'ready':
+    case 'scheduled': {
+      const newer = ui.desktop?.newerFailed
+      return {
+        ...base,
+        status: t(ui.state === 'ready' ? 'updates.status.ready' : 'updates.status.scheduled', { version }),
+        detail: [t(ui.state === 'ready' ? 'updates.detail.desktopReady' : 'updates.detail.desktopScheduled'), newer ? t('updates.detail.desktopNewerFailed', { version: newer.version }) : ''].filter(Boolean).join(' '),
+      }
+    }
+    case 'download-failed':
+      return { ...base, status: t('updates.status.downloadFailed', { code }), detail: firstSentence(ui.error?.message ?? '') }
   }
 }

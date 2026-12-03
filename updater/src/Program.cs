@@ -21,6 +21,7 @@ namespace Klarix.Updater;
 //   healthcheck    exit 0 when the heartbeat file is fresh (Docker HEALTHCHECK)
 //   probe-reboot   exit 10 when the host's /run (mounted at /hostrun) flags a pending reboot, else 0
 //   self-replace   helper of the self-update (started by the updater itself, see SelfUpdate)
+//   db <verb> ...  helper for the app's SQLite file (started by the updater itself, see SqliteFileStore and DataCommand)
 public static class Program
 {
     public static async Task<int> Main(string[] args)
@@ -36,6 +37,7 @@ public static class Program
                 "healthcheck" when rest.Count == 0 => HealthCheck(new LocalFileSystem(), options, DateTime.UtcNow),
                 "probe-reboot" when rest.Count == 0 => ProbeReboot(options.HostRunMount),
                 "self-replace" => await SelfReplaceAsync(options, rest).ConfigureAwait(false),
+                "db" => DataCommand.Run(rest, new SqliteFiles(DataMounts.HelperDataDir, DataMounts.HelperBackupDir), Console.Out),
                 _ => Usage(),
             };
         }
@@ -49,7 +51,7 @@ public static class Program
 
     private static int Usage()
     {
-        Console.Error.WriteLine(RunLog.Prefix + "Aufruf: klarix-updater [run | healthcheck | probe-reboot | self-replace ...]");
+        Console.Error.WriteLine(RunLog.Prefix + "Aufruf: klarix-updater [run | healthcheck | probe-reboot | self-replace ... | db ...]");
         return 2;
     }
 
@@ -61,10 +63,11 @@ public static class Program
         var log = new RunLog(fs, clock, options, stdout);
         var handler = new SocketsHttpHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 3, UseCookies = false, UseProxy = false };
         var probeHandler = new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false };
+        var docker = new DockerCli(runner, options.DockerEnvironment);
         return new UpdaterServices(
             options,
-            new DockerCli(runner, options.DockerEnvironment),
-            new PgTools(runner, options.DatabaseEnvironment, options.MaintenanceDatabase),
+            docker,
+            new SqliteFileStore(docker, options),
             new ReleaseSource(handler, options.ApiBase, options.Repository),
             new AppProbe(probeHandler, options.AppService, options.AppPort),
             fs, clock, log, Environment.MachineName, ReadIdentity);

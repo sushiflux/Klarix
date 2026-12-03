@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useMemo } from 'react'
 import { extractApiError, isApiCode, type ApiError } from '../../api/errors'
 import { clearStepUp, getStepUpToken } from '../../api/stepUp'
 import { useEnsureStepUp } from './useConfirm'
@@ -17,22 +17,22 @@ export const isStepUpCancelled = (err: unknown) => isApiCode(err, STEP_UP_CANCEL
  */
 export function useStepUp() {
   const ensure = useEnsureStepUp()
-
-  const run = useCallback(
-    async <T,>(fn: () => Promise<T>): Promise<T> => {
-      const cancelled = (): ApiError => ({ code: STEP_UP_CANCELLED, message: 'Step-up cancelled.' })
-      if (!getStepUpToken() && !(await ensure())) throw cancelled()
-      try {
-        return await fn()
-      } catch (e) {
-        if (extractApiError(e).code !== 'auth.step_up_required') throw e
-        clearStepUp()
-        if (!(await ensure())) throw cancelled()
-        return fn()
-      }
-    },
-    [ensure],
-  )
-
+  const run = useMemo(() => createStepUpRun(ensure), [ensure])
   return { run }
+}
+
+/** The logic of `run` without React: `ensure` opens the dialog and resolves with whether the user confirmed. */
+export function createStepUpRun(ensure: () => Promise<boolean>) {
+  return async <T,>(fn: () => Promise<T>): Promise<T> => {
+    const cancelled = (): ApiError => ({ code: STEP_UP_CANCELLED, message: 'Step-up cancelled.' })
+    if (!getStepUpToken() && !(await ensure())) throw cancelled()
+    try {
+      return await fn()
+    } catch (e) {
+      if (extractApiError(e).code !== 'auth.step_up_required') throw e
+      clearStepUp()
+      if (!(await ensure())) throw cancelled()
+      return fn()
+    }
+  }
 }

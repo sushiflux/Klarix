@@ -82,7 +82,7 @@ test.describe('account on savings goals and loans: lists and shared selection', 
     await expect(goalCard(page, 'Ziel Giro E2E')).toHaveCount(0)
 
     await bar(page).getByRole('radio', { name: 'Alle Konten' }).click()
-    expect(accountParam(page)).toBe('all')
+    await expect.poll(() => accountParam(page)).toBe('all')
     await expect(page.locator('.cl-goal-card')).toHaveCount(3)
 
     // the choice follows through the sidebar (links without any parameter): loans show everything under "Alle Konten"

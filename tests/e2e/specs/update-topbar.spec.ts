@@ -2,6 +2,7 @@
 // The "i" carries the update mark; the button of the page on display gets aria-current and a thin accent line. On the phone "?" and "i" stand side
 // by side and the manual stays hidden. The mark never changes the size or place of anything ("nothing moves"), in both languages and at 360 px.
 import type { Page } from '@playwright/test'
+import { fontsLoaded } from '../support/layout.ts'
 import { DEMO_STATES, TEXTS, demoPath } from '../support/update.ts'
 import { expect, test } from '../support/test.ts'
 
@@ -14,6 +15,10 @@ const group = (page: Page) => bar(page).locator('.cl-usergroup')
 
 interface Box { x: number; y: number; w: number; h: number }
 const boxOf = async (locator: ReturnType<Page['locator']>): Promise<Box> => {
+  // The buttons sit to the left of the user group, which the bar draws only once the signed-in user is known: measure with the group in place and in the
+  // final font (the places of the buttons depend on the width of the user name)
+  await expect(group(locator.page())).toBeVisible()
+  await fontsLoaded(locator.page())
   const b = await locator.boundingBox()
   if (!b) throw new Error('not visible')
   return { x: b.x, y: b.y, w: b.width, h: b.height }

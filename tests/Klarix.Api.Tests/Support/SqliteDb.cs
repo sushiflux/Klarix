@@ -1,30 +1,32 @@
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
+using Klarix.Api.Data.Sqlite;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Klarix.Api.Tests.Support;
 
-// The production model on an in-memory SQLite database, for code that only needs plain relational
-// behaviour (ownership checks, "What's new" bookkeeping). Anything PostgreSQL-specific (serializable
-// transactions, jsonb, xmin) is NOT covered by this; those paths need the PostgreSQL test host.
-public sealed class SqliteTestDbContext(DbContextOptions<SqliteTestDbContext> options) : AppDbContext(options);
-
+// The production context (SqliteAppDbContext) on an in-memory SQLite database, created by the real migrations, so service
+// tests run on the schema the app runs on and with the amount rounding of AppDbContext. Foreign keys are on, as in the app.
+// For the whole app on a real file (WAL, pragmas, start sequence) use KlarixApp.
 public sealed class SqliteDb : IDisposable
 {
-    private readonly SqliteConnection _connection = new("DataSource=:memory:");
+    private readonly SqliteConnection _connection = new("Data Source=:memory:;Foreign Keys=True");
 
     public SqliteDb()
     {
         _connection.Open();
         using var db = Create();
-        db.Database.EnsureCreated();
+        db.Database.Migrate();
     }
 
     public AppDbContext Create() => Create([]);
 
     public AppDbContext Create(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors) =>
-        new SqliteTestDbContext(new DbContextOptionsBuilder<SqliteTestDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
+        new SqliteAppDbContext(new DbContextOptionsBuilder<SqliteAppDbContext>()
+            .UseSqlite(_connection, SqliteConnections.ConfigureProvider)
+            .AddInterceptors(interceptors)
+            .Options);
 
     public IDbContextFactory<AppDbContext> Factory => new ContextFactory(this);
 

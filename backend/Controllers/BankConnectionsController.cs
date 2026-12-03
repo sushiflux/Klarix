@@ -57,8 +57,9 @@ public class BankConnectionsController(
                     bca.IsActive,
                 }),
             })
-            .OrderBy(bc => bc.BankName)
             .ToListAsync();
+        // Sorted in memory: SQLite would sort names by bytes (see TextOrder).
+        rows = rows.OrderBy(bc => bc.BankName, TextOrder.Comparer).ThenBy(bc => bc.Id).ToList();
 
         // The last failure is stored in both languages when it happens; the one of this request is
         // returned as "lastError". Failures stored before the English text existed stay German.

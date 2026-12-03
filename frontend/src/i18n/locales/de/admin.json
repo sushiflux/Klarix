@@ -1,6 +1,7 @@
 {
   "hints": {
     "tabs": { "title": "Bereiche", "body": "Die App-Administration ist nach Themen geordnet. Der gewählte Bereich steht in der Adresse, ein Neuladen bringt dich zurück an dieselbe Stelle." },
+    "program": { "title": "Programm", "body": "Nur im Windows-Programm: Updates, Start mit Windows und der Ordner mit deinen Daten. Hier findest du auch die Datenbank und die Sicherungen." },
     "modules": { "title": "Module", "body": "Hier schaltest du Sparziele, Kredite und Budget für alle Benutzer dieser Installation ein oder aus." },
     "announcement": { "title": "Ankündigungs-Banner", "body": "Ein kurzer Hinweis, den alle angemeldeten Benutzer über der Seite sehen, zum Beispiel für Wartungsarbeiten." },
     "policy": { "title": "Passwort-Richtlinie", "body": "Mindestlänge und Zeichenarten für neue Passwörter. Die Regeln sehen Benutzer schon beim Tippen." },

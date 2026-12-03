@@ -3,21 +3,26 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using Klarix.Api.Data;
+using Klarix.Api.Data.Postgres;
+using Klarix.Api.Data.Sqlite;
 using Klarix.Api.Services;
 using Klarix.Api.Tests.Support;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
+using OtpNet;
 
 namespace Klarix.Api.Tests.Integration;
 
 // An installation that runs v2026.0.38 (the last release before the overhaul and the rename) is updated to this build.
 // The database is brought to exactly the schema of that release (its migration history is unchanged, the last migration
-// it knew is 20260826140324_AddRecurringTransactionEndDate), filled with data the way that release stored it, and then
-// the real app starts on it: the 17 newer migrations run, the credentials are re-encrypted, and the old browser session
-// (the refresh cookie under its old name) keeps working.
+// it knew is 20260826140324_AddRecurringTransactionEndDate) in PostgreSQL, filled with data the way that release stored it,
+// and then the real app starts with DB_* pointing at it: the newer PostgreSQL migrations run there, the data moves into
+// klarix.db (SQLite), the credentials are re-encrypted on SQLite, and sign-in, two-factor codes and the old browser session
+// (the refresh cookie under its old name) keep working.
 public sealed class V2026038App() : KlarixApp(new()
 {
     ["Encryption:Key"] = V2026038App.EncryptionKey,
@@ -59,27 +64,78 @@ public sealed class V2026038App() : KlarixApp(new()
         return Convert.ToBase64String(aes.IV.Concat(cipher).ToArray());
     }
 
-    protected override async Task BeforeStartAsync(NpgsqlConnectionStringBuilder server, string database)
-    {
-        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+    // The PostgreSQL database of the old installation (only with KLARIX_TEST_PG). Never printed: it holds a password.
+    private string? _database;
+    private string? _target;
 
+    protected override async Task<IReadOnlyDictionary<string, string>> BeforeStartAsync(string dataPath)
+    {
+        // Without a server the app starts on a new SQLite file; every test skips (or fails in CI) through PgTest.Require().
+        if (string.IsNullOrWhiteSpace(PgTest.ConnectionString)) return new Dictionary<string, string>();
+        PostgresSession.EnsureSwitch();
+
+        var server = new NpgsqlConnectionStringBuilder(PgTest.ConnectionString);
+        _database = "klarix_test_" + Guid.NewGuid().ToString("N")[..12];
         var admin = new NpgsqlConnectionStringBuilder(server.ConnectionString) { Database = "postgres", Pooling = false };
         await using (var conn = new NpgsqlConnection(admin.ConnectionString))
         {
             await conn.OpenAsync();
-            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{database}\"", conn);
+            await using var create = new NpgsqlCommand($"CREATE DATABASE \"{_database}\"", conn);
             await create.ExecuteNonQueryAsync();
         }
 
-        var target = new NpgsqlConnectionStringBuilder(server.ConnectionString) { Database = database, Pooling = false }.ConnectionString;
+        _target = new NpgsqlConnectionStringBuilder(server.ConnectionString) { Database = _database, Pooling = false }.ConnectionString;
 
         // Exactly the schema of that release, through the migrations it shipped.
-        var options = new DbContextOptionsBuilder<PostgresAppDbContext>().UseNpgsql(target).Options;
+        var options = new DbContextOptionsBuilder<PostgresAppDbContext>().UseNpgsql(_target).Options;
         await using (var db = new PostgresAppDbContext(options))
             await db.GetService<IMigrator>().MigrateAsync(LastMigrationOfThatRelease);
 
-        await using var c = new NpgsqlConnection(target);
-        await c.OpenAsync();
+        await using (var c = new NpgsqlConnection(_target))
+        {
+            await c.OpenAsync();
+            await FillAsync(c);
+        }
+
+        // The new app starts with DB_* of the old installation: the newer PostgreSQL migrations run, then the move to SQLite.
+        return new Dictionary<string, string>
+        {
+            ["DB_HOST"] = server.Host ?? "127.0.0.1",
+            ["DB_PORT"] = server.Port.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["DB_NAME"] = _database,
+            ["DB_USER"] = server.Username ?? "postgres",
+            ["DB_PASSWORD"] = server.Password ?? "",
+        };
+    }
+
+    protected override async Task AfterStopAsync()
+    {
+        if (_database is null || PgTest.ConnectionString is not { } connection) return;
+        var admin = new NpgsqlConnectionStringBuilder(connection) { Database = "postgres", Pooling = false };
+        await using var conn = new NpgsqlConnection(admin.ConnectionString);
+        await conn.OpenAsync();
+        await using var drop = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{_database}\" WITH (FORCE)", conn);
+        await drop.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Every PostgreSQL migration this build ships (read from the assembly, no connection is opened).</summary>
+    public static IReadOnlyList<string> PostgresMigrations()
+    {
+        using var db = new PostgresAppDbContext(new DbContextOptionsBuilder<PostgresAppDbContext>().UseNpgsql("Host=127.0.0.1").Options);
+        return db.Database.GetMigrations().ToList();
+    }
+
+    /// <summary>The first column of the first row in the PostgreSQL database of the old installation.</summary>
+    public async Task<object?> PostgresScalarAsync(string sql)
+    {
+        await using var conn = new NpgsqlConnection(_target ?? throw new InvalidOperationException("no PostgreSQL source"));
+        await conn.OpenAsync(TestContext.Current.CancellationToken);
+        await using var cmd = new NpgsqlCommand(sql, conn);
+        return await cmd.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task FillAsync(NpgsqlConnection c)
+    {
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(Password);
 
         AdminId = await Insert(c, "Users", ("Username", AdminName), ("DisplayName", "Anna"), ("Email", ""), ("PasswordHash", passwordHash),
@@ -145,23 +201,46 @@ public sealed class V2026038App() : KlarixApp(new()
     }
 }
 
+// In the CI job postgres-import (filter Category=PostgresImport) against PostgreSQL 17 and 19.
+[Trait("Category", "PostgresImport")]
 public class UpgradeFromV2026038Tests(V2026038App app) : IClassFixture<V2026038App>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    private static string Totp(string base32) => new Totp(Base32Encoding.ToBytes(base32)).ComputeTotp(DateTime.UtcNow);
+
+    private ImportRecord? Record()
+    {
+        using var connection = new SqliteConnection(SqliteConnections.Maintenance(app.DatabaseFile, SqliteOpenMode.ReadWrite));
+        connection.Open();
+        return ImportRecord.ReadAsync(connection, Ct).GetAwaiter().GetResult().Record;
+    }
+
     [Fact]
-    public async Task The_start_runs_every_newer_migration_and_leaves_no_pending_one()
+    public async Task PostgreSQL_gets_every_newer_migration_first_and_the_new_file_starts_at_InitialCreate()
     {
         PgTest.Require();
-        await using var db = app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
-        var all = db.Database.GetMigrations().ToList();
-        Assert.Contains(V2026038App.LastMigrationOfThatRelease, all);
-        Assert.True(all.Count > all.IndexOf(V2026038App.LastMigrationOfThatRelease) + 1, "this build has migrations newer than v2026.0.38");
+        var postgres = V2026038App.PostgresMigrations().ToList();
+        var newer = postgres.Count - postgres.IndexOf(V2026038App.LastMigrationOfThatRelease) - 1;
+        Assert.True(newer > 0, "this build has PostgreSQL migrations newer than v2026.0.38");
 
+        // PostgreSQL: the open migrations ran there (before the copy), each exactly once.
+        Assert.Equal((long)postgres.Count, await app.PostgresScalarAsync("SELECT COUNT(*) FROM \"__EFMigrationsHistory\""));
+        Assert.Equal(postgres.Last(), await app.PostgresScalarAsync("SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\" DESC LIMIT 1"));
+
+        // SQLite: exactly InitialCreate, nothing pending.
+        Assert.Equal(1L, await app.ScalarAsync("SELECT COUNT(*) FROM \"__EFMigrationsHistory\""));
+        Assert.Equal(ImportSchema.InitialCreateMigrationId, await app.ScalarAsync("SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\""));
+        await using var db = app.Services.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext();
         Assert.Empty(await db.Database.GetPendingMigrationsAsync(Ct));
-        Assert.Equal(all.Last(), await app.ScalarAsync("SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\" DESC LIMIT 1"));
-        // The history rows of the old release are the same rows, no migration ran twice.
-        Assert.Equal((long)all.Count, await app.ScalarAsync("SELECT COUNT(*) FROM \"__EFMigrationsHistory\""));
+
+        // The record and the marker say where the data came from.
+        var record = Record();
+        Assert.NotNull(record);
+        Assert.Equal(newer, record.PostgresMigrationsRun);
+        Assert.Equal(postgres.Last(), record.PostgresLastMigration);
+        Assert.Equal(ImportSchema.Tables.Count, record.Tables.Count);
+        Assert.Equal(DatabaseMarker.KindImport, DatabaseMarker.Read(Path.Combine(app.DataPath, DatabaseLocation.MarkerFileName))?.Kind);
     }
 
     [Fact]
@@ -176,12 +255,14 @@ public class UpgradeFromV2026038Tests(V2026038App app) : IClassFixture<V2026038A
         // 3 personal accounts + the shared account that now belongs to its owner.
         Assert.Equal(4L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Accounts\""));
         Assert.Equal(3L, await app.ScalarAsync($"SELECT COUNT(*) FROM \"Accounts\" WHERE \"UserId\" = {app.AdminId}"));
-        Assert.Equal(1L, await app.ScalarAsync($"SELECT COUNT(*) FROM \"Accounts\" WHERE \"UserId\" = {app.AdminId} AND \"Name\" = 'Haushalt' AND \"CurrentBalance\" = 321"));
+        // Amounts are stored as text in SQLite; the value counts, not its spelling.
+        var balance = (string)(await app.ScalarAsync($"SELECT \"CurrentBalance\" FROM \"Accounts\" WHERE \"UserId\" = {app.AdminId} AND \"Name\" = 'Haushalt'"))!;
+        Assert.Equal(321m, decimal.Parse(balance, System.Globalization.CultureInfo.InvariantCulture));
 
         // 3 own transactions + the 2 of the shared account.
         Assert.Equal(5L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Transactions\""));
         Assert.Equal(2L, await app.ScalarAsync("SELECT COUNT(*) FROM \"Transactions\" t JOIN \"Accounts\" a ON a.\"Id\" = t.\"AccountId\" WHERE a.\"Name\" = 'Haushalt'"));
-        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM information_schema.tables WHERE table_name IN ('SharedAccounts', 'SharedAccountMembers', 'SharedAccountTransactions')"));
+        Assert.Equal(0L, await app.ScalarAsync("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('SharedAccounts', 'SharedAccountMembers', 'SharedAccountTransactions')"));
     }
 
     [Fact]
@@ -238,6 +319,23 @@ public class UpgradeFromV2026038Tests(V2026038App app) : IClassFixture<V2026038A
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(name, (await response.JsonAsync()).GetProperty("username").GetString());
         }
+    }
+
+    [Fact]
+    public async Task The_moved_TOTP_secret_still_signs_in_with_a_code()
+    {
+        PgTest.Require();
+        using var client = app.Client();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { username = V2026038App.Member, password = V2026038App.Password }, Ct);
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var body = await login.JsonAsync();
+        Assert.True(body.GetProperty("twoFactorRequired").GetBoolean());
+
+        var verify = await client.PostAsJsonAsync("/api/auth/login/verify-2fa",
+            new { twoFactorToken = body.GetProperty("twoFactorToken").GetString(), code = Totp(V2026038App.TotpSecret) }, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, verify.StatusCode);
+        Assert.False(string.IsNullOrEmpty((await verify.JsonAsync()).GetProperty("token").GetString()));
     }
 
     [Fact]

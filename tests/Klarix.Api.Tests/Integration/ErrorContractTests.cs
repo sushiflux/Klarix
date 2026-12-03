@@ -16,7 +16,6 @@ public class ErrorContractTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_account_lockout_of_the_login_answers_429_with_Retry_After_of_the_lockout_time()
     {
-        PgTest.Require();
         var ghost = NewName("retryghost");
         var ip = KlarixApp.RandomIp();
         using var client = app.Client(remoteIp: ip);
@@ -39,7 +38,6 @@ public class ErrorContractTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_lockout_of_the_own_password_change_answers_429_with_Retry_After()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("pwlock");
         await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -58,7 +56,6 @@ public class ErrorContractTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task An_administrator_deleting_the_own_account_gets_409_user_self_delete()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var self = await ApiHelpers.LoginAsync(app, KlarixApp.AdminUser, KlarixApp.AdminPassword);
         using var client = app.Client(bearer: admin);

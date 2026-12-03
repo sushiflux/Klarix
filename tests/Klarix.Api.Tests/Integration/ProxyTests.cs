@@ -27,7 +27,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [InlineData("evillan.example.net", HttpStatusCode.BadRequest)]
     public async Task Only_listed_host_names_localhost_and_ip_addresses_are_served(string host, HttpStatusCode expected)
     {
-        PgTest.Require();
         using var client = app.Client();
         var response = await client.GetAsync($"http://{host}/api/app-settings/public", Ct);
 
@@ -61,7 +60,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [Fact]
     public async Task A_client_that_is_not_a_trusted_proxy_cannot_choose_its_address_with_X_Forwarded_For()
     {
-        PgTest.Require();
         // Different spoofed addresses every time: if they were honoured, the limit would never trigger.
         Assert.True(await EleventhIsLimitedAsync("203.0.113.9", i => $"198.51.100.{i + 1}"));
     }
@@ -72,7 +70,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [InlineData("127.0.0.1")]    // loopback is always trusted
     public async Task A_trusted_proxy_gives_every_forwarded_client_its_own_limit(string proxy)
     {
-        PgTest.Require();
         var run = Interlocked.Increment(ref _n);
         Assert.False(await EleventhIsLimitedAsync(proxy, i => $"198.51.{run % 200}.{i + 1}"));
     }
@@ -82,7 +79,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [InlineData("10.9.3.4")]
     public async Task A_trusted_proxy_still_limits_one_forwarded_client_that_keeps_trying(string proxy)
     {
-        PgTest.Require();
         var client = $"198.51.100.{Interlocked.Increment(ref _n) % 200 + 1}";
         Assert.True(await EleventhIsLimitedAsync(proxy, _ => client));
     }
@@ -90,7 +86,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [Fact]
     public async Task An_address_just_outside_the_trusted_range_is_not_trusted()
     {
-        PgTest.Require();
         Assert.True(await EleventhIsLimitedAsync("10.10.0.1", i => $"198.51.100.{i + 1}"));
         Assert.True(await EleventhIsLimitedAsync("192.0.2.6", i => $"198.51.100.{i + 1}"));
     }
@@ -98,7 +93,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [Fact]
     public async Task Only_the_last_forwarded_hop_counts_a_client_cannot_prepend_a_fake_address()
     {
-        PgTest.Require();
         // ForwardLimit is 1: the entry the trusted proxy appended is the client, whatever came before it.
         var real = $"198.51.100.{Interlocked.Increment(ref _n) % 200 + 1}";
         Assert.True(await EleventhIsLimitedAsync("192.0.2.5", i => $"1.1.1.{i + 1}, {real}"));
@@ -107,7 +101,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [Fact]
     public async Task IPv6_clients_of_one_slash_64_share_one_limit_other_prefixes_do_not()
     {
-        PgTest.Require();
         var prefix = Interlocked.Increment(ref _n) % 1000;
         Assert.True(await EleventhIsLimitedAsync("192.0.2.5", i => $"2001:db8:{prefix}:1::{i + 1}"));               // same /64, rotating suffix
         Assert.False(await EleventhIsLimitedAsync("192.0.2.5", i => $"2001:db8:{prefix + 1000}:{i + 1}::1"));       // a new /64 each time
@@ -116,7 +109,6 @@ public class ProxyTests(ProxiedApp app) : IClassFixture<ProxiedApp>
     [Fact]
     public async Task The_forwarded_scheme_is_honoured_from_a_trusted_proxy_only_it_decides_the_Secure_flag_of_the_cookie()
     {
-        PgTest.Require();
         await app.AdminTokenAsync();   // creates the first administrator (setup code from the data folder)
 
         async Task<string?> CookieFor(string peer, string? proto)

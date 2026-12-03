@@ -9,6 +9,8 @@ import Tip from './Tip'
 import { useHelper } from '../helper/useHelper'
 import { manualHref } from '../helper/helperConfig'
 import { useLanguage } from '../../hooks/useLanguage'
+import { useEdition } from '../../desktop/editionState'
+import WindowControls from '../../desktop/WindowControls'
 
 // The page of the "i": Settings, tab "Hilfe und Info" (version, update slot for administrators, help, licences)
 const INFO_PATH = '/profile'
@@ -27,6 +29,7 @@ interface Props {
 export default function TopBar({ showMenuButton, drawerOpen, onMenu }: Props) {
   const { t } = useTranslation('frame')
   const { user } = useAuth()
+  const { desktop } = useEdition()
   const helper = useHelper()
   const { language } = useLanguage()
   const manual = manualHref(helper.screen, language)
@@ -34,7 +37,7 @@ export default function TopBar({ showMenuButton, drawerOpen, onMenu }: Props) {
   const onInfoPage = pathname === INFO_PATH && new URLSearchParams(search).get('tab') === 'help'
 
   return (
-    <header className="cl-topbar z-30 flex h-(--topbar-h) shrink-0 items-center gap-2 p-[0_0.75rem_0_1rem] [background:var(--c-topbar-bg)] [border-bottom:1px_solid_var(--c-border)] leicht:[background:var(--c-topbar-bg)] leicht:[border-bottom-color:transparent] to-600:p-[0_0.5rem]">
+    <header className={'cl-topbar z-30 flex h-(--topbar-h) shrink-0 items-center gap-2 ' + (desktop ? 'to-600:gap-1 ' : '') + '[background:var(--c-topbar-bg)] [border-bottom:1px_solid_var(--c-border)] leicht:[background:var(--c-topbar-bg)] leicht:[border-bottom-color:transparent] ' + (desktop ? 'p-[0_0_0_1rem] to-600:p-[0_0_0_0.5rem]' : 'p-[0_0.75rem_0_1rem] to-600:p-[0_0.5rem]')}>
       {showMenuButton && (
         <button type="button" className="cl-icon-btn cl-topbtn" onClick={onMenu} aria-label={t('topbar.menu')}
           aria-expanded={drawerOpen} aria-controls="cl-sidebar">
@@ -69,6 +72,8 @@ export default function TopBar({ showMenuButton, drawerOpen, onMenu }: Props) {
         )}
         <UserMenu />
       </div>
+      {/* Windows program: the bar is the title bar, the window buttons close it at the right edge */}
+      {desktop && <WindowControls />}
     </header>
   )
 }

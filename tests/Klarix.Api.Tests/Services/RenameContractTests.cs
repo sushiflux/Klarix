@@ -1,4 +1,5 @@
 using Klarix.Api.Data;
+using Klarix.Api.Data.Postgres;
 using Klarix.Api.Services;
 using Klarix.Api.Tests.Support;
 using Npgsql;
@@ -9,31 +10,42 @@ namespace Klarix.Api.Tests.Services;
 // RenameTransitionTests, the old names are literals on purpose: they are what installations in the field carry.
 public class RenameContractTests
 {
-    // ---------- database name ----------
+    // ---------- database name (the one-time move from PostgreSQL) ----------
 
     [Fact]
     public void Without_DB_NAME_the_database_keeps_its_original_name()
     {
-        // Installations that never set DB_NAME keep their data in this database, and the start would create a missing
-        // one: a changed default would silently open an empty database.
-        var connection = PostgresConnection.FromSettings(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_USER", "u"), ("DB_PASSWORD", "p")));
+        // Installations that never set DB_NAME keep their data in this database; a changed default would look for the data
+        // of the move in the wrong (or a missing) database.
+        var settings = ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_USER", "u"), ("DB_PASSWORD", "p")));
 
-        Assert.NotNull(connection);
-        Assert.Equal(LegacyNames.LegacyDefaultDatabaseName, new NpgsqlConnectionStringBuilder(connection).Database);
+        Assert.NotNull(settings);
+        Assert.Equal(LegacyNames.LegacyDefaultDatabaseName, new NpgsqlConnectionStringBuilder(PostgresConnection.Build(settings, 15)).Database);
+    }
+
+    [Fact]
+    public void An_empty_DB_NAME_counts_as_not_set()
+    {
+        // Unraid passes an empty template field as an empty variable.
+        var settings = ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_NAME", ""), ("DB_PORT", " ")));
+
+        Assert.Equal(LegacyNames.LegacyDefaultDatabaseName, settings!.Database);
+        Assert.Equal(5432, settings.Port);
     }
 
     [Fact]
     public void DB_NAME_wins_over_the_default()
     {
-        var connection = PostgresConnection.FromSettings(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_NAME", "klarix")));
+        var settings = ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_NAME", "klarix")));
 
-        Assert.Equal("klarix", new NpgsqlConnectionStringBuilder(connection).Database);
+        Assert.Equal("klarix", new NpgsqlConnectionStringBuilder(PostgresConnection.Build(settings!, 15)).Database);
     }
 
     [Fact]
-    public void Without_DB_HOST_the_connection_comes_from_the_connection_string_setting()
+    public void Without_DB_HOST_there_is_nothing_to_move()
     {
-        Assert.Null(PostgresConnection.FromSettings(TestConfig.Of(("DB_NAME", "klarix"))));
+        Assert.Null(ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_NAME", "klarix"))));
+        Assert.Null(ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_HOST", "  "))));
     }
 
     [Theory]
@@ -43,18 +55,18 @@ public class RenameContractTests
     [InlineData("-5")]
     public void An_invalid_DB_PORT_is_refused_with_its_value(string port)
     {
-        var ex = Assert.Throws<InvalidOperationException>(() =>
-            PostgresConnection.FromSettings(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_PORT", port))));
+        var ex = Assert.Throws<ImportFailure>(() =>
+            ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_PORT", port))));
 
-        Assert.Contains(port, ex.Message);
+        Assert.Contains(port, ex.Cause);
     }
 
     [Fact]
     public void A_password_with_special_characters_stays_one_value()
     {
-        var connection = PostgresConnection.FromSettings(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_PASSWORD", "a;b=c\"d' Database=other")));
+        var settings = ImportSourceSettings.FromConfiguration(TestConfig.Of(("DB_HOST", "db.internal"), ("DB_PASSWORD", "a;b=c\"d' Database=other")));
 
-        var parsed = new NpgsqlConnectionStringBuilder(connection);
+        var parsed = new NpgsqlConnectionStringBuilder(PostgresConnection.Build(settings!, 15));
         Assert.Equal("a;b=c\"d' Database=other", parsed.Password);
         Assert.Equal(LegacyNames.LegacyDefaultDatabaseName, parsed.Database);
     }
@@ -108,26 +120,5 @@ public class RenameContractTests
 
         // Nothing there yet: the new name is the answer (the start then reports a missing frontend as before).
         Assert.Equal(Path.Combine(root.Path, "klarix-frontend"), FrontendFolder.Resolve(backend));
-    }
-
-    [Fact]
-    public void An_installation_that_only_has_the_old_frontend_folder_keeps_using_it()
-    {
-        using var root = new TempDir();
-        var backend = Directory.CreateDirectory(Path.Combine(root.Path, "backend")).FullName;
-        var old = Directory.CreateDirectory(Path.Combine(root.Path, LegacyNames.LegacyFrontendFolder)).FullName;
-
-        Assert.Equal(old, FrontendFolder.Resolve(backend));
-    }
-
-    [Fact]
-    public void When_both_frontend_folders_exist_the_new_one_wins()
-    {
-        using var root = new TempDir();
-        var backend = Directory.CreateDirectory(Path.Combine(root.Path, "backend")).FullName;
-        Directory.CreateDirectory(Path.Combine(root.Path, LegacyNames.LegacyFrontendFolder));
-        var current = Directory.CreateDirectory(Path.Combine(root.Path, "klarix-frontend")).FullName;
-
-        Assert.Equal(current, FrontendFolder.Resolve(backend));
     }
 }

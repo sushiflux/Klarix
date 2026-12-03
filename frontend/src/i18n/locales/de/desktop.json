@@ -1,0 +1,32 @@
+{
+  "window": {
+    "group": "Fenster",
+    "minimize": "Minimieren",
+    "maximize": "Maximieren",
+    "restore": "Verkleinern",
+    "close": "Schließen"
+  },
+  "program": {
+    "updatesTitle": "Updates",
+    "updatesSub": "Wie das Programm nach neuen Versionen sucht. Der Kanal ist durch das Setup festgelegt.",
+    "startTitle": "Start",
+    "startSub": "Wann Klarix auf diesem PC startet.",
+    "autostart": "Mit Windows starten",
+    "autostartSub": "Klarix startet nach der Anmeldung bei Windows minimiert in der Taskleiste.",
+    "autostartBlocked": "In den Windows-Einstellungen unter Autostart ausgeschaltet.",
+    "autostartOpenSettings": "Windows-Einstellungen öffnen",
+    "autostartUnsupportedDev": "In einer Entwicklungsversion nicht verfügbar.",
+    "autostartUnsupportedNotInstalled": "Diese Kopie wurde nicht mit dem Setup installiert, darum kann sie nicht mit Windows starten.",
+    "autostartFailed": "„Mit Windows starten“ konnte nicht geändert werden",
+    "loadFailed": "Die Programm-Einstellungen konnten nicht geladen werden",
+    "dataTitle": "Daten",
+    "dataSub": "Wo Klarix auf diesem PC seine Daten und Protokolle ablegt.",
+    "dataFolder": "Datenordner",
+    "logFolder": "Protokollordner",
+    "openData": "Datenordner öffnen",
+    "openLogs": "Protokolle öffnen",
+    "dataKept": "Beim Deinstallieren bleibt dieser Ordner erhalten.",
+    "openFailed": "Der Ordner konnte nicht geöffnet werden",
+    "opened": "Geöffnet."
+  }
+}

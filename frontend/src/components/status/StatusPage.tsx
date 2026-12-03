@@ -3,6 +3,8 @@ import { motion, type Variants } from 'motion/react'
 import { Compass, Hourglass, LockKey, ProhibitInset, WarningOctagon, Wrench, WifiSlash } from '@phosphor-icons/react'
 import type { IconProps } from '@phosphor-icons/react'
 import i18n from '../../i18n'
+import DesktopFrameStrip from '../../desktop/DesktopFrameStrip'
+import { ENGLISH_WINDOW_LABELS } from '../../desktop/windowLabels'
 
 export type StatusCode = 401 | 403 | 404 | 429 | 500 | 503 | 'offline'
 
@@ -47,6 +49,8 @@ export default function StatusPage({ code, message, onRetry, primary, fullscreen
 
   return (
     <section className={`cl-status ${fullscreen ? 'cl-status--full' : ''}`} data-code={String(code)} aria-labelledby="cl-status-title">
+      {/* Full-page screens have no top bar: in the Windows program the strip is the window frame (always English like the page) */}
+      {fullscreen && <DesktopFrameStrip labels={ENGLISH_WINDOW_LABELS} />}
       <div className="cl-status-glow" aria-hidden />
       <motion.div className="cl-status-card" variants={container} initial="hidden" animate="show">
         <motion.div className="cl-status-icon" variants={item} aria-hidden>

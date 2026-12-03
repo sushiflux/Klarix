@@ -124,7 +124,6 @@ describe('updateTexts: hint, status line, detail, main action, check reason', ()
   it.each([
     ['docker', { platform: 'docker', command: 'c', install: { mode: 'manual' } }, 'Installation von Hand, Schritte im Fenster', 'Install by hand, steps in the window'],
     ['unraid', { platform: 'unraid', install: { mode: 'platform' } }, 'Über den Docker-Reiter von Unraid', 'Through the Docker tab of Unraid'],
-    ['windows', { platform: 'windows', install: { mode: 'platform' } }, 'Mit dem neuen Installer', 'With the new installer'],
     ['generic', { platform: 'other', install: { mode: 'none' } }, 'Installation von Hand, Schritte im Fenster', 'Install by hand, steps in the window'],
   ] as const)('available, manual (%s)', (_n, over, deText, enText) => {
     const st = offer(over as Partial<UpdateStatus>)
@@ -180,14 +179,14 @@ describe('updateTexts: hint, status line, detail, main action, check reason', ()
   })
 
   it('succeeded: version, time and the backup file; no main action', () => {
-    const r = run('succeeded', { finishedAt: new Date().toISOString(), backupFile: 'klarix-2031-05-01.dump' })
+    const r = run('succeeded', { finishedAt: new Date().toISOString(), backupFile: 'klarix-2031-05-01.db' })
     const ui = map({ status: status({ currentVersion: '2031.4.2' }), run: r })
     const d = texts(ui, de)
     expect(d.status).toBe('Aktualisiert auf 2031.4.2')
-    expect(d.detail).toMatch(/^heute, .+ · Sicherung klarix-2031-05-01\.dump$/)
+    expect(d.detail).toMatch(/^heute, .+ · Sicherung klarix-2031-05-01\.db$/)
     expect(d.main).toBe('')
     expect(texts(ui, en).status).toBe('Updated to 2031.4.2')
-    expect(texts(ui, en).detail).toMatch(/^today, .+ · backup klarix-2031-05-01\.dump$/)
+    expect(texts(ui, en).detail).toMatch(/^today, .+ · backup klarix-2031-05-01\.db$/)
   })
 
   it('check failed: code in the status line, only the first sentence in the detail, main "Details"', () => {
@@ -279,5 +278,58 @@ describe('access denied hint texts', () => {
     }
     expect(de('updates.manual.accessDenied')).toContain('Der Updater läuft möglicherweise einwandfrei.')
     expect(en('updates.manual.accessDenied')).toContain('The updater may be running fine.')
+  })
+})
+
+describe('Windows program: texts of the package states', () => {
+  const desk = (desktop: NonNullable<UpdateStatus['desktop']>, over: Partial<UpdateStatus> = {}): UpdateStatus =>
+    offer({ platform: 'windows-desktop', install: { mode: 'desktop' }, desktop, ...over })
+  const ui = (desktop: NonNullable<UpdateStatus['desktop']>) => map({ status: desk(desktop) })
+
+  it('tooltips in German as in the plan', () => {
+    expect(tooltipText(ui({ state: 'downloading', percent: 42 }), de)).toBe('Info · Update wird geladen 42 %')
+    expect(tooltipText(ui({ state: 'verifying', percent: 100 }), de)).toBe('Info · Update wird geprüft')
+    expect(tooltipText(ui({ state: 'ready' }), de)).toBe('Info · Update bereit')
+    expect(tooltipText(ui({ state: 'scheduled' }), de)).toBe('Info · Update wird beim Beenden installiert')
+    expect(tooltipText(ui({ state: 'failed', error: { code: 'update.desktop.download_failed', message: 'X.' } }), de)).toBe('Info · Update-Download fehlgeschlagen')
+  })
+
+  it('tooltips in English', () => {
+    expect(tooltipText(ui({ state: 'downloading', percent: 42 }), en)).toBe('Info · Downloading update 42 %')
+    expect(tooltipText(ui({ state: 'ready' }), en)).toBe('Info · Update ready')
+    expect(tooltipText(ui({ state: 'scheduled' }), en)).toBe('Info · Update will be installed on exit')
+  })
+
+  it('the unsupported card says one sentence per reason and has no detail line', () => {
+    for (const [l, t] of langs) {
+      const dev = updateTexts(ui({ state: 'unsupported', unsupportedReason: 'dev' }), null, t)
+      const copy = updateTexts(ui({ state: 'unsupported', unsupportedReason: 'not-installed' }), null, t)
+      expect(dev.status, l).not.toBe(copy.status)
+      expect(dev.detail, l).toBe('')
+      expect(copy.detail, l).toBe('')
+    }
+    expect(updateTexts(ui({ state: 'unsupported', unsupportedReason: 'dev' }), null, de).status).toBe('Entwicklungsversion: keine Updates.')
+  })
+
+  it('ready and scheduled name the version, and a failed newer download adds its hint', () => {
+    const ready = updateTexts(ui({ state: 'ready', version: '2031.4.2' }), null, de)
+    expect(ready.status).toContain('2031.4.2')
+    const withNewer = updateTexts(ui({ state: 'ready', version: '2031.4.2', newerFailed: { version: '2031.4.3', error: null } }), null, de)
+    expect(withNewer.detail).toContain('2031.4.3')
+    expect(ready.detail).not.toContain('2031.4.3')
+  })
+
+  it('downloading shows the percent in the status line', () => {
+    expect(updateTexts(ui({ state: 'downloading', percent: 42, bytesTotal: 74_448_896 }), null, de).status).toContain('42')
+  })
+
+  it('every desktop key exists in both languages (no key shown as text)', () => {
+    const keys = [
+      'updates.window.title.downloading', 'updates.window.title.ready', 'updates.window.title.scheduled', 'updates.window.title.download-failed',
+      'updates.window.installOnExit', 'updates.window.restartNow', 'updates.window.unschedule', 'updates.restart.title', 'updates.restart.discard',
+      'updates.restart.installOnExit', 'updates.restart.cancel', 'updates.restart.none', 'updates.error.restartFailed', 'updates.error.newerFailed',
+      'updates.main.restart', 'updates.main.unschedule', 'updates.main.retry',
+    ]
+    for (const [l, t] of langs) for (const k of keys) expect(t(k), `${l} ${k}`).not.toBe(k)
   })
 })

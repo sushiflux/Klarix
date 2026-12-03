@@ -10,8 +10,11 @@ import { currentLanguage } from '../../i18n'
 export const DEMO_MARKER = 'klarix-update-demo'
 
 export const DEMO_STATE_KEYS = [
-  'unknown', 'dev', 'checking', 'up-to-date', 'available', 'available-manual', 'available-unraid', 'available-windows',
+  'unknown', 'dev', 'checking', 'up-to-date', 'available', 'available-manual', 'available-unraid',
   'installing', 'restarting', 'succeeded', 'check-failed', 'not-installed', 'rolled-back', 'recovery-skipped', 'rollback-failed', 'updater-denied',
+  // Windows program (contract 4.3): every state of the package; the restart dialog opens with ?dialog=update-restart
+  'desktop-available', 'desktop-downloading', 'desktop-verifying', 'desktop-ready', 'desktop-ready-newer-failed', 'desktop-scheduled',
+  'desktop-failed', 'desktop-unsupported-dev', 'desktop-unsupported-installed',
 ] as const
 export type DemoStateKey = (typeof DEMO_STATE_KEYS)[number]
 
@@ -22,11 +25,15 @@ export interface DemoInputs {
   requestError: { code: string; message: string; errorId?: string; details?: string } | null
   connectionLost: boolean
   restartSeconds: number
+  /** Windows program: the running work the restart dialog lists (the demo has no real registry). */
+  lostWork?: string[]
 }
 
 const OLD = 'v2026.12.11.0.5067'
 const NEW = 'v2026.12.12.0.88'
-const BACKUP = 'klarix-2026.12.11.0.5067-to-2026.12.12.0.88-20261201-140512.dump'
+const NEWER = 'v2026.12.13.0.91'
+const DESKTOP_BYTES = 74_448_896 // 71 MB
+const BACKUP = 'klarix-2026.12.11.0.5067-to-2026.12.12.0.88-20261201-140512.db'
 const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString()
 const de = () => currentLanguage() === 'de'
 
@@ -113,17 +120,17 @@ const errorText = (code: string): { message: string; details: string } => {
     'updater.health_timeout': [
       'Die neue Version war nach 300 Sekunden nicht gesund. Die alte Version und ihre Daten wurden wiederhergestellt.',
       'The new version was not healthy after 300 seconds. The old version and its data were restored.',
-      `step: health (8/9)\nbackup: ${BACKUP} (verified, sha256 9c1e…4fa2)\ndatabase: klarix_rollback -> klarix (failed state kept as klarix_failed_20261201140742)\nlast line: GET /api/health -> timeout (300 s)`,
+      `step: health (8/9)\nbackup: ${BACKUP} (verified, sha256 9c1e…4fa2)\ndatabase: klarix.db restored from the backup (failed state kept as klarix.db.failed-20261201140742)\nlast line: GET /api/health -> timeout (300 s)`,
     ],
     'updater.recovery_skipped': [
       'Der Updater wurde mitten im Update gestoppt und hat beim Neustart nichts zurückgesetzt, weil Klarix inzwischen von Hand geändert wurde oder zu lange weiterlief (installation_changed). Klarix läuft so, wie es jetzt eingerichtet ist. Was vom Update übrig ist und wie du es entfernst, steht im Protokoll des Updaters.',
       "The updater was stopped in the middle of the update and reset nothing when it started again, because Klarix had been changed by hand in the meantime or kept running for too long (installation_changed). Klarix runs as it is set up now. What is left of the update and how to remove it is in the updater's log.",
-      'step: start_app (7/9)\nreason: installation_changed\nleft over: image klarix-rollback, database klarix_rollback',
+      'step: start_app (7/9)\nreason: installation_changed\nleft over: image klarix-rollback, failed state klarix.db.failed-20261201140742',
     ],
     'updater.rollback_failed': [
-      'Die Wiederherstellung ist fehlgeschlagen (Datenbank nicht erreichbar). Klarix braucht deine Hilfe: die genauen Schritte stehen im Protokoll des Updaters.',
-      "The rollback failed (database not reachable). Klarix needs your help: the exact steps are in the updater's log.",
-      `1. docker compose stop klarix\n2. pg_restore --clean --if-exists --single-transaction --no-owner -d klarix /backups/${BACKUP}\n3. docker tag ghcr.io/sushiflux/klarix:klarix-rollback ghcr.io/sushiflux/klarix:nightly\n4. docker compose up -d klarix`,
+      'Die Wiederherstellung ist fehlgeschlagen (die SQLite-Sicherung konnte nicht zurückgespielt werden). Klarix braucht deine Hilfe: die genauen Schritte stehen im Protokoll des Updaters.',
+      "The rollback failed (the SQLite backup could not be restored). Klarix needs your help: the exact steps are in the updater's log.",
+      `1. docker compose stop klarix\n2. Restore the SQLite database from the verified backup backups/${BACKUP}: docker run --rm --network none … db restore ${BACKUP} 20261201140742\n3. docker tag ghcr.io/sushiflux/klarix:klarix-rollback ghcr.io/sushiflux/klarix:nightly\n4. docker compose up -d klarix`,
     ],
     'update.check_failed': [
       'Die Update-Suche ist fehlgeschlagen: GitHub antwortet nicht (Zeitüberschreitung nach 10 Sekunden). Prüfe die Internetverbindung des Servers.',
@@ -173,6 +180,39 @@ function runOf(key: DemoStateKey): UpdateRun | null {
   }
 }
 
+/** What a restart would lose, in the words of the mockup (invented). */
+export const demoLostWork = (): string[] => (de()
+  ? ['Der Entwurf der Buchung „Stromabschlag Dezember“ im Buchungsformular', 'Ungespeicherte Änderungen in der Kategorie „Freizeit“']
+  : ['The draft of the booking “December electricity” in the booking form', 'Unsaved changes in the category “Leisure”'])
+
+const desktopError = (code: string) => {
+  const text: Record<string, [string, string, string]> = {
+    'update.desktop.download_failed': [
+      'Der Download ist fehlgeschlagen: GitHub hat die Verbindung nach 2 von 71 MB abgebrochen. Prüfe die Internetverbindung dieses PCs; der nächste Versuch läuft von selbst.',
+      'The download failed: GitHub closed the connection after 2 of 71 MB. Check the internet connection of this PC; the next attempt runs by itself.',
+      'GET https://github.com/sushiflux/Klarix/releases/download/v2026.12.13.0.91-nightly/Klarix-2026.12.13-alpha.0.91-nightly-full.nupkg -> connection reset',
+    ],
+    'update.desktop.checksum_failed': [
+      'Die Prüfsumme des Pakets stimmt nicht mit der Prüfsumme im Feed überein. Das Paket wurde verworfen und nichts wurde installiert.',
+      'The checksum of the package does not match the checksum in the feed. The package was discarded and nothing was installed.',
+      'expected sha256 9c1e7b0d…4fa2\nactual   sha256 51aa03c4…e7d9\nfile: Klarix-2026.12.12-alpha.0.88-nightly-full.nupkg (74448896 bytes)',
+    ],
+  }
+  const [d, e, details] = text[code]
+  return { code, errorId: '9C41D0A7B2', message: de() ? d : e, details }
+}
+
+/** Status of the Windows program: platform windows-desktop, install mode desktop, the package state in `desktop`. */
+function desktopStatus(desktop: NonNullable<UpdateStatus['desktop']>, noOffer = false): UpdateStatus {
+  const offer = !noOffer && (desktop.state === 'idle' || desktop.state === 'failed' || desktop.state === 'downloading' || desktop.state === 'verifying' || desktop.state === 'ready' || desktop.state === 'scheduled')
+  return status({
+    platform: 'windows-desktop', command: null, image: undefined, imageTag: undefined,
+    install: { mode: 'desktop' },
+    desktop: { version: NEW, display: `${NEW} (α)`, channel: 'nightly', ...desktop },
+    ...(offer ? {} : { status: 'disabled', disabledReason: noOffer ? 'dev' : undefined, updateAvailable: false, latest: undefined, checkedAt: undefined }),
+  })
+}
+
 /** The inputs of one demo state. An unknown key (and "gallery") shows "available". */
 export function demoInputs(key: string): DemoInputs {
   const k: DemoStateKey = (DEMO_STATE_KEYS as readonly string[]).includes(key) ? (key as DemoStateKey) : 'available'
@@ -186,7 +226,18 @@ export function demoInputs(key: string): DemoInputs {
     case 'available-manual': out.status = status({ install: { mode: 'manual', updater: { present: false, protocolOk: false, ready: false } } }); break
     case 'updater-denied': out.status = status({ install: { mode: 'manual', updater: { present: false, protocolOk: false, ready: false, problem: 'access_denied' } } }); break
     case 'available-unraid': out.status = status({ platform: 'unraid', command: null, install: { mode: 'platform' } }); break
-    case 'available-windows': out.status = status({ platform: 'windows', command: null, install: { mode: 'platform' } }); break
+    case 'desktop-available': out.status = desktopStatus({ state: 'idle', bytesTotal: DESKTOP_BYTES }); break
+    case 'desktop-downloading': out.status = desktopStatus({ state: 'downloading', version: NEW, percent: 42, bytesTotal: DESKTOP_BYTES }); break
+    case 'desktop-verifying': out.status = desktopStatus({ state: 'verifying', version: NEW, percent: 100, bytesTotal: DESKTOP_BYTES }); break
+    case 'desktop-ready': out.status = desktopStatus({ state: 'ready', version: NEW, bytesTotal: DESKTOP_BYTES }); out.lostWork = demoLostWork(); break
+    case 'desktop-ready-newer-failed':
+      out.status = desktopStatus({ state: 'ready', version: NEW, bytesTotal: DESKTOP_BYTES, newerFailed: { version: NEWER, display: `${NEWER} (α)`, error: desktopError('update.desktop.download_failed') } })
+      out.lostWork = demoLostWork()
+      break
+    case 'desktop-scheduled': out.status = desktopStatus({ state: 'scheduled', version: NEW, bytesTotal: DESKTOP_BYTES }); break
+    case 'desktop-failed': out.status = desktopStatus({ state: 'failed', version: NEW, bytesTotal: DESKTOP_BYTES, error: desktopError('update.desktop.checksum_failed') }); break
+    case 'desktop-unsupported-dev': out.status = desktopStatus({ state: 'unsupported', unsupportedReason: 'dev' }, true); break
+    case 'desktop-unsupported-installed': out.status = desktopStatus({ state: 'unsupported', unsupportedReason: 'not-installed' }, true); break
     case 'installing': out.status = status({ install: { mode: 'one_click', updater: { present: true, version: NEW, protocolOk: true, ready: true }, run: run! } }); break
     case 'restarting': out.status = status({ install: { mode: 'one_click', updater: { present: true, version: NEW, protocolOk: true, ready: true }, run: run! } }); out.connectionLost = true; out.restartSeconds = 48; break
     case 'succeeded': out.status = { ...upToDate(), currentVersion: NEW, currentDisplay: `${NEW} (α)`, install: { mode: 'one_click', run: run! } }; break
@@ -205,6 +256,13 @@ export interface DemoStep {
 
 /** "Nach Updates suchen" in the demo: the spinner for a moment, then "up to date". */
 export const demoCheckScript = (): DemoStep[] => [{ delay: 0, inputs: demoInputs('checking') }, { delay: 1600, inputs: demoInputs('up-to-date') }]
+
+/** "Erneut versuchen" in the demo: the download runs again and ends ready. */
+export const demoRetryScript = (): DemoStep[] => [
+  { delay: 0, inputs: demoInputs('desktop-downloading') },
+  { delay: 2600, inputs: demoInputs('desktop-verifying') },
+  { delay: 4200, inputs: demoInputs('desktop-ready') },
+]
 
 /** "Aktualisieren" in the demo: installing, restarting, succeeded. */
 export const demoInstallScript = (): DemoStep[] => [

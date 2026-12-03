@@ -1,0 +1,11 @@
+{
+  "solution": {
+    "path": "Klarix.slnx",
+    "projects": [
+      "backend\\Klarix.Api.csproj",
+      "tests\\Klarix.Api.Tests\\Klarix.Api.Tests.csproj",
+      "updater\\Klarix.Updater.csproj",
+      "updater\\tests\\Klarix.Updater.Tests\\Klarix.Updater.Tests.csproj"
+    ]
+  }
+}

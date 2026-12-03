@@ -11,10 +11,11 @@ public class CategoryService(IDbContextFactory<AppDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync();
         var adminIds = await db.Users.Where(u => u.Role == "Administrator").Select(u => u.Id).ToListAsync();
-        return await db.Categories
+        var categories = await db.Categories
             .Where(c => (adminIds.Contains(c.UserId) || c.UserId == userId) && c.Name != "Keine Kategorie")
-            .OrderBy(c => c.Name)
             .ToListAsync();
+        // Sorted in memory: SQLite would sort names by bytes (see TextOrder).
+        return categories.OrderBy(c => c.Name, TextOrder.Comparer).ThenBy(c => c.Id).ToList();
     }
 
     // Prüft die 2-Ebenen-Invariante für ein gewünschtes ParentCategoryId: die Zielkategorie muss

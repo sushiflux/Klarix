@@ -3,6 +3,7 @@ import api from './client'
 import { currentLanguage } from '../i18n'
 import { STORAGE_KEYS } from '../storage/keys'
 import type { WhatsNewEntry } from './whatsNew'
+import { tidyDisplay } from './version'
 
 // The update check and the one-click update for Docker Compose. All endpoints are administrator-only.
 
@@ -66,7 +67,7 @@ export interface UpdateRun {
   error?: UpdateRunError
 }
 
-export type UpdateInstallMode = 'one_click' | 'manual' | 'platform' | 'none'
+export type UpdateInstallMode = 'one_click' | 'manual' | 'platform' | 'desktop' | 'none'
 
 export interface UpdateInstallInfo {
   mode: UpdateInstallMode
@@ -78,7 +79,8 @@ export interface UpdateInstallInfo {
 
 export interface UpdateStatus {
   status: 'disabled' | 'never' | 'up_to_date' | 'update_available' | 'error'
-  disabledReason?: 'dev' | 'switched_off'
+  /** The backend sends `dev` (development build) or `not-installed` (Windows program started from a copy that was not installed with the setup). */
+  disabledReason?: 'dev' | 'not-installed'
   currentVersion: string
   currentDisplay: string
   currentChannel: string
@@ -92,13 +94,34 @@ export interface UpdateStatus {
   error?: { code: string; message: string; errorId?: string; details?: string }
   /** Who started the failed check; the info icon shows the warning triangle only for `manual`. */
   errorSource?: 'manual' | 'automatic'
-  platform?: 'docker' | 'unraid' | 'windows' | 'other'
+  platform?: 'docker' | 'unraid' | 'windows-desktop' | 'other'
   /** Image of the container (docker and unraid) and the tag of the checked channel (nightly, beta or latest); absent with an older backend. */
   image?: string
   imageTag?: 'nightly' | 'beta' | 'latest'
   /** Update command, only for docker (null for unraid). */
   command?: string | null
   install?: UpdateInstallInfo
+  /** Only with platform windows-desktop: the state of the download in the program (contract 4.3). */
+  desktop?: DesktopUpdateInfo
+}
+
+/** Windows program: where the update package of the program is. The backend omits null fields; check with `!= null`. */
+export type DesktopUpdateState = 'unsupported' | 'idle' | 'downloading' | 'verifying' | 'ready' | 'scheduled' | 'failed'
+export type DesktopUnsupportedReason = 'dev' | 'not-installed'
+export interface DesktopUpdateError { code: string; message: string; errorId?: string; details?: string }
+export interface DesktopUpdateInfo {
+  state: DesktopUpdateState
+  unsupportedReason?: DesktopUnsupportedReason | null
+  /** The version being downloaded / ready / scheduled / failed. */
+  version?: string | null
+  display?: string | null
+  channel?: string | null
+  percent?: number | null
+  bytesTotal?: number | null
+  /** The download or verification of `version` failed. */
+  error?: DesktopUpdateError | null
+  /** A package is ready, but its newer successor failed: the older one stays, this explains why there is no newer one. */
+  newerFailed?: { version: string; display?: string | null; error?: DesktopUpdateError | null } | null
 }
 
 export interface UpdateInstallRequest {
@@ -108,8 +131,20 @@ export interface UpdateInstallRequest {
   confirmRunningWork?: boolean
 }
 
-export const getUpdateStatus = () => api.get<UpdateStatus>('/updates').then((r) => r.data)
-export const checkForUpdates = () => api.post<UpdateStatus>('/updates/check').then((r) => r.data)
+/** Drops the empty parentheses of a development version ("v1.2.3 ()") from every readable version string of a status. */
+export function tidyStatus(s: UpdateStatus): UpdateStatus {
+  const tidy = (d?: string | null) => (d ? tidyDisplay(d) : d)
+  return {
+    ...s,
+    currentDisplay: tidyDisplay(s.currentDisplay),
+    latest: s.latest ? { ...s.latest, display: tidyDisplay(s.latest.display) } : s.latest,
+    desktop: s.desktop
+      ? { ...s.desktop, display: tidy(s.desktop.display), newerFailed: s.desktop.newerFailed ? { ...s.desktop.newerFailed, display: tidy(s.desktop.newerFailed.display) } : s.desktop.newerFailed }
+      : s.desktop,
+  }
+}
+export const getUpdateStatus = () => api.get<UpdateStatus>('/updates').then((r) => tidyStatus(r.data))
+export const checkForUpdates = () => api.post<UpdateStatus>('/updates/check').then((r) => tidyStatus(r.data))
 
 /**
  * Starts the one-click update. Needs step-up: call it through `useStepUp().run(...)`, the client adds the X-Klarix-StepUp header.
@@ -121,6 +156,21 @@ export const installUpdate = (body: UpdateInstallRequest) => api.post<{ runId: s
 /** Complete text of the run log (at most 256 KB, the server sends the last part of a longer one). */
 export const getUpdateRunLog = (runId: string) =>
   api.get<string>(`/updates/run/${encodeURIComponent(runId)}/log`, { responseType: 'text', transformResponse: (d: unknown) => d }).then((r) => String(r.data ?? ''))
+
+// ── Windows program: download, restart, install on exit (admin, CSRF header, desktop only; the server answers 404 elsewhere) ──
+
+/** Starts the download again after a failure. The state arrives with the next GET /updates. */
+export const retryDesktopDownload = () => api.post('/updates/desktop/download').then(() => undefined)
+
+/**
+ * "Jetzt neu starten": the program closes, installs and starts again. 409 `update.desktop.running_work` carries the text that lists
+ * the server's running work (e.g. a bank sync waiting for a TAN); repeat with `confirmRunningWork: true` after the administrator agreed.
+ * 409 `update.desktop.backup_failed`: nothing was installed.
+ */
+export const restartDesktopUpdate = (confirmRunningWork: boolean) => api.post('/updates/desktop/restart', { confirmRunningWork }).then(() => undefined)
+
+/** "Beim Beenden installieren" on or off ("Vormerkung aufheben"). */
+export const setDesktopApplyOnExit = (enabled: boolean) => api.put('/updates/desktop/apply-on-exit', { enabled }).then(() => undefined)
 
 // ── Quiet requests for the reconnect phase ────────────────────────────────────
 // While the app restarts every request fails. The shared client reports that to the full-page "server not reachable" layer, which would

@@ -3,14 +3,16 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Klarix.Api.Versioning;
+using Klarix.Updater.Database;
 using Klarix.Updater.Docker;
 using static Klarix.Api.Versioning.UpdateProtocol;
 
 namespace Klarix.Updater.Run;
 
 // /update/updater.json, rewritten every 30 seconds: the app shows one-click only while it is
-// younger than 90 seconds, speaks protocol 1 and says "ready". Readiness is the part of the pre-flight that
-// does not depend on a request (Docker, app container, channel tag, project folder, mounts), refreshed
+// younger than 90 seconds, speaks its protocol and says "ready". Readiness is the part of the pre-flight that
+// does not depend on a request (Docker, app container, channel tag, project folder, mounts, where the helper container
+// finds the data and the backups), refreshed
 // every few minutes and after every run, so the admin sees "not ready" with its reason before clicking.
 public sealed class Heartbeat(UpdaterServices s)
 {
@@ -38,6 +40,12 @@ public sealed class Heartbeat(UpdaterServices s)
             channelTag = compose.ChannelTag;
             var planned = await s.Docker.ComposeConfigAsync(compose.Target, compose.AppService, ct).ConfigureAwait(false);
             if (MountComparer.FirstDifference(planned, compose.App.Mounts) is not null) code ??= Codes.MountsDiffer;
+            try { DataMounts.Resolve(compose, s.Options); }
+            catch (DatabaseException ex)
+            {
+                code ??= Codes.DbUnreachable;
+                s.Log.Warn($"Updater nicht bereit: {Codes.DbUnreachable} ({ex.Reason}).");
+            }
             ready = code is null;
         }
         catch (DockerException ex)
@@ -72,7 +80,6 @@ public sealed class Heartbeat(UpdaterServices s)
     internal static string? ConfigurationCode(string? problems) => problems switch
     {
         null => null,
-        _ when problems.Contains("PG", StringComparison.Ordinal) => Codes.DbUnreachable,
         _ when problems.Contains("KLARIX_SERVICE", StringComparison.Ordinal) => Codes.ProjectMismatch,
         _ when problems.Contains("UPDATER_IMAGE_REPOSITORY", StringComparison.Ordinal) => Codes.ImagePinned,
         _ when problems.Contains("version.txt", StringComparison.Ordinal) => Codes.NotResponding,

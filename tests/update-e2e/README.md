@@ -1,7 +1,7 @@
 # Update end-to-end test (real update of a Docker Compose installation)
 
 Tests the one-click update the way a customer gets it: the shipped `deploy/compose/compose.yaml` runs an **old** version with the
-updater enabled, a fake release list offers a **new** one, and the real app, updater, PostgreSQL and Docker do the update. Nothing
+updater enabled, a fake release list offers a **new** one, and the real app, updater and Docker do the update. The data is one SQLite file in the volume `data`; there is no database service. One scenario, `transition`, starts from the last release that ran on PostgreSQL. Nothing
 is published anywhere: the images live in a throwaway registry on `127.0.0.1:5329`, the release list is a static file served on the
 Compose network. All data is invented.
 
@@ -10,15 +10,15 @@ Compose network. All data is invented.
 | `scripts/registry.sh` | local registry (`registry:3`) on 127.0.0.1:5329, hardened, loopback only |
 | `scripts/build-images.sh` | builds the images from a scratch export of the source (the working tree by default, or `git archive` of a commit) and pushes them to that registry; `export` only makes the export |
 | `compose.e2e.yml` | override on top of the shipped compose file: images from the registry, release list from the `feed` service, plain http allowed |
-| `feed/feed.ts`, `scripts/feed.sh` | the fake GitHub releases list; scenarios `none`, `old-only`, `new`, `broken`, `chain2`, `chain3`, `newer`, `downgrade` or any tag list |
-| `scripts/drive.ts` | the API and Docker side of the scenario: setup with an authenticator secret, invented data, fingerprints (counts and checksums), install and wait, request files for the refusal cases, container facts |
+| `feed/feed.ts`, `scripts/feed.sh` | the fake GitHub releases list; scenarios `none`, `old-only`, `new`, `broken`, `chain2`, `chain3`, `newer`, `downgrade`, `legacy-only`, `transition` or any tag list |
+| `scripts/drive.ts` | the API and Docker side of the scenario: setup with an authenticator secret, invented data, fingerprints (counts and checksums of the SQLite file through a throwaway Node container, or of PostgreSQL with `E2E_DB=postgres`), `digest` (the same counts and checksums from what the API returns, comparable across the move), install and wait, request files for the refusal cases, container facts |
 | `ui/update-ui.mjs`, `ui/rollback-ui.mjs` | the browser side (Playwright from `tests/e2e`, in the container `klarix-upd-e2e-pw` on port 5328): one update through the pages, and the pages after a forced rollback |
 | `ui/access-denied-ui.mjs`, `ui/failed-run-ui.mjs` | the pages for a different PUID/PGID (hint with its copy button, never pressed) and for any failed run such as `updater.interrupted` |
 | `images/broken.Dockerfile` | "new" with the app listening on port 81: it migrates and never gets healthy, so the updater must roll back |
-| `templates/UpdateE2eMarker.cs.template` | test-only EF migration (a marker table) added to the exported copy of the "new" build, never to the repository |
+| `templates/UpdateE2eMarker.cs.template` | test-only EF migration for the SQLite model (a marker table) added to the exported copy of the "new" build, never to the repository |
 | `scripts/stack.sh` | the test installation (project `klarix-upd-e2e`, app on 127.0.0.1:5323) |
 | `scripts/teardown.sh` | removes the stack, its volumes and the scratch folder; `--registry` also the registry and its images |
-| `scripts/check.sh` | checks that need no app images: compose files and hardening, ports, registry, feed, and the backup sidecar of the shipped compose file against a real database (first dump, unchanged skip, retention, the documented restore, privilege drop) |
+| `scripts/check.sh` | checks that need no app images: compose files and hardening (no database service, the socket only in the updater), ports, registry, feed |
 | `scripts/entrypoint-test.sh` | tests the updater image's entrypoint with a stub program |
 | `scripts/app-entrypoint-test.sh [<updater-image>]` | tests the app's `entrypoint.sh` with a stub instead of the application: `/data` and `/update` are handed to PUID:PGID (also after a change, never through a link), and with the updater image the two services with equal new IDs start without a manual step |
 
@@ -31,6 +31,8 @@ All three are nightly builds (the channel tag of the installation is `nightly`):
 | old | `v2026.12.1` / `v2026.12.1.0.1` | `klarix:2026.12.1.0.1` and `klarix:nightly` | the installed version |
 | new | `v2026.12.12` / `v2026.12.12.0.88` | `klarix:2026.12.12.0.88` | the update target; adds the marker migration |
 | broken | `v2026.12.13` / `v2026.12.13.0.89` | `klarix:2026.12.13.0.89` | forced rollback (health timeout) |
+| legacy | `v2026.12.13` / `v2026.12.13.0.80` (`LAST_POSTGRES_TAG` of `.github/workflows/ci.yml`) | `klarix:2026.12.13.0.80` and `klarix-updater:2026.12.13.0.80`, from `git archive` of that tag (`build-images.sh legacy`) | the installed version of the `transition` scenario: PostgreSQL, updater protocol 1 |
+| trans | `v2026.12.20` / `v2026.12.20.0.100` | `klarix:2026.12.20.0.100` and `klarix-updater:2026.12.20.0.100` (`build-images.sh trans`) | the target of the `transition` scenario: the working tree with SQLite, updater protocol 2 |
 | chain2, chain3 | `v2026.12.14.0.90`, `v2026.12.15.0.91` | `klarix:2026.12.14.0.90`, `:2026.12.15.0.91` (and the updater images) | updates in a row: old -> new -> chain2 -> chain3 (`build-images.sh chain`, `images/rebrand.Dockerfile`) |
 
 The updater is built from the same commit twice (old and new version file): `klarix-updater:2026.12.1.0.1` and `:nightly`, and
@@ -47,6 +49,8 @@ Docker Desktop must already be running; the scripts never start it or open a win
 cd tests/update-e2e
 bash scripts/check.sh                 # quick checks, no images needed
 bash scripts/build-images.sh          # builds old, new, broken and the updater (several minutes, one build at a time)
+bash scripts/build-images.sh legacy   # only for the transition scenario: the last PostgreSQL release (needs its tag in the clone)
+bash scripts/build-images.sh trans    # only for the transition scenario: the working tree under a version above it
 bash scripts/stack.sh up              # the old version on http://127.0.0.1:5323 with the updater, the feed offers "new"
 # ... drive the update through the UI or the API ...
 bash scripts/feed.sh set broken       # the feed now offers the broken build
@@ -100,15 +104,37 @@ are never matched. Nothing is pushed to any registry except the local one.
 
 ## The scenario this harness is built for
 
-1. Stack on "old" with the updater, feed offers "new"; set up an admin (with TOTP) and invent a few accounts and transactions.
+1. Stack on "old" with the updater, feed offers "new"; set up an admin (with TOTP) and invent a few accounts and transactions (`drive.ts setup`, `seed`).
 2. UI: update slot, update window, "Aktualisieren", confirmation, second factor; the page reconnects after the restart and shows the
-   result. Check version, row counts and checksums, the marker table and its history row, the dump file with its `.sha256`, the image ID
-   of the running container, the activity log, that `<db>_rollback` is gone.
-3. Reset to "old", `feed.sh set broken`, install: `rolled_back`, old version running, marker table and history row gone, data as before,
-   `<db>_failed_<time>` kept, channel tag back on the old image.
+   result. Check version, row counts and checksums (`drive.ts fingerprint`), the marker table and its history row, the backup file `klarix-<from>-to-<to>-<time>.db` with its `.sha256` in the
+   backup folder, the image ID of the running container, the activity log, that no `klarix.db.rollback.tmp` and no `klarix.db.failed-*` is left
+   and that no database helper container of the updater remains (`drive.ts fingerprint` lists `files` and `helpers`; `helpers` must be empty).
+3. Reset to "old", `feed.sh set broken`, install: `rolled_back`, old version running, marker table and history row gone, data as before (the backup file was put back as `klarix.db`),
+   `klarix.db.failed-<yyyyMMddHHmmss>` (and its `-wal`/`-shm` if there were any) kept next to it, no `klarix.db.rollback.tmp`, channel tag back on the old image.
+   The run shows `databaseRestored: true` and a `backupFile` that ends in `.db` with its `.sha256` next to it (`drive.ts wait` prints both).
 4. Refusals (replayed id, expired request, target not in the feed, downgrade, relative bind mount) change nothing.
 5. Kill the updater during the backup verification; after its restart the run is `interrupted` and the app runs the old version.
 6. `teardown.sh`.
+
+### Scenario `transition`: from the last PostgreSQL release to the first SQLite release
+
+Not run by CI (it needs Docker with the registry and takes several minutes); run it before a Nightly that changes the move. The updater of
+protocol 2 exists (`updater/`), but this scenario has never run: nothing below has been executed yet.
+
+1. `bash scripts/build-images.sh legacy` and `trans`; `E2E_STACK=legacy bash scripts/stack.sh up`: the old stack with its postgres service and its
+   updater (protocol 1), pinned to the legacy version; the feed serves `transition` (target above the legacy tag).
+2. `E2E_DB=postgres node scripts/drive.ts setup`, then `E2E_DB=postgres node scripts/drive.ts seed`, `fingerprint before` and `digest before`.
+3. Update by click (UI or `drive.ts install v2026.12.20.0.100-nightly`, `wait`). The OLD updater does it unchanged: `pg_dump`, check, start the new app
+   (it moves the data), health, then it replaces itself by the new updater. Expected: run `succeeded`; the app log has `Übernahme abgeschlossen und geprüft`;
+   `drive.ts digest after` equals `digest before` (same counts and checksums through the API); `fingerprint after` (now on SQLite, so without `E2E_DB`)
+   lists `klarix.db` and `klarix-database.json` and no `klarix.db.failed-*`, and `helpers` is empty; the updater container runs the new image and its heartbeat
+   (`drive.ts facts`) says `"protocol": 2`; the PostgreSQL volume is unchanged (row counts as before). The last status file of the old updater has schema 1:
+   `drive.ts api GET /api/updates/run` must still show it as a finished run (the app reads schema 1 and 2).
+4. Forced fallback: repeat from step 1 with `E2E_BROKEN_BASE_ID=v2026.12.20.0.100 bash scripts/build-images.sh broken` (the broken image on top of `trans`; rebuild the normal one with `build-images.sh broken` afterwards) and `feed.sh set transition-broken`: the old updater swaps PostgreSQL back and
+   starts the old version; `klarix.db` of the failed attempt stays in the data volume. Write through the old version (a new booking), then update again: the new app compares
+   PostgreSQL with the state of the move and, because the first attempt never served a request (`firstStartCompletedAt` empty), moves the data again automatically and keeps the earlier file;
+   after a start that did serve requests it refuses with the explanation instead.
+5. `teardown.sh` (the legacy and the current stack never share a project folder; the next `up` of the other kind refuses until then).
 
 ## What the updater program has to provide for this to run
 

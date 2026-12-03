@@ -22,7 +22,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [Fact]
     public async Task A_fullwidth_look_alike_of_an_existing_name_is_a_conflict()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(app, admin, "pt-bert");
 
@@ -37,7 +36,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [Fact]
     public async Task A_name_typed_in_fullwidth_is_stored_in_its_plain_form()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var response = await CreateAsync(admin, "ｑｕｉｎｎ.ｗｉｄｅ");
@@ -54,7 +52,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [InlineData("alphaα")]        // Latin + Greek alpha
     public async Task Letters_of_mixed_scripts_are_refused_with_the_dedicated_code(string username)
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var response = await CreateAsync(admin, username);
@@ -71,7 +68,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [InlineData("Иван-Петров")]
     public async Task Normal_names_with_umlauts_digits_and_dots_still_work(string username)
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         var response = await CreateAsync(admin, username);
@@ -85,7 +81,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [Fact]
     public async Task Signing_in_with_the_fullwidth_form_signs_in_to_the_plain_account()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var id = await ApiHelpers.CreateUserAsync(app, admin, "login-clara");
 
@@ -99,7 +94,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [Fact]
     public async Task Failed_attempts_in_different_spellings_count_against_the_same_account()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(app, admin, "lock-dora");
 
@@ -117,7 +111,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [Fact]
     public async Task The_rules_endpoint_tells_the_client_to_normalize_and_stays_consistent_with_the_server()
     {
-        PgTest.Require();
         using var client = app.Client();
         var rules = (await (await client.GetAsync("/api/auth/rules", Ct)).JsonAsync()).GetProperty("username");
 
@@ -137,7 +130,6 @@ public sealed class UsernameLookAlikeApiTests(DefaultApp app) : IClassFixture<De
     [Fact]
     public async Task Look_alikes_that_passed_the_first_rule_are_refused_or_conflict()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         await ApiHelpers.CreateUserAsync(app, admin, "pt-carla");
         await ApiHelpers.CreateUserAsync(app, admin, "pt-dirk");
@@ -171,7 +163,6 @@ public sealed class SetupUsernameTests : IAsyncLifetime
     [Fact]
     public async Task A_mixed_script_name_is_refused_and_the_setup_code_stays_usable()
     {
-        PgTest.Require();
 
         await (await SetupAsync("rоot")).ShouldBeErrorAsync(HttpStatusCode.BadRequest, "user.username_mixed_scripts");   // Cyrillic o
 
@@ -182,7 +173,6 @@ public sealed class SetupUsernameTests : IAsyncLifetime
     [Fact]
     public async Task The_first_administrator_is_stored_under_the_normalized_name()
     {
-        PgTest.Require();
 
         var response = await SetupAsync("ｒｏｏｔ-ａｄｍｉｎ");
 

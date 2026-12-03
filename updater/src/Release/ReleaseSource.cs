@@ -70,6 +70,16 @@ public sealed class ReleaseSource(HttpMessageHandler handler, string apiBase, st
         return buffer.ToArray();
     }
 
+    private static string[]? AssetNames(JsonElement rel)
+    {
+        if (!rel.TryGetProperty("assets", out var assets) || assets.ValueKind != JsonValueKind.Array) return null;
+        var names = new List<string>();
+        foreach (var a in assets.EnumerateArray())
+            if (a.ValueKind == JsonValueKind.Object && a.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String && n.GetString() is { } s)
+                names.Add(s);
+        return names.ToArray();
+    }
+
     // The release list: a JSON array of objects; drafts and tags outside our scheme are skipped.
     public static IReadOnlyList<ReleaseOffer> Parse(byte[] body)
     {
@@ -85,7 +95,11 @@ public sealed class ReleaseSource(HttpMessageHandler handler, string apiBase, st
                 if (rel.ValueKind != JsonValueKind.Object) continue;
                 if (rel.TryGetProperty("draft", out var draft) && draft.ValueKind != JsonValueKind.False) continue;
                 var tag = rel.TryGetProperty("tag_name", out var t) && t.ValueKind == JsonValueKind.String ? t.GetString() : null;
-                if (ReleaseOffers.TryParseTag(tag, out var offer)) offers.Add(offer);
+                if (!ReleaseOffers.TryParseTag(tag, out var offer)) continue;
+                // The same rule as the app's offer list (UpdateCheckService, same ReleaseOffers file): a release without the
+                // server assets (desktop-only) is no target for this installation. No "assets" property: not judged by assets.
+                if (!ReleaseOffers.CarriesServerAssets(AssetNames(rel))) continue;
+                offers.Add(offer);
             }
             return offers;
         }

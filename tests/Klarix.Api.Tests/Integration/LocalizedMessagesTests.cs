@@ -46,7 +46,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("klingon", "Diese API-Adresse gibt es nicht.", "de")]               // garbage: German
     public async Task The_language_follows_the_header_and_German_is_the_fallback(string? header, string expectedMessage, string expectedLanguage)
     {
-        PgTest.Require();
         using var client = Client(header);
 
         var response = await client.GetAsync("/api/does-not-exist", Ct);
@@ -64,7 +63,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "User name or password is wrong.")]
     public async Task A_wrong_password_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         using var client = Client(language);
 
         var response = await client.PostAsJsonAsync("/api/auth/login", new { username = NewName("nobody"), password = TestSecrets.WrongPassword() }, Ct);
@@ -77,7 +75,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Too many failed attempts for this account. Please try again in 15 minutes.")]
     public async Task A_lockout_names_the_time_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         var ghost = NewName("lockedghost");
         using var client = Client(language, remoteIp: KlarixApp.RandomIp());
 
@@ -93,7 +90,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The sign-in has timed out. Please sign in again.")]
     public async Task A_second_factor_step_without_a_sign_in_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         using var client = Client(language);
 
         var response = await client.PostAsJsonAsync("/api/auth/login/verify-2fa", new { twoFactorToken = "unknown", code = "123456" }, Ct);
@@ -106,7 +102,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The password is wrong.")]
     public async Task A_failed_step_up_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         var token = await NewUserTokenAsync("stepup");
         using var client = Client(language, token);
 
@@ -120,7 +115,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Please sign in.")]
     public async Task A_missing_sign_in_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         using var client = Client(language);
 
         var response = await client.GetAsync("/api/accounts", Ct);
@@ -133,7 +127,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Only letters, digits and . _ - @ are allowed in the user name.")]
     public async Task The_hint_for_the_user_name_rule_is_written_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         using var client = Client(language);
 
         var rules = await (await client.GetAsync("/api/auth/rules", Ct)).JsonAsync();
@@ -148,7 +141,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Required.", "The selected account (Id 999999) was not found or does not belong to you.", "Some entries are invalid. The notes are shown at the respective fields.")]
     public async Task Field_messages_and_the_summary_follow_the_asked_language(string? language, string required, string foreignAccount, string summary)
     {
-        PgTest.Require();
         var token = await NewUserTokenAsync("fields");
         using var client = Client(language, token);
 
@@ -164,7 +156,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_account_field_text_the_frontend_reserves_room_for_reads_exactly_like_this_in_English()
     {
-        PgTest.Require();
         var token = await NewUserTokenAsync("exact");
         using var client = Client("en", token);
 
@@ -180,7 +171,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "At most 256 characters allowed.")]
     public async Task The_limit_of_a_validation_attribute_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         using var client = Client(language);
 
         var response = await client.PostAsJsonAsync("/api/auth/login", new { username = new string('a', 300), password = "x" }, Ct);
@@ -194,7 +184,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The request does not contain valid JSON.")]
     public async Task A_body_that_is_not_json_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         using var client = Client(language);
 
         var response = await client.PostAsync("/api/auth/login", new StringContent("{ not json", Encoding.UTF8, "application/json"), Ct);
@@ -210,7 +199,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The setup code is wrong. It is in the file setup-code.txt in the data folder on the server, and with Docker and Unraid also in the container log.")]
     public async Task A_wrong_setup_code_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         await using var fresh = new FreshInstance();
         await fresh.InitializeAsync();
         using var client = fresh.Client();
@@ -245,7 +233,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The password must be at least 8 characters long.")]
     public async Task The_password_policy_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
 
         var response = await CreateUserAsync(language, NewName("policy"), "kurz");
 
@@ -257,7 +244,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The user name must not mix letters from different scripts (e.g. Latin and Cyrillic or Greek letters), because they can look confusingly alike.")]
     public async Task The_mixed_script_rule_reads_exactly_like_this_in_both_languages(string? language, string expected)
     {
-        PgTest.Require();
 
         var response = await CreateUserAsync(language, "paуl", TestSecrets.Password());   // Latin "pa", Cyrillic "у", Latin "l"
 
@@ -269,7 +255,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "You cannot delete your own account.")]
     public async Task An_administration_error_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var self = await ApiHelpers.LoginAsync(app, KlarixApp.AdminUser, KlarixApp.AdminPassword);
         using var client = Client(language, admin);
@@ -285,7 +270,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Transaction 9999999 not found.")]
     public async Task A_not_found_text_with_a_value_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         var token = await NewUserTokenAsync("notfound");
         using var client = Client(language, token);
 
@@ -301,7 +285,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "The FinTS address must be a complete https:// address.")]
     public async Task A_bank_address_error_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         var token = await NewUserTokenAsync("bankurl");
         using var client = Client(language, token);
 
@@ -314,7 +297,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task The_last_bank_failure_is_stored_in_both_languages_and_listed_in_the_language_of_the_request()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var name = NewName("bankerr");
         var userId = await ApiHelpers.CreateUserAsync(app, admin, name);
@@ -322,13 +304,13 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
 
         async Task<long> AddConnectionAsync(string bank, string? english)
         {
-            var connectionId = (int)(await app.ScalarAsync(
+            var connectionId = Convert.ToInt32(await app.ScalarAsync(
                 $"INSERT INTO \"BankConnections\" (\"UserId\", \"BankName\", \"BlzCode\", \"FinTsUrl\", \"EncryptedUsername\", \"EncryptedPin\", \"CreatedAt\") " +
-                $"VALUES ({userId}, '{bank}', 10000000, 'https://bank.example/hbci', 'x', 'x', now()) RETURNING \"Id\""))!;
+                $"VALUES ({userId}, '{bank}', 10000000, 'https://bank.example/hbci', 'x', 'x', {EfSqlFormat.Now()}) RETURNING \"Id\""));
             var englishSql = english is null ? "NULL" : $"'{english}'";
             await app.ExecuteSqlAsync(
                 $"INSERT INTO \"BankConnectionAccounts\" (\"BankConnectionId\", \"BankAccountNumber\", \"SyncStatus\", \"LastError\", \"LastErrorEn\", \"LastErrorCode\", \"LastImportedCount\", \"IsActive\", \"CreatedAt\") " +
-                $"VALUES ({connectionId}, '', 3, 'Der Bank-Server antwortet nicht.', {englishSql}, 'bank.timeout', 0, true, now())");
+                $"VALUES ({connectionId}, '', 3, 'Der Bank-Server antwortet nicht.', {englishSql}, 'bank.timeout', 0, 1, {EfSqlFormat.Now()})");
             return connectionId;
         }
 
@@ -371,7 +353,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Some settings are invalid. The notes are shown at the respective fields.", "Allowed values: info, warning, error.")]
     public async Task Invalid_settings_are_reported_in_the_asked_language(string? language, string summary, string allowed)
     {
-        PgTest.Require();
 
         var response = await SaveSettingsAsync(language, s => s["announcementType"] = "bogus");
 
@@ -385,7 +366,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "\"Savings goals\" has been disabled by the administrator.")]
     public async Task A_switched_off_module_is_reported_in_the_asked_language(string? language, string expected)
     {
-        PgTest.Require();
         var user = await NewUserTokenAsync("module");
         (await SaveSettingsAsync(null, s => s["featureGoals"] = false)).EnsureSuccessStatusCode();
         try
@@ -408,7 +388,6 @@ public class LocalizedMessagesTests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("en", "Wartung bis 18 Uhr.", "Wartung bis 18 Uhr.")]
     public async Task The_maintenance_notice_is_written_in_the_asked_language_unless_an_administrator_wrote_it(string? language, string custom, string expected)
     {
-        PgTest.Require();
         var user = await NewUserTokenAsync("maintenance");
         (await SaveSettingsAsync(null, s => { s["maintenanceEnabled"] = true; s["maintenanceMessage"] = custom; })).EnsureSuccessStatusCode();
         try

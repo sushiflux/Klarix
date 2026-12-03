@@ -10,7 +10,7 @@ namespace Klarix.Api.Tests.Integration;
 // Creating a user seeds the default payment methods and lenders for that user only. Earlier the
 // seeding looked at every account, so creating one user gave defaults back to everybody who had
 // deliberately deleted theirs, and it could fail with a foreign-key error for a user deleted in
-// between. Runs on PostgreSQL like all full-app tests.
+// between. Runs on SQLite like all full-app tests.
 public class DefaultSeedingTests(DefaultApp app) : IClassFixture<DefaultApp>
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
@@ -40,7 +40,6 @@ public class DefaultSeedingTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Creating_a_user_seeds_only_that_user_and_leaves_deliberately_emptied_lists_alone()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
 
         // D keeps the defaults.
@@ -72,7 +71,6 @@ public class DefaultSeedingTests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task New_users_are_marked_and_emptied_lists_do_not_come_back_when_the_start_up_seeding_runs()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();   // the first administrator went through the setup path
 
         var id = await ApiHelpers.CreateUserAsync(app, admin, "seed-marked");

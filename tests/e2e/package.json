@@ -2,7 +2,7 @@
   "name": "klarix-e2e",
   "private": true,
   "version": "0.0.0",
-  "description": "End-to-end suite of Klarix: Playwright (official Docker image) against the real Release backend, a throwaway PostgreSQL and the built frontend.",
+  "description": "End-to-end suite of Klarix: Playwright (Chromium on this machine) against the real Release backend with its own SQLite file and the built frontend.",
   "author": "SushiFlux",
   "license": "SEE LICENSE IN ../../LICENSE",
   "type": "module",
@@ -24,8 +24,6 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@types/node": "^26.6.11",
-    "@types/pg": "^8.15.5",
-    "pg": "^8.23.1",
     "pngjs": "7.0.0",
     "typescript": "^7.0.2"
   }

@@ -113,7 +113,7 @@ test('both images are scanned on both platforms with the shared ignore file, fai
 test('the images are promoted only when both scans succeeded, with the same tags and without a rebuild', () => {
   const push = jobBlock(yaml, 'image-push')
   assert.ok(push, 'image-push must exist')
-  assert.match(push, /^    needs: \[prepare, image-scan, updater-scan, sources, installer\]$/m)
+  assert.match(push, /^    needs: \[prepare, image-scan, updater-scan, sources, windows-desktop\]$/m)
   const condition = /^    if: (.*)$/m.exec(push)?.[1] ?? ''
   assert.ok(condition.includes("needs.image-scan.result == 'success'"), 'the app scan must have succeeded')
   assert.ok(condition.includes("needs.updater-scan.result == 'success'"), 'the updater scan must have succeeded')
@@ -131,7 +131,7 @@ test('the images are promoted only when both scans succeeded, with the same tags
 test('the GitHub release waits for the image promotion and carries the customer Compose files', () => {
   const publish = jobBlock(yaml, 'publish')
   assert.ok(publish, 'publish must exist')
-  assert.match(publish, /^    needs: \[prepare, quality, installer, sources, image-push\]$/m)
+  assert.match(publish, /^    needs: \[prepare, quality, windows-desktop, sources, image-push\]$/m)
   assert.match(publish, /name: compose-files/)
   assert.match(publish, /out\/klarix-compose\.yaml/)
   assert.match(publish, /out\/klarix\.env\.example/)
@@ -191,14 +191,16 @@ test('the sources job collects the source of both images from the scanned digest
 
 test('no image reaches a release tag without its source code, and no release is created without it', () => {
   const push = jobBlock(yaml, 'image-push')!
-  assert.match(push, /^    needs: \[prepare, image-scan, updater-scan, sources, installer\]$/m)
+  assert.match(push, /^    needs: \[prepare, image-scan, updater-scan, sources, windows-desktop\]$/m)
   const pushCondition = /^    if: (.*)$/m.exec(push)?.[1] ?? ''
   assert.ok(pushCondition.includes("needs.sources.result == 'success'"), 'the images are promoted only after the sources job succeeded')
 
   const publish = jobBlock(yaml, 'publish')!
-  assert.match(publish, /^    needs: \[prepare, quality, installer, sources, image-push\]$/m)
+  assert.match(publish, /^    needs: \[prepare, quality, windows-desktop, sources, image-push\]$/m)
   const publishCondition = /^    if: (.*)$/m.exec(publish)?.[1] ?? ''
-  assert.ok(publishCondition.includes("needs.sources.result == 'success' || needs.sources.result == 'skipped'"), 'a failed sources job stops the release')
+  // a selected image target needs its sources; "skipped" counts only when the tag selected no image (see the job graph test below)
+  assert.ok(publishCondition.includes("needs.prepare.outputs.build_image == 'true' && needs.sources.result == 'success'"), 'a failed sources job stops the release')
+  assert.ok(publishCondition.includes("needs.prepare.outputs.build_image != 'true' && needs.sources.result == 'skipped'"), 'skipped sources only without images')
   assert.match(publish, /name: image-sources/)
   // the two archives (klarix-<tag>-sources.tar.gz and klarix-updater-<tag>-sources.tar.gz) are release assets; a missing one is an error
   assert.match(publish, /archives=\(out\/klarix-\*-sources\.tar\.gz\)\n\s+ASSETS\+=\("\$\{archives\[@\]\}"\)/)
@@ -256,4 +258,234 @@ test('the backfill workflow is started by hand for one tag, collects with the sa
   assert.match(upload, /permissions:\n      contents: write/)
   assert.match(upload, /gh release upload "\$TAG" "\$\{archives\[@\]\}" --repo "\$GITHUB_REPOSITORY" --clobber/)
   assert.doesNotMatch(backfill, /build-push-action|imagetools create|gh release (create|delete|edit)/, 'nothing is rebuilt, retagged or recreated')
+})
+
+// ---- the Windows program (Velopack) and the publishing gate
+
+test('there is no installer job any more: the old Windows Server installer (IIS, Inno Setup) is gone from the workflow', () => {
+  assert.equal(jobBlock(yaml, 'installer'), undefined)
+  // comments may name the removed target (the header says so); no key, command or value may
+  const withoutComments = yaml.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
+  assert.doesNotMatch(withoutComments, /windows_server|windows-server|Inno Setup|INNO_|iscc|build_installer/i)
+})
+
+test('the windows-desktop job runs on Windows after the quality gate, only for the target, and builds with the script of the repository', () => {
+  const job = jobBlock(yaml, 'windows-desktop')
+  assert.ok(job, 'windows-desktop must exist')
+  assert.match(job, /^    needs: \[prepare, quality\]$/m)
+  assert.match(job, /^    if: needs\.prepare\.outputs\.build_desktop == 'true'$/m)
+  assert.match(job, /^    runs-on: windows-latest$/m)
+  // read-only: the job publishes nothing, the publish job does
+  assert.match(job, /^      contents: read$/m)
+  assert.doesNotMatch(job, /write/)
+  assert.match(job, /\.\/deploy\/windows_desktop\/build\.ps1 -Tag \$env:TAG -Smoke -ReleaseNotes notes\/release-notes\.md/)
+  assert.match(job, /^          TAG: \$\{\{ github\.ref_name \}\}$/m, 'the tag reaches the script as an environment variable, never as an expression in the command')
+  // the fresh notices and the release notes of this version come from earlier jobs
+  assert.match(job, /name: third-party-notices/)
+  assert.match(job, /name: release-notes/)
+  // nothing but nightly and release has a Windows program
+  assert.match(job, /\$env:CHANNEL -ne 'nightly' -and \$env:CHANNEL -ne 'release'/)
+  // one artifact with the five files; a missing file fails the job
+  assert.match(job, /name: desktop-release\n\s+path: artifacts\/desktop\/release\/\n\s+if-no-files-found: error/)
+  // the signing secrets live in the build step only
+  assert.equal(yaml.match(/WINDOWS_SIGN_PFX_BASE64/g)?.length, 1)
+  assert.equal(yaml.match(/WINDOWS_SIGN_PFX_PASSWORD/g)?.length, 1)
+  assert.match(job, /ALLOW_UNSIGNED: \$\{\{ vars\.ALLOW_UNSIGNED_INSTALLER \}\}/)
+  // no image build here: the attestation rules of the build steps do not apply, and none may slip in
+  assert.doesNotMatch(job, /build-push-action|docker\//)
+})
+
+test('the prepare job passes build_desktop on and the notes of the version are an artifact the Windows job can use', () => {
+  const prepare = jobBlock(yaml, 'prepare')!
+  assert.match(prepare, /build_desktop: \$\{\{ steps\.ctx\.outputs\.build_desktop \}\}/)
+  assert.match(prepare, /name: release-notes/)
+})
+
+test('the publishing gate: files checked before any release exists, a draft, the upload compared, only then published', () => {
+  const publish = jobBlock(yaml, 'publish')!
+  // one publication per channel at a time
+  assert.match(publish, /concurrency:\n\s+group: release-publish-\$\{\{ needs\.prepare\.outputs\.channel \}\}\n\s+cancel-in-progress: false/)
+  const order = [
+    'node .github/scripts/desktop-release.ts check desktop-release "$TAG"',
+    'name: Create the release as a draft',
+    'name: Compare the draft with the uploaded files',
+    'name: Publish the release',
+    'name: The public update feed answers',
+  ].map((marker) => publish.indexOf(marker))
+  assert.ok(order.every((i) => i >= 0), `a step of the gate is missing: ${order.join(', ')}`)
+  assert.deepEqual([...order].sort((a, b) => a - b), order, 'the steps run in the order check, draft, compare, publish, feed')
+  // the release is created as a draft and never published by the create call
+  assert.match(publish, /gh release create "\$TAG" --repo "\$GITHUB_REPOSITORY" --verify-tag --draft/)
+  assert.doesNotMatch(publish, /gh release create[^\n]*--latest/)
+  // publishing is the one PATCH that clears the draft flag; the latest flag only for a full release
+  assert.match(publish, /-X PATCH[^\n]*-F draft=false -F prerelease=true/)
+  assert.match(publish, /-X PATCH[^\n]*-F draft=false -F prerelease=false -f make_latest=true/)
+  // a difference between the draft and the uploaded files deletes the draft and fails
+  assert.match(publish, /verify-upload --remote/)
+  assert.match(publish, /drop_draft\n\s+exit 1/)
+  assert.match(publish, /the draft is deleted and nothing was published/)
+  // a re-run of the same tag replaces published and draft releases of it, and fails when one stays
+  assert.match(publish, /an earlier release of \$\{TAG\} could not be removed/)
+  // the public feed address is requested anonymously, and the Windows steps run only when the Windows job did
+  assert.match(publish, /releases\/download\/\$\{TAG\}\/releases\.\$\{CHANNEL\}\.json/)
+  assert.match(publish, /curl -fsSIL/)
+  assert.equal(publish.match(/if: needs\.windows-desktop\.result == 'success'/g)?.length, 3, 'download, check and feed check')
+  // the build record stays out of the release, the Windows files are attached
+  assert.match(publish, /build-result\.json\) ;;/)
+  assert.match(publish, /for f in desktop-release\/\*; do/)
+  // no build step and no signing secret in the publish job
+  assert.doesNotMatch(publish, /build-push-action|WINDOWS_SIGN|secrets\./)
+})
+
+test('the publish job needs the repository scripts: checkout and Node are there', () => {
+  const publish = jobBlock(yaml, 'publish')!
+  assert.match(publish, /- uses: actions\/checkout@v7/)
+  assert.match(publish, /- uses: actions\/setup-node@v7/)
+})
+
+test('both workflows build the server side with the solution filter on Linux and the desktop projects only on Windows', () => {
+  const ci = readFileSync(fileURLToPath(new URL('../workflows/ci.yml', import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
+  const backend = jobBlock(ci, 'backend')!
+  assert.match(backend, /dotnet restore Klarix\.Server\.slnf/)
+  assert.match(backend, /dotnet build Klarix\.Server\.slnf --configuration Release --no-restore -warnaserror/)
+  assert.doesNotMatch(backend, /Klarix\.slnx/)
+  const filter = JSON.parse(readFileSync(fileURLToPath(new URL('../../Klarix.Server.slnf', import.meta.url)), 'utf8')) as { solution: { path: string; projects: string[] } }
+  assert.equal(filter.solution.path, 'Klarix.slnx')
+  assert.ok(filter.solution.projects.length >= 4)
+  assert.ok(filter.solution.projects.every((p) => !/desktop/i.test(p)), 'the server filter holds no desktop project')
+
+  const desktop = jobBlock(ci, 'desktop')!
+  assert.match(desktop, /^    runs-on: windows-latest$/m)
+  assert.match(desktop, /^    needs: frontend$/m)
+  assert.match(desktop, /-warnaserror/)
+  assert.match(desktop, /dotnet test desktop\/Klarix\.Desktop\.Tests\/Klarix\.Desktop\.Tests\.csproj/)
+  assert.match(desktop, /build\.ps1 -SkipFrontend -NoPack -Smoke/)
+  // the frontend job hands its build over
+  assert.match(jobBlock(ci, 'frontend')!, /name: frontend-dist\n\s+path: frontend\/dist\n\s+if-no-files-found: error/)
+  // no other job touches the desktop projects, so Linux never needs the Windows targeting pack for a build
+  for (const name of ['backend', 'backend-tests', 'updater', 'e2e', 'image-restart', 'image-import', 'tests']) {
+    const text = jobBlock(ci, name)
+    assert.ok(text, name)
+    // comments between two jobs belong to the block above them; only commands and values count
+    const code = text.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
+    assert.doesNotMatch(code, /Klarix\.Desktop|desktop\//, name)
+  }
+})
+
+// ---- the job graph: what really runs when a job fails
+
+type JobResult = 'success' | 'failure' | 'skipped'
+
+interface JobSpec {
+  needs: string[]
+  condition: string | undefined
+}
+
+/** The jobs of a workflow in file order with their needs and their job-level "if" (one line, with or without ${{ }}). */
+export function jobGraph(text: string): Map<string, JobSpec> {
+  const lines = text.replace(/\r\n/g, '\n').split('\n')
+  const start = lines.indexOf('jobs:')
+  const jobs = new Map<string, JobSpec>()
+  for (let i = start + 1; i < lines.length; i++) {
+    const m = /^  ([A-Za-z0-9_-]+):\s*$/.exec(lines[i])
+    if (!m) continue
+    const block = jobBlock(text, m[1])!
+    const needsLine = /^    needs: (.*)$/m.exec(block)?.[1]
+    const needs = needsLine === undefined ? [] : needsLine.replace(/^\[|\]$/g, '').split(',').map((s) => s.trim()).filter(Boolean)
+    const condition = /^    if: (.*)$/m.exec(block)?.[1]?.trim().replace(/^\$\{\{\s*([\s\S]*?)\s*\}\}$/, '$1')
+    jobs.set(m[1], { needs, condition })
+  }
+  return jobs
+}
+
+/**
+ * Plays the workflow through the way GitHub Actions decides it: a job without a status function in its "if" runs only when every job it
+ * needs succeeded (a failed or skipped dependency skips it); a false condition gives "skipped"; a job that runs fails only when it is in
+ * failing. Docs: https://docs.github.com/en/actions/writing-workflows/workflow-syntax-for-github-actions#jobsjob_idneeds
+ */
+export function simulate(jobs: Map<string, JobSpec>, outputs: Record<string, Record<string, string>>, failing: Set<string>): Map<string, JobResult> {
+  const results = new Map<string, JobResult>()
+  for (const [name, job] of jobs) {
+    for (const n of job.needs) assert.ok(results.has(n), `${name} needs ${n}, which is not defined before it`)
+    const allSucceeded = job.needs.every((n) => results.get(n) === 'success')
+    let runs: boolean
+    if (!job.condition) runs = allSucceeded
+    else {
+      const usesStatus = /\b(?:success|failure|always|cancelled)\(\)/.test(job.condition)
+      const js = job.condition
+        .replace(/!cancelled\(\)/g, 'true')
+        .replace(/\balways\(\)/g, 'true')
+        .replace(/\bsuccess\(\)/g, String(allSucceeded))
+        .replace(/\bfailure\(\)/g, String(job.needs.some((n) => results.get(n) === 'failure')))
+        .replace(/needs\.([A-Za-z0-9_-]+)\.result/g, (_, n: string) => JSON.stringify(results.get(n) ?? ''))
+        .replace(/needs\.([A-Za-z0-9_-]+)\.outputs\.([A-Za-z0-9_]+)/g, (_, n: string, o: string) =>
+          JSON.stringify(results.get(n) === 'success' ? (outputs[n]?.[o] ?? '') : ''))
+        .replace(/([!=])=/g, '$1==')
+      // Only literals, comparisons, parentheses and the boolean operators may be left; anything else is a form this model does not know.
+      assert.match(js, /^(?:\s|true|false|"[^"]*"|'[^']*'|===|!==|&&|\|\||!|\(|\))*$/, `${name}: cannot evaluate "${job.condition}"`)
+      const value = Boolean(new Function(`return (${js})`)())
+      runs = usesStatus ? value : allSucceeded && value
+    }
+    results.set(name, !runs ? 'skipped' : failing.has(name) ? 'failure' : 'success')
+  }
+  return results
+}
+
+test('the publishing gate holds for every target selection and every failing job: a release is published only when nothing failed', () => {
+  const jobs = jobGraph(yaml)
+  const names = [...jobs.keys()]
+  for (const required of ['prepare', 'quality', 'windows-desktop', 'image-scan', 'updater-scan', 'sources', 'image-push', 'publish']) {
+    assert.ok(names.includes(required), `job ${required} is missing`)
+  }
+  const selections = [
+    { build_image: 'true', build_desktop: 'true' },
+    { build_image: 'true', build_desktop: 'false' },
+    { build_image: 'false', build_desktop: 'true' },
+  ]
+  for (const selection of selections) {
+    const outputs = { prepare: selection }
+    for (const failed of [undefined, ...names.filter((n) => n !== 'publish')]) {
+      const results = simulate(jobs, outputs, new Set(failed ? [failed] : []))
+      const label = `image ${selection.build_image}, desktop ${selection.build_desktop}, failing: ${failed ?? 'none'} -> ${JSON.stringify(Object.fromEntries(results))}`
+      // a job that fails while it runs stops the release; a failing job that did not run (target not selected) changes nothing
+      const somethingFailed = [...results.values()].includes('failure')
+      assert.equal(results.get('publish'), somethingFailed ? 'skipped' : 'success', label)
+      // the images reach their release tags only when every selected part succeeded, and never for a target without images
+      const pushExpected = selection.build_image === 'true' && !somethingFailed ? 'success' : 'skipped'
+      if (failed !== 'image-push') assert.equal(results.get('image-push'), pushExpected, label)
+      // a selected target really ran when nothing failed
+      if (!somethingFailed) {
+        assert.equal(results.get('windows-desktop'), selection.build_desktop === 'true' ? 'success' : 'skipped', label)
+        assert.equal(results.get('sources'), selection.build_image === 'true' ? 'success' : 'skipped', label)
+      }
+    }
+  }
+})
+
+test('the job graph model knows how GitHub skips: a failed dependency skips a plain job, a status function lets it decide', () => {
+  const jobs = jobGraph(['jobs:', '  a:', '    runs-on: x', '  b:', '    needs: a', '  c:', '    needs: [a, b]', "    if: ${{ !cancelled() && needs.b.result == 'skipped' }}", ''].join('\n'))
+  const r = simulate(jobs, {}, new Set(['a']))
+  assert.deepEqual(Object.fromEntries(r), { a: 'failure', b: 'skipped', c: 'success' })
+})
+
+test('every scanner and lint image of the workflows is pinned by version and digest', () => {
+  const ci = readFileSync(fileURLToPath(new URL('../workflows/ci.yml', import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
+  const pins = [...`${yaml}\n${ci}`.matchAll(/^  ([A-Z_]+_IMAGE): (.*)$/gm)].map((m) => ({ name: m[1], value: m[2].trim() }))
+  for (const name of ['TRIVY_IMAGE', 'GITLEAKS_IMAGE', 'ACTIONLINT_IMAGE']) assert.ok(pins.some((p) => p.name === name), `${name} is missing`)
+  for (const p of pins) assert.match(p.value, /^[a-z0-9./_-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$/, `${p.name} is not pinned by digest: ${p.value}`)
+})
+
+test('build.ps1 takes the signing secrets out of the environment before npm, MSBuild or the self test run', () => {
+  const script = readFileSync(fileURLToPath(new URL('../../deploy/windows_desktop/build.ps1', import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
+  const code = script.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
+  const removal = code.search(/^Remove-Item -Path Env:\\SIGN_PFX_BASE64, Env:\\SIGN_PFX_PASSWORD\b/m)
+  assert.ok(removal >= 0, 'the two secrets must be removed from the environment')
+  for (const marker of ['& node $helper', '& npm ci', '& dotnet @publishArgs', 'Start-Process', '& dotnet tool restore', '& dotnet @vpkArgs']) {
+    const at = code.indexOf(marker)
+    assert.ok(at > removal, `${marker} must run after the secrets left the environment`)
+  }
+  // read exactly once, before the removal; later steps use the script variables
+  assert.equal(code.match(/\$env:SIGN_PFX_BASE64/g)?.length, 1)
+  assert.equal(code.match(/\$env:SIGN_PFX_PASSWORD/g)?.length, 1)
+  assert.ok(code.indexOf('$env:SIGN_PFX_BASE64') < removal && code.indexOf('$env:SIGN_PFX_PASSWORD') < removal)
 })

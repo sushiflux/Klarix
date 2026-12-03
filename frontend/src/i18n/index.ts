@@ -10,7 +10,7 @@ export const LANGUAGE_KEY = STORAGE_KEYS.lang
 // hide a catalogue; it is the typed place to name them.
 export const KNOWN_NAMESPACES = [
   'common', 'errors', 'status', 'dialogs', 'forms', 'frame', 'shared', 'helper', 'account', 'accounts', 'bank', 'admin',
-  'anomalies', 'budget', 'categories', 'countdown', 'dashboard', 'debts', 'goals', 'transactions',
+  'anomalies', 'budget', 'categories', 'countdown', 'dashboard', 'debts', 'desktop', 'goals', 'transactions',
 ] as const
 export type Namespace = (typeof KNOWN_NAMESPACES)[number]
 const CORE_NAMESPACES: readonly string[] = KNOWN_NAMESPACES

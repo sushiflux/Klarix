@@ -14,10 +14,13 @@ import Field from '../components/form/Field'
 import LoadingButton from '../components/controls/LoadingButton'
 import Segmented from '../components/controls/Segmented'
 import ErrorNotice from '../components/feedback/ErrorNotice'
+import { loginErrorTitleKey } from './loginError'
 import { Wordmark } from '../components/brand/Logo'
 import VersionLabel from '../components/brand/VersionLabel'
 import { APP_NAME } from '../constants'
 import { STORAGE_KEYS } from '../storage/keys'
+import { useEdition } from '../desktop/editionState'
+import DesktopFrameStrip from '../desktop/DesktopFrameStrip'
 
 // The three step forms of the card share one stack; the description paragraph is the same in every step
 const FORM_STACK = 'flex flex-col gap-1'
@@ -47,6 +50,8 @@ export default function Login() {
   const { login, setup, completeTwoFactorLogin, completeWebAuthnLogin, loginWithPasskey } = useAuth()
   const { language, setLanguage } = useLanguage()
   const authRules = useAuthRules()
+  // The Windows program needs no setup code: only its own window reaches the server (no code field, none is sent), passkeys may be hidden
+  const { desktop, passkeys } = useEdition()
   const nav = useNavigate()
 
   const [username, setUsername] = useState('')
@@ -71,6 +76,9 @@ export default function Login() {
 
   useEffect(() => { getSetupState().then(setSetupState).catch((e) => { setSetupFailed(e); setSetupState({ required: false }) }) }, [])
 
+  // The setup code exists only on the server (a program build never asks for it, whatever the answer says)
+  const needsCode = !desktop && setupState?.codeRequired !== false
+
   const mode: Mode = twoFactorToken ? 'twofactor' : setupState?.required ? 'setup' : 'login'
 
   // Live validation for the first-run form (the sign-in form itself is not validated on purpose)
@@ -79,7 +87,7 @@ export default function Login() {
       username: usernameRules(authRules),
       password: passwordRules(authRules),
       repeat: [required(), sameAs(() => password)],
-      setupCode: [required()],
+      setupCode: needsCode ? [required()] : [],
     },
     { username, password, repeat: setupPasswordRepeat, setupCode },
   )
@@ -116,7 +124,7 @@ export default function Login() {
     setLoading(true)
     try {
       // The server creates the account and signs it in; the context stores the answer like a normal sign-in, so no page reload is needed
-      redirectAfterLogin(await setup(username, password, canonicalUsername(username), setupCode))
+      redirectAfterLogin(await setup(username, password, canonicalUsername(username), needsCode ? setupCode : ''))
     } catch (err) {
       const apiError = extractApiError(err)
       if (apiError.code === 'setup.code_invalid') setSetupCodeError(apiError.message)
@@ -155,7 +163,7 @@ export default function Login() {
   }
 
   const errorBlock = error != null && (
-    <ErrorNotice className="cl-login-error mt-4" error={error} title={mode === 'setup' ? t('login.setupFailed') : mode === 'twofactor' ? t('login.codeFailed') : t('login.failed')} />
+    <ErrorNotice className="cl-login-error mt-4" error={error} title={t(loginErrorTitleKey(mode, error))} />
   )
 
   // The language switch sits in the heading row of the card (right of the step heading), where it never moves when a message appears below
@@ -172,6 +180,7 @@ export default function Login() {
   return (
     // data-theme="dark": the page is a fixed dark brand surface in both themes, so it carries the dark tokens itself
     <div className="cl-login relative isolate flex flex-col items-center overflow-hidden p-[0_1rem_1.25rem] text-text [background:linear-gradient(160deg,var(--c-brand-bg)_0%,var(--c-brand-bg-2)_100%)]" data-theme="dark">
+      <DesktopFrameStrip />
       <div className="cl-login-col w-full max-w-[420px]">
         <div className="cl-login-head flex flex-col items-center gap-4 text-center">
           <Wordmark tone="white" width={300} className="cl-login-logo-text h-auto w-[min(300px,100%)]" />
@@ -191,9 +200,11 @@ export default function Login() {
                   onChange={setPassword} autoComplete="new-password" />
                 <Field {...setupForm.field('repeat')} label={t('login.passwordRepeat')} type="password" revealable value={setupPasswordRepeat}
                   onChange={setSetupPasswordRepeat} autoComplete="new-password" />
-                <Field {...setupForm.field('setupCode')} label={t('login.setupCode')} value={setupCode} onChange={setSetupCode}
-                  autoComplete="off" serverError={setupCodeError}
-                  hint={t('login.setupCodeHint', { file: setupState.codeFile ?? 'setup-code.txt' })} />
+                {needsCode && (
+                  <Field {...setupForm.field('setupCode')} label={t('login.setupCode')} value={setupCode} onChange={setSetupCode}
+                    autoComplete="off" serverError={setupCodeError}
+                    hint={t('login.setupCodeHint', { file: setupState.codeFile ?? 'setup-code.txt' })} />
+                )}
                 <LoadingButton type="submit" className="cl-btn cl-btn-primary cl-submit" loading={loading}>{t('login.setupSubmit')}</LoadingButton>
               </form>
               {errorBlock}
@@ -240,9 +251,11 @@ export default function Login() {
                 <LoadingButton type="submit" className="cl-btn cl-btn-primary cl-submit" loading={loading} disabled={webAuthnBusy || !username || !password}>
                   {t('login.submit')}
                 </LoadingButton>
-                <LoadingButton type="button" className="cl-btn cl-btn-ghost cl-login-secondary" loading={webAuthnBusy} onClick={doPasskeyLogin}>
-                  {t('login.passkey')}
-                </LoadingButton>
+                {passkeys && (
+                  <LoadingButton type="button" className="cl-btn cl-btn-ghost cl-login-secondary" loading={webAuthnBusy} onClick={doPasskeyLogin}>
+                    {t('login.passkey')}
+                  </LoadingButton>
+                )}
               </form>
               {errorBlock}
               {setupFailed != null && <ErrorNotice error={setupFailed} title={t('login.setupStateFailed')} />}

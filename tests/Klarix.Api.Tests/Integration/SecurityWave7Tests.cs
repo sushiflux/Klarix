@@ -50,7 +50,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task While_TOTP_is_active_a_new_setup_needs_step_up_and_the_active_TOTP_stays()
     {
-        PgTest.Require();
         var user = await NewUserAsync("totp");
         using var client = app.Client(bearer: user.Token);
 
@@ -88,7 +87,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Registering_and_deleting_passkeys_needs_step_up()
     {
-        PgTest.Require();
         var user = await NewUserAsync("pk");
         using var client = app.Client(bearer: user.Token);
 
@@ -109,7 +107,7 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
             .ShouldBeErrorAsync(HttpStatusCode.NotFound, "not_found");
 
         await app.ExecuteSqlAsync($"INSERT INTO \"WebAuthnCredentials\" (\"UserId\",\"CredentialId\",\"PublicKey\",\"SignCount\",\"Name\",\"IsDiscoverable\",\"AaGuid\",\"CreatedAt\") " +
-                                  $"VALUES ({user.UserId}, '\\x{user.UserId:x8}01'::bytea, '\\x01'::bytea, 0, 'Laptop', true, '00000000-0000-0000-0000-000000000000', now())");
+                                  $"VALUES ({user.UserId}, X'{user.UserId:x8}01', X'01', 0, 'Laptop', 1, '00000000-0000-0000-0000-000000000000', {EfSqlFormat.Now()})");
         var id = Convert.ToInt32(await app.ScalarAsync($"SELECT \"Id\" FROM \"WebAuthnCredentials\" WHERE \"UserId\" = {user.UserId}"));
         Assert.Equal(HttpStatusCode.NoContent, (await client.SendAsync(Request(HttpMethod.Delete, $"/api/profile/webauthn/{id}", stepUp: stepUp), Ct)).StatusCode);
         Assert.Equal(1L, await app.ScalarAsync($"SELECT COUNT(*) FROM \"ActivityLogs\" WHERE \"UserId\" = {user.UserId} AND \"Action\" = 'PasskeyRemoved' AND \"Detail\" LIKE '%Laptop%'"));
@@ -118,11 +116,10 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task An_admin_password_reset_removes_the_passkeys_of_the_account()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var user = await NewUserAsync("reset");
         await app.ExecuteSqlAsync($"INSERT INTO \"WebAuthnCredentials\" (\"UserId\",\"CredentialId\",\"PublicKey\",\"SignCount\",\"Name\",\"IsDiscoverable\",\"AaGuid\",\"CreatedAt\") " +
-                                  $"VALUES ({user.UserId}, '\\x{user.UserId:x8}02'::bytea, '\\x01'::bytea, 0, 'Angreifer', true, '00000000-0000-0000-0000-000000000000', now())");
+                                  $"VALUES ({user.UserId}, X'{user.UserId:x8}02', X'01', 0, 'Angreifer', 1, '00000000-0000-0000-0000-000000000000', {EfSqlFormat.Now()})");
 
         using var adminClient = app.Client(bearer: admin);
         var reset = await adminClient.SendAsync(Request(HttpMethod.Put, $"/api/users/{user.UserId}/password",
@@ -140,7 +137,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Logout_without_an_access_token_revokes_the_refresh_cookie()
     {
-        PgTest.Require();
         var user = await NewUserAsync("logout");
         var cookie = CookieHeader(user.Response);
 
@@ -169,7 +165,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Logout_still_needs_the_CSRF_header()
     {
-        PgTest.Require();
         using var client = app.Client(csrf: false);
         await (await client.PostAsync("/api/auth/logout", null, Ct)).ShouldBeErrorAsync(HttpStatusCode.Forbidden, "csrf_header_missing");
     }
@@ -179,7 +174,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Refresh_token_reuse_ends_the_access_tokens_too()
     {
-        PgTest.Require();
         var user = await NewUserAsync("reuse");
         var first = CookieHeader(user.Response);
         using var client = app.Client();
@@ -189,7 +183,7 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
         Assert.Equal(HttpStatusCode.OK, rotated.StatusCode);
         var token = (await rotated.JsonAsync()).GetProperty("token").GetString()!;
 
-        await app.ExecuteSqlAsync($"UPDATE \"RefreshTokens\" SET \"RevokedAt\" = now() - interval '10 minutes' WHERE \"UserId\" = {user.UserId} AND \"ReplacedByTokenHash\" IS NOT NULL");
+        await app.ExecuteSqlAsync($"UPDATE \"RefreshTokens\" SET \"RevokedAt\" = {EfSqlFormat.MinutesAgo(10)} WHERE \"UserId\" = {user.UserId} AND \"ReplacedByTokenHash\" IS NOT NULL");
         var reuse = Request(HttpMethod.Post, "/api/auth/refresh");
         reuse.Headers.Add("Cookie", first);
         await (await client.SendAsync(reuse, Ct)).ShouldBeErrorAsync(HttpStatusCode.Unauthorized, "auth.refresh_reused");
@@ -201,7 +195,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task Existing_refresh_tokens_of_the_current_session_version_keep_working()
     {
-        PgTest.Require();
         var user = await NewUserAsync("sv");
         Assert.Equal(1L, await app.ScalarAsync($"SELECT COUNT(*) FROM \"RefreshTokens\" t JOIN \"Users\" u ON u.\"Id\" = t.\"UserId\" WHERE t.\"UserId\" = {user.UserId} AND t.\"SessionVersion\" = u.\"SessionVersion\""));
     }
@@ -211,7 +204,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_partial_settings_save_keeps_every_missing_field()
     {
-        PgTest.Require();
         var admin = await app.AdminTokenAsync();
         var full = await ApiHelpers.SaveSettingsAsync(app, admin, await app.StepUpAsync(admin), s =>
         {
@@ -260,7 +252,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [InlineData("https://klarix-no-such-bank.invalid/fints")]
     public async Task Internal_and_unresolvable_FinTS_addresses_are_refused_with_one_code(string url)
     {
-        PgTest.Require();
         var user = await NewUserAsync("ssrf");
         using var client = app.Client(bearer: user.Token);
 
@@ -273,7 +264,6 @@ public class SecurityWave7Tests(DefaultApp app) : IClassFixture<DefaultApp>
     [Fact]
     public async Task A_stored_internal_address_is_refused_at_sync_and_the_code_is_stored_with_the_error()
     {
-        PgTest.Require();
         var user = await NewUserAsync("ssrfsync");
         using var client = app.Client(bearer: user.Token);
 

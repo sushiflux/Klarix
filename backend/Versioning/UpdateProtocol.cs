@@ -29,10 +29,17 @@ namespace Klarix.Api.Versioning;
 // version strings of our tag scheme, file names without a path, codes without spaces). Nothing in a
 // file is ever used as a path, a command or a shell word before it passed these checks.
 //
-// Layout version: `schema` is 1 in all three files; the heartbeat also carries `protocol` (1). A change
-// that an older reader would misread bumps `Version`; the app then refuses one-click and shows how to
-// update the updater (a heartbeat of another protocol is recognised by PeekHeartbeat even when its
-// other members no longer fit this layout).
+// Layout version: `schema` is `Version` in all three files; the heartbeat also carries `protocol` (the same
+// number). A change that an older reader would misread bumps `Version`; the app then refuses one-click and
+// shows how to update the updater (a heartbeat of another protocol is recognised by PeekHeartbeat even when
+// its other members no longer fit this layout).
+//
+// Protocol 2 (SQLite everywhere): the updater works on the app's SQLite file instead of a PostgreSQL server.
+// App 2 refuses an updater 1 (heartbeat protocol) and the other way round; an updater 2 also refuses a
+// request of schema 1, so it never takes a task from an app that still runs on PostgreSQL. The move from the
+// last PostgreSQL version to the first SQLite version is run by the installed updater 1, whose last status
+// file (schema 1) app 2 must still read: status files of schema 1 are therefore accepted. Their layout is the
+// same; only the backup file name and the disk locations differ.
 
 public sealed record UpdateRequester(int UserId, string UserName);
 
@@ -119,7 +126,9 @@ public sealed record ProtocolResult<T>(T? Value, ProtocolError? Error) where T :
 public static partial class UpdateProtocol
 {
     // `schema` of every file and `protocol` of the heartbeat.
-    public const int Version = 1;
+    public const int Version = 2;
+    // The oldest status file schema that is still read (the last run of an updater 1, see the header).
+    public const int OldestStatusSchema = 1;
 
     public const string RequestFileName = "request.json";
     public const string StatusFileName = "status.json";
@@ -235,17 +244,24 @@ public static partial class UpdateProtocol
             "updater.version_mismatch", "updater.rollback_failed", "updater.interrupted", "updater.busy",
             "updater.not_responding", "updater.disk_unmeasurable", "updater.recovery_skipped",
         ];
+
+        // Written by updaters of protocol 1 (PostgreSQL) only. The app keeps their texts, so that the last status of an
+        // updater of that time (the move to SQLite is its last run) still reads as a sentence.
+        public static readonly IReadOnlyList<string> OnlyProtocol1 = ["updater.pg_version", "updater.db_privileges"];
     }
 
     // Where the space is short (or could not be measured): the third param of updater.disk_space and the
     // first param of updater.disk_unmeasurable. An updater from before this param exists writes
     // updater.disk_space with two params only; the app then keeps its text for the backup directory.
+    // DatabaseVolume (PostgreSQL's data directory) is written by updaters of protocol 1 only and stays valid so
+    // that their status files are still read; DataVolume (protocol 2) is the app's data folder with klarix.db.
     public static class DiskLocations
     {
         public const string Backups = "backups";
         public const string DatabaseVolume = "database_volume";
+        public const string DataVolume = "data_volume";
 
-        public static bool IsKnown(string? location) => location is Backups or DatabaseVolume;
+        public static bool IsKnown(string? location) => location is Backups or DatabaseVolume or DataVolume;
     }
 
     private const string DiskSpaceCode = "updater.disk_space";
@@ -524,7 +540,7 @@ public static partial class UpdateProtocol
 
     public static ProtocolError? Validate(UpdateRunStatus s)
     {
-        if (s.Schema != Version) return new ProtocolError(ProtocolErrorCodes.SchemaUnsupported, "schema");
+        if (s.Schema < OldestStatusSchema || s.Schema > Version) return new ProtocolError(ProtocolErrorCodes.SchemaUnsupported, "schema");
         if (s.State is null || !RunStates.InFile.Contains(s.State)) return Bad("state");
         var idle = s.State == RunStates.Idle;
 
@@ -583,8 +599,8 @@ public static partial class UpdateProtocol
             for (var i = 0; i < ps.Count; i++)
                 if (ps[i] is not { Length: <= MaxParamChars } p || !IsPlainText(p, allowLineBreaks: false)) return Bad($"error.params[{i}]");
 
-            // A location that is present must be one of the two the app has texts for. (A missing one is
-            // accepted: the app then shows its text for older updaters.)
+            // A location that is present must be one the app has a text for. (A missing one is accepted: the
+            // app then shows its text for older updaters.)
             if (e.Code == DiskSpaceCode && ps.Count >= 3 && !DiskLocations.IsKnown(ps[2])) return Bad("error.params[2]");
             if (e.Code == DiskUnmeasurableCode && ps.Count >= 1 && !DiskLocations.IsKnown(ps[0])) return Bad("error.params[0]");
         }

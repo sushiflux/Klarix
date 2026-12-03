@@ -100,6 +100,11 @@ const T = {
 }
 
 export const VERSION = { version: 'v2026.11.12', releaseVersion: 'v2026.11.12', channel: 'release', display: 'v2026.11.12' }
+// The Windows program: the server edition's answer plus the edition; passkeys are not available there
+export const VERSION_DESKTOP = { ...VERSION, edition: 'desktop', passkeys: false }
+// Made-up Windows account for the program's folders (the demo person's first name, nothing real)
+// Joined from its parts so the repository holds no literal Windows profile path
+export const DESKTOP_DATA = ['C:', 'Users', 'Mia', 'AppData', 'Local', 'SushiFlux', 'Klarix'].join('\\')
 
 // ── The update display ────────────────────────────────────────────────────────
 // The screenshots come from a production build, where the dev-only "?updateDemo=" switch does not exist, so the update states are made
@@ -116,7 +121,7 @@ export const VERSION = { version: 'v2026.11.12', releaseVersion: 'v2026.11.12', 
 const NEW_VERSION = 'v2026.11.13'
 const OLD_VERSION = VERSION.version
 const RUN_ID = '3f0c9a52-6c0e-4a4e-9d55-7a1d2b9c0e11'
-const BACKUP_FILE = 'klarix-2026.11.12-to-2026.11.13-20261126-094512.dump'
+const BACKUP_FILE = 'klarix-2026.11.12-to-2026.11.13-20261126-094512.db'
 const iso = (minutesAgo) => new Date(new Date(NOW).getTime() - minutesAgo * 60_000).toISOString()
 
 const line = (category, text) => ({ category, emoji: '', text, maintenance: false })
@@ -161,8 +166,34 @@ const runOf = (lang, key) => {
   return null
 }
 
+// The Windows program: the program downloads the package itself (state of the download in "desktop"), nothing runs in an updater.
+//   keys: desktop-idle | desktop-downloading | desktop-ready | desktop-failed
+const DESKTOP_TEXT = {
+  de: { failed: `Das Update ${NEW_VERSION} konnte nicht geladen werden (Fehler-ID 9C41D0A7B2). Die Ursache steht in den technischen Details und im Protokoll des Programms.`, details: 'Die Verbindung zu github.com wurde unterbrochen.' },
+  en: { failed: `The update ${NEW_VERSION} could not be downloaded (error ID 9C41D0A7B2). The cause is in the technical details and in the program's log.`, details: 'The connection to github.com was interrupted.' },
+}
+function desktopScenario(lang, k) {
+  const content = { areas: UPDATE_TEXT[lang].areas, adminAreas: [] }
+  const entry = { version: NEW_VERSION, display: NEW_VERSION, channel: 'release', content: { de: content, en: content } }
+  const base = { version: NEW_VERSION, display: NEW_VERSION, channel: 'release', bytesTotal: 96_000_000 }
+  const desktop = {
+    'desktop-idle': { state: 'idle' },
+    'desktop-downloading': { state: 'downloading', ...base, percent: 42 },
+    'desktop-ready': { state: 'ready', ...base },
+    'desktop-failed': { state: 'failed', ...base, error: { code: 'update.desktop.download_failed', message: DESKTOP_TEXT[lang].failed, errorId: '9C41D0A7B2', details: DESKTOP_TEXT[lang].details } },
+  }[k]
+  const status = {
+    status: k === 'desktop-idle' ? 'up_to_date' : 'update_available', currentVersion: OLD_VERSION, currentDisplay: OLD_VERSION, currentChannel: 'release', checkChannel: 'release', checkFrequency: 'start',
+    checking: false, checkedAt: iso(12), updateAvailable: k !== 'desktop-idle', platform: 'windows-desktop',
+    ...(k === 'desktop-idle' ? {} : { latest: { tag: NEW_VERSION, version: NEW_VERSION, display: NEW_VERSION, channel: 'release', publishedAt: '2026-11-25T10:00:00Z', url: 'https://example.org/releases/' + NEW_VERSION, entries: [entry] } }),
+    install: { mode: 'desktop' }, desktop,
+  }
+  return { status, run: null, log: '' }
+}
+
 /** The answer of GET /api/updates for one state, and the run (or null) that GET /api/updates/run answers. */
 export function updateScenario(lang, key) {
+  if (typeof key === 'string' && key.startsWith('desktop-')) return desktopScenario(lang, key)
   const k = key === true ? 'available' : key || 'up-to-date'
   const content = { areas: UPDATE_TEXT[lang].areas, adminAreas: [] }
   const entry = { version: NEW_VERSION, display: NEW_VERSION, channel: 'release', content: { de: content, en: content } }
@@ -178,6 +209,12 @@ export function updateScenario(lang, key) {
   if (k === 'manual') status.install = { mode: 'manual', updater: { present: false, protocolOk: false, ready: false } }
   if (k === 'denied') status.install = { mode: 'manual', updater: { present: false, protocolOk: false, ready: false, problem: 'access_denied' } }
   return { status, run, log: UPDATE_TEXT[lang].log }
+}
+
+// Messages.Auth.PasskeyOnlyUnavailable of the backend
+const PASSKEY_ONLY = {
+  de: 'Dieses Konto ist nur mit einem Passkey oder Sicherheitsschlüssel als zweitem Faktor geschützt. Passkeys funktionieren im Windows-Programm nicht, deshalb ist die Anmeldung hier gesperrt: Mit dem Passwort allein wäre das Konto schwächer geschützt. So geht es weiter: Melde dich dort an, wo Passkeys funktionieren (zum Beispiel im Browser auf dem Server), und richte unter Profil zusätzlich eine Authenticator-App ein. Oder bitte einen Administrator, die Zwei-Faktor-Anmeldung dieses Kontos zurückzusetzen.',
+  en: 'This account is protected only by a passkey or security key as its second factor. Passkeys do not work in the Windows program, so signing in here is blocked: with the password alone the account would be less protected. How to continue: sign in where passkeys work (for example in the browser on the server), and also set up an authenticator app under Profile. Or ask an administrator to reset the two-factor sign-in of this account.',
 }
 
 const RULES = {
@@ -248,7 +285,7 @@ export function build(lang) {
   return { L, catList, accounts, bankConnections, tx, recurring, suggestions, totalDash, goals, lenders, debts, budgets, users, log }
 }
 
-/** Mocks the whole API for one page. opts: setupRequired, update (a state of the update display, see updateScenario), tan (sync asks for a confirmation). */
+/** Mocks the whole API for one page. opts: desktop (the Windows program), passkeyOnly, restart ('running-work' | 'step-up'), setupRequired, update (a state of the update display, see updateScenario), tan (sync asks for a confirmation). */
 export async function mockApi(page, lang, opts = {}) {
   const d = build(lang)
   const SETTINGS = {
@@ -260,7 +297,10 @@ export async function mockApi(page, lang, opts = {}) {
   const scenario = updateScenario(lang, opts.update)
   const serverStats = { cpu: 34, memUsedBytes: 6.2e9, memTotalBytes: 16e9, hostname: 'klarix-server', os: 'Ubuntu 24.04', dotnetVersion: '11.0.0', cpuCores: 8,
     drives: [{ name: '/data', totalBytes: 5e11, usedBytes: 2.3e11, isAppDrive: true }, { name: '/backup', totalBytes: 1e12, usedBytes: 2.1e11, isAppDrive: false }] }
-  const dbStats = { dbSize: '48 MB', dbSizeBytes: 5e7, activeConnections: 4, maxConnections: 100, commits: 12034, rollbacks: 12, cacheHitRatio: 99.2, deadlocks: 0, tempFiles: 0, startedAt: '2026-11-20T08:00:00Z' }
+  const dbStats = { provider: 'sqlite', sqliteVersion: '3.53.4', file: '/data/klarix.db', dbSizeBytes: 3041280, walSizeBytes: 65536, journalMode: 'wal', synchronous: 'full', pageSizeBytes: 4096, freePages: 12, lastCheckpointAt: '2026-11-26T09:50:00Z',
+    backups: { folder: '/data/backups', count: 23, last: { file: 'klarix-20261126-094512.db', kind: 'auto', createdAt: '2026-11-26T09:45:12Z', sizeBytes: 3041280 } } }
+  const serverStatsDesktop = { ...serverStats, hostname: 'KLARIX-PC', os: 'Windows 11', drives: [{ name: 'C:', totalBytes: 5e11, usedBytes: 2.3e11, isAppDrive: true }] }
+  const dbStatsDesktop = { ...dbStats, file: DESKTOP_DATA + '\\klarix.db', backups: { ...dbStats.backups, folder: DESKTOP_DATA + '\\backups' } }
   let syncPolls = 0
 
   await page.route(/\/api\//, (route) => {
@@ -269,10 +309,17 @@ export async function mockApi(page, lang, opts = {}) {
     const p = u.pathname.replace(/^\/api/, '')
     const method = req.method()
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
-    if (p === '/version') return json(VERSION)
+    if (p === '/version') return json(opts.desktop ? VERSION_DESKTOP : VERSION)
     if (p === '/health') return json({ status: 'ok' })
     if (p === '/auth/rules') return json(RULES)
-    if (p === '/auth/setup-required') return json(opts.setupRequired ? { required: true, codeFile: 'setup-code.txt' } : { required: false })
+    if (p === '/auth/setup-required') return json(opts.setupRequired ? (opts.desktop ? { required: true, codeRequired: false } : { required: true, codeFile: 'setup-code.txt' }) : { required: false })
+    // Windows program: an account whose only second factor is a passkey is refused (texts as in the backend, Messages.Auth)
+    if (p === '/auth/login' && opts.passkeyOnly) return json({ code: 'auth.passkey_only_unavailable', errorId: 'AB12CD34EF', message: PASSKEY_ONLY[lang] }, 403)
+    if (p === '/auth/step-up') return json({ stepUpToken: 'demo-step-up', expiresInSeconds: 300 })
+    if (p === '/desktop') return json({ program: { dataFolder: DESKTOP_DATA, logFolder: DESKTOP_DATA + '\\logs', installationChannel: 'release', autostart: { enabled: false, blockedByWindows: false }, updates: { supported: true } } })
+    if (p === '/desktop/open') return route.fulfill({ status: 204 })
+    if (p === '/updates/desktop/restart' && opts.restart === 'step-up') return json({ code: 'auth.step_up_required', message: 'x', errorId: 'x' }, 403)
+    if (p === '/updates/desktop/restart' && opts.restart === 'running-work') return json({ code: 'update.desktop.running_work', errorId: 'x', message: lang === 'de' ? 'Eine Bankabfrage läuft gerade. Beim Installieren wird sie abgebrochen.' : 'A bank sync is running. Installing cancels it.' }, 409)
     if (p === '/app-settings' || p === '/app-settings/public') return json(SETTINGS)
     if (p === '/accounts') return json(d.accounts)
     if (p === '/bank-connections') return json(d.bankConnections)
@@ -306,9 +353,9 @@ export async function mockApi(page, lang, opts = {}) {
     if (p === '/profile') return json({ username: 'mia', displayName: d.L.person, email: 'mia@example.org', playDashboardAnimations: true, iconPack: 'material' })
     if (p === '/profile/2fa/status') return json({ enabled: !!opts.twofa })
     if (p === '/profile/webauthn') return json(opts.passkeys ? [{ id: 1, name: 'Laptop', isDiscoverable: true, createdAt: '2026-11-23T09:15:00Z', lastUsedAt: '2026-11-25T08:00:00Z' }, { id: 2, name: lang === 'de' ? 'Sicherheitsschlüssel' : 'Security key', isDiscoverable: false, createdAt: '2026-11-10T09:15:00Z', lastUsedAt: null }] : [])
-    if (p === '/system/server-stats') return json(serverStats)
-    if (p === '/system/db-stats') return json(dbStats)
-    if (p === '/system/connection') return json({ provider: 'PostgreSQL', host: 'db', port: '5432', database: 'klarix', username: 'klarix', readOnly: true })
+    if (p === '/system/server-stats') return json(opts.desktop ? serverStatsDesktop : serverStats)
+    if (p === '/system/db-stats') return json(opts.desktop ? dbStatsDesktop : dbStats)
+    if (p === '/system/connection') return json({ provider: 'sqlite', file: '/data/klarix.db', readOnly: true })
     if (p === '/thresholds' && method === 'GET') return json([{ metric: 'cpu', warn: 70, crit: 90 }, { metric: 'memory', warn: 80, crit: 95 }])
     if (p === '/users') return json(d.users)
     if (p === '/activity-log') return json({ items: d.log, total: d.log.length, page: 1, pageSize: 50 })

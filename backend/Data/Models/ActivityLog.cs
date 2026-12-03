@@ -66,6 +66,10 @@ public static class LogActions
     public const string RoleChanged   = "RoleChanged";
     public const string AdminSetup    = "AdminSetup";
 
+    // Database (the move from PostgreSQL is logged once, without a user, by "Klarix"; a backup made through the admin page)
+    public const string DatabaseImported = "DatabaseImported";
+    public const string BackupCreated    = "BackupCreated";
+
     // One-click update (written by the app; the detail texts are German, like the whole log)
     public const string UpdateRequested      = "UpdateRequested";
     public const string UpdateSucceeded      = "UpdateSucceeded";

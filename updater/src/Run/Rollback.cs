@@ -16,22 +16,20 @@ namespace Klarix.Updater.Run;
 // The way back. Everything it needs comes from the rollback record, so the same code serves
 // a failing run and the recovery after an updater restart.
 //
-// Why the database is ALWAYS swapped back once the new container was started, not only when a migration
-// ran: the app also changes data at every start outside migrations (backend Program.cs: merging duplicate
-// bank connections, normalising user names, re-encrypting legacy secrets, seeding lists). The verified copy
-// <db>_rollback exists anyway, so the swap costs seconds; what is lost are the writes of the failing version
-// during its short health window. Before the new container started, nothing could write (the app was
-// stopped), so the swap is lossless in that case as well.
+// Why klarix.db is ALWAYS restored once the new container was started, not only when a migration ran: the app
+// also changes data at every start outside migrations (merging duplicate bank connections, normalising user
+// names, re-encrypting legacy secrets, seeding lists). The verified backup exists anyway, so the restore costs a
+// file copy; what the failing version wrote during its short health window is not lost but kept next to it as
+// klarix.db.failed-<stamp> (with -wal and -shm) until the next successful update.
 public sealed class Rollback(UpdaterServices s)
 {
     public sealed record Result(bool Ok, StepFailure? Failure);
 
     private UpdaterOptions O => s.Options;
 
-    // The archive name of the failed version's database: stable per run (from the run's start time), so a
-    // retry or a recovery finds the same name.
-    public static string ArchiveName(RollbackState r) =>
-        r.Database + "_failed_" + r.StartedAt.ToUniversalTime().ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+    // The name the failed version's klarix.db is kept under: stable per run (from the run's start time), so a retry
+    // or a recovery finds the same name, and the restore knows from it that it already ran (SqliteFiles.Restore).
+    public static string ArchiveName(RollbackState r) => SqliteFiles.FailedPrefix + r.FailedStamp();
 
     private static ComposeTarget TargetOf(RollbackState r) => new(r.Project, r.ProjectDirectory, r.ComposeFiles, []);
     private static string ChannelImage(RollbackState r) => r.ImageRepository + ":" + r.ChannelTag;
@@ -53,15 +51,23 @@ public sealed class Rollback(UpdaterServices s)
             s.Log.Info($"{ChannelImage(r)} zeigt wieder auf {r.OldImageId}.");
             Done(status, step);
 
-            // 2. Database: fingerprint of what the failed version left, then the verified copy back in place.
+            // 2. Database: fingerprint of what the failed version left, then the verified backup back as klarix.db. Safe
+            //    to repeat: a restore that already ran (also before an earlier stop of the updater) changes nothing.
             step = StepIds.RollbackDatabase;
             Begin(status, step);
+            if (r.BackupFile is not { } backup)
+                throw new DatabaseException("backup_missing", "The rollback record names no verified backup.");
             await ReportFingerprintAsync(r, status, ct).ConfigureAwait(false);
-            var archive = ArchiveName(r);
-            await s.Database.SwapAsync(r.Database, r.RollbackDatabase, archive, ct).ConfigureAwait(false);
+            var restored = await s.Data.RestoreAsync(r.DataTarget(), backup, r.FailedStamp(), ct).ConfigureAwait(false);
             databaseRestored = true;
             status.DatabaseRestored = true;
-            s.Log.Info($"Datenbank zurückgetauscht: {r.Database} ist wieder der Stand vor dem Update; der Stand der fehlgeschlagenen Version liegt als {archive} vor.");
+            s.Log.Info(restored switch
+            {
+                { AlreadyDone: true } => $"Die Datenbank war bereits zurückgesichert ({SqliteFiles.DatabaseName} ist der Stand vor dem Update); nichts weiter geändert.",
+                { ArchivedAs: { } archived } => $"Datenbank zurückgesichert: {SqliteFiles.DatabaseName} ist wieder der Stand vor dem Update (aus {backup}); " +
+                                                 $"der Stand der fehlgeschlagenen Version liegt im Datenordner als {archived}.",
+                _ => $"Datenbank zurückgesichert: {SqliteFiles.DatabaseName} ist wieder der Stand vor dem Update (aus {backup}).",
+            });
             Done(status, step);
 
             // 3. The old version again, checked like the new one.
@@ -105,7 +111,7 @@ public sealed class Rollback(UpdaterServices s)
         return new Result(true, null);
     }
 
-    // A failure before the new container started (stop, backup, verification): the database was never
+    // A failure before the new container started (stop, backup, verification): klarix.db was never
     // touched, so only the old container is started again (the same container, or recreated from the
     // channel tag, which still points at the old image).
     public async Task<bool> RestartOldAsync(RollbackState r, RunStatus status, CancellationToken ct = default)
@@ -114,9 +120,6 @@ public sealed class Rollback(UpdaterServices s)
         Begin(status, StepIds.RollbackHealth);
         try
         {
-            try { await s.Database.DropAsync(r.RollbackDatabase, ct).ConfigureAwait(false); }
-            catch (DatabaseException ex) { s.Log.Warn($"Die unfertige Kopie {r.RollbackDatabase} konnte nicht gelöscht werden ({ex.Reason})."); }
-
             var running = await s.Docker.InspectContainerAsync(r.OldContainerId, ct).ConfigureAwait(false);
             if (running is not null && running.ImageId == r.OldImageId)
             {
@@ -147,7 +150,7 @@ public sealed class Rollback(UpdaterServices s)
     {
         try
         {
-            var after = await s.Database.FingerprintAsync(r.Database, ct).ConfigureAwait(false);
+            var after = await s.Data.FingerprintAsync(r.DataTarget(), ct).ConfigureAwait(false);
             if (r.MigrationsBefore is { } before)
             {
                 var ran = !after.Migrations.SequenceEqual(before, StringComparer.Ordinal);
@@ -163,7 +166,7 @@ public sealed class Rollback(UpdaterServices s)
         catch (DatabaseException ex)
         {
             // Not knowing what the failed version did never stops the way back.
-            s.Log.Warn($"Stand nach dem Fehlversuch nicht lesbar ({ex.Reason}); die Datenbank wird trotzdem zurückgetauscht.");
+            s.Log.Warn($"Stand nach dem Fehlversuch nicht lesbar ({ex.Reason}); die Datenbank wird trotzdem zurückgesichert.");
         }
     }
 
@@ -195,31 +198,39 @@ public sealed class Rollback(UpdaterServices s)
         return new StepFailure(Codes.RollbackFailed, [reason ?? cause.Code], detail.ToString());
     }
 
-    // The Compose service of the database and the user to give "docker compose exec <service> psql -U <user>" in manual steps.
-    internal static (string Service, string User) PsqlTarget(UpdaterOptions o) =>
-        (o.DatabaseEnvironment.GetValueOrDefault("PGHOST") is { } h && UpdaterOptions.ServiceNamePattern().IsMatch(h) ? h : "postgres",
-         o.DatabaseEnvironment.GetValueOrDefault("PGUSER") ?? "<Datenbankbenutzer>");
+    // The idempotent restore as one command for the host: the same helper container the updater starts (its own image, the
+    // app's user, the two folders), so the operator needs no tool of their own and gets the same checks (checksum, lock).
+    public static string RestoreCommand(UpdaterOptions o, RollbackState r) =>
+        HelperCommand(o, r, ["restore", r.BackupFile ?? "<Sicherung>", r.FailedStamp()]);
+
+    public static string HelperCommand(UpdaterOptions o, RollbackState r, IReadOnlyList<string> verb) =>
+        "docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges:true " +
+        "--user " + r.HelperUser + " --mount '" + r.DataMount + "' --mount '" + r.BackupsMount + "' " +
+        "--entrypoint " + o.ProgramPath + " " + r.HelperImage + " db " + string.Join(' ', verb);
 
     public static string ManualSteps(UpdaterOptions o, RollbackState r, bool databaseRestored)
     {
-        var (pgService, user) = PsqlTarget(o);
         var archive = ArchiveName(r);
         var sb = new StringBuilder();
         sb.Append("1. App anhalten: docker compose stop ").Append(r.AppService).Append('\n');
         if (databaseRestored)
         {
-            sb.Append("2. Datenbank: bereits erledigt (").Append(r.Database).Append(" ist der Stand vor dem Update).\n");
+            sb.Append("2. Datenbank: bereits erledigt (").Append(SqliteFiles.DatabaseName).Append(" ist der Stand vor dem Update; ")
+              .Append("der Stand der fehlgeschlagenen Version liegt im Datenordner als ").Append(archive).Append(").\n");
+        }
+        else if (!RollbackPhases.DatabaseMayHaveChanged(r.Phase) || r.BackupFile is null)
+        {
+            sb.Append("2. Datenbank: nichts zu tun (die neue Version wurde nicht gestartet, ").Append(SqliteFiles.DatabaseName).Append(" ist unverändert).\n");
         }
         else
         {
-            sb.Append("2. Datenbank zurückholen, wenn die geprüfte Kopie ").Append(r.RollbackDatabase).Append(" noch existiert:\n")
-              .Append("   docker compose exec ").Append(pgService).Append(" psql -U ").Append(user).Append(" -d ").Append(o.MaintenanceDatabase)
-              .Append(" -c 'ALTER DATABASE \"").Append(r.Database).Append("\" RENAME TO \"").Append(archive).Append("\"'")
-              .Append(" -c 'ALTER DATABASE \"").Append(r.RollbackDatabase).Append("\" RENAME TO \"").Append(r.Database).Append("\"'\n");
-            if (r.BackupFile is { } file)
-                sb.Append("   Sonst aus der Sicherung (Ordner KLARIX_BACKUP_DIR, Standard ./backups):\n")
-                  .Append("   docker compose exec -T ").Append(pgService).Append(" pg_restore -U ").Append(user)
-                  .Append(" --clean --if-exists --single-transaction --no-owner -d ").Append(r.Database).Append(" < backups/").Append(file).Append('\n');
+            sb.Append("2. Datenbank aus der geprüften Sicherung backups/").Append(r.BackupFile).Append(" zurückholen. Der Befehl prüft die Sicherung ")
+              .Append("gegen ihre .sha256, legt den jetzigen Stand als ").Append(archive).Append(" im Datenordner ab und darf wiederholt werden:\n")
+              .Append("   ").Append(RestoreCommand(o, r)).Append('\n')
+              .Append("   Ohne den Updater-Container: im Datenordner von Klarix ").Append(SqliteFiles.DatabaseName).Append(", ")
+              .Append(SqliteFiles.DatabaseName).Append("-wal und ").Append(SqliteFiles.DatabaseName).Append("-shm in ")
+              .Append(archive).Append(", ").Append(archive).Append("-wal und ").Append(archive).Append("-shm umbenennen, dann backups/")
+              .Append(r.BackupFile).Append(" als ").Append(SqliteFiles.DatabaseName).Append(" hineinkopieren (Eigentümer ").Append(r.HelperUser).Append(").\n");
         }
         sb.Append("3. Altes Image wieder als Kanal-Tag setzen: docker tag ").Append(r.OldImageId).Append(' ').Append(ChannelImage(r)).Append('\n');
         sb.Append("4. App neu erstellen: docker compose up -d --no-deps --force-recreate --pull never ").Append(r.AppService).Append('\n');

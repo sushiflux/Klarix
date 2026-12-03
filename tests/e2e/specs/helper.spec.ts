@@ -1,5 +1,6 @@
 // Live helper: the intro opens once by itself, every screen shows its hints once, "?" brings them back,
 // a control that is not on the page is skipped, and the tour stays out of the way of dialogs.
+import type { Locator } from '@playwright/test'
 import { createAccount } from '../support/api.ts'
 import { seedTransactions } from '../support/db.ts'
 import { expect, test } from '../support/test.ts'
@@ -70,9 +71,11 @@ test.describe('live helper', () => {
     const { user } = await asNewUser({ path: '/' })
     const account = await createAccount(api)
     await page.evaluate(() => localStorage.setItem('klarix_helper_seen', JSON.stringify({ intro: true, screens: ['dashboard', 'transactions'] })))
-    const stepsOnTransactions = async () => {
+    // `rows`: what shows once the list of bookings has arrived; the steps are counted from the controls on the page at that moment
+    const stepsOnTransactions = async (rows?: Locator) => {
       await page.goto('/transactions')
       await expect(page.getByText('Alle Einnahmen und Ausgaben aus deinen Bankverbindungen')).toBeVisible()
+      if (rows) await expect(rows).toBeVisible()
       await page.getByRole('button', { name: 'Live-Hilfe: Hinweise zu dieser Seite' }).click()
       const counter = page.getByText(/Schritt 1 von \d+/)
       await expect(counter).toBeVisible()
@@ -84,7 +87,7 @@ test.describe('live helper', () => {
 
     const empty = await stepsOnTransactions()
     await seedTransactions(user.userId, account.id, [{ description: 'Hinweis E2E', amount: 5, type: 'Expense' }])
-    const withBooking = await stepsOnTransactions()
+    const withBooking = await stepsOnTransactions(page.getByText('Hinweis E2E'))
     // the controls of a booking row only exist once there is a booking: their steps are left out, never pointed at nothing
     expect(empty).toBeLessThan(withBooking)
     expect(empty).toBeGreaterThan(0)

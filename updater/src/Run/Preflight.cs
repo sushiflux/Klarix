@@ -53,7 +53,7 @@ public sealed class Preflight(UpdaterServices s)
                 $"The mount at {differing} would be created differently by the compose file as the updater resolves it.", differing);
         s.Log.Info("Einhängepunkte der App stimmen mit der Compose-Datei überein.");
 
-        await CheckDatabaseAsync(ctx, compose, ct).ConfigureAwait(false);
+        await CheckDataAsync(ctx, compose, ct).ConfigureAwait(false);
         await CheckRebootAsync(compose, ct).ConfigureAwait(false);
     }
 
@@ -94,102 +94,68 @@ public sealed class Preflight(UpdaterServices s)
         s.Log.Info($"Laufende Version {running} (Kanal {ReleaseOffers.ChannelNameOf(ctx.RunningChannel.Value)}).");
     }
 
-    private async Task CheckDatabaseAsync(RunContext ctx, ComposeContext compose, CancellationToken ct)
+    // The app's SQLite file through a helper container (SqliteFileStore): it must exist, and both places the update writes
+    // to must have room before anything is changed:
+    //   /backups   twice klarix.db plus its -wal: the copy itself and room for the next update's copy next to the kept ones;
+    //   /data      klarix.db plus its -wal plus 10 MB: a rollback first copies the backup into the data folder
+    //              (klarix.db.rollback.tmp) and only then moves the current state aside, so for a moment both are there.
+    // Free space that cannot be measured is not "enough": refused with its own code, the cause in the detail.
+    private async Task CheckDataAsync(RunContext ctx, ComposeContext compose, CancellationToken ct)
     {
-        var o = s.Options;
-        // The updater must back up the database the app really uses. DB_NAME unset means the app's legacy
-        // default "fluxo" (PostgresConnection.LegacyDefaultDatabaseName).
-        var appDb = compose.App.Environment.GetValueOrDefault("DB_NAME") is { Length: > 0 } n ? n : "fluxo";
-        if (appDb != o.Database)
-            throw StepFailure.WithDetail(Codes.DbUnreachable, $"The app uses database '{appDb}', the updater is set to PGDATABASE '{o.Database}'.", "db_name_differs");
-        if (compose.App.Environment.GetValueOrDefault("DB_HOST") is { Length: > 0 } appHost &&
-            o.DatabaseEnvironment.GetValueOrDefault("PGHOST") is { Length: > 0 } pgHost && appHost != pgHost)
-            throw StepFailure.WithDetail(Codes.DbUnreachable, $"The app uses database host '{appHost}', the updater PGHOST '{pgHost}'.", "db_host_differs");
-
-        DatabaseInfo info;
-        try { info = await s.Database.InspectAsync(o.Database, ct).ConfigureAwait(false); }
+        DataStoreTarget target;
+        try { target = DataMounts.Resolve(compose, s.Options); }
         catch (DatabaseException ex) { throw StepFailure.WithDetail(Codes.DbUnreachable, ex.Detail, ex.Reason); }
-        if (info.ServerMajor > info.ClientMajor)
-            throw new StepFailure(Codes.PgVersion, Text.Num(info.ServerMajor), Text.Num(info.ClientMajor));
-        if (!info.CanCreateDatabases)
-            throw new StepFailure(Codes.DbPrivileges, info.Role);
-        ctx.DatabaseSize = info.SizeBytes;
-        s.Log.Info($"Datenbank {o.Database} erreichbar (PostgreSQL {info.ServerMajor}, Werkzeuge {info.ClientMajor}, Größe {Text.Mb(info.SizeBytes)} MB).");
+        ctx.Data = target;
 
-        long free;
-        try { free = s.Fs.AvailableBytes(o.BackupDir); }
-        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            // Not measurable is not "enough": refused with its own code, the cause in the detail.
+        DataFileInfo info;
+        try { info = await s.Data.InspectAsync(target, ct).ConfigureAwait(false); }
+        catch (DatabaseException ex) { throw StepFailure.WithDetail(Codes.DbUnreachable, ex.Detail, ex.Reason); }
+        if (!info.DatabaseExists)
+            throw StepFailure.WithDetail(Codes.DbUnreachable,
+                $"There is no {SqliteFiles.DatabaseName} in the app's data folder ({target.DataMount}).", "data_file_missing");
+        var size = info.DatabaseBytes + info.WalBytes;
+        ctx.DatabaseSize = size;
+        s.Log.Info($"Datenbankdatei {SqliteFiles.DatabaseName} gefunden ({Text.Mb(info.DatabaseBytes)} MB, WAL {Text.Mb(info.WalBytes)} MB).");
+        if (info.Leftovers.Count > 0)
+            s.Log.Info($"Im Datenordner liegen Reste früherer Rücksicherungen ({string.Join(", ", info.Leftovers)}); das nächste erfolgreiche Update löscht sie.");
+
+        var neededBackups = size * 2;
+        if (info.BackupsFreeBytes is not { } backupsFree)
             throw StepFailure.WithDetail(Codes.DiskUnmeasurable,
-                $"Free space of the backup directory ({o.BackupDir}) could not be measured: {ex.Message}", UpdateProtocol.DiskLocations.Backups);
-        }
-        var needed = info.SizeBytes * 3;
-        if (free < needed) throw new StepFailure(Codes.DiskSpace, Text.Mb(needed), Text.Mb(free), UpdateProtocol.DiskLocations.Backups);
-        s.Log.Info($"Platz für die Sicherung: {Text.Mb(free)} MB frei, {Text.Mb(needed)} MB nötig.");
+                $"Free space of the backup directory ({s.Options.BackupDir}) could not be measured: {info.BackupsFreeError}", UpdateProtocol.DiskLocations.Backups);
+        if (backupsFree < neededBackups)
+            throw new StepFailure(Codes.DiskSpace, Text.Mb(neededBackups), Text.Mb(backupsFree), UpdateProtocol.DiskLocations.Backups);
+        s.Log.Info($"Platz für die Sicherung: {Text.Mb(backupsFree)} MB frei, {Text.Mb(neededBackups)} MB nötig.");
 
-        await CheckDatabaseVolumeAsync(compose, info.SizeBytes, ct).ConfigureAwait(false);
+        // The app's own verified copy before pending migrations is written into its backup root; by default that is
+        // <data>/backups, the same volume. It is there when a rollback starts, so the rollback copy needs a second database size.
+        var neededData = size + DataReserveBytes + (AppBackupsShareDataVolume(compose) ? size : 0);
+        if (info.DataFreeBytes is not { } dataFree)
+            throw StepFailure.WithDetail(Codes.DiskUnmeasurable,
+                $"Free space of the app's data folder could not be measured: {info.DataFreeError}", UpdateProtocol.DiskLocations.DataVolume);
+        if (dataFree < neededData)
+            throw StepFailure.WithDetail(Codes.DiskSpace,
+                "Location: the app's data folder; a rollback places a copy of the database there before it replaces klarix.db.",
+                Text.Mb(neededData), Text.Mb(dataFree), UpdateProtocol.DiskLocations.DataVolume);
+        s.Log.Info($"Platz im Datenordner für eine Rücksicherung: {Text.Mb(dataFree)} MB frei, {Text.Mb(neededData)} MB nötig.");
     }
 
-    // The verification restores the dump into "<db>_rollback" next to the live database, in the data
-    // directory of the PostgreSQL container. Twice the current size must be free there (the copy plus room
-    // for the live database to keep growing while the update runs); a full data volume would take the live
-    // database down with it. Measured inside the database container, found as the Compose service named
-    // by PGHOST in the same project. A database outside the project (another host, a managed service)
-    // cannot be measured from here: the check is skipped and logged.
-    private async Task CheckDatabaseVolumeAsync(ComposeContext compose, long databaseSize, CancellationToken ct)
+    public const long DataReserveBytes = 10L * 1024 * 1024;
+
+    // True when the app's backup root (BACKUP_PATH, default <data>/backups) lies on the volume of its data folder: unset, or the
+    // mount that holds the path is the data mount. A path on another mount, or in the container's own layer, is not that volume.
+    internal static bool AppBackupsShareDataVolume(ComposeContext compose)
     {
-        var host = s.Options.DatabaseEnvironment.GetValueOrDefault("PGHOST");
-        var needed = databaseSize * 2;
-        IReadOnlyList<string> ids = [];
-        if (host is { Length: > 0 } && UpdaterOptions.ServiceNamePattern().IsMatch(host))
-        {
-            try { ids = await s.Docker.FindContainersAsync(compose.Project, host, ct).ConfigureAwait(false); }
-            catch (DockerException ex) { throw StepFailure.WithDetail(Codes.DockerUnreachable, ex.Detail, ex.Reason); }
-        }
-
-        var containers = new List<ContainerInfo>();
-        foreach (var id in ids)
-        {
-            ContainerInfo? c;
-            try { c = await s.Docker.InspectContainerAsync(id, ct).ConfigureAwait(false); }
-            catch (DockerException ex) { throw StepFailure.WithDetail(Codes.DockerUnreachable, ex.Detail, ex.Reason); }
-            if (c is { Running: true }) containers.Add(c);
-        }
-        if (containers.Count == 0)
-        {
-            s.Log.Warn($"Die Datenbank ({Text.Param(host ?? "ohne PGHOST")}) läuft nicht als Dienst dieses Compose-Projekts; " +
-                       "der freie Platz für die Prüfkopie der Datenbank kann nicht gemessen werden und wird nicht geprüft.");
-            return;
-        }
-
-        // Normally one container; with several (replicas) the smallest free space counts.
-        long? free = null;
-        string? path = null;
-        foreach (var c in containers)
-        {
-            var dataDir = DatabaseVolume.DataDirectory(c);
-            string output;
-            try { output = await s.Docker.ExecAsync(c.Id, DatabaseVolume.DfCommand(dataDir), ct).ConfigureAwait(false); }
-            catch (DockerException ex)
-            {
-                // Not measurable is not "enough": the run is refused before anything changed.
-                throw StepFailure.WithDetail(Codes.DiskUnmeasurable,
-                    $"Free space of the database volume ({dataDir} in service {host}) could not be measured: df failed ({ex.Reason}). {ex.Detail}",
-                    UpdateProtocol.DiskLocations.DatabaseVolume);
-            }
-            if (DatabaseVolume.ParseAvailableBytes(output) is not { } bytes)
-                throw StepFailure.WithDetail(Codes.DiskUnmeasurable,
-                    $"Free space of the database volume ({dataDir} in service {host}) could not be measured: unexpected df output:\n{output}",
-                    UpdateProtocol.DiskLocations.DatabaseVolume);
-            if (free is null || bytes < free) { free = bytes; path = dataDir; }
-        }
-
-        if (free < needed)
-            throw StepFailure.WithDetail(Codes.DiskSpace,
-                $"Location: database volume ({path} in service {host}); the verification restores a copy of the database there.",
-                Text.Mb(needed), Text.Mb(free!.Value), UpdateProtocol.DiskLocations.DatabaseVolume);
-        s.Log.Info($"Platz für die Prüfkopie im Datenbank-Volume ({path}): {Text.Mb(free!.Value)} MB frei, {Text.Mb(needed)} MB nötig.");
+        var appData = (compose.App.Environment.GetValueOrDefault("DATA_PATH") is { Length: > 0 } d ? d.Trim() : DataMounts.DefaultAppDataDir).TrimEnd('/');
+        if (compose.App.Environment.GetValueOrDefault("BACKUP_PATH") is not { } raw || string.IsNullOrWhiteSpace(raw)) return true;
+        var backup = raw.Trim().TrimEnd('/');
+        var holder = compose.App.Mounts
+            .Where(m => m.Type is "volume" or "bind")
+            .Select(m => m.Destination.TrimEnd('/'))
+            .Where(dest => backup == dest || backup.StartsWith(dest + "/", StringComparison.Ordinal))
+            .OrderByDescending(dest => dest.Length)
+            .FirstOrDefault();
+        return holder is not null && holder == appData;
     }
 
     // Debian/Ubuntu hosts flag a pending reboot with /var/run/reboot-required. A throwaway container of the

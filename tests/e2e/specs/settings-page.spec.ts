@@ -201,6 +201,8 @@ test.describe('settings page: section footers on a phone', () => {
     await asNewUser({ path: '/profile?tab=security' })
     const panel = page.getByRole('region', { name: 'Passwort ändern' })
     await expect(panel).toBeVisible()
+    // the two-factor and passkey sections load after the password section and push it down: measure when the tab is complete
+    await securityTabLoaded(page)
     const foot = panel.locator('.cl-set-foot')
     const geometry = () => foot.evaluate((el) => {
       const f = el.getBoundingClientRect()
@@ -282,6 +284,8 @@ test.describe('settings page: saving and messages', () => {
 
   test('saving the profile on its tab keeps the tab', async ({ page, asNewUser }) => {
     await asNewUser({ path: '/profile' })
+    // typing before the stored values have arrived would be overwritten by them
+    await expect(page.getByLabel('Anzeigename')).not.toHaveValue('')
     await page.getByLabel('Anzeigename').fill('Erika E2E')
     await page.getByRole('button', { name: 'Speichern' }).click()
     await expect(successMessage(page, 'Gespeichert.')).toBeVisible()

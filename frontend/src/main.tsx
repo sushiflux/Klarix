@@ -8,11 +8,12 @@ import ErrorBoundary from './components/crash/ErrorBoundary'
 import { DialogProvider } from './components/dialogs/DialogProvider'
 import ApiStatusGate from './components/status/ApiStatusGate'
 import OverlayScroll from './components/scroll/OverlayScroll'
+import EditionProvider from './desktop/EditionProvider'
 // The only stylesheet import of the app: styles/index.css is the Tailwind entry and imports every CSS file in a fixed cascade order
 import './styles/index.css'
 
 // Order, outside in: crash page, i18n, motion (reduced motion follows the system), own dialogs, status layer (maintenance/offline),
-// overlay scrollbars, the app. The ErrorBoundary sits outermost so even a failing provider shows the crash page instead of a white one.
+// overlay scrollbars, the edition boot (waits for GET /api/version: server or Windows program), the app. The ErrorBoundary sits outermost so even a failing provider shows the crash page instead of a white one.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
@@ -21,7 +22,9 @@ createRoot(document.getElementById('root')!).render(
           <DialogProvider>
             <ApiStatusGate>
               <OverlayScroll />
-              <App />
+              <EditionProvider>
+                <App />
+              </EditionProvider>
             </ApiStatusGate>
           </DialogProvider>
         </MotionConfig>

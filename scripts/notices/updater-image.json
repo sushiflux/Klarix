@@ -1,5 +1,5 @@
 {
-  "_comment": "The third-party programs and libraries that the updater image (updater/Dockerfile) bundles besides the updater itself. Read by scripts/notices/generate.ts for THIRD-PARTY-NOTICES.md and its licence check; the texts ship in the image under /app/licenses (updater/licenses/). Facts: Docker CLI and Compose from the licence files and Go build information of the binaries in the pinned docker image (collect-go-licenses.sh), PostgreSQL from the COPYRIGHT file of the source tag, Alpine packages from the installed-package database of the image (field L, SPDX id) with the upstream address of each package. A licence outside the allowed list needs a \"decision\" key that exists in policy.json \"decisions\". Refresh together with the digests in updater/Dockerfile.",
+  "_comment": "The third-party programs and libraries that the updater image (updater/Dockerfile) bundles besides the updater itself. Read by scripts/notices/generate.ts for THIRD-PARTY-NOTICES.md and its licence check; the texts ship in the image under /app/licenses (updater/licenses/). Facts: Docker CLI and Compose from the licence files and Go build information of the binaries in the pinned docker image (collect-go-licenses.sh), the SQLite packages of the updater program from their NuGet metadata (nuspec licence and copyright; the SQLite package carries the file LICENSE.txt), Alpine packages from the installed-package database of the image (field L, SPDX id) with the upstream address of each package. A licence outside the allowed list needs a \"decision\" key that exists in policy.json \"decisions\". Refresh together with the digests in updater/Dockerfile.",
   "components": [
     {
       "name": "Docker CLI (docker)",
@@ -29,16 +29,6 @@
       "decision": "updater-image-mpl"
     },
     {
-      "name": "PostgreSQL client tools (psql, pg_dump, pg_restore) and libpq",
-      "version": "19.0",
-      "license": "PostgreSQL",
-      "url": "https://www.postgresql.org",
-      "copyright": "Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group; Portions Copyright (c) 1994, The Regents of the University of California. Copied unmodified from the official postgres image (postgres:19-alpine).",
-      "files": [
-        "postgresql-COPYRIGHT.txt"
-      ]
-    },
-    {
       "name": "Microsoft .NET runtime (inside the self-contained updater program)",
       "version": "11.0",
       "license": "MIT",
@@ -47,6 +37,36 @@
       "files": [
         "dotnet-runtime/LICENSE.TXT",
         "dotnet-runtime/THIRD-PARTY-NOTICES.TXT"
+      ]
+    },
+    {
+      "name": "Microsoft.Data.Sqlite and Microsoft.Data.Sqlite.Core (inside the updater program)",
+      "version": "11.0.0",
+      "license": "MIT",
+      "url": "https://github.com/dotnet/dotnet",
+      "copyright": "© Microsoft Corporation. All rights reserved. The ADO.NET provider the updater uses to back up, check and restore the app's SQLite file.",
+      "files": [
+        "microsoft-data-sqlite-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "SQLitePCLRaw (core, provider.e_sqlite3, config.e_sqlite3, bundle_e_sqlite3; inside the updater program)",
+      "version": "3.0.5",
+      "license": "Apache-2.0",
+      "url": "https://github.com/ericsink/SQLitePCL.raw",
+      "copyright": "Copyright 2014-2026 SourceGear, LLC.",
+      "files": [
+        "sqlitepclraw-LICENSE.txt"
+      ]
+    },
+    {
+      "name": "SQLite (native library e_sqlite3, /app/libe_sqlite3.so)",
+      "version": "3.53.4",
+      "license": "blessing",
+      "url": "https://sqlite.org/",
+      "copyright": "SQLite is in the public domain (https://sqlite.org/copyright.html). Built and packaged by SourceGear, LLC as the NuGet package SQLite 3.53.4.",
+      "files": [
+        "sqlite-LICENSE.txt"
       ]
     }
   ],

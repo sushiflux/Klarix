@@ -24,6 +24,11 @@ export const DOWNGRADE = 'v2025.12.30.0.5-nightly'
 // A build that appears after the update target was requested: the "target_outdated" case.
 export const NEWER = 'v2026.12.16.0.92-nightly'
 
+// The transition scenario (the last release on PostgreSQL to the first SQLite release): LEGACY is LAST_POSTGRES_TAG of .github/workflows/ci.yml,
+// TRANS is the working tree built under a version above it (scripts/lib.sh E2E_T_ID).
+export const LEGACY = 'v2026.12.13.0.80-nightly'
+export const TRANS = 'v2026.12.20.0.100-nightly'
+
 // What each named scenario lists, newest first like the real API.
 export const SCENARIOS: Record<string, string[]> = {
   none: [],
@@ -34,6 +39,9 @@ export const SCENARIOS: Record<string, string[]> = {
   chain2: [CHAIN2, NEW, OLD],
   chain3: [CHAIN3, CHAIN2, NEW, OLD],
   downgrade: [DOWNGRADE, OLD],
+  'legacy-only': [LEGACY],
+  transition: [TRANS, LEGACY],
+  'transition-broken': [BROKEN, LEGACY],
 }
 
 // The tag shape the app accepts (backend/Services/UpdateCheckService.cs, TagPattern): five segments for nightly and beta builds.

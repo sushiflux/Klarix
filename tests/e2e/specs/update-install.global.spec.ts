@@ -100,7 +100,7 @@ test.describe('the platform and the updater decide how an update is installed', 
     expect((await admin.call('GET', '/updates')).body.install).toMatchObject({ mode: 'one_click', updater: { present: true, ready: true } })
 
     // not JSON, then JSON with a member that does not belong: the app does not trust it and does not fail
-    for (const text of ['{ this is not json', JSON.stringify({ schema: 1, protocol: 1, extra: true })]) {
+    for (const text of ['{ this is not json', JSON.stringify({ schema: 2, protocol: 2, extra: true })]) {
       writeFileSync(`${UPDATE_DIR}/updater.json`, text)
       const answer = await admin.call('GET', '/updates')
       expect(answer.status, text).toBe(200)
@@ -123,7 +123,7 @@ test.describe('the platform and the updater decide how an update is installed', 
 
   test('an updater of another protocol must be updated first: 409 update.updater_outdated naming its version', async () => {
     const { admin } = await adminClient()
-    await arrange(admin, { platform: 'docker', heartbeat: { protocol: 2, version: 'v2026.12.99' }, offer: true })
+    await arrange(admin, { platform: 'docker', heartbeat: { protocol: 1, version: 'v2026.12.99' }, offer: true })
     const status = (await admin.call('GET', '/updates')).body
     expect(status.install.mode).toBe('manual')
     expect(status.install.updater).toMatchObject({ present: true, protocolOk: false, ready: false })
@@ -317,7 +317,7 @@ test.describe('the install request', () => {
     const request = readRequest()
     expect(request, 'request.json exists').not.toBeNull()
     expect(Object.keys(request!.json).sort()).toEqual(['action', 'fromVersion', 'id', 'requestedAt', 'requestedBy', 'schema', 'targetChannel', 'targetVersion'])
-    expect(request!.json).toMatchObject({ schema: 1, id: runId, action: 'update', fromVersion: RUNNING, targetVersion: OFFER, targetChannel: 'release' })
+    expect(request!.json).toMatchObject({ schema: 2, id: runId, action: 'update', fromVersion: RUNNING, targetVersion: OFFER, targetChannel: 'release' })
     expect(request!.json.requestedBy).toEqual({ userId, userName: ADMIN.username })
     expect(request!.json.requestedAt).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/)
     expect(Math.abs(Date.parse(request!.json.requestedAt) - started), 'the request is dated now').toBeLessThan(30_000)

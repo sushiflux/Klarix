@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { RefreshCw, Pencil, Server, Database } from 'lucide-react'
+import { RefreshCw, Pencil, Server } from 'lucide-react'
 import client from '../../api/client'
 import * as thresholdsApi from '../../api/thresholds'
 import type { Threshold } from '../../api/thresholds'
 import { useVersion } from '../../api/version'
-import { formatNumber, formatDateTime } from '../../i18n/format'
 import { useUrlState } from '../../hooks/useUrlState'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, type SyncRule } from '../../lib/rules'
@@ -15,59 +14,20 @@ import DialogShell from '../../components/dialogs/DialogShell'
 import Field from '../../components/form/Field'
 import LoadingButton from '../../components/controls/LoadingButton'
 import { COUNT, TOOLBAR } from './classes'
+import DatabaseCard from './DatabaseCard'
+import { SectionCard, StatRow, type Level } from './ServerParts'
+import { fmtBytes } from './serverDb'
 
 type DriveInfo = { name: string; totalBytes: number; usedBytes: number; isAppDrive: boolean }
 type ServerStats = {
   cpu: number; memUsedBytes: number; memTotalBytes: number
   drives: DriveInfo[]; hostname: string; os: string; dotnetVersion: string; cpuCores: number
 }
-type DbStats = {
-  dbSize: string; dbSizeBytes: number
-  activeConnections: number; maxConnections: number
-  commits: number; rollbacks: number
-  cacheHitRatio: number; deadlocks: number; tempFiles: number
-  startedAt: string
-}
-type Level = 'ok' | 'warn' | 'crit'
 
 const DEFAULT_WARN = 60
 const DEFAULT_CRIT = 80
 const ALIAS_MAX = 200   // the server allows up to 200 characters for names
 
-function fmtBytes(b: number) {
-  if (b >= 1024 ** 3) return formatNumber(b / 1024 ** 3, { maximumFractionDigits: 1 }) + ' GB'
-  if (b >= 1024 ** 2) return formatNumber(b / 1024 ** 2, { maximumFractionDigits: 0 }) + ' MB'
-  return formatNumber(b / 1024, { maximumFractionDigits: 0 }) + ' KB'
-}
-
-function StatRow({ label, value, level }: { label: string; value: string; level?: Level }) {
-  return (
-    <div className="cl-srv-row flex items-baseline justify-between gap-4 p-[0.45rem_0] [border-bottom:1px_solid_var(--c-border-l)]">
-      <span className="cl-srv-label text-[0.85rem] text-text-2">{label}</span>
-      <span className="cl-srv-value text-right text-[0.85rem] wrap-anywhere [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace] [font-weight:600]" data-level={level}>{value}</span>
-    </div>
-  )
-}
-
-function SectionCard({ icon, title, sub, children, action }: {
-  icon: React.ReactNode; title: string; sub: string; children: React.ReactNode; action?: React.ReactNode
-}) {
-  return (
-    <section className="cl-card cl-card-pad">
-      <div className="cl-srv-head mb-5 flex items-center justify-between gap-4">
-        <div className="cl-srv-headmain flex min-w-0 items-center gap-2.5">
-          <div className="cl-srv-icon flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-sm text-text-2 [background:var(--c-surface-2)]" aria-hidden="true">{icon}</div>
-          <div>
-            <h2 className="cl-srv-title text-[0.925rem] text-text [font-weight:600] [line-height:1.3]">{title}</h2>
-            <div className="cl-srv-sub text-[0.78rem] text-text-2">{sub}</div>
-          </div>
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 // Ring gauge: colours come from the level (tokens in admin-page.css), never from inline styles
 function RingChart({ pct, label, sub, highlight, level, onEdit }: {
@@ -182,17 +142,15 @@ function ThresholdDialog({ metric, label, current, onSave, onClose }: {
   )
 }
 
-// Server tab: live values of the host and the database. The open threshold dialog lives in the URL (?threshold=<metric>).
-export default function AdminServer() {
+// Server tab: live values of the host and the database. In the Windows program (resourcesOnly) it is the resources card of the PC on the
+// program tab; the database card sits there on its own. The open threshold dialog lives in the URL (?threshold=<metric>).
+export default function AdminServer({ resourcesOnly = false }: { resourcesOnly?: boolean }) {
   const { t } = useTranslation(['frame', 'admin'])
   const version = useVersion()
   const [statsError, setStatsError] = useState<unknown>(null)
-  const [dbError, setDbError] = useState<unknown>(null)
   const [thresholdError, setThresholdError] = useState<unknown>(null)
   const [stats, setStats] = useState<ServerStats | null>(null)
-  const [dbStats, setDbStats] = useState<DbStats | null>(null)
   const [loading, setLoading] = useState(true)
-  const [dbLoading, setDbLoading] = useState(true)
   const [thresholds, setThresholds] = useState<Record<string, Threshold>>({})
   const [editKey, setEditKey] = useUrlState('threshold', '')
 
@@ -201,15 +159,10 @@ export default function AdminServer() {
   const fetchStats = () => {
     client.get<ServerStats>('/system/server-stats').then(r => { setStats(r.data); setStatsError(null) }).catch(setStatsError).finally(() => setLoading(false))
   }
-  const fetchDbStats = () => {
-    client.get<DbStats>('/system/db-stats').then(r => { setDbStats(r.data); setDbError(null) }).catch(setDbError).finally(() => setDbLoading(false))
-  }
   const loadStats = () => { setLoading(true); fetchStats() }
-  const loadDbStats = () => { setDbLoading(true); fetchDbStats() }
 
   useEffect(() => {
     fetchStats()
-    fetchDbStats()
     thresholdsApi.getAll().then(list => setThresholds(Object.fromEntries(list.map(x => [x.metric, x])))).catch(setThresholdError)
     const id = setInterval(fetchStats, 10_000)
     return () => clearInterval(id)
@@ -233,8 +186,6 @@ export default function AdminServer() {
   }
 
   const memPct = stats ? (stats.memUsedBytes / stats.memTotalBytes) * 100 : 0
-  const connPct = dbStats ? Math.round((dbStats.activeConnections / dbStats.maxConnections) * 100) : 0
-  const connLevel: Level = connPct > 80 ? 'crit' : connPct > 50 ? 'warn' : 'ok'
 
   // The label of the metric whose dialog is open (derived, so a reload with ?threshold= opens it as soon as the values are there)
   let editLabel: string | null = null
@@ -251,12 +202,13 @@ export default function AdminServer() {
         <ThresholdDialog key={editKey} metric={editKey} label={editLabel} current={thresholds[editKey]} onSave={handleSave} onClose={() => setEditKey('')} />
       )}
 
-      <div className={TOOLBAR}>
+      {/* The values refresh themselves every 10 s; on the program tab the card sits among others and needs no toolbar of its own */}
+      {!resourcesOnly && <div className={TOOLBAR}>
         <div className={COUNT}>{t('admin.server.sub')}</div>
-        <button type="button" className="cl-icon-btn cl-icon-btn--target" onClick={() => { loadStats(); loadDbStats() }} aria-label={t('admin.server.refresh')}>
+        <button type="button" className="cl-icon-btn cl-icon-btn--target" onClick={() => { loadStats() }} aria-label={t('admin.server.refresh')}>
           <RefreshCw size={15} className={loading ? 'cl-spin' : ''} aria-hidden="true" />
         </button>
-      </div>
+      </div>}
 
       {thresholdError != null && <div className="cl-srv-notice mb-4"><ErrorNotice error={thresholdError} title={t('admin:server.thresholdsFailed')} /></div>}
 
@@ -292,29 +244,8 @@ export default function AdminServer() {
           )}
         </SectionCard>
 
-        {/* Database */}
-        <SectionCard icon={<Database size={16} />} title={t('admin.server.db')} sub={t('admin.server.dbSub')}
-          action={
-            <button type="button" className="cl-icon-btn cl-icon-btn--target" onClick={loadDbStats} aria-label={t('admin.server.refresh')}>
-              <RefreshCw size={15} className={dbLoading ? 'cl-spin' : ''} aria-hidden="true" />
-            </button>
-          }>
-          {dbError != null && <ErrorNotice error={dbError} title={t('admin.server.dbFailed')} />}
-          {dbStats ? (
-            <>
-              <StatRow label={t('admin.server.dbSize')} value={dbStats.dbSize} />
-              <StatRow label={t('admin.server.dbConn')} value={`${dbStats.activeConnections} / ${dbStats.maxConnections} (${connPct}%)`} level={connLevel} />
-              <StatRow label={t('admin.server.dbCache')} value={`${dbStats.cacheHitRatio} %`} level={dbStats.cacheHitRatio >= 95 ? 'ok' : dbStats.cacheHitRatio >= 80 ? 'warn' : 'crit'} />
-              <StatRow label={t('admin.server.dbCommits')} value={formatNumber(dbStats.commits)} />
-              <StatRow label={t('admin.server.dbRollbacks')} value={formatNumber(dbStats.rollbacks)} />
-              <StatRow label={t('admin.server.dbDeadlocks')} value={dbStats.deadlocks.toString()} level={dbStats.deadlocks > 0 ? 'crit' : undefined} />
-              <StatRow label={t('admin.server.dbTemp')} value={dbStats.tempFiles.toString()} />
-              <StatRow label={t('admin.server.dbSince')} value={formatDateTime(dbStats.startedAt)} />
-            </>
-          ) : (
-            <div className="cl-srv-loading text-[0.85rem] text-text-2">{t('admin:server.loadingValues')}</div>
-          )}
-        </SectionCard>
+        {/* Database (own file: the Windows program shows the same card on its program tab, next to this one) */}
+        {!resourcesOnly && <DatabaseCard />}
       </div>
     </div>
   )

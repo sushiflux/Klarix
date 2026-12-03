@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Save, Boxes, Megaphone, Lock, Wrench, RefreshCw, Database, Eraser, CheckCircle } from 'lucide-react'
 import i18n from '../../i18n'
@@ -10,15 +10,22 @@ import { useAppSettings } from '../../context/AppSettingsContext'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, required, type SyncRule } from '../../lib/rules'
 import Field from '../../components/form/Field'
-import Toggle from '../../components/controls/Toggle'
 import Segmented from '../../components/controls/Segmented'
 import LoadingButton from '../../components/controls/LoadingButton'
 import ReservedMessage from '../../components/feedback/ReservedMessage'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
+import { useEdition } from '../../desktop/editionState'
+import { ProgramCards } from '../../desktop/ProgramTab'
+import { saveEnabled } from '../../components/form/loadGate'
 import AdminUpdatesSection from './AdminUpdatesSection'
+import DatabaseCard from './DatabaseCard'
+import { COLS, Section, SwitchRow } from './AdminParts'
+import { lockedWhileLoading, type SettingsCard } from './settingsGate'
+
+const AdminServer = lazy(() => import('./AdminServer'))
 import { FIELD, HINT, LABEL } from './classes'
 
-export type SettingsSection = 'general' | 'security' | 'system'
+export type SettingsSection = 'general' | 'security' | 'system' | 'program'
 
 const DEFAULTS: AppSettings = {
   featureGoals: true,
@@ -36,7 +43,7 @@ const DEFAULTS: AppSettings = {
   updateCheckFrequency: 'start',
 }
 
-type ConnectionInfo = { provider: string; host: string; port: string; database: string; username: string; readOnly: boolean }
+type ConnectionInfo = { provider: string; file: string; readOnly: boolean }
 
 // Whole numbers within the bounds the server enforces (8..128): the client is never stricter than the server
 const intBetween = (min: number, max: number): SyncRule => ({
@@ -49,39 +56,17 @@ const intBetween = (min: number, max: number): SyncRule => ({
   reserve: () => [i18n.t('frame:admin.range', { min: 999, max: 999 }) as string],
 })
 
-// Columns of a settings tab: as many 360px columns as fit, one column on phones
-const COLS = 'cl-admin-cols grid grid-cols-[repeat(auto-fit,minmax(360px,1fr))] gap-5 [align-items:start] to-600:grid-cols-[1fr]'
-
-function Section({ icon, title, sub, children, hint }: { icon: React.ReactNode; title: string; sub: string; children: React.ReactNode; hint?: string }) {
-  return (
-    <section className="cl-card cl-card-pad cl-admin-section" data-hint={hint}>
-      <h2 className="cl-card-title mb-1">{icon} {title}</h2>
-      <p className="cl-admin-sub m-[0_0_1.25rem] text-[0.82rem] text-text-2">{sub}</p>
-      {children}
-    </section>
-  )
-}
-
-function SwitchRow({ label, sub, value, onChange }: { label: string; sub?: string; value: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <div className="cl-switch-row cl-switch-row--bordered">
-      <div>
-        <div className="cl-switch-row-title text-[0.875rem] text-text [font-weight:600]">{label}</div>
-        {sub && <div className="cl-switch-row-sub mt-[2px] text-[0.78rem] text-text-2">{sub}</div>}
-      </div>
-      <Toggle checked={value} onChange={onChange} aria-label={label} />
-    </div>
-  )
-}
-
-// The three tabs (general, security, system) share ONE settings object and one save bar, so switching a tab never loses an edit.
+// The tabs general, security, system and (Windows program) program share ONE settings object and one save bar, so switching a tab never loses an edit.
 // The server enforces admin + step-up for the save; field errors of a 400 land at their field and vanish when it is edited.
 export default function AdminAppSettings({ section }: { section: SettingsSection }) {
   const { t } = useTranslation('frame')
+  const { desktop } = useEdition()
   const { run } = useStepUp()
   const { refresh: refreshAppSettings } = useAppSettings()
   const [settings, setSettings] = useState<AppSettings>(DEFAULTS)
   const [loadError, setLoadError] = useState<unknown>(null)
+  // Until the stored settings are in, the form is disabled (not moved): typing would be overwritten, saving would send the placeholders
+  const [loaded, setLoaded] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState<unknown>(null)
@@ -94,11 +79,20 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
   const [flushed, setFlushed] = useState(false)
   const [flushError, setFlushError] = useState<unknown>(null)
 
-  useEffect(() => { getAppSettings().then(s => { setSettings({ ...DEFAULTS, ...s }); setMinText(String(s.securityMinPasswordLength)) }).catch(setLoadError) }, [])
+  // Bumped by "Erneut versuchen" of the load error: the request is simply made again
+  const [loadAttempt, setLoadAttempt] = useState(0)
   useEffect(() => {
-    if (section !== 'system' || conn) return
+    let alive = true
+    getAppSettings()
+      .then(s => { if (alive) { setSettings({ ...DEFAULTS, ...s }); setMinText(String(s.securityMinPasswordLength)); setLoadError(null); setLoaded(true) } })
+      .catch(e => { if (alive) setLoadError(e) })
+    return () => { alive = false }
+  }, [loadAttempt])
+  useEffect(() => {
+    // The program keeps its database in the data folder: the connection line only exists on the server
+    if (section !== 'system' || desktop || conn) return
     client.get<ConnectionInfo>('/system/connection').then(r => setConn(r.data)).catch(setConnError)
-  }, [section, conn])
+  }, [section, desktop, conn])
 
   const set = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
     setSettings(s => ({ ...s, [key]: value }))
@@ -116,6 +110,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
   )
 
   const save = async () => {
+    if (!saveEnabled(loaded, false)) return
     if (!form.attempt()) return
     setSaving(true); setSaveError(null); setSaved(false); setFieldErrors({})
     try {
@@ -136,95 +131,114 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
     try { await flushCache(); setFlushed(true) } catch (err) { setFlushError(err) } finally { setFlushing(false) }
   }
 
+  // The same card on the System tab (server) and on the Program tab (Windows program): the frequency is saved with this page's save bar
+  const updatesCard = (
+    <Section icon={<RefreshCw size={15} aria-hidden="true" />} title={t('admin.updates')} sub={t('admin.updatesSub')} id="updates">
+      <AdminUpdatesSection frequency={settings.updateCheckFrequency ?? 'start'} onFrequency={v => set('updateCheckFrequency', v)} frequencyLocked={!loaded} />
+      {fieldErrors.updateCheckFrequency && <div className="cl-field-message-text cl-admin-field-error text-expense">{fieldErrors.updateCheckFrequency}</div>}
+    </Section>
+  )
+
+  // Locks only what edits the stored settings (fields, switches) until they are in. display: contents keeps the grid exactly as it was.
+  // The self-contained cards (backup, folders, database, start, updates, cache) have their own endpoints and stay outside it.
+  const gate = (card: SettingsCard, children: ReactNode) => <fieldset disabled={lockedWhileLoading(card, loaded)} className="m-0 contents border-0 p-0">{children}</fieldset>
+
   return (
     <div className="cl-admin-sections flex flex-col gap-5">
-      {loadError != null && <ErrorNotice error={loadError} title={t('admin.loadFailed')} />}
+      {loadError != null && <ErrorNotice error={loadError} title={t('admin.loadFailed')} onRetry={() => { setLoadError(null); setLoadAttempt(a => a + 1) }} />}
 
-      {section === 'general' && (
-        <div className={COLS}>
-          <Section icon={<Boxes size={15} aria-hidden="true" />} title={t('admin.modules')} sub={t('admin.modulesSub')} hint="admin-modules">
-            <SwitchRow label={t('nav.goals')} sub={t('admin.moduleGoals')} value={settings.featureGoals} onChange={v => set('featureGoals', v)} />
-            <SwitchRow label={t('nav.debts')} sub={t('admin.moduleDebts')} value={settings.featureDebts} onChange={v => set('featureDebts', v)} />
-            <SwitchRow label={t('nav.budget')} sub={t('admin.moduleBudget')} value={settings.featureBudgets} onChange={v => set('featureBudgets', v)} />
-          </Section>
+      <>
+        {section === 'general' && gate('general',
+          <div className={COLS}>
+            <Section icon={<Boxes size={15} aria-hidden="true" />} title={t('admin.modules')} sub={t('admin.modulesSub')} hint="admin-modules">
+              <SwitchRow label={t('nav.goals')} sub={t('admin.moduleGoals')} value={settings.featureGoals} onChange={v => set('featureGoals', v)} />
+              <SwitchRow label={t('nav.debts')} sub={t('admin.moduleDebts')} value={settings.featureDebts} onChange={v => set('featureDebts', v)} />
+              <SwitchRow label={t('nav.budget')} sub={t('admin.moduleBudget')} value={settings.featureBudgets} onChange={v => set('featureBudgets', v)} />
+            </Section>
 
-          <Section icon={<Megaphone size={15} aria-hidden="true" />} title={t('admin.announcement')} sub={t('admin.announcementSub')} hint="admin-announcement">
-            <SwitchRow label={t('admin.announcementOn')} value={settings.announcementEnabled} onChange={v => set('announcementEnabled', v)} />
-            <div className={FIELD}>
-              <span className={LABEL} id="ann-type">{t('admin.announcementType')}</span>
-              <Segmented<'info' | 'warning' | 'error'>
-                ariaLabel={t('admin.announcementType')}
-                value={(['info', 'warning', 'error'] as const).find(x => x === settings.announcementType) ?? 'info'}
-                onChange={v => set('announcementType', v)}
-                options={[
-                  { value: 'info', label: t('admin.typeInfo') },
-                  { value: 'warning', label: t('admin.typeWarning') },
-                  { value: 'error', label: t('admin.typeError') },
-                ]}
-              />
-            </div>
-            <Field {...form.field('announcementText')} as="textarea" rows={3} label={t('admin.announcementText')} value={settings.announcementText}
-              onChange={v => set('announcementText', v)} serverError={fieldErrors.announcementText ?? null} maxLength={600}
-              placeholder={t('admin.announcementPlaceholder')} />
-          </Section>
-        </div>
-      )}
+            <Section icon={<Megaphone size={15} aria-hidden="true" />} title={t('admin.announcement')} sub={t('admin.announcementSub')} hint="admin-announcement">
+              <SwitchRow label={t('admin.announcementOn')} value={settings.announcementEnabled} onChange={v => set('announcementEnabled', v)} />
+              <div className={FIELD}>
+                <span className={LABEL} id="ann-type">{t('admin.announcementType')}</span>
+                <Segmented<'info' | 'warning' | 'error'>
+                  ariaLabel={t('admin.announcementType')}
+                  value={(['info', 'warning', 'error'] as const).find(x => x === settings.announcementType) ?? 'info'}
+                  onChange={v => set('announcementType', v)}
+                  options={[
+                    { value: 'info', label: t('admin.typeInfo') },
+                    { value: 'warning', label: t('admin.typeWarning') },
+                    { value: 'error', label: t('admin.typeError') },
+                  ]}
+                />
+              </div>
+              <Field {...form.field('announcementText')} as="textarea" rows={3} label={t('admin.announcementText')} value={settings.announcementText}
+                onChange={v => set('announcementText', v)} serverError={fieldErrors.announcementText ?? null} maxLength={600}
+                placeholder={t('admin.announcementPlaceholder')} />
+            </Section>
+          </div>
+        )}
 
-      {section === 'security' && (
-        <div className={COLS}>
-          <Section icon={<Lock size={15} aria-hidden="true" />} title={t('admin.passwordPolicy')} sub={t('admin.passwordPolicySub')} hint="admin-policy">
-            <div className="cl-field-narrow">
-              <Field {...form.field('minLength')} type="number" inputMode="numeric" label={t('admin.minLength')} value={minText}
-                onChange={v => { setMinText(v); if (v.trim() !== '' && Number.isInteger(Number(v))) set('securityMinPasswordLength', Number(v)); else setSaved(false) }}
-                serverError={fieldErrors.securityMinPasswordLength ?? null} />
-            </div>
-            <SwitchRow label={t('admin.requireUppercase')} value={settings.securityRequireUppercase} onChange={v => set('securityRequireUppercase', v)} />
-            <SwitchRow label={t('admin.requireNumber')} value={settings.securityRequireNumber} onChange={v => set('securityRequireNumber', v)} />
-          </Section>
-          <Section icon={<Lock size={15} aria-hidden="true" />} title={t('admin.twofaTitle')} sub={t('admin.twofaSub')}>
-            <SwitchRow label={t('admin.twofaRequired')} sub={t('admin.twofaRequiredSub')} value={settings.securityRequire2FA} onChange={v => set('securityRequire2FA', v)} />
-          </Section>
-        </div>
-      )}
+        {section === 'security' && gate('security',
+          <div className={COLS}>
+            <Section icon={<Lock size={15} aria-hidden="true" />} title={t('admin.passwordPolicy')} sub={t('admin.passwordPolicySub')} hint="admin-policy">
+              <div className="cl-field-narrow">
+                <Field {...form.field('minLength')} type="number" inputMode="numeric" label={t('admin.minLength')} value={minText}
+                  onChange={v => { setMinText(v); if (v.trim() !== '' && Number.isInteger(Number(v))) set('securityMinPasswordLength', Number(v)); else setSaved(false) }}
+                  serverError={fieldErrors.securityMinPasswordLength ?? null} />
+              </div>
+              <SwitchRow label={t('admin.requireUppercase')} value={settings.securityRequireUppercase} onChange={v => set('securityRequireUppercase', v)} />
+              <SwitchRow label={t('admin.requireNumber')} value={settings.securityRequireNumber} onChange={v => set('securityRequireNumber', v)} />
+            </Section>
+            <Section icon={<Lock size={15} aria-hidden="true" />} title={t('admin.twofaTitle')} sub={t('admin.twofaSub')}>
+              <SwitchRow label={t('admin.twofaRequired')} sub={t('admin.twofaRequiredSub')} value={settings.securityRequire2FA} onChange={v => set('securityRequire2FA', v)} />
+            </Section>
+          </div>
+        )}
 
-      {section === 'system' && (
-        <div className={COLS}>
-          <Section icon={<Wrench size={15} aria-hidden="true" />} title={t('admin.maintenance')} sub={t('admin.maintenanceSub')} hint="admin-maintenance">
-            <SwitchRow label={t('admin.maintenanceOn')} value={!!settings.maintenanceEnabled} onChange={v => set('maintenanceEnabled', v)} />
-            <Field {...form.field('maintenanceMessage')} as="textarea" rows={3} label={t('admin.maintenanceMessage')} value={settings.maintenanceMessage ?? ''}
-              onChange={v => set('maintenanceMessage', v)} serverError={fieldErrors.maintenanceMessage ?? null} maxLength={600} />
-          </Section>
+        {section === 'system' && (
+          <div className={COLS}>
+            {gate('maintenance',
+            <Section icon={<Wrench size={15} aria-hidden="true" />} title={t('admin.maintenance')} sub={t('admin.maintenanceSub')} hint="admin-maintenance">
+              <SwitchRow label={t('admin.maintenanceOn')} value={!!settings.maintenanceEnabled} onChange={v => set('maintenanceEnabled', v)} />
+              <Field {...form.field('maintenanceMessage')} as="textarea" rows={3} label={t('admin.maintenanceMessage')} value={settings.maintenanceMessage ?? ''}
+                onChange={v => set('maintenanceMessage', v)} serverError={fieldErrors.maintenanceMessage ?? null} maxLength={600} />
+            </Section>)}
 
-          <Section icon={<RefreshCw size={15} aria-hidden="true" />} title={t('admin.updates')} sub={t('admin.updatesSub')}>
-            <AdminUpdatesSection frequency={settings.updateCheckFrequency ?? 'start'} onFrequency={v => set('updateCheckFrequency', v)} />
-            {fieldErrors.updateCheckFrequency && <div className="cl-field-message-text cl-admin-field-error text-expense">{fieldErrors.updateCheckFrequency}</div>}
-          </Section>
+            {!desktop && updatesCard}
 
-          <Section icon={<Database size={15} aria-hidden="true" />} title={t('admin.database')} sub={t('admin.databaseSub')}>
-            {connError != null && <ErrorNotice error={connError} title={t('admin.databaseFailed')} />}
-            {conn && (
-              <dl className="cl-admin-dl">
-                <dt>{t('admin.dbProvider')}</dt><dd>{conn.provider}</dd>
-                <dt>{t('admin.dbHost')}</dt><dd>{conn.host}</dd>
-                <dt>{t('admin.dbPort')}</dt><dd>{conn.port}</dd>
-                <dt>{t('admin.dbName')}</dt><dd>{conn.database}</dd>
-                <dt>{t('admin.dbUser')}</dt><dd>{conn.username}</dd>
-              </dl>
+            {!desktop && (
+              <Section icon={<Database size={15} aria-hidden="true" />} title={t('admin.database')} sub={t('admin.databaseSub')}>
+                {connError != null && <ErrorNotice error={connError} title={t('admin.databaseFailed')} />}
+                {conn && <p className={`${HINT} wrap-anywhere`}>{t('admin.databaseFile', { file: conn.file })}</p>}
+              </Section>
             )}
-            <p className={HINT}>{t('admin.databaseEnv')}</p>
-          </Section>
 
-          <Section icon={<Eraser size={15} aria-hidden="true" />} title={t('admin.cache')} sub={t('admin.cacheSub')}>
-            {flushError != null && <ErrorNotice error={flushError} title={t('admin.cacheFailed')} />}
-            <div className="cl-form-actions">
-              <LoadingButton type="button" className="cl-btn cl-btn-ghost" loading={flushing} onClick={doFlush}>{t('admin.cacheFlush')}</LoadingButton>
-              <ReservedMessage reserve={[t('admin.cacheFlushed')]} lines={1}>
-                {flushed && <span className="cl-msg cl-msg-success"><CheckCircle size={13} aria-hidden="true" /> {t('admin.cacheFlushed')}</span>}
-              </ReservedMessage>
+            <Section icon={<Eraser size={15} aria-hidden="true" />} title={t('admin.cache')} sub={t('admin.cacheSub')}>
+              {flushError != null && <ErrorNotice error={flushError} title={t('admin.cacheFailed')} />}
+              <div className="cl-form-actions">
+                <LoadingButton type="button" className="cl-btn cl-btn-ghost" loading={flushing} onClick={doFlush}>{t('admin.cacheFlush')}</LoadingButton>
+                <ReservedMessage reserve={[t('admin.cacheFlushed')]} lines={1}>
+                  {flushed && <span className="cl-msg cl-msg-success"><CheckCircle size={13} aria-hidden="true" /> {t('admin.cacheFlushed')}</span>}
+                </ReservedMessage>
+              </div>
+            </Section>
+          </div>
+        )}
+
+        {section === 'program' && desktop && (
+          <>
+            <div className={COLS}>
+              {updatesCard}
+              <ProgramCards />
             </div>
-          </Section>
-        </div>
-      )}
+            <div className="flex flex-col gap-5">
+              <DatabaseCard />
+              <Suspense fallback={null}><AdminServer resourcesOnly /></Suspense>
+            </div>
+          </>
+        )}
+
+      </>
 
       {saveError != null && <ErrorNotice error={saveError} title={t('admin.saveFailed')} />}
 
@@ -233,7 +247,7 @@ export default function AdminAppSettings({ section }: { section: SettingsSection
         <ReservedMessage reserve={[t('admin.saved')]} lines={1}>
           {saved && <span className="cl-msg cl-msg-success"><CheckCircle size={13} aria-hidden="true" /> {t('admin.saved')}</span>}
         </ReservedMessage>
-        <LoadingButton type="button" className="cl-btn cl-btn-primary" loading={saving} onClick={save} data-hint="admin-save">
+        <LoadingButton type="button" className="cl-btn cl-btn-primary" loading={saving} disabled={!saveEnabled(loaded, false)} onClick={save} data-hint="admin-save">
           <Save size={14} aria-hidden="true" /> {t('admin.save')}
         </LoadingButton>
       </div>

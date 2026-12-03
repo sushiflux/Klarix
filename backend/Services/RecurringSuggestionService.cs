@@ -137,8 +137,14 @@ public class RecurringSuggestionService(IDbContextFactory<AppDbContext> factory)
     public async Task DismissAsync(int userId, string pattern, decimal amount)
     {
         await using var db = await factory.CreateDbContextAsync();
+        // |d.Amount - amount| <= amount * tolerance, written as two comparisons: SQLite cannot translate Math.Abs on a decimal.
+        // Same meaning for a negative amount: then low > high and nothing matches, as before (no absolute value is <= a
+        // negative number).
+        var tolerance = amount * AmountTolerance;
+        var low = amount - tolerance;
+        var high = amount + tolerance;
         var exists = await db.DismissedRecurringSuggestions
-            .AnyAsync(d => d.UserId == userId && d.Pattern == pattern && Math.Abs(d.Amount - amount) <= amount * AmountTolerance);
+            .AnyAsync(d => d.UserId == userId && d.Pattern == pattern && d.Amount >= low && d.Amount <= high);
         if (exists) return;
 
         db.DismissedRecurringSuggestions.Add(new DismissedRecurringSuggestion

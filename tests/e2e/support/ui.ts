@@ -76,3 +76,16 @@ export async function signOut(page: Page, language: 'de' | 'en' = 'de') {
   await page.getByRole('button', { name: language === 'de' ? 'Abmelden' : 'Sign out' }).click()
   await expect(page).toHaveURL(/\/login/)
 }
+
+/**
+ * Runs `open` (a navigation) and returns once the page has received and drawn the answer of `GET /api<apiPath>`. Some forms are drawn at once with
+ * their defaults and take the stored values when their request answers; whatever is typed or clicked before that is overwritten. A test that acts on
+ * such a form waits for the answer first (the appearance of the defaults proves nothing: the stored value may equal them).
+ */
+export async function loadedAfter(page: Page, apiPath: string, open: () => Promise<unknown>): Promise<void> {
+  const answered = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === `/api${apiPath}`)
+  await open()
+  await (await answered).finished()
+  // the page draws the answer within a frame or two of receiving it
+  await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
+}

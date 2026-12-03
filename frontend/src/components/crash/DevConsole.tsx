@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import CrashCopy from './CrashCopy'
+import CrashFrameStrip from '../../desktop/CrashFrameStrip'
 import { buildCrashReport, describeThrower, environmentInfo, type CrashInfo } from './report'
 import { formatLocation, parseStack, throwingFrame, type StackFrame } from './stack'
 
@@ -26,6 +27,7 @@ export default function DevConsole({ crash }: { crash: CrashInfo }) {
 
   return (
     <div className="cl-devconsole" role="alert">
+      <CrashFrameStrip />
       <header className="cl-devconsole-head">
         <div className="cl-devconsole-badge">DEV</div>
         <div className="cl-devconsole-headtext">

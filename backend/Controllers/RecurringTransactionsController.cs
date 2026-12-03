@@ -53,12 +53,13 @@ public class RecurringTransactionsController(IDbContextFactory<AppDbContext> fac
             await db.SaveChangesAsync();
         }
 
-        var recurring = await db.RecurringTransactions
+        var recurring = (await db.RecurringTransactions
             .Where(rt => rt.UserId == UserId)
             .Include(rt => rt.Category)
             .Include(rt => rt.Account)
-            .OrderBy(rt => rt.Description)
-            .ToListAsync();
+            .ToListAsync())
+            // Sorted in memory: SQLite would sort text by bytes (see TextOrder).
+            .OrderBy(rt => rt.Description, TextOrder.Comparer).ThenBy(rt => rt.Id).ToList();
 
         // Pro Monat der letzten 12 Monate den tatsächlichen Buchungstag ermitteln, statt immer
         // nur den festen DayOfMonth der Regel zu zeigen — z.B. wenn "Enddatum 20." bedeutet, dass

@@ -4,9 +4,10 @@
 # Generated secrets of the local dev stack (database passwords, JWT secret, encryption key) - never committed
 /.secrets/
 
-# Automatic and manual database backups: real user data, not part of the repository
+# Automatic and manual database backups: real user data, not part of the repository (only the top-level folder: the source folder
+# backend/Data/Sqlite/Backups holds code)
 /.backups/
-backups/
+/backups/
 
 # Local dev run state, logs and application data (SQL keys, data protection keys, prompt counter)
 /.run/
@@ -22,11 +23,11 @@ tests/**/obj/
 # The updater (own project and own test project)
 updater/**/bin/
 updater/**/obj/
+# The Windows program (host and its tests) and packaging output
+desktop/**/bin/
+desktop/**/obj/
+/artifacts/
 *.user
-
-# Windows server installer build output
-/deploy/windows_server/output/
-/deploy/windows_server/publish/
 
 # Node / Vite
 node_modules/
