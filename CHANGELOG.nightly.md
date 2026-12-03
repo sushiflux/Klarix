@@ -9,7 +9,7 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
-## v2026.12.14.0.49791 (α) · Windows, Docker
+## v2026.12.15.0.14 (α) · Windows, Docker
 
 ### Accounts and bank sync
 - ✨ **New:** In the Windows program, your data stays on your PC, in a folder only for your Windows account. It is also kept when you uninstall. The saved bank PINs are tied to your Windows account: a copy of the folder on another PC or under another Windows account cannot read them, and there you enter the PINs again.
@@ -146,7 +146,7 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
 
-## v2026.12.14.0.49791 (α) · Windows, Docker
+## v2026.12.15.0.14 (α) · Windows, Docker
 
 ### Konten und Bankanbindung
 - ✨ **Neu:** Im Windows-Programm bleiben deine Daten auf deinem PC, in einem Ordner nur für dein Windows-Konto. Auch beim Deinstallieren bleiben sie erhalten. Die gespeicherten Bank-PINs sind an dein Windows-Konto gebunden: Eine Kopie des Ordners auf einem anderen PC oder unter einem anderen Windows-Konto kann sie nicht lesen, dort gibst du die PINs neu ein.

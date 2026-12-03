@@ -711,7 +711,8 @@ jobs:
           docker exec klarix-ci-imp-pg psql -U postgres -d klarix -v ON_ERROR_STOP=1 -c "insert into \"Transactions\" (\"UserId\",\"AccountId\",\"CategoryId\",\"Description\",\"Amount\",\"Type\",\"Date\",\"Notes\",\"IsBankSynced\",\"IsPending\") select u.\"Id\", $account, $category, 'Testbuchung 01', 42.37, 1, now(), '', false, false from \"Users\" u where u.\"Username\" = 'import-admin';"
 
           mkdir -p snapshot
-          for what in accounts categories goals transactions; do api GET "/api/$what" | jq -S . > "snapshot/before-$what.json"; done
+          # Numbers are compared by value: the old version on PostgreSQL writes 2400.00, the new one on SQLite 2400.0 for the same amount
+          for what in accounts categories goals transactions; do api GET "/api/$what" | jq -S 'walk(if type == "number" then . + 0 else . end)' > "snapshot/before-$what.json"; done
           [ "$(jq length snapshot/before-transactions.json)" = "1" ] || { echo "::error::the invented booking is not in the old version's answer"; exit 1; }
           counts() { docker exec klarix-ci-imp-pg psql -U postgres -d klarix -tA -F ' ' -c "select 'Users', count(*) from \"Users\" union all select 'Accounts', count(*) from \"Accounts\" union all select 'Categories', count(*) from \"Categories\" union all select 'Goals', count(*) from \"Goals\" union all select 'Transactions', count(*) from \"Transactions\" order by 1"; }
           counts > snapshot/pg-before.txt
@@ -745,7 +746,7 @@ jobs:
             -d "$(jq -nc --arg p "$CI_ADMIN_PASSWORD" '{username:"import-admin",password:$p}')" http://127.0.0.1:8080/api/auth/login | jq -r .token)"
           [ -n "$TOKEN" ] && [ "$TOKEN" != "null" ] || { echo "::error::sign-in with the old password failed after the move"; exit 1; }
           for what in accounts categories goals transactions; do
-            curl -fsS -H 'X-Klarix-Request: 1' -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8080/api/$what" | jq -S . > "snapshot/after-$what.json"
+            curl -fsS -H 'X-Klarix-Request: 1' -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:8080/api/$what" | jq -S 'walk(if type == "number" then . + 0 else . end)' > "snapshot/after-$what.json"
             diff -u "snapshot/before-$what.json" "snapshot/after-$what.json" || { echo "::error::the data of /api/$what differs after the move"; exit 1; }
           done
           echo "Accounts, categories, goals and bookings are equal before and after the move."

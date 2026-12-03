@@ -16,7 +16,8 @@ public static class SecureFiles
     public static FileStream Open(string path, FileMode mode)
     {
         var options = new FileStreamOptions { Mode = mode, Access = FileAccess.ReadWrite, Share = FileShare.None };
-        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = OwnerOnly;
+        // The create mode only applies to a call that may create the file; on Linux .NET refuses it together with Open or Truncate.
+        if (!OperatingSystem.IsWindows() && mode is FileMode.CreateNew or FileMode.Create or FileMode.OpenOrCreate) options.UnixCreateMode = OwnerOnly;
         return new FileStream(path, options);
     }
 
