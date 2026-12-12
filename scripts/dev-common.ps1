@@ -38,7 +38,12 @@ function Get-RunDir { return (Join-Path $script:RootDir '.run') }
 function Get-LogDir { return (Join-Path $script:RootDir '.logs') }
 function Get-SecretsDir { return (Join-Path $script:RootDir '.secrets') }
 function Get-BackupDir { return (Join-Path $script:RootDir '.backups\auto') }
-function Get-DataDir { return (Join-Path $script:RootDir '.data\backend') }
+# Demo mode (start.ps1 -Demo): its own data and backup folders, so the normal dev data in .data\backend is never touched
+$script:DemoMode = $false
+function Get-DataDir {
+    if ($script:DemoMode) { return (Join-Path $script:RootDir '.data\demo') }
+    return (Join-Path $script:RootDir '.data\backend')
+}
 function Get-EnvFile { return (Join-Path $script:RootDir '.env') }
 
 # Runs a native program; PowerShell 5.1 wraps native stderr lines in error records, which "Stop" would turn into terminating
@@ -638,7 +643,10 @@ function Show-LogTail([string]$Name, [int]$Lines = 30) {
 # ---------------------------------------------------------------------------------------------------------------------------------
 
 # Root of the backend's backups: auto\recent, auto\daily, before-migration, manual and before-restore below it (names klarix-*.db)
-function Get-SqliteBackupDir { return (Join-Path (Get-BackupDir) 'sqlite') }
+function Get-SqliteBackupDir {
+    if ($script:DemoMode) { return (Join-Path $script:RootDir '.backups\demo\sqlite') }
+    return (Join-Path (Get-BackupDir) 'sqlite')
+}
 
 # All backups of the dev database, newest first: objects with Folder (the subfolder kind), Name, Path, Length and Time
 function Get-DevBackups {
@@ -653,4 +661,41 @@ function Get-DevBackups {
         }
     }
     return @($found | Sort-Object Time -Descending)
+}
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Demo data (start.ps1 -Demo / -DemoNeu): a separate demo database filled with invented data for live demos
+# ---------------------------------------------------------------------------------------------------------------------------------
+
+function Get-DemoCredentialsFile { return (Join-Path (Get-DataDir) 'demo-zugang.txt') }
+
+# Deletes the demo data and the demo backups (and nothing else): both paths are fixed below the repository, and a folder that is
+# not exactly there is never touched. The backend must be stopped before (it holds the lock file of the data folder).
+function Remove-DemoData {
+    foreach ($relative in @('.data\demo', '.backups\demo')) {
+        $path = Join-Path $script:RootDir $relative
+        if (-not (Test-Path -LiteralPath $path)) { continue }
+        $resolved = (Resolve-Path -LiteralPath $path).Path
+        if ($resolved -ne [System.IO.Path]::GetFullPath($path).TrimEnd('\')) { throw "Demo-Ordner wird nicht geloescht (unerwarteter Pfad): $resolved" }
+        Write-Step "Loesche den alten Demo-Stand ($relative)..."
+        Remove-Item -LiteralPath $resolved -Recurse -Force
+    }
+}
+
+# Fills the (empty) demo backend through its API, see scripts\demo\seed-demo.mjs. A backend that already has users is left alone.
+function Invoke-DemoSeed {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js wurde nicht gefunden (wird zum Fuellen der Demo gebraucht)." }
+    Write-Step "Fuelle die Demo mit erfundenen Daten (nur ueber die API, die Buchungen direkt in die Demo-Datenbank)..."
+    $seedArgs = @(
+        (Join-Path $script:RootDir 'scripts\demo\seed-demo.mjs'),
+        '--api', "http://127.0.0.1:$($script:Ports['backend'])",
+        '--data', (Get-DataDir),
+        '--credentials', (Get-DemoCredentialsFile),
+        '--url', "https://localhost:$($script:Ports['frontend'])"
+    )
+    $code = Invoke-Native 'node' $seedArgs -AllowFail
+    if ($code -eq 10) {
+        Write-Warn "Die Demo war schon gefuellt. Die Zugangsdaten stehen in $(Get-DemoCredentialsFile). Frischer Stand: .\start.ps1 -DemoNeu"
+    }
+    elseif ($code -ne 0) { throw "Das Fuellen der Demo ist fehlgeschlagen (Exit Code $code). Details oben; neu anfangen mit .\start.ps1 -DemoNeu" }
 }

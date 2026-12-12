@@ -19,6 +19,12 @@
   .\start.ps1 -NeueDatenbank   once, for an old dev folder without klarix.db: start with a new, empty database
   .\start.ps1 -Caddy           additionally start Caddy (https://klarix.localhost:5325) and trust its local CA (needs Docker)
   .\start.ps1 -Ausweichport    only after a port conflict: use the next free ports for this one run
+  .\start.ps1 -Demo           demo for live presentations: own data folder .data\demo (own backups in .backups\demo), filled once with invented data
+                              through the app's API (scripts\demo\seed-demo.mjs); the normal dev data in .data\backend is never touched. The random
+                              password is printed once and written to .data\demo\demo-zugang.txt. A later -Demo start reuses the filled demo.
+  .\start.ps1 -DemoNeu        like -Demo, but deletes the demo data first and fills it again (fresh state). Other actions for the demo:
+                              .\start.ps1 stop | status -Demo | logs -Demo | restart -Demo (stop works without the switch). Demo and normal dev share ports 5320/5321,
+                              so only one of them runs at a time; starting the other one replaces the running one.
 
   Ports are the fixed block 5320-5329 (frontend 5320, backend 5321, PostgreSQL 5322 only for the old data volume, Caddy 5324/5325; 5323
   stays unused). A port held by this project's own process or container is taken over; a foreign program stops the start with its name,
@@ -32,12 +38,18 @@ param(
     [switch]$Ausweichport,
     [switch]$Caddy,
     [switch]$Follow,
-    [switch]$NeueDatenbank
+    [switch]$NeueDatenbank,
+    [switch]$Demo,
+    [switch]$DemoNeu
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'scripts\dev-common.ps1')
 Set-Location $script:RootDir
+
+# Demo mode: from here on the data and backup folders are the demo ones (see Get-DataDir in dev-common.ps1)
+if ($DemoNeu) { $Demo = $true }
+if ($Demo) { $script:DemoMode = $true }
 
 Initialize-GitHooks
 
@@ -55,13 +67,18 @@ function Show-Urls {
     Write-Host "Klarix $(Get-DisplayVersion)" -ForegroundColor Green
     Write-Host "  App:       https://localhost:$front  oder  https://klarix.localhost:$front"
     Write-Host "  API:       http://127.0.0.1:$($script:Ports['backend'])  (Health: /api/health)"
-    Write-Host "  Datenbank: .data\backend\klarix.db (SQLite, kein Server noetig)"
+    if ($Demo) {
+        Write-Host "  Datenbank: .data\demo\klarix.db (DEMO, SQLite) - die normalen Dev-Daten in .data\backend bleiben unberuehrt" -ForegroundColor Magenta
+        Write-Host "  Zugang:    siehe oben beim Fuellen oder in $(Get-DemoCredentialsFile)  (Benutzer mia)"
+    }
+    else { Write-Host "  Datenbank: .data\backend\klarix.db (SQLite, kein Server noetig)" }
     if ($Caddy) { Write-Host "  Caddy:     https://klarix.localhost:$($script:Ports['caddy-https'])  (HTTP $($script:Ports['caddy']) leitet um)" }
     if (Test-AlternativePorts) {
         Write-Host "  ACHTUNG: Dieser Lauf nutzt Ausweichports. Der naechste normale Start nutzt wieder $($script:RegisteredPorts['frontend'])/$($script:RegisteredPorts['backend'])." -ForegroundColor Magenta
     }
     Write-Host "  Logs:      .\start.ps1 logs      Status: .\start.ps1 status      Beenden: .\start.ps1 stop"
-    Write-Host "  Backups:   .backups\auto\sqlite (macht das Backend selbst; Wiederherstellen: scripts\backup\restore-db.ps1)"
+    if ($Demo) { Write-Host "  Backups:   .backups\demo\sqlite (macht das Backend selbst)" }
+    else { Write-Host "  Backups:   .backups\auto\sqlite (macht das Backend selbst; Wiederherstellen: scripts\backup\restore-db.ps1)" }
 }
 
 # Trusts Caddy's local CA (only with -Caddy). Windows may show one confirmation dialog the first time.
@@ -163,6 +180,13 @@ if (Test-AlternativePorts) {
 }
 Clear-PortState
 
+# A fresh demo: the running dev processes are stopped (own processes only) and the demo data is deleted before anything starts
+if ($DemoNeu) {
+    Stop-DevProcess 'frontend'
+    Stop-DevProcess 'backend'
+    Remove-DemoData
+}
+
 Initialize-EnvFile
 Assert-DbProvider
 Initialize-Secrets
@@ -221,5 +245,6 @@ if (-not (Test-HttpEndpoint "https://localhost:$($script:Ports['frontend'])/" -T
 Write-Ok "Frontend laeuft."
 
 if ($Caddy) { Install-CaddyRootCertificate }
+if ($Demo) { Invoke-DemoSeed }
 
 Show-Urls
