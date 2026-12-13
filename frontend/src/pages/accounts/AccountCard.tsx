@@ -28,7 +28,7 @@ const money = (n: number) => formatNumber(n, { style: 'currency', currency: 'EUR
 
 /**
  * One account. Honest card: it is not clickable itself; the actions are the sync and edit buttons, and the trash can sits in the
- * corner notch. The account colour is a thin accent line on the left edge.
+ * corner tab. The account colour is a thin accent line on the left edge.
  */
 export default function AccountCard({ summary, bankAccount, syncing, syncBusy, hinted, onSync, onEdit, onDelete, onShowError }: Props) {
   const { t } = useTranslation('accounts')
@@ -40,14 +40,14 @@ export default function AccountCard({ summary, bankAccount, syncing, syncBusy, h
 
   return (
     <div
-      className="cl-account-card cl-notched flex min-h-[200px] flex-col"
+      className="cl-account-card cl-tabbed flex min-h-[200px] flex-col"
       style={{ ['--account-color' as string]: a.color }}
       data-hint={hinted ? 'account-card' : undefined}
     >
-      <span className="cl-account-line pointer-events-none absolute top-[calc(var(--cl-notch-bw)*-1)] bottom-[calc(var(--cl-notch-bw)*-1)] left-[calc(var(--cl-notch-bw)*-1)] w-[4px] [border-radius:var(--cl-notch-r)_0_0_var(--cl-notch-r)] [background:var(--account-color,var(--c-border-strong))]" aria-hidden />
+      <span className="cl-account-line pointer-events-none absolute top-[calc(var(--cl-tab-bw)*-1)] bottom-[calc(var(--cl-tab-bw)*-1)] left-[calc(var(--cl-tab-bw)*-1)] w-[4px] [border-radius:var(--cl-tab-r)_0_0_var(--cl-tab-r)] [background:var(--account-color,var(--c-border-strong))]" aria-hidden />
       <CornerAction kind="delete" label={t('card.delete', { name: a.name })} onClick={onDelete} />
       <div className="cl-account-body flex min-w-0 flex-1 flex-col p-[0_1.25rem_0.5rem_1.5rem]">
-        <div className="cl-account-header cl-notch-clear mb-2 min-w-0 pt-5">
+        <div className="cl-account-header cl-tab-clear mb-2 min-w-0 pt-5">
           <div className="cl-account-name flex items-center gap-[0.4rem] text-[0.95rem] text-text [font-weight:600]">
             <span className="cl-account-name-text min-w-0 wrap-anywhere">{a.name}</span>
             {a.isDefault && (

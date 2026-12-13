@@ -7,7 +7,7 @@ export const TX_ACT = 'cl-tx-act relative inline-flex h-[32px] w-[32px] flex-non
 /** The same button switched on (pinned) */
 export const TX_ACT_ON = 'cl-tx-act cl-tx-act--on relative inline-flex h-[32px] w-[32px] flex-none cursor-pointer items-center justify-center rounded-sm p-0 text-primary-text [background:transparent] [border:none] [transition:background_0.15s,color_0.15s] disabled:cursor-not-allowed disabled:[opacity:0.4] not-disabled:hover:text-text not-disabled:hover:[background:var(--c-surface-2)]'
 /** The same button for a removing action: the hover turns destructive */
-export const TX_ACT_DANGER = 'cl-tx-act cl-tx-act--danger relative inline-flex h-[32px] w-[32px] flex-none cursor-pointer items-center justify-center rounded-sm p-0 text-text-2 [background:transparent] [border:none] [transition:background_0.15s,color_0.15s] disabled:cursor-not-allowed disabled:[opacity:0.4] not-disabled:hover:text-danger not-disabled:hover:[background:var(--c-expense-bg)]'
+export const TX_ACT_DANGER = 'cl-tx-act cl-tx-act--danger relative inline-flex h-[32px] w-[32px] flex-none cursor-pointer items-center justify-center rounded-sm p-0 text-text-2 [background:transparent] [border:none] [transition:background_0.15s,color_0.15s] disabled:cursor-not-allowed disabled:[opacity:0.4] not-disabled:hover:text-danger-text not-disabled:hover:[background:var(--c-expense-bg)]'
 
 export const TX_AMOUNT_INCOME = 'cl-tx-amount income shrink-0 text-[0.9rem] whitespace-nowrap text-income [font-weight:600]'
 export const TX_AMOUNT_EXPENSE = 'cl-tx-amount expense shrink-0 text-[0.9rem] whitespace-nowrap text-expense [font-weight:600]'

@@ -44,14 +44,14 @@ const statusOf = (actual: number, planned: number): Status =>
   isOverBudget(actual, planned) ? 'over' : planned > 0 && (actual / planned) * 100 > WARN_PERCENT ? 'warn' : 'ok'
 
 // Key figures and budget cards. The status colours (ok, warn, over) are chosen per card; the accent lines (::before) of the
-// key figure and the card's notch stay CSS (pages/budget/budget-page.css, components/controls/corner-action.css).
+// key figure and the card's corner tab stay CSS (pages/budget/budget-page.css, components/controls/corner-action.css).
 const KPI = 'cl-bd-kpi relative overflow-hidden rounded-md p-[1rem_1.25rem] [background:var(--c-surface)] [border:1px_solid_var(--c-border)] [box-shadow:var(--s-sm)] leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
 const KPI_LABEL = 'cl-bd-kpi-label text-[0.72rem] text-text-2 uppercase [font-weight:600] [letter-spacing:0.07em]'
 const KPI_VALUE = 'cl-bd-kpi-value mt-[0.4rem] text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15] text-text'
 const KPI_VALUE_OVER = 'cl-bd-kpi-value mt-[0.4rem] text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15] text-expense'
 const KPI_SUB = 'cl-bd-kpi-sub mt-1 text-[0.8rem] text-text-2'
-// The card's frame, fill and shadow come from .cl-notched; "Leicht" makes it borderless with the card radius
-const CARD = 'cl-bd-card cl-notched flex min-w-0 flex-col p-5 leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
+// The card's frame and fill come from .cl-tabbed; "Leicht" makes it borderless with the card radius
+const CARD = 'cl-bd-card cl-tabbed flex min-w-0 flex-col p-5 leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
 const SPENT_VALUE = 'cl-bd-spent-value text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.1] text-text'
 const SPENT_VALUE_OVER = 'cl-bd-spent-value text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.1] text-expense'
 const FILL_OK = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-income)]'
@@ -210,7 +210,7 @@ export default function Budget() {
               return (
                 <li key={b.id} className={CARD} data-status={status}>
                   <CornerAction kind="delete" label={t('card.delete', { name })} onClick={() => handleDelete(b)} />
-                  <div className="cl-bd-card-head mb-[0.875rem] flex min-w-0 items-center gap-3 pr-[3.25rem]">
+                  <div className="cl-bd-card-head mb-[0.875rem] flex min-w-0 items-center gap-3 pr-[calc(var(--cl-tab)_-_0.5rem)]">
                     <span className={BD_TILE} style={{ background: (b.category?.color ?? 'var(--c-primary)') + '22', color: b.category?.color ?? 'var(--c-primary-text)' }}>
                       <CategoryIcon icon={b.category?.icon ?? 'category'} size={18} />
                     </span>

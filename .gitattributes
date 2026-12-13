@@ -14,3 +14,7 @@ Caddyfile text eol=lf
 *.dll binary
 *.exe binary
 *.pdf binary
+
+# Windows batch files need CRLF, cmd.exe misparses LF-only files
+*.cmd text eol=crlf
+*.bat text eol=crlf

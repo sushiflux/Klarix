@@ -26,7 +26,7 @@ interface Props<T extends Entry> {
 
 /**
  * Card grid for payment methods and lenders. "Neu" is the first card of the grid. The one action that removes a card (trash) sits in the
- * notch of its top-right corner, so it does not appear again in the card: only "Bearbeiten" is left at the bottom.
+ * corner tab of its top-right corner, so it does not appear again in the card: only "Bearbeiten" is left at the bottom.
  */
 export default function EntryGrid<T extends Entry>({ items, addLabel, editLabel, deleteLabel, renderIcon, onAdd, onEdit, onDelete, hint }: Props<T>) {
   const { t } = useTranslation('categories')
@@ -39,9 +39,9 @@ export default function EntryGrid<T extends Entry>({ items, addLabel, editLabel,
         </button>
       </li>
       {items.map((item) => (
-        <li key={item.id} className="cl-card cl-cm-item cl-notched relative flex min-w-0 flex-col gap-2 p-[1rem_1.125rem]">
+        <li key={item.id} className="cl-card cl-cm-item cl-tabbed relative flex min-w-0 flex-col gap-2 p-[1rem_1.125rem]">
           <CornerAction kind="delete" label={deleteLabel(item.name)} onClick={() => onDelete(item)} />
-          <div className="cl-cm-item-head flex min-w-0 items-center gap-3 pr-[3.25rem]">
+          <div className="cl-cm-item-head flex min-w-0 items-center gap-3 pr-[calc(var(--cl-tab)_-_0.375rem)]">
             <span className={CM_TILE_LG} style={{ background: item.color + '22' }}>{renderIcon(item)}</span>
             <span className="cl-cm-item-name min-w-0 text-[0.95rem] text-text wrap-anywhere [font-weight:600]">{item.name}</span>
           </div>

@@ -29,7 +29,7 @@ export default function IntroTour({ index }: { index: number }) {
     <div className="cl-helper-overlay" data-helper>
       <motion.div
         ref={cardRef}
-        className="cl-helper-intro cl-notched"
+        className="cl-helper-intro cl-tabbed"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

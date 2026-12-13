@@ -147,6 +147,8 @@
   --color-filter-active: var(--c-filter-active);
   --color-danger: var(--c-danger);
   --color-danger-d: var(--c-danger-d);
+  --color-on-danger: var(--c-on-danger);
+  --color-danger-text: var(--c-danger-text);
   --color-income: var(--c-income);
   --color-income-bg: var(--c-income-bg);
   --color-income-bd: var(--c-income-bd);

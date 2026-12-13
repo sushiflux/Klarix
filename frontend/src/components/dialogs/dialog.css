@@ -21,7 +21,7 @@
 .cl-dialog--sm { max-width: 440px; }
 .cl-dialog--md { max-width: 580px; }
 .cl-dialog--lg { max-width: 740px; }
-.cl-dialog-header { display: flex; align-items: center; gap: 0.75rem; min-height: var(--cl-notch); padding: 0.875rem calc(var(--cl-notch) + 0.5rem) 0.875rem 1.25rem; border-bottom: 1px solid var(--c-border); }
+.cl-dialog-header { display: flex; align-items: center; gap: 0.75rem; min-height: calc(var(--cl-tab) + 1px); padding: 0.875rem calc(var(--cl-tab) + 0.5rem) 0.875rem 1.25rem; border-bottom: 1px solid var(--c-border); }
 .cl-dialog-title {
   display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--c-heading); overflow-wrap: anywhere;
   @variant leicht { font-size: 1.25rem; letter-spacing: -0.01em; }
@@ -41,7 +41,7 @@
 /* Floating surfaces keep a hairline in the line colour in "Leicht" (the dialog, the shared modal and the helper intro share it) */
 :is(.cl-dialog, .cl-modal, .cl-helper-intro) {
   @variant leicht {
-    --cl-notch-bw: 1px;
+    --cl-tab-bw: 1px;
     border-radius: var(--r-card);
   }
 }

@@ -667,7 +667,67 @@ function Get-DevBackups {
 # Demo data (start.ps1 -Demo / -DemoNeu): a separate demo database filled with invented data for live demos
 # ---------------------------------------------------------------------------------------------------------------------------------
 
-function Get-DemoCredentialsFile { return (Join-Path (Get-DataDir) 'demo-zugang.txt') }
+# The demo password lives in a git-ignored file in .secrets\ (never in the repository, never in code or docs) and NOT in .data\demo, so -DemoNeu,
+# which deletes the demo data, does not delete it. It is plain text on purpose: the owner reads it from there and may replace it with their own.
+function Get-DemoCredentialsFile { return (Join-Path (Get-SecretsDir) 'demo-zugang.txt') }
+
+# Index 0..($Count-1) from the cryptographic generator without modulo bias (bytes above the largest multiple of $Count are dropped)
+function Get-RandomIndex([int]$Count) {
+    $limit = 256 - (256 % $Count)
+    while ($true) {
+        $b = (New-RandomBytes 1)[0]
+        if ($b -lt $limit) { return ($b % $Count) }
+    }
+}
+
+# A readable, easy to type password that meets the app's rules: two pronounceable words (consonant-vowel syllables, the first capitalised),
+# a hyphen and four digits, e.g. "Tavomi-kerusa-4827" in shape. About 50 bits, 18 characters, upper case and digit included.
+function New-DemoPassword {
+    $consonants = 'bdfgklmnprstvz'.ToCharArray()
+    $vowels = 'aeiou'.ToCharArray()
+    $word = {
+        $letters = for ($i = 0; $i -lt 3; $i++) { $consonants[(Get-RandomIndex $consonants.Count)]; $vowels[(Get-RandomIndex $vowels.Count)] }
+        -join $letters
+    }
+    $first = & $word
+    $second = & $word
+    $digits = -join (1..4 | ForEach-Object { Get-RandomIndex 10 })
+    return ($first.Substring(0, 1).ToUpper() + $first.Substring(1) + '-' + $second + '-' + $digits)
+}
+
+# The stored demo password: read from the file (validated against the app's rules, so an edited weak password gives a clear message) or, when
+# the file is missing, generated and written once. Returns Password and Created. Throws a German message when the file is unusable.
+function Get-DemoStoredPassword {
+    $file = Get-DemoCredentialsFile
+    if (Test-Path -LiteralPath $file) {
+        $line = @(Get-Content -LiteralPath $file -Encoding UTF8 | Where-Object { $_ -match '^\s*Passwort\s*:\s*\S' }) | Select-Object -First 1
+        if (-not $line) { throw "In $file steht keine Zeile 'Passwort: ...'. Die Zeile ergaenzen oder die Datei loeschen (dann wird ein neues Passwort erzeugt)." }
+        $password = ($line -replace '^\s*Passwort\s*:\s*', '').TrimEnd()
+        $problem = @(Get-DemoPasswordProblem $password)
+        if ($problem.Count -gt 0) { throw "$($problem[0]) Es steht in $file; dort ein anderes Passwort eintragen oder die Datei loeschen (dann wird ein neues erzeugt)." }
+        return [pscustomobject]@{ Password = $password; Created = $false }
+    }
+    $dir = Get-SecretsDir
+    if (-not (Test-Path -LiteralPath $dir)) {
+        New-Item -ItemType Directory -Force -Path $dir | Out-Null
+        Protect-SecretsDir
+    }
+    $password = New-DemoPassword
+    $text = @(
+        'Klarix Demo-Zugang (nur auf diesem Rechner, nicht im Repository; alle Demo-Daten sind erfunden)',
+        '',
+        'Benutzer: admin',
+        'Benutzer: jonas',
+        'Benutzer: lena',
+        "Passwort: $password",
+        '',
+        'Das Passwort gilt fuer alle drei Benutzer und wird bei jedem frischen Demo-Start verwendet (.\start.ps1 -DemoNeu oder Demo.cmd).',
+        'Es darf geaendert werden (mindestens 8 Zeichen); die Datei loeschen erzeugt ein neues. Nur die Zeile "Passwort:" wird gelesen.',
+        ''
+    ) -join [Environment]::NewLine
+    [System.IO.File]::WriteAllText($file, $text, (New-Object System.Text.UTF8Encoding($false)))
+    return [pscustomobject]@{ Password = $password; Created = $true }
+}
 
 # Deletes the demo data and the demo backups (and nothing else): both paths are fixed below the repository, and a folder that is
 # not exactly there is never touched. The backend must be stopped before (it holds the lock file of the data folder).
@@ -682,20 +742,45 @@ function Remove-DemoData {
     }
 }
 
+# Checks a demo password (the stored one, or one given with start.ps1 -DemoPasswort) against the app's password rules, before anything is deleted or started.
+# A fresh demo database has the default policy (AppSettingsService: minimum length 8 = MinPasswordLengthFloor, no upper case or digit required,
+# FieldRules.PasswordMaxLength 128); the seed script checks the live rules of the instance again (GET /api/auth/rules) before it creates anything.
+# Returns the line of the message, or nothing when the password is fine. Used by start.ps1 and by scripts\demo\demo.ps1.
+function Get-DemoPasswordProblem([string]$Password) {
+    $minLength = 8
+    $maxLength = 128
+    $problems = @()
+    if ($Password.Length -lt $minLength) { $problems += "mindestens $minLength Zeichen (das gewaehlte Passwort hat $($Password.Length))" }
+    if ($Password.Length -gt $maxLength) { $problems += "hoechstens $maxLength Zeichen (das gewaehlte Passwort hat $($Password.Length))" }
+    if ($problems.Count -eq 0) { return @() }
+    return @("Das gewaehlte Demo-Passwort erfuellt die Regeln der App nicht: $($problems -join '; ').")
+}
+
 # Fills the (empty) demo backend through its API, see scripts\demo\seed-demo.mjs. A backend that already has users is left alone.
-function Invoke-DemoSeed {
+# The demo password reaches the seed script only through its environment (KLARIX_DEMO_PASSWORD, never the command line) and is removed from
+# this process again afterwards. Without one (not expected from start.ps1) the seed script generates a random password and prints it once.
+function Invoke-DemoSeed([string]$Password = '') {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js wurde nicht gefunden (wird zum Fuellen der Demo gebraucht)." }
     Write-Step "Fuelle die Demo mit erfundenen Daten (nur ueber die API, die Buchungen direkt in die Demo-Datenbank)..."
     $seedArgs = @(
         (Join-Path $script:RootDir 'scripts\demo\seed-demo.mjs'),
         '--api', "http://127.0.0.1:$($script:Ports['backend'])",
         '--data', (Get-DataDir),
-        '--credentials', (Get-DemoCredentialsFile),
         '--url', "https://localhost:$($script:Ports['frontend'])"
     )
-    $code = Invoke-Native 'node' $seedArgs -AllowFail
+    $previous = [Environment]::GetEnvironmentVariable('KLARIX_DEMO_PASSWORD', 'Process')
+    try {
+        [Environment]::SetEnvironmentVariable('KLARIX_DEMO_PASSWORD', $(if ($Password) { $Password } else { $null }), 'Process')
+        $code = Invoke-Native 'node' $seedArgs -AllowFail
+    }
+    finally { [Environment]::SetEnvironmentVariable('KLARIX_DEMO_PASSWORD', $previous, 'Process') }
     if ($code -eq 10) {
-        Write-Warn "Die Demo war schon gefuellt. Die Zugangsdaten stehen in $(Get-DemoCredentialsFile). Frischer Stand: .\start.ps1 -DemoNeu"
+        if ($Password) {
+            Write-Warn "Die Demo war schon gefuellt: das mit -DemoPasswort gewaehlte Passwort gilt nur beim Fuellen und wurde NICHT gesetzt. Fuer einen frischen Stand mit diesem Passwort: .\start.ps1 -DemoNeu -DemoPasswort <Passwort>"
+        }
+        else { Write-Warn "Die Demo war schon gefuellt (Benutzer admin, Passwort in $(Get-DemoCredentialsFile)). Frischer Stand: .\start.ps1 -DemoNeu" }
+        # Exit code 10 only means "already filled": reset it, otherwise start.ps1 (which ends without an explicit exit) reports it as its own exit code.
+        $global:LASTEXITCODE = 0
     }
     elseif ($code -ne 0) { throw "Das Fuellen der Demo ist fehlgeschlagen (Exit Code $code). Details oben; neu anfangen mit .\start.ps1 -DemoNeu" }
 }

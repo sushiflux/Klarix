@@ -13,7 +13,10 @@
 // Exit codes: 0 filled, 10 the backend already has users (nothing done), 1 any failure.
 //
 // Everything is invented: names, shops, amounts, addresses (example.org), IBAN and creditor ID are the documentation examples.
-// No password is stored in the source: a random one is generated per run, printed once and written to the credentials file.
+// No password is stored in the source. start.ps1 hands the demo password over in the environment variable KLARIX_DEMO_PASSWORD (never on a
+// command line; it is checked against the app's rules, never printed and never written to a file by this script). Without it (script run
+// on its own) a random one is generated per run, printed once and written to the --credentials file.
+// The demo administrator signs in as "admin" (display name Mia Berger); jonas and lena get the same password.
 import { DatabaseSync } from 'node:sqlite'
 import { randomInt } from 'node:crypto'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
@@ -153,10 +156,24 @@ async function main() {
   }
   if (!setupCode) throw new Error(`Der Setup-Code fehlt (${codeFile}).`)
 
-  const password = newPassword()
+  // A password chosen by the operator (environment variable, removed from this process at once) or a random one for this run
+  const chosen = process.env.KLARIX_DEMO_PASSWORD
+  delete process.env.KLARIX_DEMO_PASSWORD
+  const chosenByOperator = typeof chosen === 'string' && chosen.length > 0
+  const password = chosenByOperator ? chosen : newPassword()
+  if (chosenByOperator) {
+    // The live rules of this instance (the same values the server enforces, see GET /api/auth/rules); fails before anything is created
+    const rules = (await call('GET', '/auth/rules')).password
+    const problems = []
+    if (password.length < rules.minLength) problems.push(`mindestens ${rules.minLength} Zeichen`)
+    if (password.length > rules.maxLength) problems.push(`hoechstens ${rules.maxLength} Zeichen`)
+    if (rules.requireUppercase && !/\p{Lu}/u.test(password)) problems.push('mindestens ein Grossbuchstabe')
+    if (rules.requireNumber && !/\p{Nd}/u.test(password)) problems.push('mindestens eine Ziffer')
+    if (problems.length > 0) throw new Error(`Das gewaehlte Demo-Passwort erfuellt die Regeln der App nicht: ${problems.join(', ')}.`)
+  }
 
   step('Erster Administrator (Mia Berger) ueber den Setup-Code')
-  const setup = await call('POST', '/auth/setup', { body: { username: 'mia', password, displayName: 'Mia Berger', setupCode } })
+  const setup = await call('POST', '/auth/setup', { body: { username: 'admin', password, displayName: 'Mia Berger', setupCode } })
   const token = setup.token
   const miaId = setup.userId
 
@@ -357,18 +374,19 @@ async function main() {
 
   // ── Credentials ──
   const url = args.url ?? 'https://localhost:5320'
+  // A password handed over by start.ps1 is neither printed nor written here (start.ps1 keeps it in its own git-ignored file)
   const text = [
     'Klarix Demo-Zugang (alle Daten erfunden)',
     `Adresse:   ${url}`,
-    'Benutzer:  mia (Administrator, Mia Berger) - weitere: jonas, lena (Benutzer)',
-    `Passwort:  ${password}`,
+    'Benutzer:  admin (Administrator, Mia Berger) - weitere: jonas, lena (Benutzer)',
+    chosenByOperator ? 'Passwort:  das fuer die Demo hinterlegte (gilt fuer alle drei Benutzer)' : `Passwort:  ${password}`,
     '',
   ].join('\n')
-  if (args.credentials) writeFileSync(args.credentials, text, 'utf8')
+  if (args.credentials && !chosenByOperator) writeFileSync(args.credentials, text, 'utf8')
   console.log('')
   console.log(`Demo gefuellt: ${rows.length} Buchungen, 2 Konten (+1 von Jonas), 3 Benutzer.`)
   console.log(text)
-  if (args.credentials) console.log(`(Dieselben Zugangsdaten stehen in ${args.credentials}; der Ordner ist nicht im Repository.)`)
+  if (args.credentials && !chosenByOperator) console.log(`(Dieselben Zugangsdaten stehen in ${args.credentials}; der Ordner ist nicht im Repository.)`)
 }
 
 main().catch((error) => {

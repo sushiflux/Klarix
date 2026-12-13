@@ -152,9 +152,6 @@ for (const theme of THEMES) {
           await expect(page.getByRole('dialog')).toBeVisible()
           // the dialog and its scrim fade in: measure when every finite animation is done (the spinner of the demo run turns for ever)
           await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity))
-          // The notched window paints its surface with a pseudo-element (its own background is transparent), which the measurement does not see:
-          // the real fill of that pseudo-element is copied onto the card, so the texts are measured on the surface the user sees.
-          await page.locator('.cl-dialog').evaluateAll((cards) => cards.forEach((card) => { (card as HTMLElement).style.background = getComputedStyle(card, '::after').backgroundColor }))
           const sweep = await sweepText(page)
           for (const o of sweep.offenders) problems.push(`${key}: "${o.text}" ${o.selector} ${o.ratio}:1 < ${o.min}:1 (${o.fg} on ${o.bg})`)
         }

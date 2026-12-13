@@ -9,6 +9,15 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.17.0.597 (α) · Docker
+
+### Interface
+- 🔄 **Change:** The red button for deleting or closing now forms the top-right corner of cards, dialogs and windows itself, with no gap next to it. In dialogs it ends exactly on the line under the title.
+- 🔄 **Change:** In the "Light" design, delete buttons in dark mode are now a strong red with white text instead of light pink. Red texts and amounts stay easy to read.
+
+### General
+- 🔒 Security updates of the components used.
+
 ## v2026.12.15.0.14 (α) · Windows, Docker
 
 ### Accounts and bank sync
@@ -145,6 +154,15 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.17.0.597 (α) · Docker
+
+### Oberfläche
+- 🔄 **Geändert:** Der rote Knopf zum Löschen oder Schließen bildet jetzt selbst die obere rechte Ecke von Karten, Dialogen und Fenstern, ohne Lücke daneben. In Dialogen schließt er genau mit der Linie unter dem Titel ab.
+- 🔄 **Geändert:** Im Design „Leicht“ sind Löschen-Knöpfe im dunklen Modus jetzt kräftig rot mit weißer Schrift statt hellrosa. Rote Texte und Beträge bleiben gut lesbar.
+
+### Allgemein
+- 🔒 Sicherheitsupdates der verwendeten Komponenten.
 
 ## v2026.12.15.0.14 (α) · Windows, Docker
 

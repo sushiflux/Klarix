@@ -60,6 +60,8 @@
   /* Filled destructive controls (white text on it). --c-expense is the text colour and differs per theme. */
   --c-danger:   #d02424;
   --c-danger-d: #b01c1c;
+  --c-on-danger:   #ffffff;       /* text and icon on filled destructive controls */
+  --c-danger-text: var(--c-danger);  /* red text and icons on a surface */
 
   /* ── Semantic ── */
   --c-income:     #15803d;
@@ -188,6 +190,10 @@
 
   --c-danger:   #dc2626;
   --c-danger-d: #b91c1c;
+  --c-on-danger:   #ffffff;
+  --c-danger-text: var(--c-danger);
+  /* Hover of the corner tab: lighter than the fill (the darker --c-danger-d would drop to 2.7:1 against the dark card) */
+  --cl-tab-hover: #ef4444;
 
   --c-income:     #16a34a;
   --c-income-bg:  #0a2417;
@@ -253,13 +259,13 @@
 /* Scrollbar thumb: the "strong border" token has >= 3:1 against bg, surface and surface-2 in light and dark */
 :root { --c-scroll-thumb: var(--c-border-strong); --c-scroll-thumb-active: var(--c-text-3); }
 
-/* Corner action in a notch (cl-notched / CornerAction): sizes and corner radius; a borderless look sets --cl-notch-bw: 0px */
+/* Corner tab (cl-tabbed / CornerAction): the button forms the element's top-right corner. --cl-tab is the button size (the 48 px
+   target), --cl-tab-r the element's corner radius (the tab's top-right corner follows it), --cl-tab-bw the element's border width
+   (the tab lies inside the border, so the outline runs on unbroken); a borderless look sets --cl-tab-bw: 0px. */
 :root {
-  --cl-notch-btn: 48px;
-  --cl-notch-gap: 6px;
-  --cl-notch: calc(var(--cl-notch-btn) + var(--cl-notch-gap));
-  --cl-notch-r: var(--r-card);
-  --cl-notch-bw: 1px;
+  --cl-tab: 48px;
+  --cl-tab-r: var(--r-card);
+  --cl-tab-bw: 1px;
 }
 
 /* ═══════════════ LOOK "LEICHT" (html[data-design="leicht"]) ═══════════════
@@ -311,6 +317,8 @@ html[data-design="leicht"] {
   /* ── Destructive: rose ── */
   --c-danger:   #be123c;
   --c-danger-d: #a30f35;
+  --c-on-danger:   #f2f4f8;
+  --c-danger-text: var(--c-danger);
 
   /* ── Semantic ── */
   --c-income:     #047857;
@@ -379,12 +387,8 @@ html[data-design="leicht"] {
   --ctl-h: 44px;          /* buttons, inputs, segments */
   --accent-w: 2px;        /* thin accent line */
 
-  /* ── Corner action in the notch: 44 px button in a 52 px notch, borderless card ── */
-  --cl-notch-btn: 44px;
-  --cl-notch-gap: 8px;
-  --cl-notch-r: 10px;
-  --cl-notch-bw: 0px;
-  --cl-notch-line: var(--c-border);
+  /* ── Corner tab: borderless card (dialogs, windows and the helper intro set the hairline back in components/dialogs/dialog.css) ── */
+  --cl-tab-bw: 0px;
 }
 
 /* ═══════════════ 2. TOKENS: DARK (every colour token of the light block again) ═══════════════ */
@@ -423,8 +427,17 @@ html[data-design="leicht"] [data-theme="dark"] {
   --c-create-bd: #6ee7b7;
   --c-on-accent: #0b1120;
 
-  --c-danger:   #fda4af;
-  --c-danger-d: #fdbcc4;
+  /* Destructive fills (buttons, badges, the corner tab) are a strong red with a white label; red text and icons on a surface use the
+     lighter --c-danger-text (same hue family), because the fill only reaches 3.56:1 on the card. Hover lightens in the dark. */
+  --c-danger:      #e11d48;
+  --c-danger-d:    #f43f5e;
+  --c-on-danger:   #ffffff;
+  --c-danger-text: #fda4af;
+  --cl-tab-hover:  var(--c-danger-d);
+  /* A filled destructive button keeps its fill on hover (white label 4.70:1; the lighter hover would only give 3.67:1) and shows a light
+     ring as the hover cue (--c-danger-text on the card 8.84:1). Other themes: darker fill, no ring (see components/controls/buttons.css). */
+  --cl-btn-danger-hover: var(--c-danger);
+  --cl-btn-danger-ring:  0 0 0 2px var(--c-danger-text);
 
   --c-income:     #6ee7b7;
   --c-income-bg:  #123a30;

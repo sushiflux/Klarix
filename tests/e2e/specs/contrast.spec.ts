@@ -30,7 +30,7 @@ const COMMON: TokenPair[] = [
   { name: 'link / primary text on page', fg: '--c-primary-text', bg: '--c-bg', min: TEXT },
   { name: 'primary button: text on fill', fg: '--c-on-primary', bg: '--c-primary', min: TEXT },
   { name: 'primary button hover: text on fill', fg: '--c-on-primary', bg: '--c-primary-d', min: TEXT },
-  { name: 'delete button: text on fill', fg: '--c-on-accent', bg: '--c-danger', min: TEXT },
+  { name: 'delete button: text on fill', fg: '--c-on-danger', bg: '--c-danger', min: TEXT },
   { name: 'delete fill vs card (UI)', fg: '--c-danger', bg: '--c-surface', min: UI },
   { name: 'income on card', fg: '--c-income', bg: '--c-surface', min: TEXT },
   { name: 'income on income tint', fg: '--c-income', bg: '--c-income-bg', min: TEXT },

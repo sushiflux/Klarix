@@ -10,10 +10,10 @@ interface Props {
 }
 
 /**
- * The one action that removes a card or closes a window, sitting in a notch cut out of the parent's top-right corner.
- * The parent element carries the class `cl-notched`; this button is its direct child (styles in
+ * The one action that removes a card or closes a window, forming the parent's top-right corner (a corner tab, "Eck-Lasche").
+ * The parent element carries the class `cl-tabbed`; this button is its direct child (styles in
  * components/controls/corner-action.css). Filled destructive red with a light icon for both kinds, 48 px target, visible focus ring.
- * The action then does not appear a second time in the card's action row. Elements too small for a notch (rows, chips, narrow
+ * The action then does not appear a second time in the card's action row. Elements too small for a corner tab (rows, chips, narrow
  * tiles) keep a frameless icon button instead.
  */
 export default function CornerAction({ kind, label, onClick, disabled }: Props) {

@@ -20,7 +20,7 @@ const NAV_ICON = 'cl-nav-icon shrink-0 text-sidebar-icon nav-hover:text-sidebar-
 const NAV_LABEL = 'cl-nav-label min-w-0 flex-1 wrap-anywhere rail:hidden'
 // Budgets over their plan: a small filled count behind the label (expanded, in the destructive token with its own text token: >= 4.5:1 in
 // all four looks) and a dot on the icon in the slim rail. Both come after the label / on top of the icon, so the row's label and height never move.
-const NAV_BADGE = 'cl-nav-badge inline-flex h-[1.25rem] min-w-[1.25rem] shrink-0 items-center justify-center rounded-sm bg-danger px-[0.375rem] text-[0.75rem] text-on-accent [font-weight:600] [line-height:1]'
+const NAV_BADGE = 'cl-nav-badge inline-flex h-[1.25rem] min-w-[1.25rem] shrink-0 items-center justify-center rounded-sm bg-danger px-[0.375rem] text-[0.75rem] text-on-danger [font-weight:600] [line-height:1]'
 const NAV_DOT = 'cl-nav-dot absolute top-[-4px] right-[-4px] h-[12px] w-[12px] rounded-[50%] bg-danger [border:2px_solid_var(--c-sidebar-bg)]'
 
 interface NavLeaf {

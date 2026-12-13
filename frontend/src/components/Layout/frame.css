@@ -174,7 +174,7 @@
   border-radius: 0 var(--r-btn) var(--r-btn) 0;
   @variant leicht { border-radius: 0 var(--r-btn) var(--r-btn) 0; }
 }
-.cl-usergroup-logout:hover, .cl-usergroup-logout:focus-visible { background: var(--c-danger); color: var(--c-on-accent); }
+.cl-usergroup-logout:hover, .cl-usergroup-logout:focus-visible { background: var(--c-danger); color: var(--c-on-danger); }
 /* While the menu hangs below, the group's lower corners are square so no tint or hover shows a rounded notch */
 .cl-usergroup.open .cl-usergroup-logout, .cl-usergroup.open .cl-usergroup-name { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 

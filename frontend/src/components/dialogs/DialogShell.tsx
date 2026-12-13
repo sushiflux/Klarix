@@ -67,7 +67,7 @@ function ShellInner({ onClose, title, children, footer, role = 'dialog', size = 
     >
       <motion.div
         ref={cardRef}
-        className={`cl-dialog cl-dialog--${size}${hideClose ? '' : ' cl-notched'} ${className}`.trim()}
+        className={`cl-dialog cl-dialog--${size}${hideClose ? '' : ' cl-tabbed'} ${className}`.trim()}
         role={role}
         aria-modal="true"
         aria-labelledby={titleId}
@@ -77,9 +77,9 @@ function ShellInner({ onClose, title, children, footer, role = 'dialog', size = 
         exit={{ opacity: 0, y: 8, scale: 0.99 }}
         transition={{ type: 'spring', stiffness: 520, damping: 34 }}
       >
-        {!hideClose && <CornerAction kind="close" label={t('close')} onClick={onClose} />}
         <div className="cl-dialog-header">
           <h2 id={titleId} className="cl-dialog-title">{title}</h2>
+          {!hideClose && <CornerAction kind="close" label={t('close')} onClick={onClose} />}
         </div>
         <div id={bodyId} className="cl-dialog-body">{children}</div>
         {footer && <div className="cl-dialog-footer">{footer}</div>}

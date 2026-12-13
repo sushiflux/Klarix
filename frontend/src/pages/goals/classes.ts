@@ -12,7 +12,7 @@ export const EMPTY_TEXT = 'cl-empty-text mb-6 text-[0.85rem]'
 export const ITEM_GRID_GOALS = 'cl-goal-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-5 [align-content:start]'
 export const ITEM_GRID_DEBTS = 'cl-debt-grid grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-5 [align-content:start]'
 
-// Card root: frame, fill and radius come from components/shared/item-card.css and .cl-notched; "Leicht" makes it borderless with
+// Card root: frame, fill and radius come from components/shared/item-card.css and .cl-tabbed; "Leicht" makes it borderless with
 // the card radius (the same values as the borderless cards of components/shared/card.css)
-export const GOAL_CARD = 'cl-goal-card cl-notched leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
-export const DEBT_CARD = 'cl-debt-card cl-notched leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
+export const GOAL_CARD = 'cl-goal-card cl-tabbed leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
+export const DEBT_CARD = 'cl-debt-card cl-tabbed leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'

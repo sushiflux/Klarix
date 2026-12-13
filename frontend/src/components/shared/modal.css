@@ -31,8 +31,8 @@
 .cl-modal-body { padding: 1.5rem; overflow-y: auto; }
 
 /* ═══════════════ SHARED WINDOW (Modal) ═══════════════
-   The X is a <CornerAction kind="close"> in the notch of the top-right corner (parent class cl-notched); the notch geometry and the
-   header room (.cl-modal.cl-notched .cl-modal-header) are defined with the notch in components/controls/corner-action.css. */
+   The X is a <CornerAction kind="close"> as the corner tab of the top-right corner (parent class cl-tabbed); the tab geometry and the
+   header room (.cl-modal.cl-tabbed .cl-modal-header) are defined with the tab in components/controls/corner-action.css. */
 
 .cl-modal-title { overflow-wrap: anywhere; }
 

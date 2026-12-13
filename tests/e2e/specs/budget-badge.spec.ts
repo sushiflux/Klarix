@@ -323,7 +323,7 @@ for (const theme of ['light', 'dark'] as const) {
       const text = await measureElements(page, [{ name: 'count text on its fill', selector: '.cl-nav-badge', min: 4.5, kind: 'text' }])
       const tokens = await measureTokenPairs(page, [
         { name: 'count / dot fill vs sidebar (UI)', fg: '--c-danger', bg: '--c-sidebar-bg', min: 3 },
-        { name: 'count text token on fill token', fg: '--c-on-accent', bg: '--c-danger', min: 4.5 },
+        { name: 'count text token on fill token', fg: '--c-on-danger', bg: '--c-danger', min: 4.5 },
       ])
       const failures = [...text, ...tokens].filter((r) => r.ratio < r.min).map((r) => `${r.name}: ${r.ratio}:1 < ${r.min}:1 (${r.detail})`)
       expect(failures, `contrast of the budget count in ${theme} / ${design}`).toEqual([])

@@ -20,11 +20,20 @@
   .\start.ps1 -Caddy           additionally start Caddy (https://klarix.localhost:5325) and trust its local CA (needs Docker)
   .\start.ps1 -Ausweichport    only after a port conflict: use the next free ports for this one run
   .\start.ps1 -Demo           demo for live presentations: own data folder .data\demo (own backups in .backups\demo), filled once with invented data
-                              through the app's API (scripts\demo\seed-demo.mjs); the normal dev data in .data\backend is never touched. The random
-                              password is printed once and written to .data\demo\demo-zugang.txt. A later -Demo start reuses the filled demo.
-  .\start.ps1 -DemoNeu        like -Demo, but deletes the demo data first and fills it again (fresh state). Other actions for the demo:
-                              .\start.ps1 stop | status -Demo | logs -Demo | restart -Demo (stop works without the switch). Demo and normal dev share ports 5320/5321,
-                              so only one of them runs at a time; starting the other one replaces the running one.
+                              through the app's API (scripts\demo\seed-demo.mjs); the normal dev data in .data\backend is never touched. Sign-in as
+                              "admin" (display name Mia Berger; also jonas and lena, same password). The password is the one stored in
+                              .secrets\demo-zugang.txt (git-ignored, outside .data\demo so -DemoNeu keeps it): generated once at the first fill and
+                              shown then, afterwards reused; you may edit the line "Passwort:" (at least 8 characters, checked before anything is
+                              deleted) or delete the file for a new one. A later -Demo start reuses the filled demo.
+  .\start.ps1 -DemoNeu        like -Demo, but deletes the demo data first and fills it again (fresh state).
+  -DemoPasswort <Passwort>    with -Demo/-DemoNeu: explicit override of the stored password for this fill (not printed, not written to the file). It only
+                              applies when the demo is filled, so on an already filled demo use -DemoNeu -DemoPasswort. It may also come from the
+                              environment variable KLARIX_DEMO_PASSWORD (removed from the environment at once). Other actions for the demo:
+                              .\start.ps1 stop | status -Demo | logs -Demo | restart -Demo (stop works without the switch). Demo and normal dev share
+                              ports 5320/5321, so only one of them runs at a time; starting the other one replaces the running one.
+  Demo.cmd                    (repository root, double-click, no input) the one-click demo: runs a fresh -DemoNeu with the stored password, opens the
+                              app in the default browser and stops the demo when Enter is pressed (scripts\demo\demo.ps1; closing the window instead
+                              leaves the demo running, stop it with .\start.ps1 stop).
 
   Ports are the fixed block 5320-5329 (frontend 5320, backend 5321, PostgreSQL 5322 only for the old data volume, Caddy 5324/5325; 5323
   stays unused). A port held by this project's own process or container is taken over; a foreign program stops the start with its name,
@@ -40,7 +49,8 @@ param(
     [switch]$Follow,
     [switch]$NeueDatenbank,
     [switch]$Demo,
-    [switch]$DemoNeu
+    [switch]$DemoNeu,
+    [string]$DemoPasswort = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,6 +60,41 @@ Set-Location $script:RootDir
 # Demo mode: from here on the data and backup folders are the demo ones (see Get-DataDir in dev-common.ps1)
 if ($DemoNeu) { $Demo = $true }
 if ($Demo) { $script:DemoMode = $true }
+
+# The one-click launcher (Demo.cmd) hands the password over in the environment variable KLARIX_DEMO_PASSWORD instead of the command line. It is
+# taken over here and removed from the environment at once, so the backend and Vite started below never carry it.
+if (-not $DemoPasswort -and $env:KLARIX_DEMO_PASSWORD) { $DemoPasswort = $env:KLARIX_DEMO_PASSWORD }
+Remove-Item Env:\KLARIX_DEMO_PASSWORD -ErrorAction SilentlyContinue
+
+# The demo password, decided and checked first: nothing is deleted or started when it is refused. Only a fill needs it (a fresh demo, or a demo
+# folder whose setup never completed); an explicit -DemoPasswort wins over the stored one (.secrets\demo-zugang.txt, created once, see dev-common.ps1).
+$demoPassword = ''
+$script:DemoPasswordCreated = $false
+$script:DemoPasswordShown = ''
+if ($DemoPasswort -and -not $Demo) { Write-Host "-DemoPasswort gehoert zu -Demo oder -DemoNeu (z. B. .\start.ps1 -DemoNeu -DemoPasswort <Passwort>)." -ForegroundColor Yellow; exit 1 }
+if ($Demo) {
+    $needsFill = $DemoNeu -or -not (Test-Path -LiteralPath (Get-DatabaseFile)) -or (Test-Path -LiteralPath (Join-Path (Get-DataDir) 'setup-code.txt'))
+    try {
+        if ($DemoPasswort) {
+            $problem = @(Get-DemoPasswordProblem $DemoPasswort)
+            if ($problem.Count -gt 0) { throw $problem[0] }
+            $demoPassword = $DemoPasswort
+        }
+        elseif ($needsFill) {
+            $stored = Get-DemoStoredPassword
+            $demoPassword = $stored.Password
+            $script:DemoPasswordCreated = $stored.Created
+            $script:DemoPasswordShown = if ($stored.Created) { $stored.Password } else { '' }
+        }
+    }
+    catch {
+        Write-Host ""
+        Write-Host $_.Exception.Message -ForegroundColor Yellow
+        Write-Host "Es wurde nichts geloescht und nichts gestartet." -ForegroundColor Yellow
+        Write-Host ""
+        exit 1
+    }
+}
 
 Initialize-GitHooks
 
@@ -69,7 +114,8 @@ function Show-Urls {
     Write-Host "  API:       http://127.0.0.1:$($script:Ports['backend'])  (Health: /api/health)"
     if ($Demo) {
         Write-Host "  Datenbank: .data\demo\klarix.db (DEMO, SQLite) - die normalen Dev-Daten in .data\backend bleiben unberuehrt" -ForegroundColor Magenta
-        Write-Host "  Zugang:    siehe oben beim Fuellen oder in $(Get-DemoCredentialsFile)  (Benutzer mia)"
+        Write-Host "  Zugang:    Benutzer admin (auch jonas, lena), dasselbe Passwort; es steht in $(Get-DemoCredentialsFile) (bei -DemoPasswort: das dabei angegebene)"
+        if ($script:DemoPasswordCreated) { Write-Host "  Neues Demo-Passwort erzeugt und dort gespeichert: $($script:DemoPasswordShown)  (nur dieses eine Mal hier angezeigt)" -ForegroundColor Magenta }
     }
     else { Write-Host "  Datenbank: .data\backend\klarix.db (SQLite, kein Server noetig)" }
     if ($Caddy) { Write-Host "  Caddy:     https://klarix.localhost:$($script:Ports['caddy-https'])  (HTTP $($script:Ports['caddy']) leitet um)" }
@@ -245,6 +291,6 @@ if (-not (Test-HttpEndpoint "https://localhost:$($script:Ports['frontend'])/" -T
 Write-Ok "Frontend laeuft."
 
 if ($Caddy) { Install-CaddyRootCertificate }
-if ($Demo) { Invoke-DemoSeed }
+if ($Demo) { Invoke-DemoSeed -Password $demoPassword }
 
 Show-Urls

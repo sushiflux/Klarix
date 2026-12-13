@@ -53,7 +53,7 @@ export default function GoalCard({ goal, today, accountName, onEdit, onDelete, o
       <div className="cl-card-inner">
         <span className="cl-card-accent" aria-hidden />
         <div className="cl-goal-body">
-          <div className="cl-card-head cl-notch-clear">
+          <div className="cl-card-head cl-tab-clear">
             <div className="cl-card-icon" style={{ ['--card-accent' as string]: goal.color }} aria-hidden>
               <CategoryIcon icon={goal.icon} size={20} />
             </div>

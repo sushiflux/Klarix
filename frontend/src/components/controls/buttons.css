@@ -59,12 +59,15 @@
 }
 
 .cl-btn-danger {
-  background: var(--c-danger); color: var(--c-on-accent);
-  @variant leicht { background: var(--c-danger); border-color: var(--c-danger); color: var(--c-on-accent); }
+  background: var(--c-danger); color: var(--c-on-danger);
+  @variant leicht { background: var(--c-danger); border-color: var(--c-danger); color: var(--c-on-danger); }
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
+/* Hover: a darker fill; where the fill must stay (dark Leicht, label contrast) the theme sets --cl-btn-danger-hover and a light ring
+   (--cl-btn-danger-ring, a box-shadow: no size change, and distinct from the keyboard focus outline, which lies 2 px further out) */
 .cl-btn-danger:hover:not(:disabled) {
-  background: var(--c-danger-d);
-  @variant leicht { background: var(--c-danger-d); border-color: var(--c-danger-d); }
+  background: var(--cl-btn-danger-hover, var(--c-danger-d)); box-shadow: var(--cl-btn-danger-ring, none);
+  @variant leicht { background: var(--cl-btn-danger-hover, var(--c-danger-d)); border-color: var(--cl-btn-danger-hover, var(--c-danger-d)); }
 }
 
 /* Frameless icon button: the visible box is none, the hit area is 48 px (--target), the focus ring is the global one.

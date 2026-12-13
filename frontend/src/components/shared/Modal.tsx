@@ -14,8 +14,8 @@ interface Props {
 /**
  * Shared window for forms and content. It does not close on a backdrop click (project decision: no accidental loss of typed data);
  * Esc and the X close it. Esc only reaches the topmost dialog, the focus is trapped inside and returns to the opener on close.
- * The X is the corner action of the window: it sits in the notch of the top-right corner (parent class `cl-notched`, the action is
- * its direct child) and its label names the window.
+ * The X is the corner action of the window: it forms the top-right corner of the window (parent class `cl-tabbed`; the action is
+ * a child of the header, so it stretches to the header's height and ends exactly on the header line) and its label names the window.
  */
 export default function Modal({ title, onClose, children, width = '480px' }: Props) {
   const { t } = useTranslation('shared')
@@ -33,7 +33,7 @@ export default function Modal({ title, onClose, children, width = '480px' }: Pro
     <div className="cl-modal-overlay">
       <div
         ref={cardRef}
-        className="cl-modal cl-notched"
+        className="cl-modal cl-tabbed"
         style={{ maxWidth: width }}
         role="dialog"
         aria-modal="true"
@@ -42,9 +42,9 @@ export default function Modal({ title, onClose, children, width = '480px' }: Pro
       >
         <div className="cl-modal-header">
           <span id={titleId} className="cl-modal-title">{title}</span>
+          <CornerAction kind="close" label={t('modal.close', { title })} onClick={onClose} />
         </div>
         <div ref={bodyRef} className="cl-modal-body">{children}</div>
-        <CornerAction kind="close" label={t('modal.close', { title })} onClick={onClose} />
       </div>
     </div>
   )

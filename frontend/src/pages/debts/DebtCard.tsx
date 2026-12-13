@@ -39,7 +39,7 @@ export default function DebtCard({ debt, today, accountName, onEdit, onDelete, o
       <div className="cl-card-inner">
         <span className="cl-card-accent" aria-hidden />
         <div className="cl-debt-body">
-          <div className="cl-card-head cl-notch-clear">
+          <div className="cl-card-head cl-tab-clear">
             <div className="cl-card-icon" style={{ ['--card-accent' as string]: debt.color }} aria-hidden>
               <CreditCard size={18} />
             </div>
