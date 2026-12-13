@@ -9,7 +9,7 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
-## v2026.12.17.0.597 (α) · Docker
+## v2026.12.18.0.294 (α) · Docker
 
 ### Interface
 - 🔄 **Change:** The red button for deleting or closing now forms the top-right corner of cards, dialogs and windows itself, with no gap next to it. In dialogs it ends exactly on the line under the title.
@@ -155,7 +155,7 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
 
-## v2026.12.17.0.597 (α) · Docker
+## v2026.12.18.0.294 (α) · Docker
 
 ### Oberfläche
 - 🔄 **Geändert:** Der rote Knopf zum Löschen oder Schließen bildet jetzt selbst die obere rechte Ecke von Karten, Dialogen und Fenstern, ohne Lücke daneben. In Dialogen schließt er genau mit der Linie unter dem Titel ab.

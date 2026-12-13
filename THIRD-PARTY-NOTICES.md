@@ -1976,7 +1976,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### Microsoft.Bcl.Cryptography 10.0.2
+### Microsoft.Bcl.Cryptography 10.0.16
 
 - Licence: `MIT`
 - Source: https://dot.net/
@@ -4371,10 +4371,10 @@ files and the lists of the Go modules linked into the Docker programs are inside
 
 ### Programs
 
-- **Docker CLI (docker) 29.10.1**: `Apache-2.0`. https://github.com/docker/cli
+- **Docker CLI (docker) 29.10.2**: `Apache-2.0`. https://github.com/docker/cli
   Copyright 2012-2017 Docker, Inc. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 93 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-cli.tsv, texts in /app/licenses/go-modules-docker-cli.txt.
-- **Docker Compose plugin (docker-compose) 5.8.0**: `Apache-2.0 AND MPL-2.0`. https://github.com/docker/compose
-  Copyright 2020 Docker Compose authors. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 112 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-compose.tsv, texts in /app/licenses/go-modules-docker-compose.txt. One of them (github.com/hashicorp/go-version 1.9.0) is under MPL-2.0, the others under Apache-2.0, BSD or MIT; its source is at https://github.com/hashicorp/go-version.
+- **Docker Compose plugin (docker-compose) 5.8.1**: `Apache-2.0 AND MPL-2.0`. https://github.com/docker/compose
+  Copyright 2020 Docker Compose authors. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 110 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-compose.tsv, texts in /app/licenses/go-modules-docker-compose.txt. One of them (github.com/hashicorp/go-version 1.9.0) is under MPL-2.0, the others under Apache-2.0, BSD or MIT; its source is at https://github.com/hashicorp/go-version.
 - **Microsoft .NET runtime (inside the self-contained updater program) 11.0**: `MIT`. https://github.com/dotnet/runtime
   (c) Microsoft Corporation and the .NET Foundation. The licence file and the third-party notices of the runtime pack are copied from the build into /app/licenses/dotnet-runtime/.
 - **Microsoft.Data.Sqlite and Microsoft.Data.Sqlite.Core (inside the updater program) 11.0.0**: `MIT`. https://github.com/dotnet/dotnet

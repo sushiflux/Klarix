@@ -3,7 +3,7 @@
   "components": [
     {
       "name": "Docker CLI (docker)",
-      "version": "29.10.1",
+      "version": "29.10.2",
       "license": "Apache-2.0",
       "url": "https://github.com/docker/cli",
       "copyright": "Copyright 2012-2017 Docker, Inc. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 93 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-cli.tsv, texts in /app/licenses/go-modules-docker-cli.txt.",
@@ -16,10 +16,10 @@
     },
     {
       "name": "Docker Compose plugin (docker-compose)",
-      "version": "5.8.0",
+      "version": "5.8.1",
       "license": "Apache-2.0 AND MPL-2.0",
       "url": "https://github.com/docker/compose",
-      "copyright": "Copyright 2020 Docker Compose authors. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 112 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-compose.tsv, texts in /app/licenses/go-modules-docker-compose.txt. One of them (github.com/hashicorp/go-version 1.9.0) is under MPL-2.0, the others under Apache-2.0, BSD or MIT; its source is at https://github.com/hashicorp/go-version.",
+      "copyright": "Copyright 2020 Docker Compose authors. Copied unmodified from the official docker image (docker:29-cli). Statically linked: 110 Go modules, listed with versions and licences in /app/licenses/go-modules-docker-compose.tsv, texts in /app/licenses/go-modules-docker-compose.txt. One of them (github.com/hashicorp/go-version 1.9.0) is under MPL-2.0, the others under Apache-2.0, BSD or MIT; its source is at https://github.com/hashicorp/go-version.",
       "files": [
         "docker-compose-LICENSE.txt",
         "docker-compose-NOTICE.txt",

@@ -15,7 +15,7 @@
 ARG KLARIX_CHANNEL=release
 
 # Docker CLI 29 and the Compose plugin (static binaries) from the official image; same source the "docker" image documents.
-FROM docker:29-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25 AS docker-cli
+FROM docker:29-cli@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8fa10bbb3a08 AS docker-cli
 
 # Build stage: runs on the build machine's own architecture and cross-publishes for the target (no native AOT, so no cross toolchain).
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2794448a07118a6eaf00f29ab5d2bf44928517ce5ff86505a63a69230374f599 AS build

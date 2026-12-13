@@ -38,7 +38,9 @@ RUN if find /app/publish -type f | grep -iE '/(Microsoft[.]Data[.]SqlClient|Micr
 # Stage 3: runtime image (slim, no SDK)
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 ARG KLARIX_CHANNEL
-RUN apt-get update && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
+# "apt-get upgrade" first: the floating aspnet:11.0 tag is a snapshot of Ubuntu that lags behind the Ubuntu security archive, and the Trivy scan of
+# the release workflow fails on a fixed HIGH finding of a system package (as the updater image does with "apk upgrade").
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends libgssapi-krb5-2 && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=backend-build /app/publish ./
 COPY --from=frontend-build /src/frontend/dist ./frontend
