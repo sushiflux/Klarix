@@ -195,7 +195,7 @@ export default function Goals() {
                 onDelete={() => handleDelete(g)}
                 onDeposit={() => open('deposit', g.id)} />
             ))}
-            <button type="button" className="cl-goal-add-card cl-add-accent min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-md text-[0.85rem]" onClick={() => open('new')} data-hint="goals-add">
+            <button type="button" className="cl-goal-add-card cl-add-accent min-h-[120px] flex flex-col items-center justify-center gap-2 rounded-md text-sm" onClick={() => open('new')} data-hint="goals-add">
               <Plus size={28} strokeWidth={1.5} aria-hidden />
               <span>{t('addTile')}</span>
             </button>

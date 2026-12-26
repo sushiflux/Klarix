@@ -33,7 +33,7 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem;
   padding: 0.6rem 1.125rem; border-radius: var(--r-btn);
   border: 1px solid transparent;
-  font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  font-size: var(--fs-md); font-weight: 600; cursor: pointer; font-family: inherit;
   transition: background 0.15s, border-color 0.15s, color 0.15s;
   text-decoration: none; white-space: nowrap;
   @variant leicht { min-height: var(--ctl-h); padding: 0 1.125rem; border-radius: var(--r-btn); font-weight: 600; }
@@ -47,6 +47,16 @@
 .cl-btn-primary:hover:not(:disabled) {
   background: var(--c-primary-d);
   @variant leicht { background: var(--c-primary-d); border-color: var(--c-primary-d); }
+}
+
+/* Tinted: an action that must be found at a glance without being the main action of the page (light primary fill, primary outline) */
+.cl-btn-soft {
+  background: var(--c-primary-l); color: var(--c-primary-text); border-color: var(--c-primary-text);
+  @variant leicht { background: var(--c-primary-l); border-color: var(--c-primary-text); color: var(--c-primary-text); }
+}
+.cl-btn-soft:hover:not(:disabled) {
+  background: var(--c-primary-hover);
+  @variant leicht { background: var(--c-primary-hover); }
 }
 
 .cl-btn-ghost {
@@ -108,7 +118,7 @@
   min-height: 36px; padding: 0 0.75rem;
   background: transparent; color: var(--c-text-2);
   border: 1px solid var(--c-border-strong); border-radius: var(--r-btn);
-  font: inherit; font-size: 0.8rem; font-weight: 500; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: var(--fs-sm); font-weight: 500; cursor: pointer; white-space: nowrap;
 }
 .cl-copy-btn:hover, .cl-copy-btn-plain:hover { background: var(--c-surface-2); color: var(--c-text); }
 /* Both labels share one grid cell: the box is as wide as the longer one, "Kopiert" moves nothing */

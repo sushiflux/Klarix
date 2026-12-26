@@ -17,7 +17,7 @@ const ROW_L_FIELDS = 'cl-set-row-l flex min-w-0 flex-col justify-center gap-[0.1
 const ROW_C = 'cl-set-row-c min-w-0 flex-wrap items-center gap-[0.625rem_0.75rem] flex'
 // In a fields row the control column is a block (a Field starts at the top, its message room below it)
 const ROW_C_FIELDS = 'cl-set-row-c min-w-0 flex-wrap items-center gap-[0.625rem_0.75rem] block'
-const ROW_T = 'cl-set-row-t text-[0.875rem] text-text wrap-anywhere [font-weight:600]'
+const ROW_T = 'cl-set-row-t text-md text-text wrap-anywhere [font-weight:600]'
 
 interface SectionProps {
   /** Small icon in front of the heading. */
@@ -50,8 +50,8 @@ export default function SettingsSection({ icon, title, note, hint, onSubmit, chi
   )
   return (
     <section className={className ? `${SECTION} ${className}` : SECTION} aria-labelledby={headingId} data-hint={hint}>
-      <h2 className="cl-set-h m-[0_0_0.625rem] flex items-center gap-[0.6rem] text-[1rem] text-heading [font-weight:600]" id={headingId}>{icon}<span>{title}</span></h2>
-      {note && <p className="cl-set-note m-[-0.25rem_0_0.625rem] text-[0.85rem] text-text-3">{note}</p>}
+      <h2 className="cl-set-h m-[0_0_0.625rem] flex items-center gap-[0.6rem] text-lg text-heading [font-weight:600]" id={headingId}>{icon}<span>{title}</span></h2>
+      {note && <p className="cl-set-note m-[-0.25rem_0_0.625rem] text-sm text-text-3">{note}</p>}
       {onSubmit
         ? <form className={PANEL} onSubmit={onSubmit} noValidate>{inner}</form>
         : <div className={PANEL}>{inner}</div>}
@@ -84,7 +84,7 @@ export function SettingsRow({ label, description, labelFor, children, compact, f
           ? <label className={ROW_T} htmlFor={labelFor}>{label}</label>
           // A Field in the control column carries the same text as its own (visually hidden) label: the visible title is not read twice
           : <div className={ROW_T} aria-hidden={fields || undefined}>{label}</div>}
-        {description && <div className="cl-set-row-d text-[0.8rem] text-text-3 [line-height:1.5] wrap-anywhere">{description}</div>}
+        {description && <div className="cl-set-row-d text-sm text-text-3 [line-height:1.5] wrap-anywhere">{description}</div>}
       </div>
       <div className={fields ? ROW_C_FIELDS : ROW_C}>{children}</div>
     </div>
@@ -113,7 +113,7 @@ interface FooterProps {
 export function SettingsFooter({ note, saved, children }: FooterProps) {
   return (
     <div className="cl-set-foot flex min-h-[4.5rem] flex-wrap items-center justify-end gap-[0.625rem_0.875rem] p-[0.875rem_1.5rem] [background:var(--c-surface-2)] to-640:p-[0.75rem_1rem]">
-      {note && <span className="cl-set-foot-note mr-auto text-[0.8rem] text-text-3">{note}</span>}
+      {note && <span className="cl-set-foot-note mr-auto text-sm text-text-3">{note}</span>}
       {saved && <SavedSlot show={saved.show} text={saved.text} />}
       {children}
     </div>

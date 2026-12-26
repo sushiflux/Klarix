@@ -68,8 +68,7 @@
 [data-shell="desktop"] { --desktop-strip-h: var(--topbar-h); }
 /* The sign-in column's top offset has a floor of 2.5rem; with the strip the wordmark starts below it */
 [data-shell="desktop"] .cl-login-col {
-  padding-top: max(var(--topbar-h), calc((100vh - var(--cl-login-ref)) / 2));
-  padding-top: max(var(--topbar-h), calc((100dvh - var(--cl-login-ref)) / 2));
+  padding-top: max(var(--topbar-h), calc((var(--app-h) - var(--cl-login-ref)) / 2));
 }
 
 /* ═══════════════ PROGRAM TAB (App-Administration, tab "Programm") ═══════════════ */
@@ -77,12 +76,12 @@
 .cl-prog-path { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .cl-prog-path code {
   flex: 1 1 16rem; min-width: 0; padding: 0.4rem 0.6rem; background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: var(--r-sm);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; overflow-wrap: anywhere; user-select: text;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--fs-sm); overflow-wrap: anywhere; user-select: text;
 }
 
 /* The crash pages are fixed full-screen layers: with the strip in them their content starts below it */
 .cl-devconsole:has(.cl-winstrip) { padding-top: var(--topbar-h); }
-.cl-crash-calm:has(.cl-winstrip) { padding-top: max(clamp(1.5rem, 10vh, 6rem), var(--topbar-h)); }
+.cl-crash-calm:has(.cl-winstrip) { padding-top: max(clamp(1.5rem, calc(var(--app-h, 100vh) * 0.1), 6rem), var(--topbar-h)); }
 
 /* The manual link stays in the bar down to the minimum window width: the bar has the room (the browser hides it to make room for the user group) */
 [data-shell="desktop"] .cl-topbar [data-hint="manual"] { display: inline-flex; }
@@ -90,7 +89,23 @@
 /* A small gap between the user group and the window buttons, as in the mockup */
 [data-shell="desktop"] .cl-topbar-actions { margin-right: 0.5rem; }
 /* At the minimum window width (500 px) the bar has to hold drawer button, four icons, the user group and the three window buttons: no extra gap */
-@media (max-width: 600px) { [data-shell="desktop"] .cl-topbar-actions { margin-right: 0; } }
+@container app (max-width: 600px) { [data-shell="desktop"] .cl-topbar-actions { margin-right: 0; } }
+/* The same bar with an enlarged text size (500 px are 333 layout pixels at "Riesig"): narrower buttons, which still measure 42 px or
+   more on the screen, and below 400 the manual gives way (the settings, tab "Hilfe und Info", link it as well). */
+@container app (max-width: 440px) {
+  [data-shell="desktop"] .cl-topbar { gap: 0; padding-left: 0.25rem; }
+  [data-shell="desktop"] .cl-topbar :is(.cl-icon-btn, .cl-usergroup-logout, .cl-winbtn) { width: 37px; }
+  [data-shell="desktop"] .cl-usergroup { margin-left: 0; }
+  [data-shell="desktop"] .cl-usergroup-name { padding: 0 0.25rem; }
+  [data-shell="desktop"] body { --winctl-w: 111px; }
+}
+@container app (max-width: 400px) {
+  [data-shell="desktop"] .cl-topbar-actions .cl-tip-wrap:has([data-hint="manual"]) { display: none; }
+}
+@container app (max-width: 345px) {
+  [data-shell="desktop"] .cl-topbar :is(.cl-icon-btn, .cl-usergroup-logout, .cl-winbtn) { width: 35px; }
+  [data-shell="desktop"] body { --winctl-w: 105px; }
+}
 
 /* ═══════════════ WINDOW BUTTONS AND DRAG AREA ABOVE DIALOGS ═══════════════
    As in any Windows program the window frame stays usable while a dialog is open (move, minimise, maximise, close). The scrims of

@@ -14,14 +14,14 @@
 }
 .cl-table th {
   padding: 0.875rem 1.125rem; text-align: left;
-  font-size: 0.68rem; font-weight: 600; color: var(--c-text-3);
+  font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-3);
   text-transform: uppercase; letter-spacing: 0.08em;
   border-bottom: 1px solid var(--c-border);
   white-space: nowrap;
-  @variant leicht { font-size: 0.8rem; letter-spacing: 0.07em; color: var(--c-text-3); border-bottom: 1px solid var(--c-border); }
+  @variant leicht { letter-spacing: 0.07em; }
 }
 .cl-table td {
-  padding: 0.875rem 1.125rem; font-size: 0.875rem;
+  padding: 0.875rem 1.125rem; font-size: var(--fs-md);
   border-bottom: 1px solid var(--c-border-l);
   vertical-align: middle;
 }

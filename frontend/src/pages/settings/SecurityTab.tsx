@@ -188,8 +188,8 @@ export default function SecurityTab() {
         <SettingsRow label={ta('settings.twofa.status')} description={shownTwoFactor ? ta('settings.twofa.statusOn') : ta('settings.twofa.statusOff')}>
           {/* While the status loads, an invisible chip of the remembered state holds its room */}
           {shownTwoFactor
-            ? <span aria-hidden={twoFactorLoading || undefined} className={`cl-set-chip cl-set-chip--on inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-income [background:var(--c-income-bg)] [border:1px_solid_var(--c-income-bd)] [font-weight:600]${twoFactorLoading ? ' invisible' : ''}`}><CheckCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOn')}</span>
-            : <span aria-hidden={twoFactorLoading || undefined} className={`cl-set-chip inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-[0.78rem] text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]${twoFactorLoading ? ' invisible' : ''}`}><XCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOff')}</span>}
+            ? <span aria-hidden={twoFactorLoading || undefined} className={`cl-set-chip cl-set-chip--on inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-sm text-income [background:var(--c-income-bg)] [border:1px_solid_var(--c-income-bd)] [font-weight:600]${twoFactorLoading ? ' invisible' : ''}`}><CheckCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOn')}</span>
+            : <span aria-hidden={twoFactorLoading || undefined} className={`cl-set-chip inline-flex items-center gap-[0.4rem] rounded-badge p-[0.2rem_0.625rem] text-sm text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]${twoFactorLoading ? ' invisible' : ''}`}><XCircle size={14} aria-hidden="true" /> {ta('settings.twofa.chipOff')}</span>}
         </SettingsRow>
         {shownTwoFactor && (
           <>
@@ -226,7 +226,7 @@ export default function SecurityTab() {
         {credentials === null && credentialError == null && (shape.passkeys
           ? (
             <SettingsRow ghost compact label={ta('settings.passkeys.emptyTitle')} description={t('account.created', { date: formatDate('2026-01-01T00:00:00Z') })}>
-              <span className="cl-set-tag inline-flex items-center rounded-badge p-[0.15rem_0.5rem] text-[0.75rem] whitespace-nowrap [border:1px_solid_transparent] [font-weight:600]">{t('account.passkeyBadge')}</span>
+              <span className="cl-set-tag inline-flex items-center rounded-badge p-[0.15rem_0.5rem] text-xs whitespace-nowrap [border:1px_solid_transparent] [font-weight:600]">{t('account.passkeyBadge')}</span>
               {rowSlot}
             </SettingsRow>
           )
@@ -241,7 +241,7 @@ export default function SecurityTab() {
             label={c.name}
             description={t('account.created', { date: formatDate(c.createdAt) }) + (c.lastUsedAt ? ' · ' + t('account.lastUsed', { date: formatDate(c.lastUsedAt) }) : '')}
           >
-            <span className="cl-set-tag inline-flex items-center rounded-badge p-[0.15rem_0.5rem] text-[0.75rem] whitespace-nowrap text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]">{c.isDiscoverable ? t('account.passkeyBadge') : ta('settings.passkeys.securityKeyBadge')}</span>
+            <span className="cl-set-tag inline-flex items-center rounded-badge p-[0.15rem_0.5rem] text-xs whitespace-nowrap text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]">{c.isDiscoverable ? t('account.passkeyBadge') : ta('settings.passkeys.securityKeyBadge')}</span>
             <button type="button" className="cl-icon-btn cl-icon-btn--danger cl-icon-btn--target cl-set-push ml-auto"
               aria-label={t('account.passkeyRemoveLabel', { name: c.name })} onClick={() => removeCredential(c)}>
               <Trash2 size={16} aria-hidden="true" />

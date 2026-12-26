@@ -13,8 +13,8 @@ export default function PreviewTile({ icon, name, color }: { icon: ReactNode; na
         {icon}
       </div>
       <div className="cl-cm-preview-text min-w-0">
-        <div className="cl-cm-preview-name text-[0.9rem] text-text wrap-anywhere [font-weight:600]">{name.trim() || t('form.previewName')}</div>
-        <div className="cl-cm-preview-color mt-[0.2rem] flex items-center gap-[0.4rem] text-[0.75rem] text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]">
+        <div className="cl-cm-preview-name text-md text-text wrap-anywhere [font-weight:600]">{name.trim() || t('form.previewName')}</div>
+        <div className="cl-cm-preview-color mt-[0.2rem] flex items-center gap-[0.4rem] text-sm text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]">
           <span className="cl-dot" style={{ background: valid ? color : 'var(--c-border-strong)' }} />
           <span>{color || '–'}</span>
         </div>

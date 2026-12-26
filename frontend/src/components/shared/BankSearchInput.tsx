@@ -94,18 +94,18 @@ export default function BankSearchInput({ label, value, onChange, onSelectBank, 
                   role="option"
                   aria-selected={i === active}
                   data-active={i === active || undefined}
-                  className="cl-bank-option flex min-h-(--target) cursor-pointer items-center justify-between gap-3 p-[0.5rem_1rem] text-[0.875rem] text-text [border-bottom:1px_solid_var(--c-border-l)] last:[border-bottom:none] data-active:text-primary-text data-active:[background:var(--c-primary-l)]"
+                  className="cl-bank-option flex min-h-(--target) cursor-pointer items-center justify-between gap-3 p-[0.5rem_1rem] text-md text-text [border-bottom:1px_solid_var(--c-border-l)] last:[border-bottom:none] data-active:text-primary-text data-active:[background:var(--c-primary-l)]"
                   // mousedown (not click) so the input keeps the focus and its blur does not close the list first
                   onMouseDown={(e) => { e.preventDefault(); pick(b) }}
                   onMouseMove={() => setActive(i)}
                 >
                   <span className="cl-bank-option-name min-w-0 wrap-anywhere">{b.name}</span>
-                  <span className="cl-bank-option-meta flex-none text-[0.72rem] text-text-3">{b.blz ? t('search.blz', { blz: b.blz }) : t('search.noBlz')}</span>
+                  <span className="cl-bank-option-meta flex-none text-sm text-text-3">{b.blz ? t('search.blz', { blz: b.blz }) : t('search.noBlz')}</span>
                 </li>
               ))}
             </ul>
           )}
-          {showList && results.length === 0 && <div className="cl-bank-list cl-bank-list--empty pointer-events-auto absolute top-[calc(100%+4px)] right-0 left-0 z-5 m-0 max-h-[220px] overflow-y-auto rounded-md p-[0.875rem_1rem] text-[0.82rem] text-text-2 [background:var(--c-surface)] [border:1px_solid_var(--c-border-strong)] [box-shadow:var(--s-lg)] [line-height:1.4] [list-style:none]" role="status">{t('search.none')}</div>}
+          {showList && results.length === 0 && <div className="cl-bank-list cl-bank-list--empty pointer-events-auto absolute top-[calc(100%+4px)] right-0 left-0 z-5 m-0 max-h-[220px] overflow-y-auto rounded-md p-[0.875rem_1rem] text-sm text-text-2 [background:var(--c-surface)] [border:1px_solid_var(--c-border-strong)] [box-shadow:var(--s-lg)] [line-height:1.4] [list-style:none]" role="status">{t('search.none')}</div>}
         </>
       }
     />

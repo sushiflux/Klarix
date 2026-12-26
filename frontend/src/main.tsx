@@ -1,3 +1,5 @@
+// First: sets the text size on <html> before anything is drawn (also for the crash page)
+import './context/textSizeState'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { I18nextProvider } from 'react-i18next'

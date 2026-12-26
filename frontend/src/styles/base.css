@@ -47,18 +47,18 @@ html, body, #root {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   background: var(--c-bg);
   color: var(--c-text);
-  font-size: 14px;
+  font-size: var(--fs-md);
   line-height: 1.6;
   height: 100%;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Look "Leicht": Inter 15 px, so all rem values scale with the root. Written with the full selector, not with the leicht: variant:
-   the variant means "inside html[data-design=leicht]" and would never match <html> itself. */
-html[data-design="leicht"],
-html[data-design="leicht"] body,
-html[data-design="leicht"] #root { font-size: 15px; }
+/* Text size setting: one zoom on the root enlarges everything alike (text, spacing, icons, lines, charts). <html> is also the size
+   container "app" that every breakpoint asks: its width is measured in layout pixels, so at 150 % a 1280 px window is 853 px wide and
+   gets the layout of an 853 px window. Code that measures in the browser's pixels converts them with lib/layoutPx.ts. */
+html { container: app / inline-size; }
+html:is([data-text-size="large"], [data-text-size="xlarge"], [data-text-size="huge"]) { zoom: var(--ui-scale); }
 
 /* Calm type: nothing heavier than 600 (the 700 and 800 font files are not shipped) */
 b, strong, th, h1, h2, h3, h4, h5, h6 { font-weight: 600; }

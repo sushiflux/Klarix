@@ -21,8 +21,8 @@
     "nextMonth": "Nächster Monat",
     "pin": "Kalender anpinnen",
     "unpin": "Kalender loslösen",
-    "expand": "Kalender ausklappen",
-    "collapse": "Kalender einklappen",
+    "expand": "Kalender anzeigen",
+    "collapse": "Kalender ausblenden",
     "income": "Einnahmen",
     "expense": "Ausgaben",
     "difference": "Differenz",
@@ -170,7 +170,7 @@
     },
     "calendar": {
       "title": "Wiederkehrende Transaktionen",
-      "body": "Der Kalender zeigt, wann Gehalt, Miete und Abos jeden Monat fällig sind. Ein Klick auf einen Tag zeigt die Einträge und lässt dich einen entfernen."
+      "body": "„Kalender anzeigen“ klappt den Kalender auf: Er zeigt, wann Gehalt, Miete und Abos jeden Monat fällig sind. Ein Klick auf einen Tag zeigt die Einträge und lässt dich einen entfernen."
     },
     "filters": {
       "title": "Suchen und filtern",

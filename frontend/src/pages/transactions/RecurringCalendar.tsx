@@ -12,13 +12,13 @@ const CELL_HAS = 'cl-cal-cell cl-cal-cell--has relative flex min-h-20 flex-col g
 const CELL_TODAY = 'cl-cal-cell cl-cal-cell--today relative flex min-h-20 flex-col gap-[0.15rem] overflow-visible rounded-sm p-[0.45rem_0.5rem] [transition:border-color_0.15s,background_0.15s] to-760:min-h-14 to-760:p-[0.3rem] [background:var(--c-primary-l)] [border:1px_solid_var(--c-primary)]'
 const CELL_TODAY_HAS = 'cl-cal-cell cl-cal-cell--today cl-cal-cell--has relative flex min-h-20 flex-col gap-[0.15rem] overflow-visible rounded-sm p-[0.45rem_0.5rem] [transition:border-color_0.15s,background_0.15s] to-760:min-h-14 to-760:p-[0.3rem] [background:var(--c-primary-l)] [border:1px_solid_var(--c-primary)] hover:[background:var(--c-surface)] hover:[border-color:var(--c-primary)]'
 const CELL_EMPTY = 'cl-cal-cell cl-cal-cell--empty relative flex min-h-20 flex-col gap-[0.15rem] overflow-visible rounded-sm p-[0.45rem_0.5rem] [transition:border-color_0.15s,background_0.15s] to-760:min-h-14 to-760:p-[0.3rem] [background:transparent] [border:1px_solid_transparent]'
-const DAY_NUM = 'cl-cal-day-num flex h-6 w-6 items-center justify-center rounded-[50%] text-[0.75rem] [font-weight:600] [line-height:1] text-text-2'
-const DAY_NUM_TODAY = 'cl-cal-day-num flex h-6 w-6 items-center justify-center rounded-[50%] text-[0.75rem] [font-weight:600] [line-height:1] text-on-primary [background:var(--c-primary)]'
-const AMOUNT_INCOME = 'cl-cal-amount income text-[0.7rem] wrap-anywhere [font-weight:600] [line-height:1.1] to-760:hidden text-income'
-const AMOUNT_EXPENSE = 'cl-cal-amount expense text-[0.7rem] wrap-anywhere [font-weight:600] [line-height:1.1] to-760:hidden text-expense'
+const DAY_NUM = 'cl-cal-day-num flex h-6 w-6 items-center justify-center rounded-[50%] text-xs [font-weight:600] [line-height:1] text-text-2'
+const DAY_NUM_TODAY = 'cl-cal-day-num flex h-6 w-6 items-center justify-center rounded-[50%] text-xs [font-weight:600] [line-height:1] text-on-primary [background:var(--c-primary)]'
+const AMOUNT_INCOME = 'cl-cal-amount income text-xs wrap-anywhere [font-weight:600] [line-height:1.1] to-760:hidden text-income'
+const AMOUNT_EXPENSE = 'cl-cal-amount expense text-xs wrap-anywhere [font-weight:600] [line-height:1.1] to-760:hidden text-expense'
 const BUBBLE = 'cl-cal-bubble h-[8px] w-[8px] shrink-0 cursor-default rounded-[50%]'
-const TIP_AMT_INCOME = 'cl-cal-tooltip-amt income text-[0.85rem] whitespace-nowrap [font-weight:600] text-income'
-const TIP_AMT_EXPENSE = 'cl-cal-tooltip-amt expense text-[0.85rem] whitespace-nowrap [font-weight:600] text-expense'
+const TIP_AMT_INCOME = 'cl-cal-tooltip-amt income text-sm whitespace-nowrap [font-weight:600] text-income'
+const TIP_AMT_EXPENSE = 'cl-cal-tooltip-amt expense text-sm whitespace-nowrap [font-weight:600] text-expense'
 const TOTAL_INCOME = 'income text-income [font-weight:600]'
 const TOTAL_EXPENSE = 'expense text-expense [font-weight:600]'
 
@@ -68,7 +68,7 @@ export default function RecurringCalendar({ items, viewYear, viewMonth, onDelete
   return (
     <div className="cl-cal-grid grid grid-cols-[repeat(7,minmax(0,1fr))] gap-[3px] overflow-visible p-[1rem_1rem_1.25rem] to-760:gap-[2px] to-760:p-2">
       {Array.from({ length: 7 }, (_, i) => (
-        <div key={i} className="cl-cal-weekday p-[0.35rem_0] text-center text-[0.7rem] text-text-3 uppercase [font-weight:600] [letter-spacing:0.06em]">{weekdayShort(i)}</div>
+        <div key={i} className="cl-cal-weekday p-[0.35rem_0] text-center text-xs text-text-3 uppercase [font-weight:600] [letter-spacing:0.06em]">{weekdayShort(i)}</div>
       ))}
       {cells.map((day, i) => {
         if (!day) return <div key={`e${i}`} className={CELL_EMPTY} />
@@ -108,11 +108,11 @@ export default function RecurringCalendar({ items, viewYear, viewMonth, onDelete
                 </div>
                 {isOpen && (
                   <div className="cl-cal-tooltip z-100 flex w-max max-w-[min(340px,calc(100vw_-_2rem))] min-w-[260px] flex-col gap-[0.4rem] rounded-md p-[0.65rem_0.85rem] [background:var(--c-surface)] [border:1px_solid_var(--c-border)] [box-shadow:var(--s-lg)]" ref={popoverRef} role="group" aria-label={dateLabel}>
-                    <div className="cl-cal-tooltip-title pb-[0.4rem] text-[0.72rem] text-text-3 uppercase [border-bottom:1px_solid_var(--c-border-l)] [font-weight:600] [letter-spacing:0.05em]">{dateLabel}</div>
+                    <div className="cl-cal-tooltip-title pb-[0.4rem] text-sm text-text-3 uppercase [border-bottom:1px_solid_var(--c-border-l)] [font-weight:600] [letter-spacing:0.05em]">{dateLabel}</div>
                     {dayItems.map((r) => (
                       <div key={r.id} className="cl-cal-tooltip-row flex items-center gap-2">
                         <span className={BUBBLE} style={{ background: dotColor(r) }} aria-hidden />
-                        <span className="cl-cal-tooltip-name min-w-0 flex-1 text-[0.85rem] text-text wrap-anywhere">{r.description}</span>
+                        <span className="cl-cal-tooltip-name min-w-0 flex-1 text-sm text-text wrap-anywhere">{r.description}</span>
                         <span className={r.type === 'Income' ? TIP_AMT_INCOME : TIP_AMT_EXPENSE}>{signed(r.type, r.amount)}</span>
                         <Tip label={t('recurring.remove', { name: r.description })} side="top">
                           <button
@@ -127,7 +127,7 @@ export default function RecurringCalendar({ items, viewYear, viewMonth, onDelete
                       </div>
                     ))}
                     {dayItems.length > 1 && (
-                      <div className="cl-cal-tooltip-total pt-[0.4rem] text-[0.8rem] text-text-3 [border-top:1px_solid_var(--c-border-l)]">
+                      <div className="cl-cal-tooltip-total pt-[0.4rem] text-sm text-text-3 [border-top:1px_solid_var(--c-border-l)]">
                         {t('recurring.total')}: <span className={net >= 0 ? TOTAL_INCOME : TOTAL_EXPENSE}>{netText}</span>
                       </div>
                     )}

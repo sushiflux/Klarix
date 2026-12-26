@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   lang: `${KEY_PREFIX}lang`,
   theme: `${KEY_PREFIX}theme`,
   design: `${KEY_PREFIX}design`,
+  textSize: `${KEY_PREFIX}text_size`,
   iconPack: `${KEY_PREFIX}icon_pack`,
   devMockActive: `${KEY_PREFIX}dev_mock_active`,
   animDashboard: `${KEY_PREFIX}anim_dashboard`,

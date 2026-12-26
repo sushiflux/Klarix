@@ -61,7 +61,7 @@ export default function AdminUpdatesSection({ frequency, onFrequency, frequencyL
         <p className={HINT}>{t('admin.updateFrequencySub')}</p>
       </div>
 
-      <dl className="cl-admin-updates-facts m-[1rem_0_0] grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-[0.85rem]">
+      <dl className="cl-admin-updates-facts m-[1rem_0_0] grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
         <dt className="text-text-3">{t('admin.updateChannel')}</dt>
         <dd className="m-0 min-w-0 text-text wrap-anywhere" data-fact="channel">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -72,7 +72,7 @@ export default function AdminUpdatesSection({ frequency, onFrequency, frequencyL
           </span>
         </dd>
         <dt className="text-text-3">{t('admin.updateVersion')}</dt>
-        <dd className="m-0 min-w-0 text-text wrap-anywhere" data-fact="version"><VersionLabel className="text-[0.85rem] text-text" /></dd>
+        <dd className="m-0 min-w-0 text-text wrap-anywhere" data-fact="version"><VersionLabel className="text-sm text-text" /></dd>
         <dt className="text-text-3">{t('admin.updateInstall')}</dt>
         <dd className="m-0 min-w-0 text-text wrap-anywhere" data-fact="install">{installText}</dd>
       </dl>
@@ -96,12 +96,12 @@ export default function AdminUpdatesSection({ frequency, onFrequency, frequencyL
       </div>
 
       {/* The state of the update, always present once known (two lines reserved), so a check result moves nothing */}
-      <div className="cl-admin-updates-state mt-4 min-h-[2.75rem] text-[0.82rem] text-text-2" role="status" data-fact="state">
+      <div className="cl-admin-updates-state mt-4 min-h-[3.25em] text-sm text-text-2" role="status" data-fact="state">
         {loaded && ui.state !== 'hidden' && (
           <>
             <span className="text-text">{text.status}</span>
             {ui.hasWindow && (
-              <> <Link className="cl-update-link inline-flex min-h-0 gap-1 text-[0.82rem]" to="/profile?tab=help">{t('admin.updateToSlot')} <ArrowRight size={13} aria-hidden="true" /></Link></>
+              <> <Link className="cl-update-link inline-flex min-h-0 gap-1 text-sm" to="/profile?tab=help">{t('admin.updateToSlot')} <ArrowRight size={13} aria-hidden="true" /></Link></>
             )}
           </>
         )}

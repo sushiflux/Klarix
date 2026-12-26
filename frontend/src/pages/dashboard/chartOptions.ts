@@ -12,6 +12,8 @@ export interface TrendPoint {
 
 export interface PieItem {
   name: string
+  /** Main category of a sub-category, shown quietly next to the name */
+  parent?: string
   color: string
   amount: number
 }
@@ -24,8 +26,9 @@ interface TipRow {
 }
 
 // The tooltip is an HTML string. Every user-controlled text (category names, month labels) goes through escapeHtml.
-function tooltipHtml(title: string, rows: TipRow[], tk: ChartTokens): string {
-  const head = `<div style="padding:6px 10px;background:${tk.surface2};color:${tk.text};border-bottom:1px solid ${tk.border};font-weight:500">${escapeHtml(title)}</div>`
+function tooltipHtml(title: string, rows: TipRow[], tk: ChartTokens, note?: string): string {
+  const head = `<div style="padding:6px 10px;background:${tk.surface2};color:${tk.text};border-bottom:1px solid ${tk.border};font-weight:500">${escapeHtml(title)}` +
+    (note ? `<span style="margin-left:8px;font-weight:400;color:${tk.text3}">${escapeHtml(note)}</span>` : '') + `</div>`
   const body = rows
     .map(
       (r) =>
@@ -47,7 +50,7 @@ function tooltipBase(tk: ChartTokens) {
     borderColor: tk.border,
     borderWidth: 1,
     padding: 0,
-    textStyle: { color: tk.text, fontFamily: tk.font, fontSize: 12 },
+    textStyle: { color: tk.text, fontFamily: tk.font, fontSize: tk.fontSm },
     extraCssText: 'box-shadow:var(--s-md);border-radius:var(--r-sm);overflow:hidden;',
   }
 }
@@ -60,7 +63,7 @@ export function trendOption(
   tk: ChartTokens,
   fmt: Formatters,
 ): EChartsCoreOption {
-  const textStyle = { color: tk.text2, fontFamily: tk.font, fontSize: 12 }
+  const textStyle = { color: tk.text2, fontFamily: tk.font, fontSize: tk.fontSm }
   const series = (key: 'income' | 'expenses', name: string, color: string) =>
     kind === 'bar'
       ? {
@@ -104,11 +107,11 @@ export function trendOption(
       boundaryGap: kind === 'bar',
       axisTick: { show: false },
       axisLine: { lineStyle: { color: tk.border } },
-      axisLabel: { color: tk.text3, fontFamily: tk.font, fontSize: 12 },
+      axisLabel: { color: tk.text3, fontFamily: tk.font, fontSize: tk.fontXs },
     },
     yAxis: {
       type: 'value',
-      axisLabel: { color: tk.text3, fontFamily: tk.font, fontSize: 12, formatter: (v: number) => fmt.moneyRounded(v) },
+      axisLabel: { color: tk.text3, fontFamily: tk.font, fontSize: tk.fontXs, formatter: (v: number) => fmt.moneyRounded(v) },
       splitLine: { lineStyle: { color: tk.border, type: 'dashed' } },
     },
     tooltip: {
@@ -139,14 +142,13 @@ export function trendOption(
 
 /**
  * Donut, or a rose chart (polar area). The rose uses log-scaled radii so a small category next to a dominant one stays visible;
- * the tooltip always shows the real amount. `clickable[i]` marks slices that open a breakdown.
+ * the tooltip always shows the real amount. The slices are separated by a gap in the surface colour, so neighbours of one colour stay apart.
  */
 export function pieOption(
   kind: 'donut' | 'rose',
   items: PieItem[],
   tk: ChartTokens,
   fmt: Formatters,
-  clickable: boolean[] = [],
 ): EChartsCoreOption {
   const total = items.reduce((s, i) => s + Math.max(0, i.amount), 0)
   return {
@@ -158,7 +160,7 @@ export function pieOption(
       formatter: (params: unknown) => {
         const item = items[(params as { dataIndex: number }).dataIndex]
         if (!item) return ''
-        return tooltipHtml(item.name, [{ color: item.color, label: '', value: fmt.money(item.amount), share: fmt.percent(total > 0 ? item.amount / total : 0, 1) }], tk)
+        return tooltipHtml(item.name, [{ color: item.color, label: '', value: fmt.money(item.amount), share: fmt.percent(total > 0 ? item.amount / total : 0, 1) }], tk, item.parent)
       },
     },
     series: [
@@ -173,11 +175,11 @@ export function pieOption(
         labelLine: { show: false },
         itemStyle: { borderColor: tk.surface, borderWidth: 2, borderRadius: 2 },
         emphasis: { scaleSize: 4, label: { show: false } },
-        data: items.map((it, i) => ({
+        data: items.map((it) => ({
           name: it.name,
           value: kind === 'rose' ? Math.log(Math.max(0, it.amount) + 1) : Math.max(0, it.amount),
           itemStyle: { color: it.color },
-          cursor: clickable[i] ? 'pointer' : 'default',
+          cursor: 'default',
         })),
       },
     ],

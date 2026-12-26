@@ -68,7 +68,7 @@ export default function LenderForm({ lender, onSave, onClose, usedColors }: Prop
           <div className={CM_GROUP_LABEL}>{t('form.initials')}</div>
           <div className="cl-icon-picker">
             <IconChoice name={t('form.initialsPick')} active={icon === '__initials__'} color={color} onSelect={() => setIcon('__initials__')}>
-              <span className="cl-cm-initials text-[0.7rem] [font-weight:600] [letter-spacing:-0.03em]">{name.trim() ? getInitials(name) : 'ABC'}</span>
+              <span className="cl-cm-initials text-xs [font-weight:600] [letter-spacing:-0.03em]">{name.trim() ? getInitials(name) : 'ABC'}</span>
             </IconChoice>
           </div>
           <div className={CM_GROUP_LABEL_NEXT}>{t('form.general')}</div>

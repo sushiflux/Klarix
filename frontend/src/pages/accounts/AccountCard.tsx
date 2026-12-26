@@ -48,7 +48,7 @@ export default function AccountCard({ summary, bankAccount, syncing, syncBusy, h
       <CornerAction kind="delete" label={t('card.delete', { name: a.name })} onClick={onDelete} />
       <div className="cl-account-body flex min-w-0 flex-1 flex-col p-[0_1.25rem_0.5rem_1.5rem]">
         <div className="cl-account-header cl-tab-clear mb-2 min-w-0 pt-5">
-          <div className="cl-account-name flex items-center gap-[0.4rem] text-[0.95rem] text-text [font-weight:600]">
+          <div className="cl-account-name flex items-center gap-[0.4rem] text-md text-text [font-weight:600]">
             <span className="cl-account-name-text min-w-0 wrap-anywhere">{a.name}</span>
             {a.isDefault && (
               <span className="cl-account-default inline-flex flex-none text-warning">
@@ -57,11 +57,11 @@ export default function AccountCard({ summary, bankAccount, syncing, syncBusy, h
               </span>
             )}
           </div>
-          <div className="cl-account-type mt-[0.2rem] text-[0.78rem] text-text-2">{t(`types.${a.type}`)}</div>
+          <div className="cl-account-type mt-[0.2rem] text-sm text-text-2">{t(`types.${a.type}`)}</div>
         </div>
 
         <div
-          className="cl-account-balance mt-auto pt-3 text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15]"
+          className="cl-account-balance mt-auto pt-3 text-3xl wrap-anywhere [font-weight:600] [line-height:1.15]"
           style={{ color: shown >= 0 ? 'var(--c-income)' : 'var(--c-expense)' }}
           data-hint={hinted ? 'account-balance' : undefined}
         >

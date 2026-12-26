@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useLayoutAtMost } from '../../lib/layoutPx'
 import { STORAGE_KEYS } from '../../storage/keys'
 
 const KEY = STORAGE_KEYS.sidebarCollapsed
-const NARROW = '(max-width: 900px)'
+const NARROW = 900 // the breakpoint to-900 of styles/index.css
 
 function readCollapsed(): boolean {
   try { return localStorage.getItem(KEY) === 'true' } catch { return false }
@@ -12,14 +13,7 @@ function readCollapsed(): boolean {
 // whether the drawer is open is page state of AppLayout.
 export function useSidebarState() {
   const [collapsed, setCollapsedState] = useState<boolean>(readCollapsed)
-  const [narrow, setNarrow] = useState<boolean>(() => window.matchMedia(NARROW).matches)
-
-  useEffect(() => {
-    const mq = window.matchMedia(NARROW)
-    const on = () => setNarrow(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
+  const narrow = useLayoutAtMost(NARROW)
 
   const setCollapsed = useCallback((v: boolean) => {
     setCollapsedState(v)

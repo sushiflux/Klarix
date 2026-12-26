@@ -1,5 +1,8 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Moon, Palette, Save, Sparkles, Sun } from 'lucide-react'
+import { TEXT_SCALE, TEXT_SIZES, useTextSize, type TextSize } from '../../context/textSizeState'
+import { layoutRect } from '../../lib/layoutPx'
 import { useTheme } from '../../context/ThemeContext'
 import { useLanguage } from '../../hooks/useLanguage'
 import { useDesign, LEICHT_AVAILABLE, type Design } from '../../components/design/designContext'
@@ -28,11 +31,21 @@ export default function AppearanceTab({ settings }: { settings: ProfileSettings 
   const { theme, setTheme } = useTheme()
   const { language, setLanguage } = useLanguage()
   const { design, setDesign } = useDesign()
+  const { textSize, setTextSize } = useTextSize()
+  const sizeRef = useRef<HTMLDivElement>(null)
   // On a narrow screen the sidebar is a drawer: the shortcut then lives in the menu on the left
   const { narrow } = useSidebarState()
   const { draft, edit, save, status, loaded } = settings
   const st = status.prefs
   const dark = theme === 'dark'
+
+  // The whole page grows or shrinks around the control: scroll by the difference, so it stays under the pointer
+  const changeTextSize = (size: TextSize) => {
+    const row = sizeRef.current
+    const before = row?.getBoundingClientRect().top ?? 0
+    setTextSize(size)
+    if (row) document.getElementById('cl-main')?.scrollBy({ top: layoutRect(row).top - before / TEXT_SCALE[size], behavior: 'instant' })
+  }
 
   const themeHint = ta('settings.browser.themeDesc', {
     button: ta(dark ? 'settings.browser.sunButton' : 'settings.browser.moonButton'),
@@ -52,6 +65,16 @@ export default function AppearanceTab({ settings }: { settings: ProfileSettings 
               { value: 'dark', label: t('user.dark'), icon: <Moon size={14} aria-hidden="true" /> },
             ]}
           />
+        </SettingsRow>
+        <SettingsRow label={ta('appearance.textSize')} description={ta('settings.browser.textSizeDesc')}>
+          <div ref={sizeRef} className="min-w-0 max-w-full">
+            <Segmented<TextSize>
+              ariaLabel={ta('appearance.textSize')}
+              value={textSize}
+              onChange={changeTextSize}
+              options={TEXT_SIZES.map(size => ({ value: size, label: ta(`appearance.textSizes.${size}`) }))}
+            />
+          </div>
         </SettingsRow>
         <SettingsRow label={t('user.language')} description={ta('settings.browser.languageDesc')}>
           <Segmented<'de' | 'en'>
@@ -106,7 +129,7 @@ export default function AppearanceTab({ settings }: { settings: ProfileSettings 
                     <span key={ic}>{pack.render(resolveIconName(ic, pack.id), { size: 20 })}</span>
                   ))}
                 </span>
-                <span className="cl-icon-pack-tile-label text-center text-[0.75rem] [font-weight:600] to-640:text-left">{pack.label}</span>
+                <span className="cl-icon-pack-tile-label text-center text-sm [font-weight:600] to-640:text-left">{pack.label}</span>
               </button>
             ))}
           </div>

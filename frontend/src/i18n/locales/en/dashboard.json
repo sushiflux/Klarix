@@ -87,16 +87,11 @@
   "cat": {
     "title": "Expenses by category",
     "variants": "How expenses by category are shown",
-    "more": "Others ({{n}})",
-    "showAll": "Show all {{n}} categories",
-    "openSub": "Show sub-categories of “{{name}}”",
     "category": "Category",
     "amount": "Amount",
     "share": "Share",
     "empty": "No expenses in this period",
-    "aria": "Expenses in {{categories}} categories, {{total}} in total.",
-    "allTitle": "All categories",
-    "subTitle": "{{name}} – sub-categories"
+    "aria": "Expenses in {{categories}} categories, {{total}} in total."
   },
   "range": {
     "title": "Custom range",
@@ -127,7 +122,7 @@
     },
     "period": {
       "title": "Period",
-      "body": "Choose how many months the analytics cover, or set a custom range. Your choice is remembered."
+      "body": "Applies to the two charts below: 1 to 12 months or a custom range. Your choice is remembered."
     },
     "trend": {
       "title": "Income and expenses",
@@ -135,11 +130,11 @@
     },
     "categories": {
       "title": "Expenses by category",
-      "body": "Shows where your money goes. Categories with sub-categories can be clicked to see the breakdown."
+      "body": "Shows all categories, the largest first. Bookings on a sub-category count there, with its main category in small print below. If they do not all fit, scroll inside the card."
     },
     "recent": {
       "title": "Latest transactions",
-      "body": "The newest transactions of the chosen account. All transactions are under “Transactions”."
+      "body": "The newest transactions of the chosen account, whatever the period. All transactions are under “Transactions”."
     }
   }
 }

@@ -91,7 +91,7 @@ export default function DatabaseCard() {
               )}
             </>
           ) : (
-            <div className="cl-srv-loading text-[0.85rem] text-text-2">{t('admin:server.loadingValues')}</div>
+            <div className="cl-srv-loading text-sm text-text-2">{t('admin:server.loadingValues')}</div>
           )}
         </SectionCard>
   )

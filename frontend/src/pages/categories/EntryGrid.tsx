@@ -33,7 +33,7 @@ export default function EntryGrid<T extends Entry>({ items, addLabel, editLabel,
   return (
     <ul className="cl-cm-grid m-0 grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-[0.875rem] p-0 [list-style:none]" data-hint={hint}>
       <li>
-        <button type="button" className="cl-cm-add-card cl-add-accent flex h-full min-h-[120px] w-full items-center justify-center gap-2 rounded-md text-[0.875rem] [font-family:inherit]" onClick={onAdd}>
+        <button type="button" className="cl-cm-add-card cl-add-accent flex h-full min-h-[120px] w-full items-center justify-center gap-2 rounded-md text-md [font-family:inherit]" onClick={onAdd}>
           <Plus size={20} aria-hidden />
           {addLabel}
         </button>
@@ -43,10 +43,10 @@ export default function EntryGrid<T extends Entry>({ items, addLabel, editLabel,
           <CornerAction kind="delete" label={deleteLabel(item.name)} onClick={() => onDelete(item)} />
           <div className="cl-cm-item-head flex min-w-0 items-center gap-3 pr-[calc(var(--cl-tab)_-_0.375rem)]">
             <span className={CM_TILE_LG} style={{ background: item.color + '22' }}>{renderIcon(item)}</span>
-            <span className="cl-cm-item-name min-w-0 text-[0.95rem] text-text wrap-anywhere [font-weight:600]">{item.name}</span>
+            <span className="cl-cm-item-name min-w-0 text-md text-text wrap-anywhere [font-weight:600]">{item.name}</span>
           </div>
           <div className="cl-cm-item-foot mt-auto flex items-center justify-between gap-2">
-            <span className="cl-cm-item-color inline-flex items-center gap-[0.4rem] text-[0.78rem] text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]">
+            <span className="cl-cm-item-color inline-flex items-center gap-[0.4rem] text-sm text-text-2 [font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace]">
               <span className="cl-dot" style={{ background: item.color }} />
               <span>{item.color}</span>
             </span>

@@ -200,7 +200,7 @@ export default function Debts() {
               onDelete={() => handleDelete(d)}
               onPay={() => open('pay', d.id)} />
           ))}
-          <button type="button" className="cl-debt-add-card cl-add-accent min-h-[280px] flex flex-col items-center justify-center gap-2 rounded-md text-[0.85rem]" onClick={() => open('new')} data-hint="debts-add">
+          <button type="button" className="cl-debt-add-card cl-add-accent min-h-[280px] flex flex-col items-center justify-center gap-2 rounded-md text-sm" onClick={() => open('new')} data-hint="debts-add">
             <Plus size={28} strokeWidth={1.5} aria-hidden />
             <span>{t('addTile')}</span>
           </button>

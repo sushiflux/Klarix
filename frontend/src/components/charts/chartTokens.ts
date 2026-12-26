@@ -3,6 +3,9 @@ import { useMemo, useSyncExternalStore } from 'react'
 /** Colours and font of the active theme and design, read from the CSS tokens (never hard-coded in a chart). */
 export interface ChartTokens {
   font: string
+  /** Type scale in layout pixels (--fs-xs, --fs-sm): axis figures; legend and tooltip */
+  fontXs: number
+  fontSm: number
   text: string
   text2: string
   text3: string
@@ -16,7 +19,7 @@ export interface ChartTokens {
 }
 
 const FALLBACK: ChartTokens = {
-  font: 'Inter, sans-serif', text: '#111827', text2: '#4b5563', text3: '#5b6370', surface: '#ffffff', surface2: '#f3f4f6',
+  font: 'Inter, sans-serif', fontXs: 12, fontSm: 13, text: '#111827', text2: '#4b5563', text3: '#5b6370', surface: '#ffffff', surface2: '#f3f4f6',
   border: '#e5e7eb', borderStrong: '#7d8590', income: '#15803d', expense: '#d02424', action: '#3457d5',
 }
 
@@ -24,8 +27,11 @@ export function readChartTokens(): ChartTokens {
   if (typeof document === 'undefined') return FALLBACK
   const cs = getComputedStyle(document.documentElement)
   const v = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback
+  const px = (name: string, fallback: number) => parseFloat(cs.getPropertyValue(name)) || fallback
   return {
     font: cs.fontFamily || FALLBACK.font,
+    fontXs: px('--fs-xs', FALLBACK.fontXs),
+    fontSm: px('--fs-sm', FALLBACK.fontSm),
     text: v('--c-text', FALLBACK.text),
     text2: v('--c-text-2', FALLBACK.text2),
     text3: v('--c-text-3', FALLBACK.text3),

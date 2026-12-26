@@ -36,7 +36,7 @@ function initials(name: string) {
 const ROLE_BADGE = 'cl-badge cl-role-badge gap-[0.3rem] text-text-2 [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)] [font-weight:600]'
 const ROLE_BADGE_ADMIN = 'cl-badge cl-role-badge cl-role-badge--admin gap-[0.3rem] text-text [background:var(--c-primary-l)] [border:1px_solid_var(--c-border-strong)] [font-weight:600]'
 const FORM = 'cl-admin-form flex flex-col gap-2'
-const FORM_ACTIONS = 'cl-admin-form-actions mt-2 flex justify-end gap-3'
+const FORM_ACTIONS = 'cl-admin-form-actions mt-2 flex flex-wrap justify-end gap-3'
 
 function RoleBadge({ role }: { role: string }) {
   const { t } = useTranslation('frame')
@@ -196,7 +196,7 @@ function EditModal({ target, isLastAdmin, onClose, onSaved }: {
             <div className="cl-admin-items flex flex-col gap-3">
               {items.map((item, i) => (
                 <div key={i} className="cl-admin-item flex flex-col gap-2.5 rounded-md p-3.5 [background:var(--c-surface-2)]">
-                  <div className="cl-admin-item-head flex items-center justify-between text-[0.78rem] text-text-2 [font-weight:600]">
+                  <div className="cl-admin-item-head flex items-center justify-between text-sm text-text-2 [font-weight:600]">
                     <span>{t('admin.users.entry', { n: i + 1 })}</span>
                     <button type="button" className="cl-icon-btn cl-icon-btn--danger cl-icon-btn--target" aria-label={t('admin.users.entryRemove', { n: i + 1 })} onClick={() => removeItem(i)}>
                       <Trash2 size={14} aria-hidden="true" />
@@ -252,7 +252,7 @@ function ResetPasswordModal({ target, onClose }: { target: UserItem; onClose: ()
   return (
     <Modal title={t('admin.users.resetTitle', { name: target.username })} onClose={onClose} width="440px">
       {done ? (
-        <div className="cl-admin-done flex flex-col items-center gap-2 p-[0.5rem_0_1rem] text-center text-[0.875rem] text-income [font-weight:600]">
+        <div className="cl-admin-done flex flex-col items-center gap-2 p-[0.5rem_0_1rem] text-center text-md text-income [font-weight:600]">
           <CheckCircle size={28} aria-hidden="true" />
           <div>{t('admin.users.resetDone')}</div>
           <button className="cl-btn cl-btn-ghost" onClick={onClose}>{t('common.close')}</button>
@@ -362,8 +362,8 @@ export default function AdminUsers() {
                     <div className="cl-admin-usercell flex items-center gap-3">
                       <span className="cl-avatar" aria-hidden="true">{initials(name(u))}</span>
                       <div>
-                        <div className="cl-admin-username text-[0.875rem] text-text [font-weight:600]">{name(u)}{u.id === me?.userId && <span className="cl-admin-you ml-2 text-[0.72rem] text-text-3 [font-weight:400]">{t('admin.users.you')}</span>}</div>
-                        <div className="cl-admin-handle text-[0.75rem] text-text-3">@{u.username}</div>
+                        <div className="cl-admin-username text-md text-text [font-weight:600]">{name(u)}{u.id === me?.userId && <span className="cl-admin-you ml-2 text-sm text-text-3 [font-weight:400]">{t('admin.users.you')}</span>}</div>
+                        <div className="cl-admin-handle text-sm text-text-3">@{u.username}</div>
                       </div>
                     </div>
                   </td>

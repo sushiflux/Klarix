@@ -42,13 +42,13 @@
   color: var(--card-accent);
 }
 .cl-card-titles { min-width: 0; }
-.cl-card-name { font-weight: 600; font-size: 0.95rem; color: var(--c-text); overflow-wrap: anywhere; }
-.cl-card-note { font-size: 0.75rem; color: var(--c-text-3); margin-top: 2px; overflow-wrap: anywhere; }
+.cl-card-name { font-weight: 600; font-size: var(--fs-md); color: var(--c-text); overflow-wrap: anywhere; }
+.cl-card-note { font-size: var(--fs-sm); color: var(--c-text-3); margin-top: 2px; overflow-wrap: anywhere; }
 
-.cl-card-figures { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.82rem; }
+.cl-card-figures { display: flex; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; font-size: var(--fs-sm); }
 .cl-card-figure-main { color: var(--c-text-2); font-weight: 600; }
 .cl-card-figure-sub { color: var(--c-text-3); }
-.cl-card-status { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: 0.75rem; }
+.cl-card-status { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: 0.35rem; font-size: var(--fs-sm); }
 .cl-card-status-open { color: var(--c-expense); }
 .cl-card-status-ok { color: var(--c-income); font-weight: 600; }
 /* The item colour is user-chosen and can fail contrast as text; it stays on the bar, the figure uses the text token (4.5:1 in every theme) */
@@ -65,9 +65,9 @@
 .cl-card-meta--2 { grid-template-columns: 1fr 1fr; }
 .cl-card-meta-item { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .cl-meta-label {
-  font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-3);
+  font-size: var(--fs-sm); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-text-3);
 }
-.cl-meta-value { font-size: 0.82rem; font-weight: 600; color: var(--c-text-2); overflow-wrap: anywhere; }
+.cl-meta-value { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); overflow-wrap: anywhere; }
 .cl-meta-value--ok { color: var(--c-income); }
 .cl-meta-value--late { color: var(--c-expense); }
 

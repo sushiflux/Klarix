@@ -42,9 +42,9 @@ const IBAN_RULES = [required(), ibanRule()]
 const ACCOUNT_NAME_RULES = [maxLength(200)]
 
 // Step cells: the active one carries the accent line on its bottom edge (::after in pages/accounts/accounts-page.css)
-const STEP = 'relative flex flex-1 items-center justify-center gap-2 p-[0.625rem_0.5rem] text-[0.875rem] text-text-2 [font-weight:500] data-active:text-text data-active:[font-weight:600]'
-const STEP_NO = 'cl-bank-step-no inline-flex h-6 w-6 items-center justify-center rounded-sm text-[0.78rem] [border:1px_solid_var(--c-border-strong)] [li[data-active]_&]:text-primary-text [li[data-active]_&]:[border-color:var(--c-primary)]'
-const BANK_INTRO = 'cl-bank-intro m-0 text-[0.85rem] text-text-2 [line-height:1.5]'
+const STEP = 'relative flex flex-1 items-center justify-center gap-2 p-[0.625rem_0.5rem] text-md text-text-2 [font-weight:500] data-active:text-text data-active:[font-weight:600]'
+const STEP_NO = 'cl-bank-step-no inline-flex h-6 w-6 items-center justify-center rounded-sm text-sm [border:1px_solid_var(--c-border-strong)] [li[data-active]_&]:text-primary-text [li[data-active]_&]:[border-color:var(--c-primary)]'
+const BANK_INTRO = 'cl-bank-intro m-0 text-md text-text-2 [line-height:1.5]'
 // The panels stay mounted and are switched with [hidden]: their display stays in pages/accounts/accounts-page.css, where [hidden] wins over it
 const BANK_PANEL = 'cl-bank-panel flex-col gap-[0.875rem]'
 

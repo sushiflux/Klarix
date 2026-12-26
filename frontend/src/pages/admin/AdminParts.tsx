@@ -10,7 +10,7 @@ export function Section({ icon, title, sub, children, hint, id }: { icon: ReactN
   return (
     <section id={id} className="cl-card cl-card-pad cl-admin-section min-w-0" data-hint={hint}>
       <h2 className="cl-card-title mb-1">{icon} {title}</h2>
-      <p className="cl-admin-sub m-[0_0_1.25rem] text-[0.82rem] text-text-2">{sub}</p>
+      <p className="cl-admin-sub m-[0_0_1.25rem] text-sm text-text-2">{sub}</p>
       {children}
     </section>
   )
@@ -20,8 +20,8 @@ export function SwitchRow({ label, sub, value, onChange, disabled }: { label: st
   return (
     <div className="cl-switch-row cl-switch-row--bordered">
       <div>
-        <div className="cl-switch-row-title text-[0.875rem] text-text [font-weight:600]">{label}</div>
-        {sub && <div className="cl-switch-row-sub mt-[2px] text-[0.78rem] text-text-2">{sub}</div>}
+        <div className="cl-switch-row-title text-md text-text [font-weight:600]">{label}</div>
+        {sub && <div className="cl-switch-row-sub mt-[2px] text-sm text-text-2">{sub}</div>}
       </div>
       <Toggle checked={value} onChange={onChange} aria-label={label} disabled={disabled} />
     </div>

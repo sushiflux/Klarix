@@ -87,16 +87,11 @@
   "cat": {
     "title": "Ausgaben nach Kategorie",
     "variants": "Darstellung der Ausgaben nach Kategorie",
-    "more": "Weitere ({{n}})",
-    "showAll": "Alle {{n}} Kategorien anzeigen",
-    "openSub": "Unterkategorien von „{{name}}“ anzeigen",
     "category": "Kategorie",
     "amount": "Betrag",
     "share": "Anteil",
     "empty": "Keine Ausgaben in diesem Zeitraum",
-    "aria": "Ausgaben in {{categories}} Kategorien, zusammen {{total}}.",
-    "allTitle": "Alle Kategorien",
-    "subTitle": "{{name}} – Unterkategorien"
+    "aria": "Ausgaben in {{categories}} Kategorien, zusammen {{total}}."
   },
   "range": {
     "title": "Eigener Zeitraum",
@@ -127,7 +122,7 @@
     },
     "period": {
       "title": "Zeitraum",
-      "body": "Wähle, über wie viele Monate die Analysen laufen, oder lege einen eigenen Zeitraum fest. Deine Wahl wird gemerkt."
+      "body": "Gilt für die beiden Diagramme darunter: 1 bis 12 Monate oder ein eigener Zeitraum. Deine Wahl wird gemerkt."
     },
     "trend": {
       "title": "Einnahmen und Ausgaben",
@@ -135,11 +130,11 @@
     },
     "categories": {
       "title": "Ausgaben nach Kategorie",
-      "body": "Zeigt, wohin dein Geld geht. Kategorien mit Unterkategorien kannst du anklicken, um die Aufschlüsselung zu sehen."
+      "body": "Zeigt alle Kategorien, die größte zuerst. Buchungen auf einer Unterkategorie zählen dort, die Hauptkategorie steht klein darunter. Passen nicht alle hinein, scrollst du in der Karte."
     },
     "recent": {
       "title": "Letzte Transaktionen",
-      "body": "Die neuesten Transaktionen des gewählten Kontos. Alle Transaktionen findest du unter „Transaktionen“."
+      "body": "Die neuesten Transaktionen des gewählten Kontos, unabhängig vom Zeitraum. Alle Transaktionen findest du unter „Transaktionen“."
     }
   }
 }

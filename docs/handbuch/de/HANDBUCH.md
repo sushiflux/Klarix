@@ -230,11 +230,14 @@ Eine Zeile erscheint nur, wenn es dafür etwas gibt. Hat dein Konto nichts Vorge
 
 Die Diagramme darunter heißen **Analysen** ({{fig:dashboard-charts}}).
 
-1. Wähle den **Zeitraum** (Nummer 1): 1, 3, 6, 9 oder 12 Monate, oder **Eigener Zeitraum** mit Start- und Enddatum.
+1. Wähle den **Zeitraum** (Nummer 1): 1, 3, 6, 9 oder 12 Monate, oder **Eigener Zeitraum** mit Start- und Enddatum. Er gilt für die beiden Diagramme, nicht für die letzten Transaktionen.
 2. Im ersten Diagramm (Nummer 2) vergleichst du Einnahmen und Ausgaben pro Monat. Du kannst die Darstellung wechseln: **Balken**, **Verlauf** oder **Anteil**.
 3. Im zweiten Diagramm (Nummer 3) siehst du die Ausgaben nach Kategorie. Du kannst wechseln zwischen **Balken**, **Rose** und **Donut**.
 4. Fährst du mit der Maus über ein Diagramm, siehst du die genauen Beträge.
-5. Hat eine Kategorie Unterkategorien, klickst du sie an. Dann siehst du die Aufschlüsselung.
+
+Jede Buchung zählt unter ihrer genauesten Kategorie. Ein Beispiel: Drei Buchungen stehen auf **Lebensmittel**, vier auf der Unterkategorie **Rewe**. Dann siehst du zwei Einträge, **Rewe** und **Lebensmittel**. Unter einer Unterkategorie steht klein, zu welcher Kategorie sie gehört.
+
+Du siehst immer alle Kategorien, die größte zuerst. Passen sie nicht alle in die Karte, scrollst du in der Liste.
 
 ![Zeitraum und Diagramme](bilder/dashboard-charts.png "Der Zeitraum oben, das Diagramm Einnahmen gegen Ausgaben und das Diagramm Ausgaben nach Kategorie")
 
@@ -242,9 +245,9 @@ Dein Zeitraum und die gewählten Darstellungen merkt sich Klarix.
 
 ## 4.4 Letzte Transaktionen
 
-Unten rechts stehen die neuesten Buchungen des gewählten Kontos ({{fig:dashboard-recent}}). Alle Buchungen findest du unter **Transaktionen** (Kapitel {{chapter:transactions}}).
+Unter dem ersten Diagramm stehen die neuesten Buchungen des gewählten Kontos ({{fig:dashboard-recent}}). Auf schmalen Bildschirmen stehen sie ganz unten. Alle Buchungen findest du unter **Transaktionen** (Kapitel {{chapter:transactions}}).
 
-![Die letzten Transaktionen](bilder/dashboard-recent.png "Die Liste der letzten sechs Buchungen mit Kategorie und Betrag")
+![Die letzten Transaktionen](bilder/dashboard-recent.png "Die Liste der neuesten Buchungen mit Kategorie und Betrag")
 
 ## 4.5 Noch kein Konto
 
@@ -413,7 +416,7 @@ So merkst du eine Buchung als wiederkehrend ({{fig:transactions-menu}}):
 
 Erkennt Klarix, dass eine Buchung mehrmals hintereinander gleich eingegangen ist, schlägt es **Wiederkehrend?** vor. Du übernimmst oder blendest den Vorschlag aus.
 
-Der Kalender lässt sich ein- und ausklappen, anpinnen und zur Liste umschalten. Mit einem Klick auf einen Tag siehst du die Einträge und kannst einen entfernen. Entfernen löscht nur die Regel. Bereits gebuchte Transaktionen bleiben.
+Der Kalender ist zuerst zugeklappt. Mit **Kalender anzeigen** klappst du ihn auf, mit **Kalender ausblenden** wieder zu. Ein Klick auf den Kopf der Karte macht dasselbe. Mit der Stecknadel bleibt er immer offen, und du kannst ihn zur Liste umschalten. Mit einem Klick auf einen Tag siehst du die Einträge und kannst einen entfernen. Entfernen löscht nur die Regel. Bereits gebuchte Transaktionen bleiben.
 
 Im Menü einer Buchung kannst du sie außerdem **als Kredit hinzufügen** (Kapitel {{chapter:debts}}). Der neue Kredit übernimmt das Konto der Buchung.
 
@@ -622,6 +625,7 @@ Der Reiter **Darstellung** hat zwei Abschnitte ({{fig:account-appearance}}). Sie
 **In diesem Browser** wirkt sofort, ohne Speichern, und gilt nur in diesem Browser:
 
 - **Hell oder Dunkel:** das Farbschema. Du schaltest es auch mit dem Knopf unten in der Seitenleiste um (Abschnitt 3.1).
+- **Schriftgröße:** **Normal**, **Groß**, **Sehr groß** oder **Riesig**. Die ganze Oberfläche wächst mit, also auch Knöpfe, Symbole und Diagramme. Die Schriftgröße kommt zur Skalierung von Windows dazu und gilt nur auf diesem Gerät.
 - **Sprache:** Deutsch oder Englisch. Du wechselst sie auch im Benutzermenü. Auch die Meldungen des Servers, zum Beispiel Fehlermeldungen, erscheinen in dieser Sprache.
 - **Design:** **Klassisch** oder **Leicht**. Klassisch ist das bekannte, kräftige Aussehen. Leicht ist ruhiger und heller, mit weichen Flächen und feinen Linien. Das Design ist unabhängig davon, ob du Hell oder Dunkel gewählt hast.
 

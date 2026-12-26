@@ -18,8 +18,7 @@
 
 .cl-layout {
   display: flex;
-  height: 100vh;
-  height: 100dvh;
+  height: var(--app-h);
   overflow: hidden;
   background: var(--c-bg);
 }
@@ -49,10 +48,10 @@
   width: 100%; min-height: var(--target);
   padding: 0 1rem 0 1.125rem;
   color: var(--c-sidebar-text);
-  font-family: inherit; font-size: 0.875rem; font-weight: 500; text-align: left; text-decoration: none;
+  font-family: inherit; font-size: var(--fs-md); font-weight: 500; text-align: left; text-decoration: none;
   background: transparent; border: none; cursor: pointer;
   transition: color 0.15s;
-  @variant leicht { padding: 0 1.25rem; font-size: 1rem; font-weight: 500; gap: 0.75rem; }
+  @variant leicht { padding: 0 1.25rem; }
 }
 .cl-nav-item:hover {
   color: var(--c-sidebar-text-h); text-decoration: none;
@@ -107,7 +106,7 @@
 /* Drawer on narrow screens: the same tree, over the content */
 .cl-sidebar--drawer {
   position: fixed; top: 0; left: 0; bottom: 0;
-  width: min(var(--sidebar-w), 86vw);
+  width: min(var(--sidebar-w), calc(var(--app-w) * 0.86));
   transform: translateX(-100%);
   transition: transform 0.2s ease;
   box-shadow: none;
@@ -154,7 +153,7 @@
   display: flex; align-items: center; justify-content: center;
   background: var(--c-primary); color: var(--c-on-primary);
   border-radius: var(--r-sm);
-  font-size: 0.75rem; font-weight: 600;
+  font-size: var(--fs-xs); font-weight: 600;
   @variant leicht { background: var(--c-avatar-bg); color: var(--c-avatar-fg); border-radius: var(--r-btn); }
 }
 .cl-usergroup-chevron {
@@ -178,12 +177,21 @@
 /* While the menu hangs below, the group's lower corners are square so no tint or hover shows a rounded notch */
 .cl-usergroup.open .cl-usergroup-logout, .cl-usergroup.open .cl-usergroup-name { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
+/* A phone with an enlarged text size leaves less than 306 layout pixels. The buttons get narrower there; enlarged by at least 1.3 they
+   still measure about 48 pixels on the screen. */
+@container app (max-width: 306px) {
+  .cl-topbar { gap: 0; padding-inline: 0.25rem; }
+  .cl-topbar .cl-icon-btn, .cl-usergroup-logout { width: 37px; }
+  .cl-usergroup { margin-left: 0; }
+  .cl-usergroup-name { padding: 0 0.25rem; }
+}
+
 /* Dropdown: top flush with the group's lower edge and its right edge, as wide as the group (name plus sign-out), one continuous
    outline. Where the group is narrower than the menu content (names hidden on small screens) the menu grows to the left, never to
    the right out of the window. */
 .cl-usermenu {
   position: absolute; top: 100%; right: -1px;
-  width: max-content; min-width: calc(100% + 2px); max-width: calc(100vw - 1rem);
+  width: max-content; min-width: calc(100% + 2px); max-width: calc(var(--app-w) - 1rem);
   z-index: 50;
   background: var(--c-surface);
   border: 1px solid var(--c-border-strong); border-top: 1px solid var(--c-border);
@@ -195,7 +203,7 @@
 .cl-usermenu-item {
   display: flex; align-items: center; gap: 0.625rem;
   min-height: var(--target); padding: 0 0.875rem;
-  color: var(--c-text); font-size: 0.875rem; font-weight: 500; text-decoration: none;
+  color: var(--c-text); font-size: var(--fs-md); font-weight: 500; text-decoration: none;
 }
 .cl-usermenu-item:hover {
   background: var(--c-surface-2); text-decoration: none;
@@ -211,7 +219,7 @@
   padding: 0.25rem 0.25rem 0.25rem 0.875rem;
   border: 1px solid; border-radius: var(--r-md);
   box-shadow: var(--s-md);
-  font-size: 0.85rem; font-weight: 500;
+  font-size: var(--fs-sm); font-weight: 500;
 }
 .cl-announcement--info    { background: var(--c-info-bg);    color: var(--c-info);    border-color: var(--c-info); }
 .cl-announcement--warning { background: var(--c-warning-bg); color: var(--c-warning); border-color: var(--c-warning-bd); }
@@ -231,31 +239,31 @@
   display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;
   margin-bottom: 1.5rem;
 }
+/* Title and button no longer fit side by side */
+@container app (max-width: 380px) { .cl-page-header { flex-wrap: wrap; } }
 .cl-page-title {
-  font-size: 1.5rem; font-weight: 600; color: var(--c-heading); letter-spacing: -0.02em; line-height: 1.2;
-  @variant leicht { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+  font-size: var(--fs-3xl); font-weight: 600; color: var(--c-heading); letter-spacing: -0.02em; line-height: 1.2;
+  @variant leicht { letter-spacing: -0.01em; }
 }
 .cl-page-sub {
-  font-size: 0.8rem; color: var(--c-text-3); margin-top: 0.3rem; font-weight: 400;
-  @variant leicht { font-size: 0.87rem; color: var(--c-text-3); }
+  font-size: var(--fs-sm); color: var(--c-text-3); margin-top: 0.3rem; font-weight: 400;
 }
 .cl-section-label {
   display: flex; align-items: center; justify-content: space-between; gap: 0.4rem;
-  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+  font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
   color: var(--c-text-3); margin-bottom: 0.5rem;
-  @variant leicht { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-text-3); }
 }
 /* A single input stays readable: limited inside its own column */
 .cl-field-narrow { max-width: 420px; }
 
 /* Credit line and version: small, calm */
-.cl-credit { display: inline-flex; align-items: center; gap: 0.3em; font-size: 0.85rem; color: var(--c-text-2); }
+.cl-credit { display: inline-flex; align-items: center; gap: 0.3em; font-size: var(--fs-sm); color: var(--c-text-2); }
 .cl-credit-heart { color: var(--c-heart); font-size: 1.05em; line-height: 1; }
-.cl-version { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--c-text-3); min-height: 1.5em; }
+.cl-version { display: inline-flex; align-items: center; gap: 0.5rem; font-size: var(--fs-sm); color: var(--c-text-3); min-height: 1.5em; }
 .cl-channel {
   display: inline-flex; align-items: center; gap: 0.3em;
   padding: 0.1rem 0.5rem; border: 1px solid; border-radius: var(--r-badge);
-  font-size: 0.72rem; font-weight: 600; line-height: 1.5;
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.5;
 }
 .cl-channel--dev     { background: var(--c-ch-dev-bg);     color: var(--c-ch-dev-fg);     border-color: var(--c-ch-dev-bd); }
 .cl-channel--nightly { background: var(--c-ch-nightly-bg); color: var(--c-ch-nightly-fg); border-color: var(--c-ch-nightly-bd); }

@@ -95,7 +95,7 @@ export default function RecurringConfirmForm({ tx, onSave, onClose }: Props) {
       />
 
       <div className="cl-field">
-        <span className="cl-tx-form-label ml-[0.1rem] text-[0.82rem] text-text-2 [font-weight:600]">{t('form.duration')}</span>
+        <span className="cl-tx-form-label ml-[0.1rem] text-sm text-text-2 [font-weight:600]">{t('form.duration')}</span>
         <Segmented
           value={mode}
           onChange={setMode}
@@ -138,7 +138,7 @@ export default function RecurringConfirmForm({ tx, onSave, onClose }: Props) {
 
       {saveError != null && <ErrorNotice error={saveError} title={t('form.saveFailed')} />}
 
-      <div className="cl-tx-form-actions flex justify-end gap-3 pt-2">
+      <div className="cl-tx-form-actions flex flex-wrap justify-end gap-3 pt-2 [&_.cl-btn]:max-w-full [&_.cl-btn]:whitespace-normal">
         <button type="button" className="cl-btn cl-btn-ghost" onClick={onClose}>{t('form.cancel')}</button>
         <LoadingButton type="submit" className="cl-btn cl-btn-primary" loading={saving}>{t('form.save')}</LoadingButton>
       </div>

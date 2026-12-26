@@ -21,7 +21,7 @@ const TAN_RULES = [maxLength(64)]
 
 // Confirmation request of the bank (app confirmation or TAN form); its accent line (::before) stays in pages/accounts/accounts-page.css
 const CONFIRM = 'cl-bank-confirm relative flex flex-col gap-[0.375rem] overflow-hidden rounded-md p-[0.875rem_1rem_0.875rem_1.25rem] [background:var(--c-surface-2)] [border:1px_solid_var(--c-border)]'
-const CONFIRM_TITLE = 'cl-bank-confirm-title flex items-center gap-2 text-[0.875rem] text-text [font-weight:600]'
+const CONFIRM_TITLE = 'cl-bank-confirm-title flex items-center gap-2 text-md text-text [font-weight:600]'
 
 /**
  * What a bank synchronisation is doing right now: progress text, the confirmation request of the bank (app confirmation or TAN input)
@@ -41,7 +41,7 @@ export default function SyncProgress({ state, onSubmitTan, onRetry, failedTitle 
 
   return (
     <div className="cl-bank-progress flex flex-col gap-[0.875rem]">
-      <div className="cl-bank-progress-line flex items-start gap-3 text-[0.9rem] text-text" role="status">
+      <div className="cl-bank-progress-line flex items-start gap-3 text-md text-text" role="status">
         <span className="cl-bank-progress-spinner cl-spin mt-[1px] h-[20px] w-[20px] flex-none rounded-[50%]" aria-hidden />
         <ReservedMessage lines={2} reserve={[t('sync.starting'), t('sync.running')]}>{text}</ReservedMessage>
       </div>

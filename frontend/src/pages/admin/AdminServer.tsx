@@ -46,18 +46,18 @@ function RingChart({ pct, label, sub, highlight, level, onEdit }: {
           <circle className="cl-ring-inner" cx="50" cy="50" r="33" />
           <circle className="cl-ring-fill" cx="50" cy="50" r={r} strokeDasharray={circumference} strokeDashoffset={offset} />
         </svg>
-        <span className="cl-ring-value absolute inset-0 flex items-center justify-center text-[1.15rem] [font-weight:600] [line-height:1]">{rounded}%</span>
+        <span className="cl-ring-value absolute inset-0 flex items-center justify-center text-xl [font-weight:600] [line-height:1]">{rounded}%</span>
       </div>
       <div className="cl-ring-text max-w-[160px] text-center">
         <div className="cl-ring-labelrow flex items-center justify-center gap-1">
-          <span className="cl-ring-label text-[0.85rem] text-text wrap-anywhere [font-weight:600]">{label}</span>
+          <span className="cl-ring-label text-sm text-text wrap-anywhere [font-weight:600]">{label}</span>
           {onEdit && (
             <button type="button" onClick={onEdit} aria-label={t('admin.server.configure', { name: label })} className="cl-icon-btn cl-icon-btn--target">
               <Pencil size={13} aria-hidden="true" />
             </button>
           )}
         </div>
-        <div className="cl-ring-sub text-[0.78rem] text-text-2">{sub}</div>
+        <div className="cl-ring-sub text-sm text-text-2">{sub}</div>
       </div>
     </div>
   )
@@ -240,7 +240,7 @@ export default function AdminServer({ resourcesOnly = false }: { resourcesOnly?:
               </div>
             </>
           ) : (
-            <div className="cl-srv-loading text-[0.85rem] text-text-2">{t('admin:server.loadingValues')}</div>
+            <div className="cl-srv-loading text-sm text-text-2">{t('admin:server.loadingValues')}</div>
           )}
         </SectionCard>
 

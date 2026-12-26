@@ -59,7 +59,7 @@ export default function HelpTab() {
     <>
       {showSlot && (
         <section className="cl-set-section min-w-0" aria-labelledby="cl-set-updates-h">
-          <h2 className="cl-set-h m-[0_0_0.625rem] flex items-center gap-[0.6rem] text-[1rem] text-heading [font-weight:600]" id="cl-set-updates-h">
+          <h2 className="cl-set-h m-[0_0_0.625rem] flex items-center gap-[0.6rem] text-lg text-heading [font-weight:600]" id="cl-set-updates-h">
             <Download size={17} aria-hidden="true" /><span>{ta('settings.updates.title')}</span>
           </h2>
           <UpdateSlot />
@@ -89,7 +89,7 @@ export default function HelpTab() {
         </SettingsRow>
         <SettingsRow label={t('about.version')} description={ta('settings.about.versionDesc')}>
           {/* The width of the longest version line ("2026.12.13.0.80 (</>)" plus the channel badge) is reserved, so "Neuigkeiten anzeigen" stays where it is whatever the build */}
-          <VersionLabel badge className="cl-set-version min-w-[18rem] max-w-full flex-wrap text-[1rem] text-text" />
+          <VersionLabel badge className="cl-set-version min-w-[18rem] max-w-full flex-wrap text-lg text-text" />
           <button type="button" className="cl-btn cl-btn-ghost" onClick={() => openWhatsNew()} disabled={!version}>
             <Sparkles size={15} aria-hidden="true" /> {t('about.whatsNew')}
           </button>

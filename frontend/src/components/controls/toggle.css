@@ -24,7 +24,7 @@
 .cl-sw[data-checked="true"] .cl-sw-knob { transform: translateX(18px); color: var(--c-toggle-on); }
 .cl-sw-track:focus-visible { outline: 2px solid var(--c-focus); outline-offset: 2px; }
 .cl-sw[data-disabled] .cl-sw-track { opacity: 0.55; cursor: not-allowed; }
-.cl-sw-label { font-size: 0.875rem; color: var(--c-text); cursor: pointer; }
+.cl-sw-label { font-size: var(--fs-md); color: var(--c-text); cursor: pointer; }
 .cl-sw[data-disabled] .cl-sw-label { color: var(--c-text-3); cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   .cl-sw-track, .cl-sw-knob { transition: none; }

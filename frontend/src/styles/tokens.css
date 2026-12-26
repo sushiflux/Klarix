@@ -62,6 +62,9 @@
   --c-danger-d: #b01c1c;
   --c-on-danger:   #ffffff;       /* text and icon on filled destructive controls */
   --c-danger-text: var(--c-danger);  /* red text and icons on a surface */
+  /* Small tinted buttons in table rows (repeat, menu, "recurring?", dismiss, remove). Opaque: the contrast is the same on every row state */
+  --c-act-primary: #eff2fc;   --c-act-primary-h: #e3e7f9;
+  --c-act-danger:  #fbeded;   --c-act-danger-h:  #f8e0e0;
 
   /* ── Semantic ── */
   --c-income:     #15803d;
@@ -141,6 +144,27 @@
   --r-card:  var(--r-md);
   --accent-w: 3px;          /* width of every thin accent line (selection, notice, active tab); Leicht sets 2px */
 
+  /* ── Type scale: the ONLY font sizes of the app (utilities text-xs … text-4xl, block CSS var(--fs-*)). Nothing readable below 12 px.
+     xs  badges, counters, axis and calendar figures      sm  secondary text, labels, table heads
+     md  running text, inputs, buttons, tables            lg  dialog and section titles
+     xl … 4xl  headings and big figures. "Leicht" only raises md (it is also the font size of the page, base.css). ── */
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-2xl: 20px;
+  --fs-3xl: 24px;
+  --fs-4xl: 30px;
+
+  /* ── Text size setting (html[data-text-size], context/textSizeState.ts) ──
+     --ui-scale enlarges the whole interface through "zoom" on <html> (base.css), so px, rem, icons and lines grow alike. Viewport units
+     do not know the zoom: use --app-h and --app-w (the window in layout pixels) instead of 100vh/100dvh and 100vw, never the units
+     themselves. Breakpoints: "@container app (…)", never "@media (…width…)" (index.css). */
+  --ui-scale: 1;
+  --app-h: calc(100vh / var(--ui-scale));
+  --app-w: calc(100vw / var(--ui-scale));
+
   /* ── Frame dimensions ── */
   --sidebar-w:      256px;
   --sidebar-w-rail: 56px;
@@ -192,6 +216,8 @@
   --c-danger-d: #b91c1c;
   --c-on-danger:   #ffffff;
   --c-danger-text: #f87171;
+  --c-act-primary: #2d3245;   --c-act-primary-h: #313b5c;
+  --c-act-danger:  #423131;   --c-act-danger-h:  #553737;
   /* Hover of the corner tab: lighter than the fill (the darker --c-danger-d would drop to 2.3:1 against the dark card) */
   --cl-tab-hover: #ef4444;
 
@@ -242,16 +268,27 @@
   --s-xl: 0 12px 32px rgba(0,0,0,.60);
 }
 
-/* ═══════════════ FRAME: wider sidebar on large screens ═══════════════ */
+/* ═══════════════ TEXT SIZE (Settings > Appearance) ═══════════════ */
+
+/* Keep in sync with TEXT_SCALE in context/textSizeState.ts (a unit test compares them) */
+html[data-text-size="large"]  { --ui-scale: 1.15; }
+html[data-text-size="xlarge"] { --ui-scale: 1.3; }
+html[data-text-size="huge"]   { --ui-scale: 1.5; }
+@supports (height: 100dvh) {
+  :root { --app-h: calc(100dvh / var(--ui-scale)); }
+}
+
+/* ═══════════════ FRAME: wider sidebar on large screens ═══════════════
+   On body, not on :root: <html> is the container that is asked, and a container cannot match its own query. */
 
 /* XL: 1920 px and wider */
-@media (min-width: 1920px) {
-  :root { --sidebar-w: 280px; }
+@container app (min-width: 1920px) {
+  body { --sidebar-w: 280px; }
 }
 
 /* XXL: 2560 px and wider */
-@media (min-width: 2560px) {
-  :root { --sidebar-w: 300px; }
+@container app (min-width: 2560px) {
+  body { --sidebar-w: 300px; }
 }
 
 /* ═══════════════ BUILDING BLOCKS ═══════════════ */
@@ -319,6 +356,8 @@ html[data-design="leicht"] {
   --c-danger-d: #a30f35;
   --c-on-danger:   #f2f4f8;
   --c-danger-text: var(--c-danger);
+  --c-act-primary: #e3eff5;   --c-act-primary-h: #d2e4ee;
+  --c-act-danger:  #f9eaed;   --c-act-danger-h:  #f5d9e0;
 
   /* ── Semantic ── */
   --c-income:     #047857;
@@ -384,6 +423,7 @@ html[data-design="leicht"] {
   --r-card:  10px;
 
   /* ── Sizes ── */
+  --fs-md: 15px;
   --ctl-h: 44px;          /* buttons, inputs, segments */
   --accent-w: 2px;        /* thin accent line */
 
@@ -433,6 +473,8 @@ html[data-design="leicht"] [data-theme="dark"] {
   --c-danger-d:    #f43f5e;
   --c-on-danger:   #ffffff;
   --c-danger-text: #fda4af;
+  --c-act-primary: #2a3e58;   --c-act-primary-h: #334e69;
+  --c-act-danger:  #3b384e;   --c-act-danger-h:  #4f4358;
   --cl-tab-hover:  var(--c-danger-d);
   /* A filled destructive button keeps its fill on hover (white label 4.70:1; the lighter hover would only give 3.67:1) and shows a light
      ring as the hover cue (--c-danger-text on the card 7.75:1). Other themes: darker fill, no ring (see components/controls/buttons.css). */

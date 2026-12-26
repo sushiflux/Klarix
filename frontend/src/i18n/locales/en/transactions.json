@@ -21,8 +21,8 @@
     "nextMonth": "Next month",
     "pin": "Pin calendar",
     "unpin": "Unpin calendar",
-    "expand": "Expand calendar",
-    "collapse": "Collapse calendar",
+    "expand": "Show calendar",
+    "collapse": "Hide calendar",
     "income": "Income",
     "expense": "Expenses",
     "difference": "Difference",
@@ -170,7 +170,7 @@
     },
     "calendar": {
       "title": "Recurring transactions",
-      "body": "The calendar shows when salary, rent and subscriptions fall due each month. Click a day to see its entries and remove one."
+      "body": "“Show calendar” unfolds the calendar: it shows when salary, rent and subscriptions fall due each month. Click a day to see its entries and remove one."
     },
     "filters": {
       "title": "Search and filter",

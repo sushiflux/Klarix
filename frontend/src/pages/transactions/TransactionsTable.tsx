@@ -3,15 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { CreditCard, Info, MoreHorizontal, Repeat2, X } from 'lucide-react'
 import CategorySelect from '../../components/shared/CategorySelect'
 import Tip from '../../components/Layout/Tip'
+import { layoutRect, layoutViewport, uiScale } from '../../lib/layoutPx'
 import { formatDate } from '../../i18n/format'
 import TransactionDetailRow from './TransactionDetailRow'
-import { TX_ACT, TX_AMOUNT_EXPENSE, TX_AMOUNT_INCOME, TX_CHECK } from './classes'
+import { TX_ACT_DANGER, TX_ACT_PRIMARY, TX_AMOUNT_EXPENSE, TX_AMOUNT_INCOME, TX_CHECK } from './classes'
 import { dayKey, dayLabel, findSuggestionForTx, money, signed, type Cat, type Suggestion, type Tx } from './shared'
 
 // Day total in the divider row (the cell itself, with its narrow-screen and "Leicht" rules, stays in transactions-table.css and transactions-page.css)
-const DAY_TOTAL_INCOME = 'cl-tx-day-total income text-[0.72rem] normal-case text-income [font-weight:600] [letter-spacing:normal]'
-const DAY_TOTAL_EXPENSE = 'cl-tx-day-total expense text-[0.72rem] normal-case text-expense [font-weight:600] [letter-spacing:normal]'
-const MENU_ITEM = 'cl-context-menu-item flex cursor-pointer items-center gap-[0.6rem] rounded-sm p-[0.55rem_0.7rem] text-left text-[0.85rem] text-text-2 [background:transparent] [border:none] [transition:background_0.1s_ease] hover:text-text hover:[background:var(--c-surface-2)]'
+const DAY_TOTAL_INCOME = 'cl-tx-day-total income text-sm normal-case text-income [font-weight:600] [letter-spacing:normal]'
+const DAY_TOTAL_EXPENSE = 'cl-tx-day-total expense text-sm normal-case text-expense [font-weight:600] [letter-spacing:normal]'
+const MENU_ITEM = 'cl-context-menu-item flex cursor-pointer items-center gap-[0.6rem] rounded-sm p-[0.55rem_0.7rem] text-left text-md text-text-2 [font-family:inherit] [background:transparent] [border:none] [transition:background_0.1s_ease] hover:text-text hover:[background:var(--c-surface-2)]'
 
 interface Props {
   rows: Tx[]
@@ -48,7 +49,8 @@ export default function TransactionsTable(props: Props) {
 
   const openMenu = (tx: Tx, x: number, y: number) => {
     openerRef.current = document.activeElement as HTMLElement | null
-    setMenu({ tx, x: Math.max(8, Math.min(x, window.innerWidth - MENU_W - 8)), y: Math.max(8, Math.min(y, window.innerHeight - MENU_H - 8)) })
+    const view = layoutViewport()
+    setMenu({ tx, x: Math.max(8, Math.min(x, view.width - MENU_W - 8)), y: Math.max(8, Math.min(y, view.height - MENU_H - 8)) })
   }
   const closeMenu = (restoreFocus = true) => {
     setMenu(null)
@@ -75,7 +77,7 @@ export default function TransactionsTable(props: Props) {
             <col className="cl-tx-col-cat w-56" />
             <col className="cl-tx-col-type w-26 to-1599:w-0" />
             <col className="cl-tx-col-amt w-32" />
-            <col className="cl-tx-col-act w-56" />
+            <col className="cl-tx-col-act w-70" />
           </colgroup>
           <thead>
             <tr>
@@ -116,7 +118,7 @@ export default function TransactionsTable(props: Props) {
                   )}
                   <tr
                     className={rowClass}
-                    onContextMenu={(e) => { e.preventDefault(); openMenu(tx, e.clientX, e.clientY) }}
+                    onContextMenu={(e) => { e.preventDefault(); openMenu(tx, e.clientX / uiScale(), e.clientY / uiScale()) }}
                     onClick={() => props.onToggleExpand(tx.id)}
                   >
                     <td className="cl-tx-c-sel" onClick={(e) => e.stopPropagation()}>
@@ -136,7 +138,7 @@ export default function TransactionsTable(props: Props) {
                             : <span className="cl-badge-pending">{t('pending.booked')}</span>
                         )}
                       </div>
-                      {tx.notes && <div className="cl-tx-notes text-[0.78rem] text-text-3 wrap-anywhere">{tx.notes}</div>}
+                      {tx.notes && <div className="cl-tx-notes text-sm text-text-3 wrap-anywhere">{tx.notes}</div>}
                     </td>
                     <td className="cl-tx-c-cat" onClick={(e) => e.stopPropagation()}>
                       {inlineCatId === tx.id ? (
@@ -164,7 +166,7 @@ export default function TransactionsTable(props: Props) {
                           {tx.suggestedCategoryId != null && (
                             <button
                               type="button"
-                              className="cl-cat-suggestion inline-flex cursor-pointer items-center gap-[0.35rem] rounded-sm p-[0.15rem_0.5rem] text-[0.72rem] whitespace-nowrap text-text-3 italic [background:transparent] [border:1px_dashed_var(--c-border)] [transition:border-color_0.15s_ease,color_0.15s_ease] hover:text-primary-text hover:[border-color:var(--c-primary)]"
+                              className="cl-cat-suggestion inline-flex cursor-pointer items-center gap-[0.35rem] rounded-sm p-[0.15rem_0.5rem] text-sm whitespace-nowrap text-text-3 italic [font-family:inherit] [background:transparent] [border:1px_dashed_var(--c-border)] [transition:border-color_0.15s_ease,color_0.15s_ease] hover:text-primary-text hover:[border-color:var(--c-primary)]"
                               aria-label={t('table.acceptSuggestion', { category: tx.suggestedCategoryName ?? '', name: tx.description })}
                               onClick={() => props.onCategoryChange(tx, tx.suggestedCategoryId!)}
                             >
@@ -180,12 +182,12 @@ export default function TransactionsTable(props: Props) {
                       <span className={tx.type === 'Income' ? TX_AMOUNT_INCOME : TX_AMOUNT_EXPENSE}>{signed(tx.type, tx.amount)}</span>
                     </td>
                     <td className="cl-tx-c-act cl-num" onClick={(e) => e.stopPropagation()} data-hint={hintCell ? 'rowActions' : undefined}>
-                      <div className="cl-tx-actions inline-flex items-center justify-end gap-1">
+                      <div className="cl-tx-actions inline-flex items-center justify-end gap-1.5">
                         {suggestion ? (
                           <>
                             <button
                               type="button"
-                              className="cl-recurring-suggest-badge relative inline-flex min-h-[32px] cursor-pointer items-center gap-[0.3rem] rounded-badge p-[0.3rem_0.6rem] text-[0.75rem] whitespace-nowrap text-primary-text [background:color-mix(in_srgb,var(--c-primary)_10%,transparent)] [border:1px_solid_color-mix(in_srgb,var(--c-primary)_35%,transparent)] [font-weight:600] [transition:background_0.15s_ease] hover:[background:color-mix(in_srgb,var(--c-primary)_18%,transparent)] disabled:cursor-default disabled:[opacity:0.5]"
+                              className="cl-recurring-suggest-badge relative inline-flex min-h-[32px] cursor-pointer items-center gap-[0.3rem] rounded-badge p-[0.3rem_0.6rem] text-sm whitespace-nowrap text-primary-text [font-family:inherit] [background:var(--c-act-primary)] [border:none] [font-weight:600] [transition:background_0.15s_ease] not-disabled:hover:[background:var(--c-act-primary-h)] disabled:cursor-default disabled:[opacity:0.5]"
                               aria-label={t('table.recurringSuggestLabel', { name: tx.description, count: suggestion.occurrences })}
                               onClick={() => props.onOpenSuggestion(suggestion)}
                               disabled={suggestionWorking === suggestion.pattern}
@@ -196,7 +198,7 @@ export default function TransactionsTable(props: Props) {
                             <Tip label={t('table.dismissSuggestion', { name: tx.description })} side="top">
                               <button
                                 type="button"
-                                className={TX_ACT}
+                                className={TX_ACT_DANGER}
                                 aria-label={t('table.dismissSuggestion', { name: tx.description })}
                                 onClick={() => props.onDismissSuggestion(suggestion)}
                                 disabled={suggestionWorking === suggestion.pattern}
@@ -209,7 +211,7 @@ export default function TransactionsTable(props: Props) {
                           <Tip label={t('table.markRecurring', { name: tx.description })} side="top">
                             <button
                               type="button"
-                              className={TX_ACT}
+                              className={TX_ACT_PRIMARY}
                               aria-label={t('table.markRecurring', { name: tx.description })}
                               onClick={() => { if (recurringBusyId !== tx.id) props.onMarkRecurring(tx) }}
                               disabled={recurringBusyId === tx.id}
@@ -221,12 +223,12 @@ export default function TransactionsTable(props: Props) {
                         <Tip label={t('table.moreActions', { name: tx.description })} side="top">
                           <button
                             type="button"
-                            className={TX_ACT}
+                            className={TX_ACT_PRIMARY}
                             aria-label={t('table.moreActions', { name: tx.description })}
                             aria-haspopup="menu"
                             aria-expanded={menu?.tx.id === tx.id}
                             onClick={(e) => {
-                              const r = e.currentTarget.getBoundingClientRect()
+                              const r = layoutRect(e.currentTarget)
                               openMenu(tx, r.right - MENU_W, r.bottom + 4)
                             }}
                           >

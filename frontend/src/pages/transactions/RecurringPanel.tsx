@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, List, Pin, Trash2 } from 'lucide-react'
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, List, Pin, Trash2 } from 'lucide-react'
 import Segmented from '../../components/controls/Segmented'
 import Toggle from '../../components/controls/Toggle'
 import Tip from '../../components/Layout/Tip'
@@ -60,41 +60,55 @@ export default function RecurringPanel({ recurring, loading, view, onViewChange,
   const diff = income - expense
 
   const pinLabel = pinned ? t('recurring.unpin') : t('recurring.pin')
-  const foldLabel = open ? t('recurring.collapse') : t('recurring.expand')
+
+  // A click on the head of the card (month, totals and the room around them) folds it as well; its own controls keep their click, and
+  // selecting an amount to copy it is no click. The keyboard uses the button. A pinned calendar stays open, as before.
+  const toggle = () => setExpanded((e) => !e)
+  const onHeadClick = (e: MouseEvent<HTMLDivElement>) => {
+    if (pinned || (e.target as Element).closest('button, a, input') || window.getSelection()?.toString()) return
+    toggle()
+  }
 
   return (
     <section className="cl-card cl-rec-card mb-6 overflow-hidden" aria-label={t('recurring.sectionLabel')} data-hint="calendar">
-      <div className="cl-cal-header flex items-center justify-between gap-2 p-[0.5rem_1.25rem] [border-bottom:1px_solid_var(--c-border-l)] to-760:p-2">
-        <div className={CAL_NAV}>
-          <Tip label={t('recurring.prevMonth')}>
-            <button type="button" className={TX_ACT} aria-label={t('recurring.prevMonth')} onClick={() => onMonthStep(-1)}><ChevronLeft size={16} aria-hidden /></button>
-          </Tip>
-          <span className="cl-cal-month-label min-w-34 text-center text-[1rem] text-text [font-weight:600] to-760:min-w-0" aria-live="polite">{monthName(month)} {year}</span>
-          <Tip label={t('recurring.nextMonth')}>
-            <button type="button" className={TX_ACT} aria-label={t('recurring.nextMonth')} onClick={() => onMonthStep(1)}><ChevronRight size={16} aria-hidden /></button>
-          </Tip>
-        </div>
-        <div className={CAL_NAV}>
-          <Tip label={pinLabel}>
-            <button type="button" className={pinned ? TX_ACT_ON : TX_ACT} aria-label={pinLabel} aria-pressed={pinned} onClick={togglePin}><Pin size={15} aria-hidden /></button>
-          </Tip>
-          {!pinned && (
-            <Tip label={foldLabel}>
-              <button type="button" className={TX_ACT} aria-label={foldLabel} aria-expanded={open} onClick={() => setExpanded((e) => !e)}>
-                {open ? <ChevronUp size={15} aria-hidden /> : <ChevronDown size={15} aria-hidden />}
-              </button>
+      <div className={pinned ? 'cl-cal-head' : 'cl-cal-head cursor-pointer'} onClick={onHeadClick}>
+        <div className="cl-cal-header flex flex-wrap items-center justify-between gap-2 p-[0.5rem_1.25rem] [border-bottom:1px_solid_var(--c-border-l)] to-760:p-2">
+          <div className={CAL_NAV}>
+            <Tip label={t('recurring.prevMonth')}>
+              <button type="button" className={TX_ACT} aria-label={t('recurring.prevMonth')} onClick={() => onMonthStep(-1)}><ChevronLeft size={16} aria-hidden /></button>
             </Tip>
-          )}
+            <span className="cl-cal-month-label min-w-34 text-center text-lg text-text [font-weight:600] to-760:min-w-0" aria-live="polite">{monthName(month)} {year}</span>
+            <Tip label={t('recurring.nextMonth')}>
+              <button type="button" className={TX_ACT} aria-label={t('recurring.nextMonth')} onClick={() => onMonthStep(1)}><ChevronRight size={16} aria-hidden /></button>
+            </Tip>
+          </div>
+          {/* Where the row is too narrow, button and pin take a line of their own below the month */}
+          <div className="cl-cal-tools ml-auto flex items-center gap-2 to-520:w-full">
+            {!pinned && (
+              <button type="button" className="cl-btn cl-btn-soft cl-cal-fold min-h-(--target) to-520:flex-auto" aria-expanded={open} onClick={toggle}>
+                <CalendarDays size={18} aria-hidden className="cl-cal-fold-icon" />
+                {/* Both labels share one grid cell, so the button keeps its width */}
+                <span className="grid">
+                  <span className={open ? '[grid-area:1/1] [visibility:hidden]' : '[grid-area:1/1]'}>{t('recurring.expand')}</span>
+                  <span className={open ? '[grid-area:1/1]' : '[grid-area:1/1] [visibility:hidden]'}>{t('recurring.collapse')}</span>
+                </span>
+                <ChevronDown size={18} aria-hidden className={'cl-cal-fold-chevron [transition:transform_0.18s_ease] motion-reduce:[transition:none]' + (open ? ' [transform:rotate(180deg)]' : '')} />
+              </button>
+            )}
+            <Tip label={pinLabel}>
+              <button type="button" className={pinned ? TX_ACT_ON : TX_ACT} aria-label={pinLabel} aria-pressed={pinned} onClick={togglePin}><Pin size={15} aria-hidden /></button>
+            </Tip>
+          </div>
         </div>
-      </div>
 
-      <div className="cl-cal-summary-bar flex items-center justify-between gap-4 p-[0.75rem_1.25rem] [background:var(--c-surface-2)] [border-bottom:1px_solid_var(--c-border-l)] to-760:pr-3 to-760:pl-3">
-        <div className="cl-cal-summary-text flex flex-wrap items-center gap-[0.875rem] text-[0.875rem]">
-          <span className={SUM_INCOME}>{t('recurring.income')} <strong>+{money(income)}</strong></span>
-          <span className={SUMMARY_SEP} aria-hidden>·</span>
-          <span className={SUM_EXPENSE}>{t('recurring.expense')} <strong>−{money(expense)}</strong></span>
-          <span className={SUMMARY_SEP} aria-hidden>·</span>
-          <span className={diff >= 0 ? SUM_INCOME : SUM_EXPENSE}>{t('recurring.difference')} <strong>{diff >= 0 ? '+' : '−'}{money(Math.abs(diff))}</strong></span>
+        <div className="cl-cal-summary-bar flex items-center justify-between gap-4 p-[0.75rem_1.25rem] [background:var(--c-surface-2)] [border-bottom:1px_solid_var(--c-border-l)] to-760:pr-3 to-760:pl-3">
+          <div className="cl-cal-summary-text flex flex-wrap items-center gap-[0.875rem] text-md">
+            <span className={SUM_INCOME}>{t('recurring.income')} <strong>+{money(income)}</strong></span>
+            <span className={SUMMARY_SEP} aria-hidden>·</span>
+            <span className={SUM_EXPENSE}>{t('recurring.expense')} <strong>−{money(expense)}</strong></span>
+            <span className={SUMMARY_SEP} aria-hidden>·</span>
+            <span className={diff >= 0 ? SUM_INCOME : SUM_EXPENSE}>{t('recurring.difference')} <strong>{diff >= 0 ? '+' : '−'}{money(Math.abs(diff))}</strong></span>
+          </div>
         </div>
       </div>
 

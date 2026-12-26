@@ -9,8 +9,8 @@ import { TX_ACT, TX_CHECK } from './classes'
 // The bar keeps its height whether something is selected or not; selected, it turns into the primary tint
 const BULK = 'cl-tx-bulk flex min-h-16 flex-wrap items-center gap-3 rounded-sm p-[0.625rem_1rem] mb-3 [background:var(--c-surface)] [border:1px_solid_var(--c-border)]'
 const BULK_ACTIVE = 'cl-tx-bulk cl-tx-bulk--active flex min-h-16 flex-wrap items-center gap-3 rounded-sm p-[0.625rem_1rem] mb-3 [background:var(--c-primary-l)] [border:1px_solid_var(--c-primary)]'
-const COUNT = 'cl-bulk-count flex-none text-[0.875rem] [font-weight:600] text-text-2'
-const COUNT_ACTIVE = 'cl-bulk-count flex-none text-[0.875rem] [font-weight:600] text-text'
+const COUNT = 'cl-bulk-count flex-none text-md [font-weight:600] text-text-2'
+const COUNT_ACTIVE = 'cl-bulk-count flex-none text-md [font-weight:600] text-text'
 
 interface Props {
   shownCount: number

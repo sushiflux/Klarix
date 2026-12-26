@@ -12,13 +12,13 @@ import { useNow } from './goals/clock'
 import DesktopFrameStrip from '../desktop/DesktopFrameStrip'
 
 // Class strings used more than once (the page shell is shared by the loading state; the three units and the two dots repeat)
-const PAGE = 'cl-cd flex min-h-[100vh] flex-col gap-6 p-[2.5rem_1.5rem_2rem] [background:var(--c-bg)]'
+const PAGE = 'cl-cd flex min-h-[var(--app-h)] flex-col gap-6 p-[2.5rem_1.5rem_2rem] [background:var(--c-bg)]'
 const HEAD = 'cl-cd-head flex flex-col items-center gap-3 text-center'
 const UNIT = 'cl-cd-unit min-w-[72px] text-center'
-const UNIT_VALUE = 'cl-cd-unit-value text-[2.2rem] text-heading [font-variant-numeric:tabular-nums] [font-weight:600] [letter-spacing:-0.03em] [line-height:1]'
-const UNIT_LABEL = 'cl-cd-unit-label mt-[0.3rem] text-[0.7rem] text-text-3 uppercase [letter-spacing:0.1em]'
-const DOT = 'cl-cd-dot self-center text-[1.5rem] text-text-4'
-const NOTE_TEXT = 'cl-cd-note-text text-[0.95rem] text-text-2 wrap-anywhere whitespace-pre-wrap [line-height:1.6]'
+const UNIT_VALUE = 'cl-cd-unit-value text-4xl text-heading [font-variant-numeric:tabular-nums] [font-weight:600] [letter-spacing:-0.03em] [line-height:1]'
+const UNIT_LABEL = 'cl-cd-unit-label mt-[0.3rem] text-sm text-text-3 uppercase [letter-spacing:0.1em]'
+const DOT = 'cl-cd-dot self-center text-3xl text-text-4'
+const NOTE_TEXT = 'cl-cd-note-text text-md text-text-2 wrap-anywhere whitespace-pre-wrap [line-height:1.6]'
 
 const SCREEN_HINTS: ScreenHints = {
   screen: 'countdown',
@@ -86,8 +86,8 @@ function CountdownCard({ item }: { item: CountdownItem }) {
   return (
     <>
       <div className={HEAD}>
-        {item.title && <h1 className="cl-cd-title m-0 text-[1.5rem] text-heading wrap-anywhere [font-weight:600] [letter-spacing:-0.02em]">{item.title}</h1>}
-        <div className="cl-cd-sub text-[0.875rem] text-text-3">
+        {item.title && <h1 className="cl-cd-title m-0 text-3xl text-heading wrap-anywhere [font-weight:600] [letter-spacing:-0.02em]">{item.title}</h1>}
+        <div className="cl-cd-sub text-md text-text-3">
           {d.past ? t('since') : t('until')}{' '}
           <strong className="text-text-2 [font-weight:600]">{formatDate(target, { day: '2-digit', month: 'long', year: 'numeric' })}</strong>
           {item.time && <> {t('atTime', { time: item.time })}</>}
@@ -112,21 +112,21 @@ function CountdownCard({ item }: { item: CountdownItem }) {
               <div className={UNIT_LABEL}>{t('unit.day', { count: d.days })}</div>
             </div>
           </div>
-          <div className="cl-cd-caption text-[0.8rem] text-text-3">{d.past ? t('ago') : t('togo')}</div>
+          <div className="cl-cd-caption text-sm text-text-3">{d.past ? t('ago') : t('togo')}</div>
         </div>
 
         <div className="cl-card cl-cd-details p-[1.25rem_1.5rem]" data-hint="countdown-details">
           {rows.map(r => (
             <div className="cl-cd-row flex flex-wrap items-baseline justify-between gap-x-4 p-[0.5rem_0] [border-bottom:1px_solid_var(--c-border-l)] last:[border-bottom:none]" key={r.key}>
-              <span className="cl-cd-row-label text-[0.8rem] text-text-3">{t(`rows.${r.key}.label`)}</span>
-              <span className="cl-cd-row-value text-[1rem] text-text wrap-anywhere [font-variant-numeric:tabular-nums] [font-weight:600]">{formatNumber(r.total)} {t(`rows.${r.key}.unit`, { count: r.total })}</span>
+              <span className="cl-cd-row-label text-sm text-text-3">{t(`rows.${r.key}.label`)}</span>
+              <span className="cl-cd-row-value text-lg text-text wrap-anywhere [font-variant-numeric:tabular-nums] [font-weight:600]">{formatNumber(r.total)} {t(`rows.${r.key}.unit`, { count: r.total })}</span>
             </div>
           ))}
         </div>
 
         {item.note && (
           <div className="cl-card cl-cd-note cl-cd-wide col-[1/-1] p-[1.25rem_1.5rem]">
-            <div className="cl-cd-note-label mb-2 text-[0.72rem] text-text-3 uppercase [letter-spacing:0.08em]">{t('note')}</div>
+            <div className="cl-cd-note-label mb-2 text-sm text-text-3 uppercase [letter-spacing:0.08em]">{t('note')}</div>
             <div className={NOTE_TEXT}>{item.note}</div>
           </div>
         )}

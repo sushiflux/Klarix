@@ -20,12 +20,12 @@
   position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
   min-height: var(--target); padding: 0 1rem;
   background: transparent; border: none; border-radius: 0; color: var(--c-text-2);
-  font: inherit; font-size: 0.875rem; font-weight: 500; white-space: nowrap; cursor: pointer;
+  font: inherit; font-size: var(--fs-md); font-weight: 500; white-space: nowrap; cursor: pointer;
   transition: background 0.15s, color 0.15s;
   @variant leicht { min-height: var(--ctl-h); font-weight: 500; color: var(--c-text-3); padding: 0 0.875rem; }
 }
 .cl-seg[data-size="sm"] .cl-seg-item {
-  min-height: 40px; padding: 0 0.75rem; font-size: 0.8rem;
+  min-height: 40px; padding: 0 0.75rem; font-size: var(--fs-sm);
   @variant leicht { min-height: 40px; }
 }
 .cl-seg-item + .cl-seg-item { border-left: 1px solid var(--c-border); }

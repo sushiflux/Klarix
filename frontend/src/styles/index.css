@@ -220,6 +220,14 @@
   --shadow-md: var(--s-md);
   --shadow-lg: var(--s-lg);
   --shadow-xl: var(--s-xl);
+  --text-xs: var(--fs-xs);
+  --text-sm: var(--fs-sm);
+  --text-md: var(--fs-md);
+  --text-lg: var(--fs-lg);
+  --text-xl: var(--fs-xl);
+  --text-2xl: var(--fs-2xl);
+  --text-3xl: var(--fs-3xl);
+  --text-4xl: var(--fs-4xl);
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -242,21 +250,22 @@
 @custom-variant nav-hover (&:is(.cl-nav-item:hover *));
 @custom-variant nav-active (&:is(.cl-nav-item.active *));
 
-/* Breakpoints: exact copies of the queries in use. Tailwind's max-* is strict "<", these are "<=" like the existing CSS, so never
+/* Breakpoints: they ask the container "app" (<html>, base.css), not the window. Its width is the window divided by the text size setting,
+   so the narrow layout starts by the room there really is. JavaScript asks the same through layoutViewport() (lib/layoutPx.ts). Tailwind's max-* is strict "<", these are "<=" like the existing CSS, so never
    use max-* or max-[…]. Registered from wide to narrow so that the narrower query comes later and wins at equal specificity. */
-@custom-variant to-1600 (@media (max-width: 1600px));
-@custom-variant to-1599 (@media (max-width: 1599px));
-@custom-variant to-1319 (@media (max-width: 1319px));
-@custom-variant to-1000 (@media (max-width: 1000px));
-@custom-variant to-900 (@media (max-width: 900px));
-@custom-variant to-760 (@media (max-width: 760px));
-@custom-variant to-720 (@media (max-width: 720px));
-@custom-variant to-700 (@media (max-width: 700px));
-@custom-variant to-640 (@media (max-width: 640px));
-@custom-variant to-600 (@media (max-width: 600px));
-@custom-variant to-560 (@media (max-width: 560px));
-@custom-variant to-520 (@media (max-width: 520px));
-@custom-variant to-420 (@media (max-width: 420px));
-@custom-variant from-900 (@media (min-width: 900px));
-@custom-variant from-1920 (@media (min-width: 1920px));
-@custom-variant from-2560 (@media (min-width: 2560px));
+@custom-variant to-1600 (@container app (max-width: 1600px));
+@custom-variant to-1599 (@container app (max-width: 1599px));
+@custom-variant to-1319 (@container app (max-width: 1319px));
+@custom-variant to-1000 (@container app (max-width: 1000px));
+@custom-variant to-900 (@container app (max-width: 900px));
+@custom-variant to-760 (@container app (max-width: 760px));
+@custom-variant to-720 (@container app (max-width: 720px));
+@custom-variant to-700 (@container app (max-width: 700px));
+@custom-variant to-640 (@container app (max-width: 640px));
+@custom-variant to-600 (@container app (max-width: 600px));
+@custom-variant to-560 (@container app (max-width: 560px));
+@custom-variant to-520 (@container app (max-width: 520px));
+@custom-variant to-420 (@container app (max-width: 420px));
+@custom-variant from-900 (@container app (min-width: 900px));
+@custom-variant from-1920 (@container app (min-width: 1920px));
+@custom-variant from-2560 (@container app (min-width: 2560px));

@@ -1,12 +1,13 @@
-/* Dashboard: the page-scoped rest that stays CSS. The page layout (KPI grid with its breakpoints, main grid, analytics card,
-   sections, chart rows, legend and bar rows, transaction lists, dialogs, empty state) is written as utilities in pages/Dashboard.tsx,
+/* Dashboard: the page-scoped rest that stays CSS. The page layout (KPI grid with its breakpoints, period row,
+   card heads, legend rows, transaction lists, dialogs, empty state) is written as utilities in pages/Dashboard.tsx,
    pages/dashboard/*.tsx and components/charts/EChart.tsx; the stat card is a building block (components/shared/stat-card.css).
    The classes there stay as hooks; a new rule here that targets one of them for a property its utilities set has no effect.
    What stays here, and why:
+   - the main grid with its areas and the inside of the category card: they depend on two kinds of condition (window and card width);
    - transitions (the softened refresh, the legend bar, the category bar fill) and the reduced-motion switch for them;
    - pseudo-elements: the legend row's colour line and bar, the empty state's accent line, the balance slot's ghost (attr());
    - element-scoped variables (--row-color, --row-bar defaults of the legend row);
-   - overrides of building blocks in the page's context (card title and subtitle, the period bar's wrapper, the date field);
+   - overrides of building blocks in the page's context (card titles, the period bar's wrapper, the date field);
    - the empty state's padding: in design "Leicht" html[data-design=leicht] .cl-card-pad (0,2,1) wins over it; as a utility it
      would beat that rule and change the Leicht card;
    - the entrance animation (keyframes, staggered by :nth-child under .cl-dashboard--animated). */
@@ -16,12 +17,86 @@
 
 /* The account bar (cl-dash-accounts, cl-dash-dot) lives in components/shared/account-selector.css, shared with Transactions and Budget */
 
-/* ═══════════════ MAIN GRID ═══════════════ */
+/* ═══════════════ PERIOD ROW AND MAIN GRID ═══════════════ */
 
-.cl-dash-analytics-head .cl-card-title { margin-bottom: 0; }
-/* The period bar may shrink to the card width, so the shared bar can fall back to its vertical list instead of overflowing */
+.cl-dash-analytics-head .cl-card-title, .cl-dash-section-head .cl-card-title { margin-bottom: 0; }
+/* The period bar may shrink to the width of its row, so the shared bar can fall back to its vertical list instead of overflowing */
 .cl-dash-analytics-head > [data-hint], .cl-dash-section-head > .cl-seg-wrap { min-width: 0; max-width: 100%; }
-.cl-dash-section-head .cl-card-subtitle { margin-bottom: 0; }
+
+/* Two columns: the trend over the recent transactions on the left, the categories over the full height on the right. The left column
+   sets the height; the category card takes it over (its content is laid over the card) and scrolls inside, so the page never grows
+   with the number of categories. The areas live here and not in the markup because the stacked layout has two conditions. */
+.cl-dashboard-main {
+  flex: 1 1 auto; display: grid; gap: 1rem; min-width: 0;
+  grid-template: "trend cats" minmax(22rem, 1fr) "recent cats" auto / minmax(0, 1fr) minmax(0, 1.25fr);
+}
+.cl-dash-trend { grid-area: trend; container: trend / inline-size; }
+.cl-dash-legend { flex: 0 1 300px; }
+@container trend (max-width: 600px) {
+  .cl-dash-chart-row { flex-direction: column; }
+  .cl-dash-legend { flex: none; }
+}
+.cl-dash-recent { grid-area: recent; }
+.cl-dash-cats { grid-area: cats; position: relative; }
+.cl-dash-cats-inner {
+  position: absolute; inset: 1.5rem; display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  container: cats / inline-size;
+  @variant leicht { inset: 1.25rem; }
+}
+
+/* ═══════════════ CATEGORY CARD ═══════════════ */
+
+/* The complete list; the overlay scrollbar appears only when it does not fit */
+.cl-dash-cats-list { flex: 1 1 auto; min-height: 0; min-width: 0; overflow-y: auto; }
+
+/* Donut and rose: the chart above the legend, beside it where the card is wide */
+.cl-dash-cats-pie { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 1rem; }
+.cl-dash-cats-pie > .cl-chart { flex: 0 0 clamp(13.75rem, 38%, 24rem); min-height: 0; }
+/* A short legend leaves the height to the chart */
+.cl-dash-cats-pie[data-few] > .cl-chart { flex: 1 1 auto; max-height: 34rem; }
+.cl-dash-cats-pie[data-few] > .cl-dash-cats-list { flex: 0 1 auto; }
+@container cats (min-width: 760px) {
+  .cl-dash-cats-pie { flex-direction: row; gap: 2rem; }
+  .cl-dash-cats-pie > .cl-chart, .cl-dash-cats-pie[data-few] > .cl-chart { flex: 0 0 clamp(18rem, 36%, 40rem); max-height: none; }
+  .cl-dash-cats-pie > .cl-dash-cats-list, .cl-dash-cats-pie[data-few] > .cl-dash-cats-list { flex: 1 1 0; display: flex; }
+  /* Centred next to the chart as long as it fits; "safe" never cuts the top of a list that scrolls */
+  .cl-dash-cats-pie .cl-legend-table { flex: 1 1 auto; align-content: safe center; }
+}
+
+/* As many columns as fit, at most --cols (set from the number of entries) */
+.cl-legend-table, .cl-catbar-chart {
+  --col-min: 18.75rem; --col-gap: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--col-min), (100% - (var(--cols, 1) - 1) * var(--col-gap)) / var(--cols, 1))), 1fr));
+}
+.cl-catbar-chart {
+  --col-min: 30rem; --col-gap: 2.5rem;
+  column-gap: var(--col-gap);
+  /* Few bars fill the card like a chart does (up to 7rem each), many keep their compact rows */
+  height: calc(var(--rows) * 7rem); max-height: 100%; min-height: min-content;
+}
+
+/* ═══════════════ STACKED: trend, categories, recent transactions ═══════════════
+   Narrow layouts, and upright monitors: two columns would be narrow and very tall there, one column shows everything at once.
+   The cards take their natural height; a very long list still scrolls inside its card. */
+
+@container app (max-width: 1000px) {
+  .cl-dashboard-main { flex: none; grid-template: "trend" minmax(22rem, auto) "cats" auto "recent" auto / minmax(0, 1fr); }
+  .cl-dash-cats-inner { position: static; }
+  .cl-dash-cats-list { max-height: calc(var(--app-h) * 0.75); }
+  .cl-dash-cats-pie > .cl-chart, .cl-dash-cats-pie[data-few] > .cl-chart { min-height: 17rem; }
+  .cl-catbar-chart { height: auto; max-height: none; }
+}
+@media (orientation: portrait) {
+  @container app (min-width: 1001px) and (max-width: 1800px) {
+    /* A tall window shares its spare height between the two charts */
+    .cl-dashboard-main { grid-template: "trend" minmax(22rem, 1fr) "cats" minmax(auto, 1.5fr) "recent" auto / minmax(0, 1fr); }
+    .cl-dash-cats-inner { position: static; flex: 1 1 auto; }
+    .cl-dash-cats-list { max-height: calc(var(--app-h) * 0.75); }
+    .cl-dash-cats-pie > .cl-chart { min-height: 22rem; }
+    .cl-catbar-chart { height: auto; max-height: none; }
+  }
+}
 
 /* ═══════════════ LEGEND TABLE (next to donut and rose) ═══════════════ */
 
@@ -39,11 +114,20 @@
 
 /* ═══════════════ CATEGORY BARS (plain HTML) ═══════════════ */
 
+/* Fixed width for the figures, so that bars in neighbouring columns share one scale. The rows are not controls, so they may be
+   lower than the 48 px target and more of them fit without scrolling */
+.cl-catbar-row { display: grid; grid-template-columns: minmax(8.5rem, 0.45fr) minmax(0, 1fr) minmax(9.75rem, max-content); align-items: center; column-gap: 1rem; min-height: 2.75rem; }
+.cl-catbar-track { height: 36%; min-height: 16px; max-height: 36px; }
+.cl-catbar-share { min-width: 3.5rem; }
+@container cats (max-width: 460px) {
+  .cl-catbar-row { grid-template-columns: minmax(0, 1fr) auto; align-content: center; row-gap: 0.25rem; padding-block: 0.375rem; }
+  .cl-catbar-track { grid-column: 1 / -1; grid-row: 2; height: 14px; }
+}
 .cl-catbar-fill { transition: width 0.4s ease; }
 
 /* ═══════════════ TRANSACTION LISTS ═══════════════ */
 
-.cl-dash-recent .cl-card-title { flex: none; margin-bottom: 0.75rem; }
+.cl-dash-recent .cl-card-title { flex: none; margin-bottom: 0.25rem; }
 
 /* ═══════════════ DIALOGS ═══════════════ */
 
@@ -71,6 +155,7 @@
 .cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(5) { animation-delay: 0.16s; }
 .cl-dashboard--animated .cl-dashboard-kpis > *:nth-child(6) { animation-delay: 0.2s; }
 .cl-dashboard--animated .cl-dashboard-main > *:nth-child(2) { animation-delay: 0.1s; }
+.cl-dashboard--animated .cl-dashboard-main > *:nth-child(3) { animation-delay: 0.16s; }
 
 @media (prefers-reduced-motion: reduce) {
   .cl-dashboard--animated .cl-dashboard-kpis > *,

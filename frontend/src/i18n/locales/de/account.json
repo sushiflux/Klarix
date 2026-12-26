@@ -3,6 +3,8 @@
     "design": "Design",
     "classic": "Klassisch",
     "light": "Leicht",
+    "textSize": "Schriftgröße",
+    "textSizes": { "normal": "Normal", "large": "Groß", "xlarge": "Sehr groß", "huge": "Riesig" },
     "designSoon": "Das Design „Leicht“ folgt in einem späteren Update. Dann stellst du es hier ein, unabhängig von Hell und Dunkel."
   },
   "settings": {
@@ -28,6 +30,7 @@
       "moonButton": "Mond-Knopf",
       "placeSidebar": "unten in der Seitenleiste",
       "placeMenu": "im Menü links",
+      "textSizeDesc": "Vergrößert die ganze Oberfläche, zusätzlich zur Skalierung von Windows. Gilt nur auf diesem Gerät",
       "languageDesc": "Gilt sofort. Auch im Benutzermenü oben rechts",
       "designDesc": "Gilt sofort in diesem Browser, unabhängig von Hell und Dunkel"
     },
@@ -88,7 +91,7 @@
   "hints": {
     "tabs": { "title": "Bereiche", "body": "Die Einstellungen sind nach Themen geordnet: Profil, Darstellung, Sicherheit sowie Hilfe und Info. Der gewählte Bereich steht in der Adresse, ein Neuladen bringt dich zurück an dieselbe Stelle." },
     "profile": { "title": "Dein Profil", "body": "Anzeigename und E-Mail gehören dir. Änderungen gelten erst nach „Speichern“, du bleibst dabei an derselben Stelle." },
-    "appearance": { "title": "Darstellung", "body": "Hell oder Dunkel, Deutsch oder Englisch und das Design wirken sofort, nur in diesem Browser. Darunter speicherst du Dashboard-Animationen und Icon-Stil in deinem Konto." },
+    "appearance": { "title": "Darstellung", "body": "Hell oder Dunkel, die Schriftgröße, Deutsch oder Englisch und das Design wirken sofort, nur in diesem Browser. Darunter speicherst du Dashboard-Animationen und Icon-Stil in deinem Konto." },
     "password": { "title": "Passwort ändern", "body": "Gib dein aktuelles Passwort einmal und das neue zweimal ein. Die Regeln siehst du schon beim Tippen." },
     "twofa": { "title": "Zwei-Faktor-Schutz", "body": "Ein Code aus einer Authenticator-App schützt dein Konto zusätzlich zum Passwort. Du kannst ihn hier ein- und ausschalten." },
     "passkeys": { "title": "Sicherheitsschlüssel und Passkeys", "body": "Hier siehst du deine Schlüssel, entfernst einen oder fügst einen neuen hinzu. Ein Passkey meldet dich ganz ohne Passwort an." },

@@ -230,11 +230,14 @@ A line appears only if there is something for it. If your account has nothing pe
 
 The charts below are called **Analytics** ({{fig:dashboard-charts}}).
 
-1. Choose the **period** (number 1): 1, 3, 6, 9 or 12 months, or **Custom range** with a start and an end date.
+1. Choose the **period** (number 1): 1, 3, 6, 9 or 12 months, or **Custom range** with a start and an end date. It applies to the two charts, not to the latest transactions.
 2. In the first chart (number 2) you compare income and expenses per month. You can switch the view: **Bars**, **Trend** or **Share**.
 3. In the second chart (number 3) you see expenses by category. You can switch between **Bars**, **Rose** and **Donut**.
 4. If you move the mouse over a chart, you see the exact amounts.
-5. If a category has subcategories, click it. Then you see the breakdown.
+
+Every booking counts under its most specific category. An example: three bookings are on **Groceries** and four on its subcategory **Rewe**. Then you see two entries, **Rewe** and **Groceries**. Under a subcategory you see in small print which category it belongs to.
+
+You always see all categories, the largest first. If they do not all fit into the card, you scroll inside the list.
 
 ![Period and charts](bilder/dashboard-charts.png "The period at the top, the chart Income vs. expenses and the chart Expenses by category")
 
@@ -242,9 +245,9 @@ Klarix remembers your period and the views you chose.
 
 ## 4.4 Latest transactions
 
-At the bottom right are the newest bookings of the chosen account ({{fig:dashboard-recent}}). You find all bookings under **Transactions** (chapter {{chapter:transactions}}).
+Below the first chart are the newest bookings of the chosen account ({{fig:dashboard-recent}}). On narrow screens they are at the very bottom. You find all bookings under **Transactions** (chapter {{chapter:transactions}}).
 
-![The latest transactions](bilder/dashboard-recent.png "The list of the latest six bookings with category and amount")
+![The latest transactions](bilder/dashboard-recent.png "The list of the latest bookings with category and amount")
 
 ## 4.5 No account yet
 
@@ -413,7 +416,7 @@ This is how you remember a booking as recurring ({{fig:transactions-menu}}):
 
 If Klarix notices that a booking has come in the same way several times in a row, it suggests **Recurring?**. You accept or hide the suggestion.
 
-You can fold the calendar in and out, pin it and switch it to a list. With a click on a day you see the entries and can remove one. Removing deletes only the rule. Bookings already made stay.
+The calendar is folded at first. **Show calendar** unfolds it, **Hide calendar** folds it again. A click on the head of the card does the same. With the pin it always stays open, and you can switch it to a list. With a click on a day you see the entries and can remove one. Removing deletes only the rule. Bookings already made stay.
 
 In the menu of a booking you can also **add it as a loan** (chapter {{chapter:debts}}). The new loan takes over the account of the booking.
 
@@ -622,6 +625,7 @@ The tab **Appearance** has two sections ({{fig:account-appearance}}). They diffe
 **In this browser** takes effect at once, without saving, and applies only in this browser:
 
 - **Light or dark:** the colour scheme. You also switch it with the button at the bottom of the sidebar (section 3.1).
+- **Text size:** **Normal**, **Large**, **Very large** or **Huge**. The whole interface grows with it, so buttons, symbols and charts too. The text size comes on top of the scaling of Windows and applies to this device only.
 - **Language:** German or English. You also change it in the user menu. Messages from the server, such as error messages, also appear in this language.
 - **Design:** **Classic** or **Light**. Classic is the familiar, strong look. Light is calmer and brighter, with soft surfaces and fine lines. The design is independent of whether you chose light or dark.
 

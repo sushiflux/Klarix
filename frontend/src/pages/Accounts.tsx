@@ -134,7 +134,7 @@ export default function Accounts() {
   }
 
   const addCard = (
-    <button type="button" className="cl-account-add-card cl-add-accent flex min-h-[200px] flex-col items-center justify-center gap-[0.4rem] rounded-card text-[0.85rem]" onClick={() => openDialog('add')} data-hint="account-add">
+    <button type="button" className="cl-account-add-card cl-add-accent flex min-h-[200px] flex-col items-center justify-center gap-[0.4rem] rounded-card text-sm" onClick={() => openDialog('add')} data-hint="account-add">
       <Plus size={24} aria-hidden />
       <span>{t('add')}</span>
     </button>

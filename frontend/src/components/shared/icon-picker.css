@@ -11,8 +11,8 @@
   border: 1px solid var(--c-border); background: var(--c-surface-2);
   max-height: 220px; overflow-y: auto;
 }
-.cl-icon-picker-empty { grid-column: 1 / -1; padding: 1rem; text-align: center; color: var(--c-text-3); font-size: 0.8rem; }
-.cl-icon-picker-limit { font-size: 0.72rem; color: var(--c-text-3); text-align: center; }
+.cl-icon-picker-empty { grid-column: 1 / -1; padding: 1rem; text-align: center; color: var(--c-text-3); font-size: var(--fs-sm); }
+.cl-icon-picker-limit { font-size: var(--fs-sm); color: var(--c-text-3); text-align: center; }
 
 .cl-icon-picker-search {
   display: flex; align-items: center; gap: 0.5rem;
@@ -23,12 +23,12 @@
 .cl-icon-picker-search:focus-within { border-color: var(--c-primary); box-shadow: 0 0 0 1px var(--c-primary); }
 .cl-icon-picker-input {
   border: none; background: transparent; padding: 0.75rem 0;
-  font: inherit; font-size: 0.875rem; color: var(--c-text); flex: 1; min-width: 0; outline: none;
+  font: inherit; font-size: var(--fs-md); color: var(--c-text); flex: 1; min-width: 0; outline: none;
 }
 .cl-icon-picker-input::placeholder { color: var(--c-text-3); }
 .cl-icon-picker-reset {
   border: none; background: transparent; color: var(--c-primary-text);
-  font: inherit; font-size: 0.78rem; font-weight: 600; padding: 0 0.75rem; min-height: 40px;
+  font: inherit; font-size: var(--fs-sm); font-weight: 600; padding: 0 0.75rem; min-height: 40px;
   border-radius: var(--r-sm); cursor: pointer; white-space: nowrap;
   transition: background 0.15s;
 }
@@ -47,4 +47,4 @@
   color: var(--pick-color, var(--c-primary-text));
   box-shadow: 0 0 0 1px var(--pick-color, var(--c-primary));
 }
-.cl-icon-picker-btn .material-icons { font-size: 1.15rem; }
+.cl-icon-picker-btn .material-icons { font-size: var(--fs-xl); }

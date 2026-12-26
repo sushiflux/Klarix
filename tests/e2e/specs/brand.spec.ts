@@ -197,6 +197,9 @@ for (const l of languages) {
       for (const [width, height] of [[1920, 1080], [4389, 1130]] as const) {
         await page.setViewportSize({ width, height })
         await page.goto('/login')
+        // measure with the web font: the claim is as wide as its text, so a font arriving between the two measurements would shift it
+        await expect(page.locator('.cl-login-claim')).toBeVisible()
+        await page.evaluate(() => document.fonts.ready)
         const boxes = async () => Promise.all(['.cl-login-logo-text', '.cl-login-claim', '.cl-login-box'].map(async (sel) => (await page.locator(sel).boundingBox())!))
         await page.getByRole('textbox').first().fill('nobody')
         await page.locator('input[type=password]').first().fill('wrong-' + Date.now())

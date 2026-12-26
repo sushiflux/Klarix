@@ -59,6 +59,13 @@ const COMMON: TokenPair[] = [
   { name: 'top bar text', fg: '--c-text', bg: '--c-topbar-bg', min: TEXT },
   { name: 'top bar muted text', fg: '--c-text-3', bg: '--c-topbar-bg', min: TEXT },
   { name: 'heart in the credit line on the sidebar (UI)', fg: '--c-heart', bg: '--c-sidebar-bg', min: UI },
+  // The small tinted buttons of a transaction row ("recurring?", repeat, menu, dismiss); their fills are opaque, so the row behind does not matter
+  { name: 'tinted row button: text', fg: '--c-primary-text', bg: '--c-act-primary', min: TEXT },
+  { name: 'tinted row button hover: text', fg: '--c-primary-text', bg: '--c-act-primary-h', min: TEXT },
+  { name: 'red row button: icon (UI)', fg: '--c-danger-text', bg: '--c-act-danger', min: UI },
+  { name: 'red row button hover: icon (UI)', fg: '--c-danger-text', bg: '--c-act-danger-h', min: UI },
+  { name: 'tinted button (calendar): text on card', fg: '--c-primary-text', bg: '--c-primary-l@--c-surface', min: TEXT },
+  { name: 'tinted button (calendar) hover: text on card', fg: '--c-primary-text', bg: '--c-primary-hover@--c-surface', min: TEXT },
   { name: 'channel badge dev', fg: '--c-ch-dev-fg', bg: '--c-ch-dev-bg', min: TEXT },
   { name: 'channel badge nightly', fg: '--c-ch-nightly-fg', bg: '--c-ch-nightly-bg', min: TEXT },
   { name: 'channel badge beta', fg: '--c-ch-beta-fg', bg: '--c-ch-beta-bg', min: TEXT },
@@ -197,6 +204,56 @@ for (const theme of THEMES) {
           for (const o of sweep.offenders) problems.push(`${path}: "${o.text}" ${o.selector} ${o.ratio}:1 < ${o.min}:1 (${o.fg} on ${o.bg})`)
         }
         expect(problems, `text below the required contrast in ${theme} / ${design}`).toEqual([])
+      })
+
+      test('transactions: calendar button and the tinted row buttons on a normal, selected, hovered and expanded row', async ({ page, asNewUser, api }) => {
+        const { user } = await asNewUser({ path: '/' })
+        const account = await createAccount(api)
+        await seedTransactions(user.userId, account.id, ['Musikdienst', 'Bäckerei', 'Kiosk'].map((description, i) => ({ description, amount: 9.99, type: 'Expense' as const, daysAgo: i })))
+        await page.route('**/api/recurring-transactions/suggestions', (route) => route.fulfill({ json: [{
+          pattern: 'musikdienst', description: 'Musikdienst', amount: 9.99, type: 'Expense', categoryId: null, categoryName: null, categoryColor: null,
+          accountId: account.id, occurrences: 4, suggestedDayOfMonth: 5, lastDate: '2026-01-05',
+        }] }))
+        await page.goto('/transactions')
+        const row = page.locator('tr.cl-row-clickable', { hasText: 'Musikdienst' })
+        await expect(row.locator('.cl-tx-act--danger')).toBeVisible()
+        await fontsLoaded(page)
+
+        const checks: ElementCheck[] = [
+          { name: 'calendar button text', selector: '.cl-cal-fold', min: TEXT, kind: 'text' },
+          { name: 'calendar button outline (UI)', selector: '.cl-cal-fold', min: UI, kind: 'border' },
+          { name: '"recurring?" text', selector: '.cl-recurring-suggest-badge', min: TEXT, kind: 'text' },
+          { name: 'more icon in the row with the suggestion (UI)', selector: 'tr:has(.cl-tx-act--danger) .cl-tx-act--primary', min: UI, kind: 'text' },
+          { name: 'dismiss icon (UI)', selector: '.cl-tx-act--danger', min: UI, kind: 'text' },
+        ]
+        const measure = async (state: string) => {
+          await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+          expect(report(state, await measureElements(page, checks)), `contrast of the row buttons, ${state}, in ${theme} / ${design}`).toEqual([])
+        }
+        await measure('row at rest')
+        // One form for all buttons of the group: same height, none framed
+        const forms = await row.locator('.cl-tx-actions button').evaluateAll((els) => els.map((el) => {
+          const cs = getComputedStyle(el)
+          return `${Math.round(el.getBoundingClientRect().height)} ${cs.borderTopWidth} ${cs.borderRadius}`
+        }))
+        expect(new Set(forms).size, forms.join(' | ')).toBe(1)
+        await row.locator('.cl-tx-c-date').hover()
+        await measure('row hovered')
+        await row.locator('.cl-tx-c-date').click()
+        await expect(page.locator('.cl-tx-detail-row')).toBeVisible()
+        await measure('row expanded')
+        await row.locator('.cl-tx-c-date').click()
+        await row.getByRole('checkbox').check()
+        await measure('row selected')
+        await row.locator('.cl-tx-act--danger').hover()
+        await measure('dismiss button hovered on a selected row')
+
+        // The button of an open menu is filled, so it is clear which row the menu belongs to
+        const more = row.locator('button[aria-haspopup="menu"]')
+        await more.click()
+        await expect(more).toHaveAttribute('aria-expanded', 'true')
+        await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))
+        expect(report('open menu', await measureElements(page, [{ name: 'icon of the open menu button (UI)', selector: 'button[aria-haspopup="menu"][aria-expanded="true"]', min: UI, kind: 'text' }]))).toEqual([])
       })
 
       // The administration has its own pages and style sheet (user list, activity log, settings); every tab is swept like the main screens.

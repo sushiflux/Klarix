@@ -7,12 +7,11 @@ import Toggle from '../../components/controls/Toggle'
 import CategoryIcon from '../../components/shared/CategoryIcon'
 import * as txApi from '../../api/transactions'
 import type { AccountSummary } from '../../api/accounts'
-import { LegendTable, type LegendRow } from './LegendTable'
 import { money, moneyRounded, shortDate } from './format'
 import { TX_LIST, TX_ROW, TX_ICON, TX_INFO, TX_DESC, TX_META, TX_AMOUNT_INCOME, TX_AMOUNT_EXPENSE } from './txClasses'
 
 // Running text of the dialogs (the balance explanation, the empty transaction list)
-const DIALOG_TEXT = 'cl-dash-dialog-text text-[0.9rem] text-text-2 wrap-anywhere [line-height:1.6]'
+const DIALOG_TEXT = 'cl-dash-dialog-text text-md text-text-2 wrap-anywhere [line-height:1.6]'
 
 // All dashboard dialogs are open or closed by the address (?dialog=...), see useDashboardUrl: F5 keeps them open.
 
@@ -50,14 +49,14 @@ export function BalanceDialog({ open, onClose, accounts, included, onToggle, tot
               aria-label={t('balance.toggle', { name: s.account.name })}
             />
             <span className="cl-dash-dot" style={{ background: s.account.color }} aria-hidden />
-            <span className="cl-dash-balance-name min-w-0 flex-auto text-[0.9rem] text-text wrap-anywhere">{s.account.name}</span>
+            <span className="cl-dash-balance-name min-w-0 flex-auto text-md text-text wrap-anywhere">{s.account.name}</span>
             <span className={s.balance >= 0
-              ? 'cl-dash-balance-amount income flex-none text-[0.85rem] text-income [font-variant-numeric:tabular-nums] [font-weight:600]'
-              : 'cl-dash-balance-amount expense flex-none text-[0.85rem] text-expense [font-variant-numeric:tabular-nums] [font-weight:600]'}>{moneyRounded(s.balance)}</span>
+              ? 'cl-dash-balance-amount income flex-none text-sm text-income [font-variant-numeric:tabular-nums] [font-weight:600]'
+              : 'cl-dash-balance-amount expense flex-none text-sm text-expense [font-variant-numeric:tabular-nums] [font-weight:600]'}>{moneyRounded(s.balance)}</span>
           </li>
         ))}
       </ul>
-      <div className="cl-dash-balance-total flex items-center justify-between pt-1 text-[0.9rem] text-text-2">
+      <div className="cl-dash-balance-total flex items-center justify-between pt-1 text-md text-text-2">
         <span>{t('balance.total')}</span>
         <strong className="text-text [font-variant-numeric:tabular-nums] [font-weight:600]">{moneyRounded(total)}</strong>
       </div>
@@ -113,15 +112,6 @@ export function RangeDialog({ open, onClose, range, onApply, onReset }: ClosePro
           {reversed && <span className="cl-dash-invalid text-expense">{t('range.reversed')}</span>}
         </ReservedMessage>
       </form>
-    </DialogShell>
-  )
-}
-
-/** The full category list, or the sub-categories of one category. */
-export function CategoryListDialog({ open, onClose, title, rows }: CloseProps & { title: string; rows: LegendRow[] }) {
-  return (
-    <DialogShell open={open} onClose={onClose} size="md" title={title} footer={<CloseButton onClose={onClose} />}>
-      <LegendTable rows={rows} />
     </DialogShell>
   )
 }

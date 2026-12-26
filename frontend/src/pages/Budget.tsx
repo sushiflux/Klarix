@@ -46,14 +46,14 @@ const statusOf = (actual: number, planned: number): Status =>
 // Key figures and budget cards. The status colours (ok, warn, over) are chosen per card; the accent lines (::before) of the
 // key figure and the card's corner tab stay CSS (pages/budget/budget-page.css, components/controls/corner-action.css).
 const KPI = 'cl-bd-kpi relative overflow-hidden rounded-md p-[1rem_1.25rem] [background:var(--c-surface)] [border:1px_solid_var(--c-border)] [box-shadow:var(--s-sm)] leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
-const KPI_LABEL = 'cl-bd-kpi-label text-[0.72rem] text-text-2 uppercase [font-weight:600] [letter-spacing:0.07em]'
-const KPI_VALUE = 'cl-bd-kpi-value mt-[0.4rem] text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15] text-text'
-const KPI_VALUE_OVER = 'cl-bd-kpi-value mt-[0.4rem] text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.15] text-expense'
-const KPI_SUB = 'cl-bd-kpi-sub mt-1 text-[0.8rem] text-text-2'
+const KPI_LABEL = 'cl-bd-kpi-label text-sm text-text-2 uppercase [font-weight:600] [letter-spacing:0.07em]'
+const KPI_VALUE = 'cl-bd-kpi-value mt-[0.4rem] text-3xl wrap-anywhere [font-weight:600] [line-height:1.15] text-text'
+const KPI_VALUE_OVER = 'cl-bd-kpi-value mt-[0.4rem] text-3xl wrap-anywhere [font-weight:600] [line-height:1.15] text-expense'
+const KPI_SUB = 'cl-bd-kpi-sub mt-1 text-sm text-text-2'
 // The card's frame and fill come from .cl-tabbed; "Leicht" makes it borderless with the card radius
 const CARD = 'cl-bd-card cl-tabbed flex min-w-0 flex-col p-5 leicht:rounded-card leicht:[border-color:transparent] leicht:[box-shadow:none]'
-const SPENT_VALUE = 'cl-bd-spent-value text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.1] text-text'
-const SPENT_VALUE_OVER = 'cl-bd-spent-value text-[1.6rem] wrap-anywhere [font-weight:600] [line-height:1.1] text-expense'
+const SPENT_VALUE = 'cl-bd-spent-value text-3xl wrap-anywhere [font-weight:600] [line-height:1.1] text-text'
+const SPENT_VALUE_OVER = 'cl-bd-spent-value text-3xl wrap-anywhere [font-weight:600] [line-height:1.1] text-expense'
 const FILL_OK = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-income)]'
 const FILL_WARN = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-warning)]'
 const FILL_OVER = 'cl-bd-bar-fill h-full rounded-badge [background:var(--c-expense)]'
@@ -61,10 +61,10 @@ const DIFF_OK = 'cl-bd-line-diff text-income [font-weight:600]'
 const DIFF_WARN = 'cl-bd-line-diff text-warning [font-weight:600]'
 const DIFF_OVER = 'cl-bd-line-diff text-expense [font-weight:600]'
 const META = 'cl-bd-meta flex flex-col gap-[0.1rem]'
-const META_LABEL = 'cl-bd-meta-label text-[0.68rem] text-text-2 uppercase [font-weight:600] [letter-spacing:0.06em]'
-const STATUS_OK = 'cl-bd-meta-value cl-bd-status text-[0.85rem] [font-weight:600] text-income'
-const STATUS_WARN = 'cl-bd-meta-value cl-bd-status text-[0.85rem] [font-weight:600] text-warning'
-const STATUS_OVER = 'cl-bd-meta-value cl-bd-status text-[0.85rem] [font-weight:600] text-expense'
+const META_LABEL = 'cl-bd-meta-label text-sm text-text-2 uppercase [font-weight:600] [letter-spacing:0.06em]'
+const STATUS_OK = 'cl-bd-meta-value cl-bd-status text-sm [font-weight:600] text-income'
+const STATUS_WARN = 'cl-bd-meta-value cl-bd-status text-sm [font-weight:600] text-warning'
+const STATUS_OVER = 'cl-bd-meta-value cl-bd-status text-sm [font-weight:600] text-expense'
 
 export default function Budget() {
   const { t } = useTranslation('budget')
@@ -170,8 +170,8 @@ export default function Budget() {
       ) : loadError != null ? null : budgets.length === 0 ? (
         <div className="cl-card cl-bd-empty flex flex-col items-center gap-2 p-[3.5rem_1.5rem] text-center text-text-2">
           <Wallet size={40} aria-hidden />
-          <div className="cl-bd-empty-title text-[1rem] text-text [font-weight:600]">{t('empty.title', { month: monthLabel })}</div>
-          <div className="cl-bd-empty-text mb-4 max-w-[52ch] text-[0.875rem]">{t('empty.text')}</div>
+          <div className="cl-bd-empty-title text-lg text-text [font-weight:600]">{t('empty.title', { month: monthLabel })}</div>
+          <div className="cl-bd-empty-text mb-4 max-w-[52ch] text-md">{t('empty.text')}</div>
           <button type="button" className="cl-btn cl-add-accent" data-hint="budget-add" onClick={() => setUrl({ dialog: 'new', id: '' })}>
             <Plus size={16} aria-hidden /> {t('add')}
           </button>
@@ -198,7 +198,7 @@ export default function Budget() {
 
           <ul className="cl-bd-grid m-0 grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] items-stretch gap-5 p-0 [list-style:none]" data-hint="budget-cards">
             <li>
-              <button type="button" className="cl-bd-add cl-add-accent flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-md text-[0.875rem] [font-family:inherit]" data-hint="budget-add" onClick={() => setUrl({ dialog: 'new', id: '' })}>
+              <button type="button" className="cl-bd-add cl-add-accent flex h-full min-h-[120px] w-full flex-col items-center justify-center gap-2 rounded-md text-md [font-family:inherit]" data-hint="budget-add" onClick={() => setUrl({ dialog: 'new', id: '' })}>
                 <Plus size={28} aria-hidden />
                 <span>{t('add')}</span>
               </button>
@@ -214,12 +214,12 @@ export default function Budget() {
                     <span className={BD_TILE} style={{ background: (b.category?.color ?? 'var(--c-primary)') + '22', color: b.category?.color ?? 'var(--c-primary-text)' }}>
                       <CategoryIcon icon={b.category?.icon ?? 'category'} size={18} />
                     </span>
-                    <span className="cl-bd-card-name min-w-0 text-[0.95rem] text-text wrap-anywhere [font-weight:600]">{name}</span>
+                    <span className="cl-bd-card-name min-w-0 text-md text-text wrap-anywhere [font-weight:600]">{name}</span>
                   </div>
 
                   <div className="cl-bd-spent flex flex-1 flex-col gap-[0.1rem]">
                     <span className={status === 'over' ? SPENT_VALUE_OVER : SPENT_VALUE}>{money(b.actual)}</span>
-                    <span className="cl-bd-spent-label text-[0.8rem] text-text-2">{t('card.spent')}</span>
+                    <span className="cl-bd-spent-label text-sm text-text-2">{t('card.spent')}</span>
                   </div>
 
                   <div
@@ -234,7 +234,7 @@ export default function Budget() {
                   >
                     <div className={status === 'over' ? FILL_OVER : status === 'warn' ? FILL_WARN : FILL_OK} style={{ width: `${Math.min(percent, 100).toFixed(1)}%` }} />
                   </div>
-                  <div className="cl-bd-line mb-3 flex flex-wrap justify-between gap-[0.25rem_0.75rem] text-[0.78rem]">
+                  <div className="cl-bd-line mb-3 flex flex-wrap justify-between gap-[0.25rem_0.75rem] text-sm">
                     <span className="cl-bd-line-of text-text-2">{t('card.of', { percent: Math.round(percent), planned: money(b.plannedAmount) })}</span>
                     <span className={status === 'over' ? DIFF_OVER : status === 'warn' ? DIFF_WARN : DIFF_OK}>
                       {status === 'over' ? t('card.overBy', { amount: money(b.actual - b.plannedAmount) }) : t('card.free', { amount: money(b.plannedAmount - b.actual) })}
@@ -244,7 +244,7 @@ export default function Budget() {
                   <div className="cl-bd-foot flex flex-wrap items-center gap-[0.5rem_1.5rem] pt-3 [border-top:1px_solid_var(--c-border-l)]">
                     <div className={META}>
                       <span className={META_LABEL}>{t('card.planned')}</span>
-                      <span className="cl-bd-meta-value text-[0.85rem] text-text [font-weight:600]">{money(b.plannedAmount)}</span>
+                      <span className="cl-bd-meta-value text-sm text-text [font-weight:600]">{money(b.plannedAmount)}</span>
                     </div>
                     <div className={META}>
                       <span className={META_LABEL}>{t('card.status')}</span>

@@ -98,9 +98,9 @@ export default function AccountEditModal({ summary, bankAccount, onSave, onClose
 
         {bankAccount && (
           <div className="cl-account-bankinfo flex flex-col gap-[0.625rem] pt-[0.875rem] [border-top:1px_solid_var(--c-border)]">
-            <div className="cl-account-bankinfo-title flex items-center gap-2 text-[0.875rem] text-text [font-weight:600]"><WifiHigh size={16} aria-hidden /> {t('edit.bankConnection')}</div>
+            <div className="cl-account-bankinfo-title flex items-center gap-2 text-md text-text [font-weight:600]"><WifiHigh size={16} aria-hidden /> {t('edit.bankConnection')}</div>
             <AccountSyncInfo bankAccount={bankAccount} />
-            <p className="cl-account-note m-0 text-[0.78rem] text-text-2 [line-height:1.4]">{t('edit.credentialsFixed')}</p>
+            <p className="cl-account-note m-0 text-sm text-text-2 [line-height:1.4]">{t('edit.credentialsFixed')}</p>
           </div>
         )}
 

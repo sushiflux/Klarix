@@ -3,6 +3,8 @@
 // The thumb shows only while scrolling, while the pointer is near the edge, or while it is dragged, then fades out.
 // No DOM of the tracked elements is touched (React keeps owning it): the thumbs live in their own layer on <body>.
 
+import { layoutRect, layoutViewport, uiScale } from '../../lib/layoutPx'
+
 /** Keep in sync with the "native scrollbar hidden" rule in components/scroll/scroll.css. */
 export const OVERLAY_SELECTOR = '.cl-main, .cl-sidebar, .cl-modal-body, .cl-dialog-body, .cl-scroll, [data-overlay-scroll]'
 
@@ -98,7 +100,7 @@ class Tracked {
       const range = trackLen - thumbLen
       if (range <= 0) return
       const total = bar.axis === 'y' ? mm.scrollHeight - mm.clientHeight : mm.scrollWidth - mm.clientWidth
-      const delta = ((bar.axis === 'y' ? ev.clientY : ev.clientX) - startPos) / range * total
+      const delta = ((bar.axis === 'y' ? ev.clientY : ev.clientX) - startPos) / uiScale() / range * total
       if (bar.axis === 'y') mm.scroller.scrollTop = startScroll + delta
       else mm.scroller.scrollLeft = startScroll + delta
     }
@@ -125,9 +127,11 @@ class Tracked {
   /** Positions both thumbs and decides their visibility. Returns the time until which something must stay visible (0 = nothing). */
   update(pointer: { x: number; y: number } | null, modalRoot: Element | null): number {
     const m = this.metrics
+    // Everything below is written into styles, so it counts in layout pixels (the text size setting zooms the page)
+    const view = layoutViewport()
     const rect = this.isPage
-      ? { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight, width: window.innerWidth, height: window.innerHeight }
-      : this.el.getBoundingClientRect()
+      ? { left: 0, top: 0, right: view.width, bottom: view.height, width: view.width, height: view.height }
+      : layoutRect(this.el)
     const shown = rect.width > 0 && rect.height > 0 && getComputedStyle(this.el).visibility !== 'hidden'
     // While a dialog is open only the scroll areas inside it get a thumb (the page behind is dimmed and inert).
     const covered = modalRoot !== null && !modalRoot.contains(this.el)
@@ -233,7 +237,8 @@ export function startOverlayScroll(): () => void {
   }
 
   const onPointerMove = (e: PointerEvent) => {
-    pointer = { x: e.clientX, y: e.clientY }
+    const s = uiScale()
+    pointer = { x: e.clientX / s, y: e.clientY / s }
     schedule()
   }
   const onPointerLeave = () => {

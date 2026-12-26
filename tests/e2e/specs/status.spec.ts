@@ -112,6 +112,8 @@ test.describe('crash page (release build)', () => {
     await expect(page.getByRole('heading', { name: 'Stack', exact: true })).toBeVisible()
 
     await page.getByRole('button', { name: /^Copy/ }).click()
+    // the button says so once the text is on the clipboard; pasting before that finds the text of an earlier test
+    await expect(page.getByRole('button', { name: /^Copied/ })).toBeVisible()
     const report = await pasteFromClipboard(page)
     expect(report).toContain('TypeError')
     expect(report).toContain('/goals')

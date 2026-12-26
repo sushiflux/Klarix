@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { layoutRect } from '../../lib/layoutPx'
 
 // Own tooltip (no browser `title`): appears on hover and on keyboard focus, positioned with fixed coordinates so no scroll
 // container or overflow clips it. The text is also exposed to assistive technology through aria-describedby.
@@ -24,7 +25,7 @@ export default function Tip({ label, side = 'bottom', block = false, disabled = 
   const show = useCallback(() => {
     const el = ref.current
     if (!el) return
-    const r = el.getBoundingClientRect()
+    const r = layoutRect(el)
     if (side === 'right') setPos({ top: r.top + r.height / 2, left: r.right + 8 })
     else if (side === 'top') setPos({ top: r.top - 8, left: r.left + r.width / 2 })
     else if (side === 'bottom-end') setPos({ top: r.bottom + 8, left: r.right })

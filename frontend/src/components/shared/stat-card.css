@@ -26,8 +26,8 @@
 .cl-statcard-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 0.75rem; }
 .cl-statcard-label {
   min-width: 0; overflow-wrap: break-word;
-  font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
-  @variant leicht { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--c-text-3); }
+  font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
+  @variant leicht { letter-spacing: 0.07em; }
 }
 .cl-statcard-icon {
   flex: none; width: 36px; height: 36px; display: grid; place-items: center;
@@ -37,14 +37,13 @@
   /* Leicht: the icon without a box */
   @variant leicht { width: auto; height: auto; background: transparent; }
 }
-.cl-statcard-icon .material-icons { font-size: 1.25rem; }
+.cl-statcard-icon .material-icons { font-size: var(--fs-2xl); }
 .cl-statcard-value {
-  font-size: 1.5rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
+  font-size: var(--fs-3xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15;
   color: var(--c-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
-  @variant leicht { font-size: 1.6rem; font-weight: 500; letter-spacing: -0.01em; }
+  @variant leicht { font-weight: 500; letter-spacing: -0.01em; }
 }
 .cl-statcard-sub {
-  font-size: 0.75rem; line-height: 1.4; color: var(--c-text-3); overflow-wrap: anywhere;
-  @variant leicht { font-size: 0.87rem; color: var(--c-text-3); }
+  font-size: var(--fs-sm); line-height: 1.4; color: var(--c-text-3); overflow-wrap: anywhere;
 }
 .cl-statcard-subline + .cl-statcard-subline { margin-top: 0.15rem; }

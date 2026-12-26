@@ -58,7 +58,7 @@
 .cl-tx-table .cl-tx-c-act { padding-left: 0.5rem; }
 /* Column widths (.cl-tx-col-*), the day divider's content, title, notes, category button and row actions: utilities in
    pages/transactions/TransactionsTable.tsx. The type column shrinks to nothing on medium widths (colspans stay valid). */
-@media (max-width: 1599px) {
+@container app (max-width: 1599px) {
   .cl-tx-table .cl-tx-c-type { padding: 0; border: none; overflow: hidden; visibility: hidden; }
 }
 .cl-tx-table td.cl-tx-c-date { white-space: nowrap; }
@@ -78,14 +78,14 @@
 
 /* ═══════════════ NARROW SCREENS: tables become stacked rows ═══════════════ */
 
-@media (max-width: 760px) {
+@container app (max-width: 760px) {
   /* The recurring card's header, bars, grid, cells, amounts and month label: to-760 utilities in their markup */
   /* The filter parts and the notices: to-760 utilities in their markup */
   .cl-filter-reset .cl-btn { width: 100%; justify-content: center; }
 }
 
 /* Below 1320 px the sidebar leaves too little room for the columns: rows become stacked cards */
-@media (max-width: 1319px) {
+@container app (max-width: 1319px) {
   .cl-tx-table, .cl-tx-table tbody, .cl-rec-table, .cl-rec-table tbody { display: block; }
   .cl-tx-table thead, .cl-rec-table thead { display: none; }
   .cl-tx-table td, .cl-rec-table td { padding: 0; border: none; }
@@ -101,7 +101,7 @@
   .cl-tx-table td.cl-tx-c-amt { grid-area: amt; padding-top: 0.5rem; }
   .cl-tx-table td.cl-tx-c-cat { grid-area: cat; min-width: 0; }
   .cl-tx-table td.cl-tx-c-act { grid-area: act; justify-self: end; padding-bottom: 0.25rem; }
-  .cl-tx-table td.cl-tx-c-date { grid-area: meta; font-size: 0.8rem; color: var(--c-text-3); padding-bottom: 0.25rem; }
+  .cl-tx-table td.cl-tx-c-date { grid-area: meta; font-size: var(--fs-sm); color: var(--c-text-3); padding-bottom: 0.25rem; }
   .cl-tx-table td.cl-tx-c-type { display: none; }
   .cl-tx-table tr.cl-tx-day-divider { display: block; background: var(--c-surface-2); border-bottom: 1px solid var(--c-border); }
   .cl-tx-table tr.cl-tx-day-divider td { display: block; background: transparent; padding: 0.5rem 0.75rem; border: none; }
@@ -117,7 +117,7 @@
   }
   .cl-rec-table td:not([colspan]) { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left; min-width: 0; }
   .cl-rec-table td:not([colspan])::before {
-    content: attr(data-label); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
+    content: attr(data-label); font-size: var(--fs-sm); font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-text-3);
   }
   .cl-rec-table td.cl-rec-name { grid-column: 1 / -1; padding-right: 3rem; }
   .cl-rec-table tr:not(.cl-tx-empty-row) { position: relative; }
@@ -125,7 +125,18 @@
   .cl-rec-table td:last-child:not([colspan])::before { content: none; }
 }
 
+/* A selected row has the same tint as its buttons: they stand out in the card's colour there */
+.cl-tx-table tr.cl-row-selected { --c-act-primary: var(--c-surface); }
+
+/* A phone with an enlarged text size: button and pin still fit side by side; the name gets the whole line, the amount moves down next to the date */
+@container app (max-width: 340px) {
+  .cl-tx-table tr.cl-row-clickable { grid-template-areas: "sel desc desc" "sel meta amt" "sel cat cat" "sel act act"; }
+  .cl-tx-table td.cl-tx-c-amt { padding-top: 0; }
+  .cl-cal-fold { padding-inline: 0.5rem; }
+  .cl-cal-fold-icon { display: none; }
+}
+
 /* "Leicht": cell line and day divider of every table. They win over the narrow-screen rule above (same specificity) only by coming
    later, so they stay at the end of this file and are not folded into components/shared/table.css. */
 html[data-design="leicht"] .cl-table td { border-bottom: 1px solid var(--c-border); }
-html[data-design="leicht"] .cl-tx-day-divider td { background: var(--c-surface-2); font-size: 0.8rem; }
+html[data-design="leicht"] .cl-tx-day-divider td { background: var(--c-surface-2); font-size: var(--fs-sm); }

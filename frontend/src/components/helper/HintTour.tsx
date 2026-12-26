@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { findHintTarget, finish, nextStep, previousStep, skip, type HelperSession } from './helperStore'
+import { layoutRect, layoutViewport } from '../../lib/layoutPx'
 import { useDialogBehavior } from '../../hooks/useDialogBehavior'
 import ManualLink from './ManualLink'
 
@@ -41,9 +42,8 @@ export default function HintTour({ session }: { session: HintSession }) {
       else nextStep()
       return
     }
-    const vw = window.innerWidth
-    const vh = window.innerHeight
-    const r = el.getBoundingClientRect()
+    const { width: vw, height: vh } = layoutViewport()
+    const r = layoutRect(el)
     const left = Math.max(r.left - SPOT_PAD, 4)
     const top = Math.max(r.top - SPOT_PAD, 4)
     const right = Math.min(r.right + SPOT_PAD, vw - 4)
@@ -80,8 +80,8 @@ export default function HintTour({ session }: { session: HintSession }) {
   useLayoutEffect(() => {
     const el = findHintTarget(step.target)
     if (el) {
-      const r = el.getBoundingClientRect()
-      if (r.top < 8 || r.bottom > window.innerHeight - 8) el.scrollIntoView({ block: 'center', inline: 'nearest' })
+      const r = layoutRect(el)
+      if (r.top < 8 || r.bottom > layoutViewport().height - 8) el.scrollIntoView({ block: 'center', inline: 'nearest' })
     }
     place()
   }, [step.target, place])

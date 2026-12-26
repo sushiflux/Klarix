@@ -128,7 +128,7 @@
   "cl-credit": [
    "e2e: tests/e2e/specs + support"
   ],
-  "cl-dash-analytics": [
+  "cl-dash-cats": [
    "e2e: tests/e2e/specs + support"
   ],
   "cl-dash-recent": [

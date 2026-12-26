@@ -16,8 +16,8 @@ import AccountBar from './dashboard/AccountBar'
 import EmptyState from './dashboard/EmptyState'
 import RecentCard from './dashboard/RecentCard'
 import { CategoryChart, TrendChart } from './dashboard/ChartPanels'
-import { BalanceDialog, CategoryListDialog, RangeDialog, TxListDialog } from './dashboard/Dialogs'
-import type { LegendRow } from './dashboard/LegendTable'
+import { BalanceDialog, RangeDialog, TxListDialog } from './dashboard/Dialogs'
+import { categoryRows } from './dashboard/categoryRows'
 import BalanceSub from './dashboard/BalanceSub'
 import { balanceLines, computeBalances, loadIncluded, reservedBalanceLines, saveIncluded } from './dashboard/balance'
 import { dayPart, fullDate, longDate, money, monthYear, percent } from './dashboard/format'
@@ -27,9 +27,9 @@ import { useQuickSync } from './dashboard/useQuickSync'
 import { useAccountSelection } from '../hooks/useAccountSelection'
 import { STORAGE_KEYS } from '../storage/keys'
 
-// The page shell is the same in the loading, empty and normal state; the two chart sections share their layout
-const PAGE = 'cl-page cl-dashboard flex min-h-[calc(100dvh-var(--topbar-h))] flex-col'
-const SECTION = 'cl-dash-section flex min-h-[280px] min-w-0 flex-auto flex-col'
+// The page shell is the same in the loading, empty and normal state; the two chart cards share their layout
+const PAGE = 'cl-page cl-dashboard flex min-h-[calc(var(--app-h)-var(--topbar-h))] flex-col'
+const CHART_CARD = 'cl-card cl-card-pad flex min-w-0 flex-col'
 const SECTION_HEAD = 'cl-dash-section-head mb-3 flex flex-wrap items-center justify-between gap-[0.5rem_1rem]'
 
 const SCREEN_HINTS: ScreenHints = {
@@ -112,7 +112,7 @@ export default function Dashboard() {
     saveIncluded(next)
   }
 
-  const closeDialog = () => url.patch({ dialog: null, cat: null })
+  const closeDialog = () => url.patch({ dialog: null })
   const hasAccounts = mock || accounts.length > 0
 
   // ── Waiting and failing states ─────────────────────────────────────────
@@ -162,6 +162,7 @@ export default function Dashboard() {
 
   // ── Figures ──────────────────────────────────────────────────────────────
   const figures = mock ? MOCK_DASHBOARD_DATA : data ?? EMPTY_DATA
+  const categories = categoryRows(figures.categorySpending)
   const debts = mock ? MOCK_DEBTS : base?.debts ?? []
   const bal = computeBalances({
     accounts, included, selectedId, recurringForecast: figures.recurringForecast, mockBalance: mock ? figures.balance : null,
@@ -186,12 +187,7 @@ export default function Dashboard() {
     ? `${longDate(url.range.from)} – ${longDate(url.range.to)}`
     : months === 1 ? t('analytics.currentMonth') : t('analytics.lastMonths', { n: months })
 
-  // Breakdown dialogs
-  const parent = url.dialog === 'subcategories' && url.cat !== null ? figures.categorySpending.find((c) => c.id === url.cat) : undefined
-  const asRows = (list: { id: number; name: string; color: string; amount: number }[]): LegendRow[] =>
-    list.map((c) => ({ key: String(c.id), id: c.id, name: c.name, color: c.color, amount: c.amount }))
   const listType = url.dialog === 'income' ? 'Income' : url.dialog === 'expense' ? 'Expense' : null
-  const openCategory = (id: number) => url.patch({ dialog: 'subcategories', cat: String(id) })
   const openList = (type: 'Income' | 'Expense') => url.patch({ dialog: type === 'Income' ? 'income' : 'expense' })
 
   const kpi = (label: string, value: string, icon: string, tone: StatTone, sub?: ReactNode) => (
@@ -214,7 +210,7 @@ export default function Dashboard() {
       )}
 
       <div className={'cl-dashboard-grid flex min-w-0 flex-auto flex-col gap-4' + (refreshing ? ' cl-dash-refreshing' : '')}>
-        <div className="cl-dashboard-kpis grid shrink-0 grid-cols-[repeat(6,minmax(0,1fr))] gap-4 to-1600:grid-cols-[repeat(3,minmax(0,1fr))] to-900:grid-cols-[repeat(2,minmax(0,1fr))] to-520:grid-cols-[minmax(0,1fr)]" data-hint="dash-kpis">
+        <div className="cl-dashboard-kpis grid shrink-0 grid-cols-[repeat(6,minmax(0,1fr))] gap-4 to-1600:grid-cols-[repeat(3,minmax(0,1fr))] to-1000:grid-cols-[repeat(2,minmax(0,1fr))] to-520:grid-cols-[minmax(0,1fr)]" data-hint="dash-kpis">
           {kpi(t('kpi.balance'), money(bal.current), 'account_balance_wallet', bal.current >= 0 ? 'action' : 'expense', balanceSub)}
           {kpi(namedAccount ? t('kpi.netFor', { name: namedAccount.account.name }) : t('kpi.net'), money(net), 'balance', net >= 0 ? 'income' : 'expense', month)}
           {kpi(t('kpi.income'), money(figures.income), 'arrow_downward', 'income', t('kpi.ytd', { month, amount: money(figures.incomeYtd) }))}
@@ -223,53 +219,53 @@ export default function Dashboard() {
           {kpi(t('kpi.debts'), money(debtTotal), 'credit_card', 'expense', t('kpi.repaid', { pct: percent(repaid) }))}
         </div>
 
-        <div className="cl-dashboard-main grid min-h-[480px] flex-auto grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4 to-1000:min-h-0 to-1000:grid-cols-[minmax(0,1fr)]">
-          <section className="cl-card cl-card-pad cl-dash-analytics flex min-w-0 flex-col" aria-labelledby="dash-analytics-title">
-            <div className="cl-dash-analytics-head mb-4 flex flex-wrap items-center justify-between gap-[0.75rem_1rem]">
-              <h2 id="dash-analytics-title" className="cl-card-title">
-                <span className="material-icons" aria-hidden>insights</span>
-                {t('analytics.title')} {'–'} {analyticsTitle}
-              </h2>
-              <div data-hint="dash-period">
-                <Segmented
-                  size="sm"
-                  ariaLabel={t('period.label')}
-                  value={url.range ? 'custom' : String(months)}
-                  onChange={(v) => (v === 'custom' ? url.patch({ dialog: 'range' }) : changePeriod(Number(v)))}
-                  options={[
-                    ...PERIOD_MONTHS.map((m) => ({ value: String(m), label: t('period.months', { n: m }) })),
-                    { value: 'custom', label: <span className="cl-dash-custom-label to-560:absolute to-560:m-[-1px] to-560:h-[1px] to-560:w-[1px] to-560:overflow-hidden to-560:whitespace-nowrap to-560:[clip:rect(0,0,0,0)]">{t('period.custom')}</span>, icon: <CalendarBlank size={14} aria-hidden /> },
-                  ]}
-                />
-              </div>
+        {/* Title and period of the two charts below. The recent transactions do not follow it: they carry their own title. */}
+        <div className="cl-dash-analytics-head flex shrink-0 flex-wrap items-center justify-between gap-[0.5rem_1rem]">
+          <h2 id="dash-analytics-title" className="cl-card-title">
+            <span className="material-icons" aria-hidden>insights</span>
+            {t('analytics.title')} {'–'} {analyticsTitle}
+          </h2>
+          <div data-hint="dash-period">
+            <Segmented
+              size="sm"
+              ariaLabel={t('period.label')}
+              value={url.range ? 'custom' : String(months)}
+              onChange={(v) => (v === 'custom' ? url.patch({ dialog: 'range' }) : changePeriod(Number(v)))}
+              options={[
+                ...PERIOD_MONTHS.map((m) => ({ value: String(m), label: t('period.months', { n: m }) })),
+                { value: 'custom', label: <span className="cl-dash-custom-label to-560:absolute to-560:m-[-1px] to-560:h-[1px] to-560:w-[1px] to-560:overflow-hidden to-560:whitespace-nowrap to-560:[clip:rect(0,0,0,0)]">{t('period.custom')}</span>, icon: <CalendarBlank size={14} aria-hidden /> },
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* Left the trend over the recent transactions, right the categories over the full height; stacked on narrow layouts (dashboard-page.css) */}
+        <div className="cl-dashboard-main">
+          <section className={CHART_CARD + ' cl-dash-trend'} data-hint="dash-trend" aria-labelledby="dash-trend-title">
+            <div className={SECTION_HEAD}>
+              <h3 id="dash-trend-title" className="cl-card-title">
+                <span className="material-icons" aria-hidden>bar_chart</span>
+                {t('trend.title')}
+              </h3>
+              <Segmented
+                size="sm"
+                ariaLabel={t('trend.variants')}
+                value={trendVariant}
+                onChange={changeTrendVariant}
+                options={[
+                  { value: 'bar', label: t('variant.bar') },
+                  { value: 'area', label: t('variant.line') },
+                  { value: 'donut', label: t('variant.share') },
+                ]}
+              />
             </div>
+            <TrendChart variant={trendVariant} points={figures.trend} animate={animate} onOpenList={mock ? undefined : openList} />
+          </section>
 
-            <div className={SECTION} data-hint="dash-trend">
+          <section className={CHART_CARD + ' cl-dash-cats'} data-hint="dash-categories" aria-labelledby="dash-cats-title">
+            <div className="cl-dash-cats-inner">
               <div className={SECTION_HEAD}>
-                <h3 className="cl-card-subtitle">
-                  <span className="material-icons" aria-hidden>bar_chart</span>
-                  {t('trend.title')}
-                </h3>
-                <Segmented
-                  size="sm"
-                  ariaLabel={t('trend.variants')}
-                  value={trendVariant}
-                  onChange={changeTrendVariant}
-                  options={[
-                    { value: 'bar', label: t('variant.bar') },
-                    { value: 'area', label: t('variant.line') },
-                    { value: 'donut', label: t('variant.share') },
-                  ]}
-                />
-              </div>
-              <TrendChart variant={trendVariant} points={figures.trend} animate={animate} onOpenList={mock ? undefined : openList} />
-            </div>
-
-            <div className="cl-analytics-divider m-[1.25rem_0] h-[1px] shrink-0 [background:linear-gradient(90deg,transparent_0%,var(--c-border-strong)_12%,var(--c-border-strong)_88%,transparent_100%)] [opacity:0.5]" />
-
-            <div className={SECTION} data-hint="dash-categories">
-              <div className={SECTION_HEAD}>
-                <h3 className="cl-card-subtitle">
+                <h3 id="dash-cats-title" className="cl-card-title">
                   <span className="material-icons" aria-hidden>donut_large</span>
                   {t('cat.title')}
                 </h3>
@@ -285,13 +281,7 @@ export default function Dashboard() {
                   ]}
                 />
               </div>
-              <CategoryChart
-                variant={catVariant}
-                categories={figures.categorySpending}
-                animate={animate}
-                onOpenCategory={openCategory}
-                onShowAll={() => url.patch({ dialog: 'categories' })}
-              />
+              <CategoryChart variant={catVariant} rows={categories} animate={animate} />
             </div>
           </section>
 
@@ -313,18 +303,6 @@ export default function Dashboard() {
         range={url.range}
         onApply={(from, to) => url.patch({ from, to, dialog: null })}
         onReset={() => url.patch({ from: null, to: null, dialog: null })}
-      />
-      <CategoryListDialog
-        open={url.dialog === 'categories'}
-        onClose={closeDialog}
-        title={t('cat.allTitle')}
-        rows={asRows(figures.categorySpending)}
-      />
-      <CategoryListDialog
-        open={url.dialog === 'subcategories' && parent !== undefined}
-        onClose={closeDialog}
-        title={t('cat.subTitle', { name: parent?.name ?? '' })}
-        rows={asRows(parent?.children ?? [])}
       />
       {listType && (
         <TxListDialog

@@ -9,8 +9,8 @@ export default function EmptyState() {
       <span className="cl-dash-empty-icon grid h-[44px] w-[44px] place-items-center rounded-md text-primary-text [background:color-mix(in_srgb,var(--c-action)_12%,var(--c-surface))]" aria-hidden>
         <span className="material-icons">account_balance_wallet</span>
       </span>
-      <h2 id="dash-empty-title" className="cl-dash-empty-title text-[1.125rem] text-heading [font-weight:600]">{t('empty.title')}</h2>
-      <p className="cl-dash-empty-text max-w-[62ch] text-[0.9rem] text-text-2 [line-height:1.6]">{t('empty.text')}</p>
+      <h2 id="dash-empty-title" className="cl-dash-empty-title text-xl text-heading [font-weight:600]">{t('empty.title')}</h2>
+      <p className="cl-dash-empty-text max-w-[62ch] text-md text-text-2 [line-height:1.6]">{t('empty.text')}</p>
       <Link to="/accounts" className="cl-btn cl-btn-primary">{t('empty.action')}</Link>
     </section>
   )

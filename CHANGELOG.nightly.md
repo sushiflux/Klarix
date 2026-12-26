@@ -9,6 +9,20 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.20.8.2498 (α) · Docker
+
+### Dashboard
+- 🔄 **Change:** "Expenses by category" shows every booking under its most specific category. Bookings on "Rewe" appear as "Rewe" and no longer in the total of "Groceries". The main category is shown in small print below.
+- 🔄 **Change:** The expenses by category have more room and show all categories at once instead of only the five largest. The latest transactions are now below "Income vs. expenses", the period is above both.
+
+### Transactions
+- 🔄 **Change:** You now open the calendar of recurring transactions with the clearly visible button "Show calendar".
+- 🔄 **Change:** The buttons in every row are colored: recurring and more actions in the accent color, the X that dismisses a suggestion in red.
+
+### Interface
+- ✨ **New:** Under "Settings", "Appearance" you choose the text size: Normal, Large, Very large or Huge. The whole interface grows with it. The setting only applies to the device on which you choose it.
+- 🔄 **Change:** Small texts are larger and easier to read everywhere.
+
 ## v2026.12.19.9.656 (α) · Docker
 
 ### Categories
@@ -165,6 +179,20 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.20.8.2498 (α) · Docker
+
+### Dashboard
+- 🔄 **Geändert:** „Ausgaben nach Kategorie“ zeigt jede Buchung unter ihrer genauesten Kategorie. Buchungen auf „Rewe“ stehen als „Rewe“ da und nicht mehr in der Summe von „Lebensmittel“. Die Hauptkategorie steht klein darunter.
+- 🔄 **Geändert:** Die Ausgaben nach Kategorie haben mehr Platz und zeigen alle Kategorien auf einmal statt nur der fünf größten. Die letzten Transaktionen stehen jetzt unter „Einnahmen vs. Ausgaben“, der Zeitraum darüber.
+
+### Transaktionen
+- 🔄 **Geändert:** Den Kalender der wiederkehrenden Buchungen klappst du jetzt mit dem gut sichtbaren Knopf „Kalender anzeigen“ auf.
+- 🔄 **Geändert:** Die Knöpfe in jeder Zeile sind farbig: Wiederholung und weitere Aktionen in der Akzentfarbe, das X zum Verwerfen eines Vorschlags in Rot.
+
+### Oberfläche
+- ✨ **Neu:** Unter „Einstellungen“, „Darstellung“ wählst du die Schriftgröße: Normal, Groß, Sehr groß oder Riesig. Die ganze Oberfläche wächst mit. Die Einstellung gilt nur für das Gerät, an dem du sie wählst.
+- 🔄 **Geändert:** Kleine Texte sind überall größer und besser lesbar.
 
 ## v2026.12.19.9.656 (α) · Docker
 

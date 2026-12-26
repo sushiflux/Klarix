@@ -8,18 +8,18 @@ import { CM_TILE, CM_TILE_LG, CM_TILE_SM } from './classes'
 // name, a lighter count and lighter hover fills on its actions; the rows of subcategories are static (no hover).
 const PANEL = 'cl-card cl-cm-panel flex min-w-0 gap-3 p-5 flex-col'
 const PANEL_EMPTY = 'cl-card cl-cm-panel flex min-w-0 gap-3 p-5 cl-cm-panel--empty min-h-[96px] flex-row items-center text-text-2'
-const PANEL_TITLE = 'cl-cm-panel-title m-0 flex items-center gap-2 text-[0.72rem] text-text-2 uppercase [font-weight:600] [letter-spacing:0.07em]'
-const ADD = 'cl-cm-add cl-add-accent flex min-h-(--target) w-full items-center justify-center gap-2 rounded-sm p-[0.5rem_0.75rem] text-[0.875rem] [font-family:inherit] disabled:cursor-not-allowed disabled:[opacity:0.55] disabled:[transform:none] motion-reduce:[transition:none]'
+const PANEL_TITLE = 'cl-cm-panel-title m-0 flex items-center gap-2 text-sm text-text-2 uppercase [font-weight:600] [letter-spacing:0.07em]'
+const ADD = 'cl-cm-add cl-add-accent flex min-h-(--target) w-full items-center justify-center gap-2 rounded-sm p-[0.5rem_0.75rem] text-md [font-family:inherit] disabled:cursor-not-allowed disabled:[opacity:0.55] disabled:[transform:none] motion-reduce:[transition:none]'
 const LIST = 'cl-cm-list m-0 flex flex-col gap-[0.125rem] p-0 [list-style:none]'
 const ROW = 'cl-cm-row relative flex min-h-(--target) items-center overflow-hidden rounded-sm hover:[background:var(--c-surface-2)]'
 const ROW_SELECTED = 'cl-cm-row relative flex min-h-(--target) items-center overflow-hidden rounded-sm [background:var(--c-surface-2)] hover:[background:var(--c-surface-2)]'
 const ROW_STATIC = 'cl-cm-row cl-cm-row--static relative flex min-h-(--target) items-center overflow-hidden rounded-sm'
 const ROW_MAIN = 'cl-cm-row-main cursor-pointer flex min-h-(--target) min-w-0 flex-[1_1_auto] items-center gap-3 rounded-sm p-[0.25rem_0.5rem_0.25rem_0.875rem] text-left text-text [background:none] [border:none] [font:inherit]'
 const ROW_MAIN_STATIC = 'cl-cm-row-main cl-cm-row-main--static cursor-default flex min-h-(--target) min-w-0 flex-[1_1_auto] items-center gap-3 rounded-sm p-[0.25rem_0.5rem_0.25rem_0.875rem] text-left text-text [background:none] [border:none] [font:inherit]'
-const NAME = 'cl-cm-name min-w-0 flex-[1_1_auto] text-[0.9rem] wrap-anywhere [font-weight:500]'
-const NAME_SELECTED = 'cl-cm-name min-w-0 flex-[1_1_auto] text-[0.9rem] wrap-anywhere [font-weight:600]'
-const COUNT = 'cl-cm-count min-w-6 flex-none rounded-badge p-[0.1rem_0.45rem] text-center text-[0.72rem] text-text-2 [font-weight:600] [background:var(--c-surface-2)]'
-const COUNT_SELECTED = 'cl-cm-count min-w-6 flex-none rounded-badge p-[0.1rem_0.45rem] text-center text-[0.72rem] text-text-2 [font-weight:600] [background:var(--c-surface)]'
+const NAME = 'cl-cm-name min-w-0 flex-[1_1_auto] text-md wrap-anywhere [font-weight:500]'
+const NAME_SELECTED = 'cl-cm-name min-w-0 flex-[1_1_auto] text-md wrap-anywhere [font-weight:600]'
+const COUNT = 'cl-cm-count min-w-6 flex-none rounded-badge p-[0.1rem_0.45rem] text-center text-xs text-text-2 [font-weight:600] [background:var(--c-surface-2)]'
+const COUNT_SELECTED = 'cl-cm-count min-w-6 flex-none rounded-badge p-[0.1rem_0.45rem] text-center text-xs text-text-2 [font-weight:600] [background:var(--c-surface)]'
 const ACT = 'cl-cm-act inline-flex h-(--target) w-(--target) cursor-pointer items-center justify-center rounded-sm text-text-2 [background:transparent] [border:none] [transition:background_0.15s,color_0.15s] motion-reduce:[transition:none] hover:text-text hover:[background:var(--c-surface-2)]'
 const ACT_SELECTED = 'cl-cm-act inline-flex h-(--target) w-(--target) cursor-pointer items-center justify-center rounded-sm text-text-2 [background:transparent] [border:none] [transition:background_0.15s,color_0.15s] motion-reduce:[transition:none] hover:text-text hover:[background:var(--c-surface)]'
 const ACT_DANGER = 'cl-cm-act cl-cm-act--danger inline-flex h-(--target) w-(--target) cursor-pointer items-center justify-center rounded-sm text-text-2 [background:transparent] [border:none] [transition:background_0.15s,color_0.15s] motion-reduce:[transition:none] hover:text-expense hover:[background:var(--c-expense-bg)]'
@@ -29,7 +29,7 @@ const ACT_DANGER_SELECTED = 'cl-cm-act cl-cm-act--danger inline-flex h-(--target
 function LockedChip({ name }: { name: string }) {
   const { t } = useTranslation('categories')
   return (
-    <span className="cl-cm-locked m-[0_0.75rem] inline-flex flex-none items-center gap-[0.3rem] text-[0.75rem] text-text-2 [font-weight:500]">
+    <span className="cl-cm-locked m-[0_0.75rem] inline-flex flex-none items-center gap-[0.3rem] text-sm text-text-2 [font-weight:500]">
       <Lock size={13} aria-hidden />
       {t('locked.chip')}
       <span className="cl-sr-only">{t('locked.text', { name })}</span>
@@ -109,7 +109,7 @@ export function SubPanel({ parent, isLocked, canAddTo, onAdd, onEdit, onDelete }
     return (
       <section className={PANEL_EMPTY} data-hint="categories-subs">
         <ArrowLeft size={20} aria-hidden />
-        <p className="m-0 text-[0.875rem]">{t('subs.empty')}</p>
+        <p className="m-0 text-md">{t('subs.empty')}</p>
       </section>
     )
   }
@@ -121,15 +121,15 @@ export function SubPanel({ parent, isLocked, canAddTo, onAdd, onEdit, onDelete }
           <CategoryIcon icon={parent.icon} color={parent.color} size={20} />
         </span>
         <div className="cl-cm-panel-head-text min-w-0">
-          <h2 id="cl-cm-subs-title" className="cl-cm-panel-name m-0 text-[1rem] text-text wrap-anywhere [font-weight:600]">{parent.name}</h2>
-          <div className="cl-cm-panel-sub text-[0.78rem] text-text-2">{parent.children.length === 0 ? t('subs.none') : t('subs.count', { count: parent.children.length })}</div>
+          <h2 id="cl-cm-subs-title" className="cl-cm-panel-name m-0 text-lg text-text wrap-anywhere [font-weight:600]">{parent.name}</h2>
+          <div className="cl-cm-panel-sub text-sm text-text-2">{parent.children.length === 0 ? t('subs.none') : t('subs.count', { count: parent.children.length })}</div>
         </div>
       </div>
       <button type="button" className={ADD} data-hint="categories-add-sub" disabled={!addAllowed} aria-describedby={addAllowed ? undefined : 'cl-cm-add-sub-note'} onClick={() => onAdd(parent.id)}>
         <Plus size={18} aria-hidden />
         {t('subs.add')}
       </button>
-      {!addAllowed && <p id="cl-cm-add-sub-note" className="cl-cm-note m-0 text-[0.8rem] text-text-2">{t('subs.addLocked', { name: parent.name })}</p>}
+      {!addAllowed && <p id="cl-cm-add-sub-note" className="cl-cm-note m-0 text-sm text-text-2">{t('subs.addLocked', { name: parent.name })}</p>}
       <ul className={LIST}>
         {parent.children.map((child) => (
           <li key={child.id} className={ROW_STATIC}>

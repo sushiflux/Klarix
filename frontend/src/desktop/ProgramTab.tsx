@@ -77,7 +77,7 @@ function StartCard({ info, onChange }: { info: DesktopInfo | null; onChange: (i:
       {reason && <p className={HINT} data-hint-kind="autostart-unsupported">{t(reason === 'dev' ? 'program.autostartUnsupportedDev' : 'program.autostartUnsupportedNotInstalled')}</p>}
       {blocked && (
         <div className="mt-3 flex flex-col items-start gap-2" data-hint-kind="autostart-blocked">
-          <p className="m-0 text-[0.78rem] text-text-2">{t('program.autostartBlocked')}</p>
+          <p className="m-0 text-sm text-text-2">{t('program.autostartBlocked')}</p>
           <button type="button" className="cl-btn cl-btn-ghost" onClick={() => void openSettings()} data-act="open-startup-settings">{t('program.autostartOpenSettings')}</button>
         </div>
       )}
@@ -90,7 +90,7 @@ function StartCard({ info, onChange }: { info: DesktopInfo | null; onChange: (i:
 function PathRow({ label, path }: { label: string; path: string }) {
   return (
     <div className="mb-3">
-      <div className="mb-1 text-[0.78rem] font-semibold text-text-2">{label}</div>
+      <div className="mb-1 text-sm font-semibold text-text-2">{label}</div>
       <div className="cl-prog-path">
         <code data-fact="path">{path}</code>
         <CopyButton text={path} />
@@ -126,7 +126,7 @@ function DataCard({ info }: { info: DesktopInfo | null }) {
         </ReservedMessage>
       </div>
       {error != null && <ErrorNotice error={error} title={t('program.openFailed')} />}
-      <p className="mt-3 mb-0 text-[0.78rem] text-text-2">{t('program.dataKept')}</p>
+      <p className="mt-3 mb-0 text-sm text-text-2">{t('program.dataKept')}</p>
     </Section>
   )
 }

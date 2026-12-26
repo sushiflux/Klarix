@@ -2,12 +2,15 @@ import { useEffect, useRef } from 'react'
 import type { ECharts, EChartsCoreOption } from 'echarts/core'
 import { echarts } from './echartsSetup'
 import { usePrefersReducedMotion, useChartTokens, type ChartTokens } from './chartTokens'
+import { uiScale } from '../../lib/layoutPx'
 
 export interface ChartTable {
   caption: string
   head: string[]
   rows: string[][]
 }
+
+const POINTER_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointerout', 'mousedown', 'mousemove', 'mouseup', 'mouseout', 'click', 'wheel']
 
 interface Props {
   /** Builds the option from the colours of the active theme. Memoise it (useMemo / useCallback) so the chart only updates when the data changes. */
@@ -18,8 +21,6 @@ interface Props {
   table?: ChartTable
   /** Plays the entrance and update animation (the dashboard setting); the system's reduced-motion request always wins. */
   animate?: boolean
-  /** A data point (pie slice, bar) was clicked; `dataIndex` is its position in the series. */
-  onItemClick?: (dataIndex: number) => void
   className?: string
 }
 
@@ -28,29 +29,28 @@ interface Props {
  * disposed on unmount. Colours and font come from the CSS tokens and are re-read when `data-theme` or `data-design` changes.
  * Always loaded through React.lazy so the chart code stays out of the page chunk.
  */
-export default function EChart({ buildOption, ariaLabel, table, animate = true, onItemClick, className = '' }: Props) {
+export default function EChart({ buildOption, ariaLabel, table, animate = true, className = '' }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
-  const clickRef = useRef(onItemClick)
   const tokens = useChartTokens()
   const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
-    clickRef.current = onItemClick
-  }, [onItemClick])
-
-  useEffect(() => {
     const host = hostRef.current
     if (!host) return
+    // With an enlarged text size the browser reports offsetX/offsetY in window pixels while the chart measures itself in layout
+    // pixels: the pointer would hit the wrong bar. Without these two values the library derives the position from the element's box,
+    // which is right at every size. The listener runs in the capture phase, so before the library's own.
+    const hideOffset = (e: Event) => {
+      if (uiScale() !== 1) Object.defineProperties(e, { offsetX: { value: undefined }, offsetY: { value: undefined } })
+    }
+    for (const type of POINTER_EVENTS) host.addEventListener(type, hideOffset, true)
     const chart = echarts.init(host, undefined, { renderer: 'svg' })
     chartRef.current = chart
-    chart.on('click', (params) => {
-      const index = (params as { dataIndex?: number }).dataIndex
-      if (typeof index === 'number') clickRef.current?.(index)
-    })
     const observer = new ResizeObserver(() => chart.resize())
     observer.observe(host)
     return () => {
+      for (const type of POINTER_EVENTS) host.removeEventListener(type, hideOffset, true)
       observer.disconnect()
       chart.dispose()
       chartRef.current = null

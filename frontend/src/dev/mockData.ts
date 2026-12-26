@@ -15,7 +15,7 @@ export const MOCK_DASHBOARD_DATA: DashboardData = {
     { id: 1, name: 'Lebensmittel',  color: '#16a34a', amount: 387.40, children: [] },
     { id: 2, name: 'Miete & Nebenk.', color: '#6366f1', amount: 780.00, children: [] },
     { id: 3, name: 'Transport',     color: '#d97706', amount: 143.20, children: [] },
-    { id: 4, name: 'Freizeit',      color: '#ec4899', amount: 211.90, children: [
+    { id: 4, name: 'Freizeit',      color: '#ec4899', amount: 251.90, children: [
       { id: 41, name: 'Steam', color: '#1b2838', amount: 129.90 },
       { id: 42, name: 'Kino',  color: '#ec4899', amount: 82.00 },
     ] },

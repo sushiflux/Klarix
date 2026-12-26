@@ -24,7 +24,7 @@ import DesktopFrameStrip from '../desktop/DesktopFrameStrip'
 
 // The three step forms of the card share one stack; the description paragraph is the same in every step
 const FORM_STACK = 'flex flex-col gap-1'
-const DESC = 'cl-login-desc mb-6 text-[0.875rem] text-brand-text-2 [line-height:1.6]'
+const DESC = 'cl-login-desc mb-6 text-md text-brand-text-2 [line-height:1.6]'
 
 interface RedirectableUser {
   isAdmin: boolean
@@ -169,7 +169,7 @@ export default function Login() {
   // The language switch sits in the heading row of the card (right of the step heading), where it never moves when a message appears below
   const titleRow = (title: string) => (
     <div className="cl-login-titlerow mb-[0.375rem] flex flex-wrap items-center justify-between gap-[0.375rem_0.75rem]">
-      <h2 className="m-0 min-w-0 flex-[1_1_auto] text-[1.25rem] text-heading wrap-anywhere [font-weight:600] [letter-spacing:-0.01em]">{title}</h2>
+      <h2 className="m-0 min-w-0 flex-[1_1_auto] text-2xl to-420:text-xl text-heading wrap-anywhere [font-weight:600] [letter-spacing:-0.01em]">{title}</h2>
       <div className="cl-login-lang ml-auto flex-[0_0_auto]">
         <Segmented ariaLabel={t('user.language')} size="sm" value={language} onChange={(v: string) => setLanguage(v === 'de' ? 'de' : 'en')}
           options={[{ value: 'de', label: 'DE' }, { value: 'en', label: 'EN' }]} />
@@ -184,7 +184,7 @@ export default function Login() {
       <div className="cl-login-col w-full max-w-[420px]">
         <div className="cl-login-head flex flex-col items-center gap-4 text-center">
           <Wordmark tone="white" width={300} className="cl-login-logo-text h-auto w-[min(300px,100%)]" />
-          <h1 className="cl-login-claim text-[1.25rem] text-brand-text [font-weight:600] [letter-spacing:-0.01em] [line-height:1.3]">{t('login.claim')}</h1>
+          <h1 className="cl-login-claim text-2xl text-brand-text [font-weight:600] [letter-spacing:-0.01em] [line-height:1.3]">{t('login.claim')}</h1>
         </div>
 
         <div className="cl-login-box mt-8 p-7">
@@ -237,7 +237,7 @@ export default function Login() {
               <p className={DESC}>{t('login.desc')}</p>
 
               {notice && (
-                <div className="cl-login-notice mb-5 flex items-start gap-2 rounded-md p-[0.625rem_0.75rem] text-[0.85rem] text-info wrap-anywhere [background:var(--c-info-bg)] [border:1px_solid_var(--c-info)] [font-weight:500]" role="status">
+                <div className="cl-login-notice mb-5 flex items-start gap-2 rounded-md p-[0.625rem_0.75rem] text-sm text-info wrap-anywhere [background:var(--c-info-bg)] [border:1px_solid_var(--c-info)] [font-weight:500]" role="status">
                   <Info size={16} className="mt-[2px] shrink-0" aria-hidden="true" />
                   <span>{notice.message}</span>
                 </div>
@@ -265,7 +265,7 @@ export default function Login() {
       </div>
 
       {/* Only the running version with its channel symbol below the form: no credit line, no copyright */}
-      <div className="cl-login-footer mt-auto flex justify-center pt-8"><VersionLabel /></div>
+      <div className="cl-login-footer mt-auto flex justify-center pt-8 to-420:pt-4"><VersionLabel /></div>
     </div>
   )
 }

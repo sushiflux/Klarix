@@ -8,7 +8,7 @@
   width: 48px; height: 48px; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center;
   background: var(--c-warning-bg); color: var(--c-warning); border: 1px solid var(--c-warning-bd); border-radius: var(--r-md);
 }
-.cl-session-heading { font-size: 1.05rem; font-weight: 600; color: var(--c-heading); margin-bottom: 0.5rem; }
-.cl-session-text { font-size: 0.9rem; color: var(--c-text-2); line-height: 1.5; margin-bottom: 1.25rem; }
+.cl-session-heading { font-size: var(--fs-lg); font-weight: 600; color: var(--c-heading); margin-bottom: 0.5rem; }
+.cl-session-text { font-size: var(--fs-md); color: var(--c-text-2); line-height: 1.5; margin-bottom: 1.25rem; }
 .cl-session-time { color: var(--c-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .cl-session-btn { width: 100%; min-height: var(--target); }

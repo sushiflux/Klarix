@@ -5,6 +5,7 @@
 /* .cl-form-actions is defined only here; the rule order below is deliberate. */
 .cl-form-actions {
   display: flex;
+  flex-wrap: wrap;   /* a narrow window with a large text size: the buttons go below each other instead of leaving the dialog */
   align-items: center;
   justify-content: flex-end;
   gap: 1rem;
@@ -13,7 +14,7 @@
 }
 
 .cl-msg {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   padding: 0.35rem 0.75rem;
   border-radius: var(--r-sm);
@@ -35,7 +36,7 @@
 
 /* Password form (.cl-pwd-form) and the gap above its action row: utilities in components/account/PasswordChangeForm.tsx */
 .cl-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; }
-.cl-switch-row-text { font-size: 0.875rem; color: var(--c-text); }
+.cl-switch-row-text { font-size: var(--fs-md); color: var(--c-text); }
 .cl-icon-btn--target { width: var(--target); height: var(--target); }
 
 /* Action row with a confirmation line ("Gespeichert."): the button stays at the left edge and the line gets a slot of its own whose
@@ -43,7 +44,7 @@
    narrow the slot wraps below the button, always (not only while a message shows). The invisible candidate carries the exact box of
    .cl-msg (padding, icon, gap, font), so the reserved room is the real one in every language. */
 .cl-form-actions.cl-form-actions--status { justify-content: flex-start; flex-wrap: wrap; }
-.cl-form-actions--status > .cl-reserved { flex: 1 1 11rem; min-width: 0; font-size: 0.82rem; font-weight: 500; line-height: 1.4; }
+.cl-form-actions--status > .cl-reserved { flex: 1 1 11rem; min-width: 0; font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; }
 .cl-form-actions--status > .cl-reserved .cl-msg { display: flex; align-items: flex-start; }
 .cl-form-actions--status > .cl-reserved .cl-msg svg { flex-shrink: 0; margin-top: 0.15em; }
 .cl-form-actions--status > .cl-reserved .cl-reserved-ghost { padding: 0.35rem 0.75rem 0.35rem calc(0.75rem + 14px + 0.4rem); }

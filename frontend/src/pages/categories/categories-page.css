@@ -8,7 +8,7 @@
 .cl-cm-row[data-selected]::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c-primary); }
 
 /* "Bearbeiten" on a payment method or lender card (utilities in EntryGrid.tsx); the font shorthand and its size and weight stay together */
-.cl-cm-text-btn { font: inherit; font-size: 0.85rem; font-weight: 500; }
+.cl-cm-text-btn { font: inherit; font-size: var(--fs-sm); font-weight: 500; }
 
 /* The native colour picker sits inside the hex field; it must not inherit the text-input look of ".cl-field input" */
 .cl-field .cl-field-suffix input.cl-cm-colorpick {

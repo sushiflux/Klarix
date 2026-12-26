@@ -5,21 +5,21 @@
 
 /* ── Forms in dialogs (shared) ───────────────────────────────────────────── */
 .cl-form-stack { display: flex; flex-direction: column; gap: 1rem; }
-.cl-form-line { font-size: 0.82rem; color: var(--c-text-3); margin-top: -0.5rem; }
+.cl-form-line { font-size: var(--fs-sm); color: var(--c-text-3); margin-top: -0.5rem; }
 .cl-form-line-value { color: var(--c-expense); font-weight: 600; }
-.cl-field-label { font-size: 0.82rem; font-weight: 600; color: var(--c-text-2); margin-left: 0.1rem; }
-.cl-field-unit { color: var(--c-text-3); font-size: 0.875rem; padding: 0 0.5rem; pointer-events: none; }
-.cl-switch-sub { color: var(--c-text-3); font-size: 0.78rem; }
+.cl-field-label { font-size: var(--fs-sm); font-weight: 600; color: var(--c-text-2); margin-left: 0.1rem; }
+.cl-field-unit { color: var(--c-text-3); font-size: var(--fs-md); padding: 0 0.5rem; pointer-events: none; }
+.cl-switch-sub { color: var(--c-text-3); font-size: var(--fs-sm); }
 
 .cl-info-box {
   padding: 0.875rem 1rem; background: var(--c-surface-2); border-radius: var(--r-sm);
-  font-size: 0.85rem; color: var(--c-text-2);
+  font-size: var(--fs-sm); color: var(--c-text-2);
 }
 
 /* Live figures: always present, so nothing moves while typing */
 .cl-summary-grid {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0.75rem;
-  padding: 0.875rem; background: var(--c-surface-2); border-radius: var(--r-sm); font-size: 0.78rem;
+  padding: 0.875rem; background: var(--c-surface-2); border-radius: var(--r-sm); font-size: var(--fs-sm);
 }
 .cl-summary-grid--2 { grid-template-columns: 1fr 1fr; }
 .cl-summary-label { color: var(--c-text-3); margin-bottom: 0.15rem; }
@@ -31,7 +31,7 @@
 .cl-note-slot { color: var(--c-text-2); }
 .cl-note-slot--warn { color: var(--c-warning); }
 
-@media (max-width: 520px) {
+@container app (max-width: 520px) {
   .cl-form-stack .cl-form-row { grid-template-columns: 1fr; }
 }
 

@@ -37,7 +37,7 @@ export default function TopBar({ showMenuButton, drawerOpen, onMenu }: Props) {
   const onInfoPage = pathname === INFO_PATH && new URLSearchParams(search).get('tab') === 'help'
 
   return (
-    <header className={'cl-topbar z-30 flex h-(--topbar-h) shrink-0 items-center gap-2 ' + (desktop ? 'to-600:gap-1 ' : '') + '[background:var(--c-topbar-bg)] [border-bottom:1px_solid_var(--c-border)] leicht:[background:var(--c-topbar-bg)] leicht:[border-bottom-color:transparent] ' + (desktop ? 'p-[0_0_0_1rem] to-600:p-[0_0_0_0.5rem]' : 'p-[0_0.75rem_0_1rem] to-600:p-[0_0.5rem]')}>
+    <header className={'cl-topbar z-30 flex h-(--topbar-h) shrink-0 items-center gap-2 ' + (desktop ? 'to-600:gap-1 to-420:gap-0 ' : '') + '[background:var(--c-topbar-bg)] [border-bottom:1px_solid_var(--c-border)] leicht:[background:var(--c-topbar-bg)] leicht:[border-bottom-color:transparent] ' + (desktop ? 'p-[0_0_0_1rem] to-600:p-[0_0_0_0.5rem] to-420:p-[0_0_0_0.25rem]' : 'p-[0_0.75rem_0_1rem] to-600:p-[0_0.5rem] to-420:p-[0_0.25rem]')}>
       {showMenuButton && (
         <button type="button" className="cl-icon-btn cl-topbtn" onClick={onMenu} aria-label={t('topbar.menu')}
           aria-expanded={drawerOpen} aria-controls="cl-sidebar">

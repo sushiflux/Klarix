@@ -98,7 +98,7 @@ export default function DebtCard({ debt, today, accountName, onEdit, onDelete, o
           </div>
         </div>
 
-        <div className="cl-debt-totals flex flex-wrap items-center justify-between gap-2 p-[0.625rem_1.25rem_0.625rem_1.5rem] text-[0.75rem] text-text-3 [border-top:1px_solid_var(--c-border-l)]">
+        <div className="cl-debt-totals flex flex-wrap items-center justify-between gap-2 p-[0.625rem_1.25rem_0.625rem_1.5rem] text-sm text-text-3 [border-top:1px_solid_var(--c-border-l)]">
           {totalCost ? (
             <>
               <span>{t('card.totalCost', { amount: fmtFull(totalCost.totalRepayment) })}</span>

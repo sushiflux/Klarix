@@ -11,7 +11,7 @@
 .cl-table-scroll { overflow-x: auto; }
 
 /* Settings tab: database list, confirmation slot of the save bar */
-.cl-admin-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; font-size: 0.85rem; }
+.cl-admin-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; font-size: var(--fs-sm); }
 .cl-admin-dl dt { color: var(--c-text-3); }
 .cl-admin-dl dd { color: var(--c-text); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
 .cl-admin-savebar .cl-reserved { text-align: right; }
@@ -32,7 +32,7 @@
 .cl-log-cat--Data  { background: var(--c-income-bg);  color: var(--c-income);  border-color: var(--c-income-bd); }
 
 .cl-account-error { margin-bottom: 1rem; }
-.cl-page-loading { display: flex; justify-content: center; align-items: center; height: 100vh; height: 100dvh; }
+.cl-page-loading { display: flex; justify-content: center; align-items: center; height: var(--app-h); }
 
 /* Notes of the database card: thin accent line at the left edge, tinted surface */
 .cl-srv-note { background: var(--c-surface-2); }

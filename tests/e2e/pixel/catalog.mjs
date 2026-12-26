@@ -152,8 +152,6 @@ add({ id: 'crash-details', url: '/goals', capture: 'full', mock: { crash: true }
 const dlg = (id, url, extra = {}) => add({ id, url, kind: 'dialog', capture: 'viewport', tags: [`route:${url.split('?')[0]}`, 'kind:dialog'], ready: DIALOG, ...extra })
 dlg('dash-range', '/?dialog=range')
 dlg('dash-balance', '/?dialog=balance')
-dlg('dash-categories', '/?dialog=categories')
-dlg('dash-subcategories', '/?dialog=subcategories&cat=4')
 dlg('dash-income', '/?dialog=income')
 dlg('dash-expense', '/?dialog=expense')
 dlg('acc-add-bank', '/accounts?dialog=add&step=bank')
@@ -480,7 +478,6 @@ const c9Inter = (id, url, act, extra = {}) => inter(id, url, act, { ...extra, ta
 c9Page('cov9-dash-showall', '/', { mock: { covDash: true } })
 const catBars = async (p, h) => { await h.click(p.locator('.cl-seg').filter({ hasText: 'Rose' }).getByRole('radio', { name: 'Balken' })); await h.visible(p, '.cl-catbar-chart') }
 c9Page('cov9-dash-catbar', '/', { mock: { covDash: true }, ready: null, combos: [...DESKTOP_DE_4, ...NARROW_DE_4], act: catBars })
-c9Inter('cov9-dash-catbar-hover', '/', async (p, h) => { await catBars(p, h); await h.hover(p.locator('.cl-catbar-row--clickable').first()) }, { mock: { covDash: true } })
 c9Page('cov9-dash-empty-chart', '/', { mock: { covDashEmpty: true } })
 
 // dashboard: loading (page, dialog list), a reload that is still running (the content stays, dimmed), a negative balance, a reversed date range

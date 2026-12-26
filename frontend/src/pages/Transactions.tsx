@@ -318,7 +318,7 @@ export default function Transactions() {
   return (
     <div className="cl-page">
       {(notices.length > 0 || loadError != null) && (
-        <div className="cl-tx-notices cl-scroll top-[calc(var(--topbar-h)+0.75rem)] right-4 z-900 flex max-h-[calc(100vh-var(--topbar-h)-1.5rem)] w-[min(42rem,calc(100vw-2rem))] flex-col gap-2 overflow-y-auto [position:fixed] to-760:right-2 to-760:w-[calc(100vw-1rem)]">
+        <div className="cl-tx-notices cl-scroll top-[calc(var(--topbar-h)+0.75rem)] right-4 z-900 flex max-h-[calc(var(--app-h)-var(--topbar-h)-1.5rem)] w-[min(42rem,calc(var(--app-w)-2rem))] flex-col gap-2 overflow-y-auto [position:fixed] to-760:right-2 to-760:w-[calc(var(--app-w)-1rem)]">
           {loadError != null && <ErrorNotice error={loadError} title={t('load.failedTitle')} onRetry={() => void reload()} />}
           {notices.map((n) => (
             <div key={n.id} className="cl-tx-notice flex items-start gap-1 rounded-card [background:var(--c-surface)] [box-shadow:var(--s-lg)]">

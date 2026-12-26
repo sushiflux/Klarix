@@ -3,6 +3,8 @@
     "design": "Design",
     "classic": "Classic",
     "light": "Light",
+    "textSize": "Text size",
+    "textSizes": { "normal": "Normal", "large": "Large", "xlarge": "Very large", "huge": "Huge" },
     "designSoon": "The “Light” design follows in a later update. You will switch it here then, independent of light and dark."
   },
   "settings": {
@@ -28,6 +30,7 @@
       "moonButton": "moon button",
       "placeSidebar": "at the bottom of the sidebar",
       "placeMenu": "in the menu on the left",
+      "textSizeDesc": "Enlarges the whole interface, on top of the scaling of Windows. Applies to this device only",
       "languageDesc": "Applies at once. Also in the user menu at the top right",
       "designDesc": "Applies at once in this browser, independent of light and dark"
     },
@@ -88,7 +91,7 @@
   "hints": {
     "tabs": { "title": "Sections", "body": "The settings are grouped by topic: Profile, Appearance, Security, and Help and info. The chosen section is in the address, so a reload brings you back to the same place." },
     "profile": { "title": "Your profile", "body": "Display name and e-mail are yours. Changes apply after “Save”, and you stay in the same place." },
-    "appearance": { "title": "Appearance", "body": "Light or dark, German or English and the design apply at once, in this browser only. Below, you save dashboard animations and icon style in your account." },
+    "appearance": { "title": "Appearance", "body": "Light or dark, the text size, German or English and the design apply at once, in this browser only. Below, you save dashboard animations and icon style in your account." },
     "password": { "title": "Change password", "body": "Enter your current password once and the new one twice. The rules show while you type." },
     "twofa": { "title": "Two-factor protection", "body": "A code from an authenticator app protects your account in addition to the password. You switch it on and off here." },
     "passkeys": { "title": "Security keys and passkeys", "body": "Here you see your keys, remove one or add a new one. A passkey signs you in without a password." },

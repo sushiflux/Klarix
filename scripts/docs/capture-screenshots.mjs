@@ -68,8 +68,8 @@ const SHOTS = [
 
   // ── dashboard
   { id: 'dashboard-top', path: '/', h: 1100, clip: ['[data-hint="dash-accounts"]', '[data-hint="dash-kpis"]'], pad: 8, marks: [['[data-hint="dash-accounts"]', 1], ['[data-hint="dash-kpis"]', 2]] },
-  { id: 'dashboard-charts', path: '/', h: 1200, wait: 1500, clip: ['[data-hint="dash-period"]', '[data-hint="dash-trend"]', '[data-hint="dash-categories"]'], pad: 10, marks: [['[data-hint="dash-period"]', 1], ['[data-hint="dash-trend"]', 2], ['[data-hint="dash-categories"]', 3]] },
-  { id: 'dashboard-recent', path: '/', h: 1300, clip: ['[data-hint="dash-recent"]'], pad: 8, maxH: 560 },
+  { id: 'dashboard-charts', path: '/', h: 1100, wait: 1500, act: async (p) => { await p.locator('[data-hint="dash-recent"]').evaluate((el) => el.scrollIntoView({ block: 'end' })); await p.waitForTimeout(700) }, clip: ['[data-hint="dash-period"]', '[data-hint="dash-trend"]', '[data-hint="dash-categories"]'], pad: 10, marks: [['[data-hint="dash-period"]', 1], ['[data-hint="dash-trend"]', 2], ['[data-hint="dash-categories"]', 3]] },
+  { id: 'dashboard-recent', path: '/', h: 1100, act: async (p) => { await p.locator('[data-hint="dash-recent"]').evaluate((el) => el.scrollIntoView({ block: 'end' })); await p.waitForTimeout(700) }, clip: ['[data-hint="dash-recent"]'], pad: 8 },
   { id: 'dashboard-empty', path: '/', h: 800, opts: { noAccount: true }, clip: ['[data-hint="dash-empty"]'], pad: 12 },
   { id: 'dashboard-balance', path: '/?dialog=balance', h: 900, clip: [DIALOG], pad: 8 },
 
@@ -83,7 +83,7 @@ const SHOTS = [
 
   // ── transactions
   { id: 'transactions-list', path: '/transactions?view=list', h: 1500, clip: ['.cl-page'], pad: 8, maxH: 760, marks: [['[data-hint="sync"]', 1], ['[data-hint="filters"]', 2], ['[data-hint="list"]', 3]] },
-  { id: 'transactions-calendar', path: '/transactions', h: 1200, wait: 1000, act: async (p) => { await p.getByRole('button', { name: /ausklappen|Expand calendar/ }).first().click(); await p.waitForTimeout(700) }, clip: ['[data-hint="calendar"]'], pad: 8 },
+  { id: 'transactions-calendar', path: '/transactions', h: 1200, wait: 1000, act: async (p) => { await p.getByRole('button', { name: /Kalender anzeigen|Show calendar/ }).first().click(); await p.waitForTimeout(700) }, clip: ['[data-hint="calendar"]'], pad: 8 },
   { id: 'transactions-menu', path: '/transactions?view=list', h: 1500, act: async (p) => { await p.locator('button[aria-haspopup="menu"]').nth(1).click(); await p.waitForTimeout(500) }, clip: ['[data-hint="list"]', '[role="menu"]'], pad: 8, maxH: 560 },
   { id: 'transactions-detail', path: '/transactions?view=list&detail=107', h: 1500, clip: ['.cl-tx-detail-row'], pad: 16 },
   { id: 'transactions-recurring', path: '/transactions?view=list&dialog=recurring&for=102', h: 900, clip: [DIALOG], pad: 8 },

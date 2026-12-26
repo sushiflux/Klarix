@@ -13,7 +13,7 @@ const TEXTS = {
 /** The dashboard is loaded and at rest: tiles and chart cards shown, icon font loaded, entrance animations finished. */
 async function settled(page: Page, balance: string) {
   await expect(page.locator('.cl-statcard-label', { hasText: balance }).first()).toBeVisible()
-  await expect(page.locator('.cl-dash-analytics')).toBeVisible()
+  await expect(page.locator('.cl-dash-cats')).toBeVisible()
   await expect(page.locator('.cl-dash-recent')).toBeVisible()
   await fontsLoaded(page)
   await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'))

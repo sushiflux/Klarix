@@ -4,6 +4,6 @@
 /* ═══════════════ RESERVED MESSAGE SLOT ═══════════════ */
 
 /* Message slot with reserved room: the visible message and invisible candidates share one grid cell */
-.cl-reserved { display: grid; font-size: 0.78rem; line-height: 1.4; min-height: calc(var(--cl-reserved-lines, 2) * 1.4em); }
+.cl-reserved { display: grid; font-size: var(--fs-sm); line-height: 1.4; min-height: calc(var(--cl-reserved-lines, 2) * 1.4em); }
 .cl-reserved > * { grid-area: 1 / 1; min-width: 0; overflow-wrap: anywhere; }
 .cl-reserved-ghost { visibility: hidden; pointer-events: none; padding-left: 1.4em; user-select: none; }
