@@ -8,10 +8,10 @@ import MaterialIconPicker from '../../components/shared/MaterialIconPicker'
 import CategoryIcon from '../../components/shared/CategoryIcon'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, required } from '../../lib/rules'
+import { nextColor } from '../../lib/nextColor'
 import ColorField from './ColorField'
 import PreviewTile from './PreviewTile'
 import { hexColorRule } from './colorRule'
-import { randomPresetColor } from './iconData'
 import { splitServerError } from './serverErrors'
 import { CM_FORM, CM_FORM_ACTIONS, CM_SERVER_MSG } from './classes'
 
@@ -32,7 +32,7 @@ export default function CategoryForm({ cat, categories, defaultParentId, onSave,
   const { t } = useTranslation('categories')
   const [form, setForm] = useState<catApi.CategoryInput>(() => ({
     name: cat?.name ?? '',
-    color: cat?.color ?? randomPresetColor(),
+    color: cat?.color ?? nextColor(categories.map((c) => c.color)),
     icon: cat?.icon ?? 'receipt',
     isDefault: false,
     parentCategoryId: cat?.parentCategoryId ?? defaultParentId ?? null,

@@ -140,6 +140,30 @@ test.describe('transactions', () => {
 })
 
 test.describe('categories', () => {
+  test('two categories created in a row in the picker start with different colours', async ({ page, asNewUser, api }) => {
+    const { user } = await asNewUser({ path: '/' })
+    const account = await createAccount(api)
+    await seedTransactions(user.userId, account.id, [{ description: 'Buchhandlung E2E', amount: 19.9, type: 'Expense' }])
+    await page.goto('/transactions')
+
+    const change = page.getByRole('button', { name: 'Kategorie von „Buchhandlung E2E“ ändern' })
+    const colours: string[] = []
+    for (const name of ['E2E Farbe eins', 'E2E Farbe zwei']) {
+      await change.click()
+      await page.getByRole('button', { name: 'Neue Kategorie anlegen' }).click()
+      await page.getByLabel('Name der Kategorie').fill(name)
+      colours.push(await page.getByLabel('Farbe', { exact: true }).inputValue())
+      await page.getByRole('button', { name: 'Anlegen', exact: true }).click()
+      await expect(change).toContainText(name)
+    }
+
+    expect(colours[0]).toMatch(/^#[0-9a-f]{6}$/)
+    expect(colours[1]).not.toBe(colours[0])
+    // what the form showed is what was saved
+    const saved = await api.ok<{ name: string; color: string }[]>('GET', '/categories')
+    expect(['E2E Farbe eins', 'E2E Farbe zwei'].map((name) => saved.find((c) => c.name === name)?.color)).toEqual(colours)
+  })
+
   test('tabs live in the URL; a main category is created, edited and deleted with an own confirm dialog', async ({ page, asNewUser, api }) => {
     await asNewUser({ path: '/' })
     await createAccount(api)

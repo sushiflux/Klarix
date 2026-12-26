@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { ChevronDown, Search, X, Plus } from 'lucide-react'
 import { groupByParent, create as createCategory, type Category } from '../../api/categories'
 import { required } from '../../lib/rules'
+import { nextColor } from '../../lib/nextColor'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import CategoryIcon from './CategoryIcon'
 import Field from '../form/Field'
@@ -25,8 +26,6 @@ interface Props {
   onCategoryCreated?: (newCategory: Category) => void
 }
 
-const DEFAULT_COLOR = '#51c273'
-
 export default function CategorySelect({ value, onChange, categories, placeholder, ariaLabel, startOpen = false, onRequestClose, onCategoryCreated }: Props) {
   const { t } = useTranslation('shared')
   const { t: tDialogs } = useTranslation('dialogs')
@@ -41,7 +40,9 @@ export default function CategorySelect({ value, onChange, categories, placeholde
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [newParent, setNewParent] = useState<number | null>(null)
-  const [newColor, setNewColor] = useState(DEFAULT_COLOR)
+  const [newColor, setNewColor] = useState('')
+  // Colours of the categories created here: they count before the caller's list has caught up
+  const createdColors = useRef<string[]>([])
   const [saving, setSaving] = useState(false)
   const [createError, setCreateError] = useState<unknown>(null)
   const form = useFormValidation({ name: [required()] }, { name: newName })
@@ -73,7 +74,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
   }, [onRequestClose])
 
   const resetCreateForm = () => {
-    setCreating(false); setNewName(''); setNewParent(null); setNewColor(DEFAULT_COLOR); setCreateError(null); form.reset()
+    setCreating(false); setNewName(''); setNewParent(null); setCreateError(null); form.reset()
   }
 
   const closeDropdown = () => {
@@ -82,6 +83,13 @@ export default function CategorySelect({ value, onChange, categories, placeholde
 
   const choose = (id: number | null) => { onChange(id); closeDropdown() }
 
+  // The start colour is drawn once, when the form opens
+  const startCreating = () => {
+    setNewColor(nextColor([...categories.map((c) => c.color), ...createdColors.current]))
+    setNewName(search)
+    setCreating(true)
+  }
+
   const submitCreate = async () => {
     if (saving || !form.attempt()) return
     setSaving(true); setCreateError(null)
@@ -89,6 +97,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
       const created = await createCategory({
         name: newName.trim(), color: newColor, icon: 'receipt', isDefault: false, parentCategoryId: newParent,
       })
+      createdColors.current.push(created.color)
       onCategoryCreated?.(created)
       onChange(created.id)
       closeDropdown()
@@ -169,7 +178,7 @@ export default function CategorySelect({ value, onChange, categories, placeholde
           )}
 
           {!creating ? (
-            <button type="button" className="cl-catsel-add" onClick={() => { setCreating(true); setNewName(search) }}>
+            <button type="button" className="cl-catsel-add" onClick={startCreating}>
               <Plus size={15} aria-hidden /> {t('category.create')}
             </button>
           ) : (

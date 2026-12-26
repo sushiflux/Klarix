@@ -6,12 +6,13 @@ import LoadingButton from '../../components/controls/LoadingButton'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, required } from '../../lib/rules'
+import { nextColor } from '../../lib/nextColor'
 import ColorField from './ColorField'
 import IconChoice from './IconChoice'
 import PmIcon from './PmIcon'
 import PreviewTile from './PreviewTile'
 import { hexColorRule } from './colorRule'
-import { FA_MAP, PM_FA_ICONS, PM_MI_ICONS, randomPresetColor } from './iconData'
+import { FA_MAP, PM_FA_ICONS, PM_MI_ICONS } from './iconData'
 import { splitServerError } from './serverErrors'
 import { CM_FORM, CM_FORM_ACTIONS, CM_GROUP_LABEL, CM_GROUP_LABEL_NEXT, CM_ICON_GROUPS, CM_SERVER_MSG } from './classes'
 
@@ -19,15 +20,17 @@ interface Props {
   pm?: PaymentMethod
   onSave: (name: string, icon: string, color: string) => Promise<void>
   onClose: () => void
+  /** Colours of the existing entries; a new one starts with a different one. */
+  usedColors: string[]
 }
 
 const KNOWN_FIELDS = ['name', 'icon', 'color']
 
-export default function PaymentMethodForm({ pm, onSave, onClose }: Props) {
+export default function PaymentMethodForm({ pm, onSave, onClose, usedColors }: Props) {
   const { t } = useTranslation('categories')
   const [name, setName] = useState(pm?.name ?? '')
   const [icon, setIcon] = useState(pm?.icon ?? 'credit_card')
-  const [color, setColor] = useState(() => pm?.color ?? randomPresetColor())
+  const [color, setColor] = useState(() => pm?.color ?? nextColor(usedColors))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [serverFields, setServerFields] = useState<Record<string, string>>({})

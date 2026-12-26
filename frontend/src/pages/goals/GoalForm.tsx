@@ -8,6 +8,7 @@ import LoadingButton from '../../components/controls/LoadingButton'
 import ErrorNotice from '../../components/feedback/ErrorNotice'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, required } from '../../lib/rules'
+import { nextColor } from '../../lib/nextColor'
 import { amountRule, dateRule, MAX_AMOUNT, parseDecimal, toFieldText } from './numberRules'
 import { ACCOUNT_SERVER_RESERVE, accountFieldValue, accountFromField, accountOptions } from './accountScope'
 import { splitServerError } from './serverErrors'
@@ -33,10 +34,12 @@ interface Props {
   accounts: AccountSummary[]
   onSave: (d: GoalInput) => Promise<void>
   onClose: () => void
+  /** Colours of the existing goals; a new one starts with a different one. */
+  usedColors: string[]
 }
 
 /** Create / edit form of a savings goal: live validation on every keystroke, errors of the server at the field or as a full notice. */
-export default function GoalForm({ goal, accounts, onSave, onClose }: Props) {
+export default function GoalForm({ goal, accounts, onSave, onClose, usedColors }: Props) {
   const { t } = useTranslation('goals')
   const [name, setName] = useState(goal?.name ?? '')
   const [target, setTarget] = useState(goal ? toFieldText(goal.targetAmount) : '')
@@ -45,7 +48,7 @@ export default function GoalForm({ goal, accounts, onSave, onClose }: Props) {
   // The account is optional; a new goal starts without one, so it shows under every account choice
   const [account, setAccount] = useState(accountFieldValue(accounts, goal?.accountId))
   const [icon, setIcon] = useState(goal?.icon ?? 'savings')
-  const [color, setColor] = useState(goal?.color ?? COLOR_PRESETS[0])
+  const [color, setColor] = useState(() => goal?.color ?? nextColor(usedColors))
   const [notes, setNotes] = useState(goal?.notes ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)

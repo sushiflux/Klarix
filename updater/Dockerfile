@@ -18,7 +18,7 @@ ARG KLARIX_CHANNEL=release
 FROM docker:29-cli@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8fa10bbb3a08 AS docker-cli
 
 # Build stage: runs on the build machine's own architecture and cross-publishes for the target (no native AOT, so no cross toolchain).
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0@sha256:2794448a07118a6eaf00f29ab5d2bf44928517ce5ff86505a63a69230374f599 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS build
 ARG TARGETARCH
 WORKDIR /src
 # The project file first, so that the restore layer is cached until a package changes. The same publish properties are given to the

@@ -223,10 +223,10 @@ test('an exception for the updater image applies to the updater scan only', () =
   const shared = readFileSync(ignoreDir + 'trivy.ignore', 'utf8')
   const updaterOnly = readFileSync(ignoreDir + 'trivy-updater.ignore', 'utf8')
   const entries = (text: string) => text.split('\n').filter((l) => l.trim() !== '' && !l.startsWith('#'))
-  // the Compose finding (accepted by the owner, expires 2026-12-22) is in the updater file and not in the shared one
-  assert.deepEqual(entries(updaterOnly), ['CVE-2026-78661 exp:2026-12-22'])
+  // the Compose findings (accepted by the owner, expire 2027-01-31) are in the updater file and not in the shared one
+  assert.deepEqual(entries(updaterOnly), ['CVE-2026-78661 exp:2027-01-31', 'CVE-2026-97044 exp:2027-01-31', 'CVE-2026-97048 exp:2027-01-31', 'CVE-2026-97049 exp:2027-01-31', 'CVE-2026-97050 exp:2027-01-31', 'CVE-2026-97053 exp:2027-01-31'])
   assert.deepEqual(entries(shared), [])
-  assert.match(updaterOnly, /Accepted by the owner on 2026-12-01/)
+  assert.match(updaterOnly, /Accepted by the owner on 2026-12-26/)
 
   // the app scan reads the shared file; the updater scan reads the shared file followed by the updater-only file
   const app = jobBlock(yaml, 'image-scan')!

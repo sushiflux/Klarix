@@ -205,7 +205,7 @@ export default function Goals() {
 
       {dialogValid && (dialog === 'new' || dialog === 'edit') && (
         <Modal title={dialog === 'new' ? t('form.newTitle') : t('form.editTitle')} onClose={close}>
-          <GoalForm goal={dialog === 'edit' ? target ?? undefined : undefined} accounts={accounts} onSave={handleSave} onClose={close} />
+          <GoalForm goal={dialog === 'edit' ? target ?? undefined : undefined} accounts={accounts} usedColors={goals?.map(g => g.color) ?? []} onSave={handleSave} onClose={close} />
         </Modal>
       )}
 

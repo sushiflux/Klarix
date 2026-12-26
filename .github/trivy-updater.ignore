@@ -2,13 +2,27 @@
 # trivy.ignore; the scan of the app image never sees it, so an exception for a program of the updater image cannot hide the same CVE in the app.
 # Format and rules as in trivy.ignore: one finding per line, the CVE id and an expiry date, a comment with the reason above it.
 
-# docker-compose 5.8.0 (copied into the updater image from docker:29-cli) is built with golang.org/x/net 0.60.0; the fix is in 0.62.0 and no
-# Compose release carries it yet. The flaw (GO-2026-6860, quadratic-time HTML parse) is in the package golang.org/x/net/html only. Checked
-# 2026-12-01 with govulncheck 1.10.0 in binary mode (golang:alpine, Go 1.27.4, vulnerability database of 2026-11-24) on the docker-compose
-# binary of docker:29-cli@sha256:4e60c316...: x/net is a required module, but the scan reports GO-2026-6860 and GO-2026-6866 only under "Module
-# Results" ("your code doesn't appear to call these vulnerabilities", 0 findings in "Package Results"), and "go tool nm" finds 0 symbols of
-# golang.org/x/net/html in the binary (x/net/http2, hpack, idna, httpproxy, dnsmessage, trace only), so the vulnerable code is not in the
-# binary and cannot be reached. The same holds for the docker CLI binary. CVE-2026-97045 (GO-2026-6866, same package, fixed in 0.62.0) is
-# MEDIUM and does not fail the scan. Accepted by the owner on 2026-12-01 with the expiry below (2026-12-22); remove as soon as a
-# docker:29-cli with a fixed Compose is pinned in updater/Dockerfile.
-CVE-2026-78661 exp:2026-12-22
+# docker-compose 5.8.1 (copied into the updater image from docker:29-cli, the newest Compose release) is built with Go 1.27.4 and
+# golang.org/x/net 0.60.0. The fixes are in Go 1.27.5 and x/net 0.62.0 / 0.64.0, and no Compose release carries them yet. Checked 2026-12-26 on
+# the amd64 binary of v5.8.1 with govulncheck 1.11.0 (binary mode, and source mode with the call graph on tag v5.8.1; vulnerability database of
+# 2026-12-16) and "go tool nm". The updater runs only "docker compose config" and "docker compose up --pull never"; their input is the
+# operator's own compose file and the answers of the local Docker daemon over the Unix socket. The updater clears the environment, so no proxy
+# variable reaches the program; a run without network opened Unix sockets only. This is the shipped
+# setup; an operator who sets DOCKER_HOST on the updater connects to a daemon of their own choice instead. "Not reachable" below is a judgement
+# based on this evidence.
+# Accepted by the owner on 2026-12-26 with the expiry below (2027-01-31). Remove an entry as soon as a docker:29-cli with a fixed Compose is
+# pinned in updater/Dockerfile; if there is none by then, build Compose from its source tag with the fixed Go and x/net.
+
+# GO-2026-6860, quadratic-time HTML parse in golang.org/x/net/html: 0 symbols of that package in the binary, so the code is not there.
+CVE-2026-78661 exp:2027-01-31
+# GO-2026-7051, CPU load with overlong host names (net/http, x/net/idna): the code runs, but the host name is the fixed one of the Docker client.
+CVE-2026-97044 exp:2027-01-31
+# GO-2026-7037, Content-Type/Content-Disposition parsing in multipart forms: symbols present, no call path from Compose.
+CVE-2026-97048 exp:2027-01-31
+# GO-2026-7039, mime/multipart Part.FileName and Reader.ReadForm: symbols present, no call path from Compose.
+CVE-2026-97049 exp:2027-01-31
+# GO-2026-7038, memory and CPU load in encoding/json: the code runs, but only on JSON of the local Docker daemon or the operator. The worst
+# case is an update that stops.
+CVE-2026-97050 exp:2027-01-31
+# GO-2026-7049, an HTTPS proxy can see requests of others: needs an https:// proxy, which is never set for the Unix socket.
+CVE-2026-97053 exp:2027-01-31

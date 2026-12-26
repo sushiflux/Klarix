@@ -4,13 +4,6 @@ import {
 } from 'react-icons/fa'
 import { SiKlarna, SiSepa, SiGooglepay } from 'react-icons/si'
 
-// Same palette as PRESET_COLORS in Accounts and BankConnectionSetup, so new entries match the rest of the app.
-// It is only used as the starting value of a NEW form (useState initializer), never for a saved colour.
-const COLOR_PALETTE = ['#6366f1', '#16a34a', '#d97706', '#dc2626', '#2563eb', '#0d9488', '#db2777', '#7c3aed']
-export function randomPresetColor(): string {
-  return COLOR_PALETTE[Math.floor(Math.random() * COLOR_PALETTE.length)]
-}
-
 export type IconComp = React.ComponentType<{ size?: number; color?: string }>
 
 // Brand logos always stay as they are, whatever icon pack is chosen: a Visa logo stays a Visa logo.

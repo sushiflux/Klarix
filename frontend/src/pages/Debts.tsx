@@ -209,7 +209,7 @@ export default function Debts() {
 
       {dialogValid && (dialog === 'new' || dialog === 'edit') && (
         <Modal title={dialog === 'new' ? t('form.newTitle') : t('form.editTitle')} onClose={close}>
-          <DebtForm debt={dialog === 'edit' ? target ?? undefined : undefined} lenders={lenders} accounts={accounts} onSave={handleSave} onClose={close} />
+          <DebtForm debt={dialog === 'edit' ? target ?? undefined : undefined} lenders={lenders} accounts={accounts} usedColors={debts.map(d => d.color)} onSave={handleSave} onClose={close} />
         </Modal>
       )}
 

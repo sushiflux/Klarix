@@ -15,6 +15,8 @@ interface Props {
 export default function ColorField({ label, value, onChange, presets, ns }: Props) {
   const { t } = useTranslation(ns)
   const id = useId()
+  // A colour that is none of the presets (a new entry starts with one) is marked on the colour input instead of a swatch
+  const custom = !presets.some((hex) => hex.toLowerCase() === value.toLowerCase())
   return (
     <div className="cl-field" role="group" aria-labelledby={id}>
       <span id={id} className="cl-field-label">{label}</span>
@@ -41,6 +43,7 @@ export default function ColorField({ label, value, onChange, presets, ns }: Prop
           className="cl-color-input"
           value={/^#[0-9a-f]{6}$/i.test(value) ? value : '#6366f1'}
           aria-label={t('color.custom')}
+          data-selected={custom || undefined}
           onChange={(e) => onChange(e.target.value)}
         />
       </div>

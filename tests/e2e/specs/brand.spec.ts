@@ -147,6 +147,8 @@ for (const l of languages) {
         await page.evaluate((t) => localStorage.setItem('klarix_theme', t), scheme)
         await page.reload()
         await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(scheme)
+        // data-theme is set before the app renders (it first waits for GET /api/version), so wait for the card itself
+        await expect(page.locator('.cl-login-box')).toBeVisible()
         const look = await page.evaluate(() => {
           const root = getComputedStyle(document.querySelector('.cl-login')!)
           const card = getComputedStyle(document.querySelector('.cl-login-box')!)

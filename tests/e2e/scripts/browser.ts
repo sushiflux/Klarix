@@ -53,11 +53,13 @@ export async function startHeadlessBrowser(log: (message: string) => void): Prom
   mkdirSync(DIR, { recursive: true })
   log(`starting the headless browser server on 127.0.0.1:${PORTS.playwright}`)
   const out = openSync(LOG, 'w')
+  // Windows: through hidden-console.ts, otherwise a terminal window opens for every browser the server starts
+  const hidden = process.platform === 'win32' ? [join(E2E_DIR, 'scripts', 'hidden-console.ts')] : []
   const child = spawn(
     process.execPath,
     // --unsafe: the server accepts the browser arguments of the client (the host name mapping); it listens on loopback only and serves our own test runner
     // hosts.cjs: the requests the server makes for the tests (route.fetch, page.request) resolve host.docker.internal like the browser does
-    ['--require', join(E2E_DIR, 'scripts', 'visible', 'hosts.cjs'), join(E2E_DIR, 'node_modules', '@playwright', 'test', 'cli.js'), 'run-server', '--host', '127.0.0.1', '--port', String(PORTS.playwright), '--path', '/klarix', '--unsafe'],
+    [...hidden, '--require', join(E2E_DIR, 'scripts', 'visible', 'hosts.cjs'), join(E2E_DIR, 'node_modules', '@playwright', 'test', 'cli.js'), 'run-server', '--host', '127.0.0.1', '--port', String(PORTS.playwright), '--path', '/klarix', '--unsafe'],
     { cwd: E2E_DIR, detached: true, windowsHide: true, stdio: ['ignore', out, out], env: process.env },
   )
   child.unref()

@@ -14,15 +14,15 @@ internal sealed record Palette(
     Color Page, Color Surface, Color Text, Color Muted, Color Border, Color Accent, Color AccentText, Color TopBar, Color TopBarBorder, bool IsDark)
 {
     public static readonly Palette Dark = new(
-        Page: Color.FromArgb(0x0F, 0x0F, 0x0F),
-        Surface: Color.FromArgb(0x1A, 0x1A, 0x1A),
+        Page: Color.FromArgb(0x1C, 0x1C, 0x1C),
+        Surface: Color.FromArgb(0x27, 0x27, 0x27),
         Text: Color.FromArgb(0xE8, 0xE8, 0xE8),
-        Muted: Color.FromArgb(0xA3, 0xA3, 0xA3),
-        Border: Color.FromArgb(0x76, 0x76, 0x76),
-        Accent: Color.FromArgb(0x4A, 0x6B, 0xDF),
+        Muted: Color.FromArgb(0xB4, 0xB4, 0xB4),
+        Border: Color.FromArgb(0x7C, 0x7C, 0x7C),
+        Accent: Color.FromArgb(0x4C, 0x6E, 0xE3),
         AccentText: Color.White,
-        TopBar: Color.FromArgb(0x1A, 0x1A, 0x1A),
-        TopBarBorder: Color.FromArgb(0x2E, 0x2E, 0x2E),
+        TopBar: Color.FromArgb(0x27, 0x27, 0x27),
+        TopBarBorder: Color.FromArgb(0x41, 0x41, 0x41),
         IsDark: true);
 
     public static readonly Palette Light = new(

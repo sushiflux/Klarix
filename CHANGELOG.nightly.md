@@ -9,6 +9,17 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.19.9.656 (α) · Docker
+
+### Categories
+- 🔄 **Change:** New categories get a different color from the whole color range each time instead of always the same one. This also applies to new payment methods, lenders, savings goals and debts. You can still change the color yourself.
+
+### Interface
+- 🔄 **Change:** The dark theme is lighter: background, sidebar and cards are no longer almost black, in "Classic" and in "Light". Red texts are easier to read in "Classic".
+
+### General
+- 🔒 Security updates of the components used.
+
 ## v2026.12.18.0.294 (α) · Docker
 
 ### Interface
@@ -154,6 +165,17 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.19.9.656 (α) · Docker
+
+### Kategorien
+- 🔄 **Geändert:** Neue Kategorien bekommen jedes Mal eine andere Farbe aus dem ganzen Farbspektrum statt immer derselben. Das gilt auch für neue Zahlungsarten, Kreditinstitute, Sparziele und Kredite. Du kannst die Farbe weiterhin selbst ändern.
+
+### Oberfläche
+- 🔄 **Geändert:** Das dunkle Design ist heller: Hintergrund, Seitenleiste und Karten sind nicht mehr fast schwarz, in „Klassisch“ und in „Leicht“. Rote Texte sind in „Klassisch“ besser lesbar.
+
+### Allgemein
+- 🔒 Sicherheitsupdates der verwendeten Komponenten.
 
 ## v2026.12.18.0.294 (α) · Docker
 

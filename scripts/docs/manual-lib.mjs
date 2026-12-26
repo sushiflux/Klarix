@@ -121,8 +121,8 @@ ${INTER_WEIGHTS.filter((w) => w <= 700).flatMap((w) => interFiles(w).map((f, i) 
    The brand colours only accent (links, numbers, captions, the line of the current contents entry). data-theme is set by manual-web.js before first paint. */
 :root { color-scheme: light; --top-h: 3.4rem; --bg: #ffffff; --panel: #f3f4f6; --ink: #111827; --ink-2: #4b5563; --muted: #5b6370; --line: #e5e7eb; --line-strong: #7d8590; --accent: #b3135a; --accent-2: #7a22cf;
   --note: #2c46b0; --note-bg: #eff6ff; --tip: #15803d; --tip-bg: #f0fdf4; --warn: #b01c1c; --warn-bg: #fef2f2; --open: #92400e; --open-bg: #fffbeb; --decision: #7a22cf; --decision-bg: #f3f4f6; --code-bg: #1a1a1a; --code-ink: #e8e8e8; --code-line: #ff7aad; }
-:root[data-theme="dark"] { color-scheme: dark; --bg: #0f0f0f; --panel: #1a1a1a; --ink: #e8e8e8; --ink-2: #a3a3a3; --muted: #a3a3a3; --line: #2e2e2e; --line-strong: #767676; --accent: #ff7aad; --accent-2: #c79bff;
-  --note: #8ea6f6; --note-bg: #0d1f40; --tip: #4ade80; --tip-bg: #0a2417; --warn: #f87171; --warn-bg: #2d0d0d; --open: #f0b25a; --open-bg: #2a1800; --decision: #c79bff; --decision-bg: #1a1a1a; --code-bg: #1a1a1a; }
+:root[data-theme="dark"] { color-scheme: dark; --bg: #1c1c1c; --panel: #272727; --ink: #e8e8e8; --ink-2: #b4b4b4; --muted: #b4b4b4; --line: #414141; --line-strong: #7c7c7c; --accent: #ff7aad; --accent-2: #c79bff;
+  --note: #8ea6f6; --note-bg: #192c4e; --tip: #4ade80; --tip-bg: #183124; --warn: #f87171; --warn-bg: #43201f; --open: #f0b25a; --open-bg: #39260c; --decision: #c79bff; --decision-bg: #272727; --code-bg: #272727; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 5rem; }

@@ -203,14 +203,14 @@ export default function Categories() {
     if (tab === 'payment-methods' && (isNew || editedPm)) {
       return (
         <Modal key={`pm-${url.dialog}-${url.id}`} title={t(isNew ? 'dialog.newPm' : 'dialog.editPm')} onClose={closeDialog}>
-          <PaymentMethodForm pm={isNew ? undefined : editedPm} onSave={savePm} onClose={closeDialog} />
+          <PaymentMethodForm pm={isNew ? undefined : editedPm} usedColors={paymentMethods.map((p) => p.color)} onSave={savePm} onClose={closeDialog} />
         </Modal>
       )
     }
     if (tab === 'lenders' && (isNew || editedLender)) {
       return (
         <Modal key={`lender-${url.dialog}-${url.id}`} title={t(isNew ? 'dialog.newLender' : 'dialog.editLender')} onClose={closeDialog}>
-          <LenderForm lender={isNew ? undefined : editedLender} onSave={saveLender} onClose={closeDialog} />
+          <LenderForm lender={isNew ? undefined : editedLender} usedColors={lenders.map((l) => l.color)} onSave={saveLender} onClose={closeDialog} />
         </Modal>
       )
     }

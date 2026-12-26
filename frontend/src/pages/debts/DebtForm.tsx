@@ -12,6 +12,7 @@ import ReservedMessage from '../../components/feedback/ReservedMessage'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { formatNumber } from '../../i18n/format'
 import { maxLength, required, type SyncRule } from '../../lib/rules'
+import { nextColor } from '../../lib/nextColor'
 import { useToday } from '../goals/clock'
 import ColorField from '../goals/ColorField'
 import { fmtFull } from '../goals/money'
@@ -42,10 +43,12 @@ interface Props {
   accounts: AccountSummary[]
   onSave: (d: DebtInput) => Promise<void>
   onClose: () => void
+  /** Colours of the existing loans, where the caller has them; a new one starts with a different one. */
+  usedColors?: string[]
 }
 
 /** Create / edit form of a loan with live validation, a live cost preview with fixed room, and errors of the server at the field. */
-export default function DebtForm({ debt, initial, lenders, accounts, onSave, onClose }: Props) {
+export default function DebtForm({ debt, initial, lenders, accounts, onSave, onClose, usedColors = [] }: Props) {
   const { t } = useTranslation('debts')
   const today = useToday()
   const lenderId = useId()
@@ -64,7 +67,7 @@ export default function DebtForm({ debt, initial, lenders, accounts, onSave, onC
   const [introRate, setIntroRate] = useState(textOrEmpty(debt?.introInterestRate ?? initial?.introInterestRate, true))
   const [introMonths, setIntroMonths] = useState(textOrEmpty(debt?.introMonths ?? initial?.introMonths))
   const [startDate, setStartDate] = useState(debt?.startDate?.slice(0, 10) ?? initial?.startDate ?? today)
-  const [color, setColor] = useState(debt?.color ?? initial?.color ?? '#dc2626')
+  const [color, setColor] = useState(() => debt?.color ?? initial?.color ?? nextColor(usedColors))
   const [notes, setNotes] = useState(debt?.notes ?? initial?.notes ?? '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)

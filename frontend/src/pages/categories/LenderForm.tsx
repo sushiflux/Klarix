@@ -7,11 +7,12 @@ import ErrorNotice from '../../components/feedback/ErrorNotice'
 import CategoryIcon from '../../components/shared/CategoryIcon'
 import { useFormValidation } from '../../hooks/useFormValidation'
 import { maxLength, required } from '../../lib/rules'
+import { nextColor } from '../../lib/nextColor'
 import ColorField from './ColorField'
 import IconChoice from './IconChoice'
 import PreviewTile from './PreviewTile'
 import { hexColorRule } from './colorRule'
-import { LENDER_ICONS, getInitials, randomPresetColor } from './iconData'
+import { LENDER_ICONS, getInitials } from './iconData'
 import { splitServerError } from './serverErrors'
 import { CM_FORM, CM_FORM_ACTIONS, CM_GROUP_LABEL, CM_GROUP_LABEL_NEXT, CM_ICON_GROUPS, CM_SERVER_MSG } from './classes'
 
@@ -19,15 +20,17 @@ interface Props {
   lender?: Lender
   onSave: (name: string, icon: string, color: string) => Promise<void>
   onClose: () => void
+  /** Colours of the existing entries; a new one starts with a different one. */
+  usedColors: string[]
 }
 
 const KNOWN_FIELDS = ['name', 'icon', 'color']
 
-export default function LenderForm({ lender, onSave, onClose }: Props) {
+export default function LenderForm({ lender, onSave, onClose, usedColors }: Props) {
   const { t } = useTranslation('categories')
   const [name, setName] = useState(lender?.name ?? '')
   const [icon, setIcon] = useState(lender?.icon ?? 'account_balance')
-  const [color, setColor] = useState(() => lender?.color ?? randomPresetColor())
+  const [color, setColor] = useState(() => lender?.color ?? nextColor(usedColors))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<unknown>(null)
   const [serverFields, setServerFields] = useState<Record<string, string>>({})

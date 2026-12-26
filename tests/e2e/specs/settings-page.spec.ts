@@ -262,6 +262,8 @@ test.describe('settings page: saving and messages', () => {
     await expect(page.getByRole('heading', { name: 'Einstellungen', level: 1 })).toBeVisible()
     const save = page.getByRole('button', { name: 'Speichern' })
     await save.scrollIntoViewIfNeeded()
+    // the icon fonts of the "Icon-Stil" cards arrive late and make their row taller: measure the scroll position only afterwards
+    await page.evaluate(() => document.fonts.ready)
     const scrolled = await page.evaluate(() => {
       const main = document.querySelector('.cl-main') as HTMLElement
       main.scrollTop = main.scrollHeight

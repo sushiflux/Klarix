@@ -159,53 +159,53 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --c-bg:        #0f0f0f;
-  --c-surface:   #1a1a1a;
-  --c-surface-2: #222222;
-  --c-border:    #2e2e2e;
-  --c-border-l:  #1f1f1f;
-  --c-border-strong: #767676;
+  --c-bg:        #1c1c1c;
+  --c-surface:   #272727;
+  --c-surface-2: #2e2e2e;
+  --c-border:    #414141;
+  --c-border-l:  #2c2c2c;
+  --c-border-strong: #7c7c7c;
 
   --c-text:    #e8e8e8;
-  --c-text-2:  #a3a3a3;
-  --c-text-3:  #8f8f8f;   /* 5.5:1 on surface, 4.9:1 on surface-2 */
-  --c-text-4:  #707070;   /* icons only */
+  --c-text-2:  #b4b4b4;
+  --c-text-3:  #a0a0a0;   /* 5.7:1 on surface, 5.2:1 on surface-2 */
+  --c-text-4:  #808080;   /* icons only */
   --c-heading: #f5f5f5;
 
-  /* The light blue (#3457d5) is only 2.88:1 against a dark card: a lighter fill that still carries white text (4.7:1) and 3.7:1
-     as a line. Text and icons in primary use the lighter --c-primary-text (4.5:1 needs more light than a fill with white text allows). */
-  --c-primary:       #4a6bdf;
+  /* The light blue (#3457d5) is too dark on a dark card: a lighter fill that still carries white text (4.5:1) and is 3:1 as a line,
+     also on surface-2. Text and icons in primary use the lighter --c-primary-text (4.5:1 needs more light than a fill with white text allows). */
+  --c-primary:       #4c6ee3;
   --c-primary-d:     #3f5fd0;
   --c-primary-xd:    #3852b8;
   --c-primary-text:  #8ea6f6;
-  --c-primary-l:     rgba(74, 107, 223, 0.16);
-  --c-primary-hover: rgba(74, 107, 223, 0.28);
-  --c-primary-rgb:   74, 107, 223;
+  --c-primary-l:     rgba(76, 110, 227, 0.16);
+  --c-primary-hover: rgba(76, 110, 227, 0.28);
+  --c-primary-rgb:   76, 110, 227;
   --c-on-primary:    #ffffff;
   --c-secondary:     #d1d5db;
 
-  --c-create:    #0e7490;
-  --c-create-d:  #0c6a82;
+  --c-create:    #1c7b97;
+  --c-create-d:  #0e7490;
   --c-on-accent: #ffffff;
 
   --c-danger:   #dc2626;
   --c-danger-d: #b91c1c;
   --c-on-danger:   #ffffff;
-  --c-danger-text: var(--c-danger);
-  /* Hover of the corner tab: lighter than the fill (the darker --c-danger-d would drop to 2.7:1 against the dark card) */
+  --c-danger-text: #f87171;
+  /* Hover of the corner tab: lighter than the fill (the darker --c-danger-d would drop to 2.3:1 against the dark card) */
   --cl-tab-hover: #ef4444;
 
-  --c-income:     #16a34a;
-  --c-income-bg:  #0a2417;
-  --c-income-bd:  #1a4731;
+  --c-income:     #26ac52;
+  --c-income-bg:  #183124;
+  --c-income-bd:  #2a5640;
   --c-expense:    #f87171;
-  --c-expense-bg: #2d0d0d;
-  --c-expense-bd: #6b1a1a;
-  --c-warning:    #d97706;
-  --c-warning-bg: #2a1800;
-  --c-warning-bd: #78350f;
+  --c-expense-bg: #43201f;
+  --c-expense-bd: #7d2b28;
+  --c-warning:    #df7b16;
+  --c-warning-bg: #39260c;
+  --c-warning-bd: #894420;
   --c-info:       #60a5fa;
-  --c-info-bg:    #0d1f40;
+  --c-info-bg:    #192c4e;
 
   --c-toggle-on:  #16a34a;
   --c-toggle-off: #ef4444;
@@ -213,22 +213,22 @@
   --c-toggle-edge: rgba(255, 255, 255, 0.16);
   --c-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 
-  --c-ch-dev-bg:     #2a2a2a;  --c-ch-dev-fg:     #d1d5db;  --c-ch-dev-bd:     #525252;
-  --c-ch-nightly-bg: #2e1f5c;  --c-ch-nightly-fg: #c4b5fd;  --c-ch-nightly-bd: #5b3fb0;
-  --c-ch-beta-bg:    #172a5a;  --c-ch-beta-fg:    #93c5fd;  --c-ch-beta-bd:    #2f56a8;
+  --c-ch-dev-bg:     #353535;  --c-ch-dev-fg:     #d1d5db;  --c-ch-dev-bd:     #5f5f5f;
+  --c-ch-nightly-bg: #362865;  --c-ch-nightly-fg: #c4b5fd;  --c-ch-nightly-bd: #6044b6;
+  --c-ch-beta-bg:    #203466;  --c-ch-beta-fg:    #93c5fd;  --c-ch-beta-bd:    #3960b4;
 
-  --c-sidebar-bg:           #111111;
-  --c-sidebar-gradient-top: #111111;
+  --c-sidebar-bg:           #1e1e1e;
+  --c-sidebar-gradient-top: #1e1e1e;
   --c-sidebar-hover:        rgba(255,255,255,0.05);
   --c-sidebar-active:       rgba(255,255,255,0.05);
-  --c-sidebar-text:         #a3a3a3;
+  --c-sidebar-text:         #b4b4b4;
   --c-sidebar-text-h:       #f5f5f5;
-  --c-sidebar-border:       #2e2e2e;
+  --c-sidebar-border:       #414141;
   --c-sidebar-accent:       var(--c-primary);
   --c-sidebar-name:         #ffffff;
-  --c-sidebar-section:      #8f8f8f;
-  --c-sidebar-icon:         #8f8f8f;
-  --c-topbar-bg:            #1a1a1a;
+  --c-sidebar-section:      #a0a0a0;
+  --c-sidebar-icon:         #a0a0a0;
+  --c-topbar-bg:            #272727;
   --c-focus:                #e5e7eb;
 
   --c-heart: #4ade80;
@@ -397,13 +397,13 @@ html[data-design="leicht"][data-theme="dark"],
 html[data-design="leicht"] [data-theme="dark"] {
   color-scheme: dark;
 
-  --c-bg:        #0b1120;
-  --c-surface:   #141d35;
-  --c-surface-2: #1b2644;
-  --c-input-bg:  #0c1220;
-  --c-border:    #28344f;
-  --c-border-l:  #202b46;
-  --c-border-strong: #6b7a9c;
+  --c-bg:        #161c2c;
+  --c-surface:   #1e2840;
+  --c-surface-2: #25304f;
+  --c-input-bg:  #171e2c;
+  --c-border:    #37435f;
+  --c-border-l:  #2c3753;
+  --c-border-strong: #6c7c9e;
   --c-text:    #eef2f8;
   --c-text-2:  #a9b5cb;
   --c-text-3:  #a9b5cb;
@@ -421,35 +421,35 @@ html[data-design="leicht"] [data-theme="dark"] {
   --c-on-primary:    #04263a;
   --c-secondary:     #6b7a9c;
 
-  --c-create:    #123a30;
-  --c-create-d:  #18493c;
+  --c-create:    #1d453a;
+  --c-create-d:  #215244;
   --c-create-fg: #6ee7b7;
   --c-create-bd: #6ee7b7;
   --c-on-accent: #0b1120;
 
   /* Destructive fills (buttons, badges, the corner tab) are a strong red with a white label; red text and icons on a surface use the
-     lighter --c-danger-text (same hue family), because the fill only reaches 3.56:1 on the card. Hover lightens in the dark. */
+     lighter --c-danger-text (same hue family), because the fill only reaches 3.1:1 on the card. Hover lightens in the dark. */
   --c-danger:      #e11d48;
   --c-danger-d:    #f43f5e;
   --c-on-danger:   #ffffff;
   --c-danger-text: #fda4af;
   --cl-tab-hover:  var(--c-danger-d);
   /* A filled destructive button keeps its fill on hover (white label 4.70:1; the lighter hover would only give 3.67:1) and shows a light
-     ring as the hover cue (--c-danger-text on the card 8.84:1). Other themes: darker fill, no ring (see components/controls/buttons.css). */
+     ring as the hover cue (--c-danger-text on the card 7.75:1). Other themes: darker fill, no ring (see components/controls/buttons.css). */
   --cl-btn-danger-hover: var(--c-danger);
   --cl-btn-danger-ring:  0 0 0 2px var(--c-danger-text);
 
   --c-income:     #6ee7b7;
-  --c-income-bg:  #123a30;
-  --c-income-bd:  #2b7a5f;
+  --c-income-bg:  #1d453a;
+  --c-income-bd:  #317f64;
   --c-expense:    #fda4af;
-  --c-expense-bg: #4a1f2c;
-  --c-expense-bd: #8a3a50;
+  --c-expense-bg: #552936;
+  --c-expense-bd: #924257;
   --c-warning:    #f2c14e;
-  --c-warning-bg: #3d3115;
-  --c-warning-bd: #7a6226;
+  --c-warning-bg: #463a1e;
+  --c-warning-bd: #856c31;
   --c-info:       #7dd3fc;
-  --c-info-bg:    #173149;
+  --c-info-bg:    #203a53;
 
   --c-toggle-on:  #4ade80;
   --c-toggle-off: #f87171;
@@ -457,19 +457,19 @@ html[data-design="leicht"] [data-theme="dark"] {
   --c-toggle-edge: rgba(0, 0, 0, 0.14);
   --c-knob-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 
-  --c-sidebar-bg:           #141b2d;
-  --c-sidebar-gradient-top: #141b2d;
+  --c-sidebar-bg:           #1e2538;
+  --c-sidebar-gradient-top: #1e2538;
   --c-sidebar-hover:        transparent;
   --c-sidebar-active:       transparent;
   --c-sidebar-text:         #eef2f8;
   --c-sidebar-text-h:       #7dd3fc;
-  --c-sidebar-border:       #28344f;
+  --c-sidebar-border:       #37435f;
   --c-sidebar-name:         #eef2f8;
   --c-sidebar-section:      #a9b5cb;
   --c-sidebar-icon:         #a9b5cb;
-  --c-topbar-bg:            #0b1120;
+  --c-topbar-bg:            #161c2c;
   --c-focus:                #7dd3fc;
-  --c-avatar-bg:            #173149;
+  --c-avatar-bg:            #203a53;
   --c-avatar-fg:            #d4effd;
 
   --c-heart: #4ade80;
