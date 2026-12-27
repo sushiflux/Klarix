@@ -184,6 +184,14 @@
   --color-sidebar-name: var(--c-sidebar-name);
   --color-sidebar-section: var(--c-sidebar-section);
   --color-sidebar-icon: var(--c-sidebar-icon);
+  --color-nav-dashboard: var(--c-nav-dashboard);
+  --color-nav-accounts: var(--c-nav-accounts);
+  --color-nav-transactions: var(--c-nav-transactions);
+  --color-nav-budget: var(--c-nav-budget);
+  --color-nav-goals: var(--c-nav-goals);
+  --color-nav-debts: var(--c-nav-debts);
+  --color-nav-categories: var(--c-nav-categories);
+  --color-nav-anomalies: var(--c-nav-anomalies);
   --color-topbar-bg: var(--c-topbar-bg);
   --color-focus: var(--c-focus);
   --color-heart: var(--c-heart);

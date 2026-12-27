@@ -103,6 +103,16 @@
   --c-sidebar-name:         #111827;
   --c-sidebar-section:      #5b6370;
   --c-sidebar-icon:         #6b7280;
+  /* Section icons of the sidebar: one muted colour each, only the icon (labels stay neutral). No red (red means delete); amber,
+     orange and yellow differ in hue and lightness. >= 3:1 on the sidebar and its hover/active fill (tests/e2e contrast.spec.ts) */
+  --c-nav-dashboard:    #3566c4;
+  --c-nav-accounts:     #0b7f86;
+  --c-nav-transactions: #7a55c7;
+  --c-nav-budget:       #96600a;
+  --c-nav-goals:        #2c8447;
+  --c-nav-debts:        #d25410;
+  --c-nav-categories:   #b4418c;
+  --c-nav-anomalies:    #857f00;
   --c-topbar-bg:            #ffffff;
   --c-focus:                #374151;
 
@@ -254,6 +264,14 @@
   --c-sidebar-name:         #ffffff;
   --c-sidebar-section:      #a0a0a0;
   --c-sidebar-icon:         #a0a0a0;
+  --c-nav-dashboard:    #7aa7ec;
+  --c-nav-accounts:     #4fc3c6;
+  --c-nav-transactions: #ad96ea;
+  --c-nav-budget:       #d5a03c;
+  --c-nav-goals:        #6fc286;
+  --c-nav-debts:        #ee8347;
+  --c-nav-categories:   #e28cc2;
+  --c-nav-anomalies:    #e6da5c;
   --c-topbar-bg:            #272727;
   --c-focus:                #e5e7eb;
 
@@ -390,6 +408,14 @@ html[data-design="leicht"] {
   --c-sidebar-name:         #131a26;
   --c-sidebar-section:      #4a5568;
   --c-sidebar-icon:         #4a5568;
+  --c-nav-dashboard:    #3566c4;
+  --c-nav-accounts:     #0b7f86;
+  --c-nav-transactions: #7a55c7;
+  --c-nav-budget:       #96600a;
+  --c-nav-goals:        #2c8447;
+  --c-nav-debts:        #d65610;
+  --c-nav-categories:   #b4418c;
+  --c-nav-anomalies:    #8a8400;
   --c-topbar-bg:            #f2f4f8;
   --c-focus:                #0369a1;
   --c-avatar-bg:            #e3f1fa;
@@ -509,6 +535,14 @@ html[data-design="leicht"] [data-theme="dark"] {
   --c-sidebar-name:         #eef2f8;
   --c-sidebar-section:      #a9b5cb;
   --c-sidebar-icon:         #a9b5cb;
+  --c-nav-dashboard:    #84b0f2;
+  --c-nav-accounts:     #55cbd0;
+  --c-nav-transactions: #b7a2f2;
+  --c-nav-budget:       #dba847;
+  --c-nav-goals:        #76cc92;
+  --c-nav-debts:        #f58d52;
+  --c-nav-categories:   #ea97cb;
+  --c-nav-anomalies:    #ece266;
   --c-topbar-bg:            #161c2c;
   --c-focus:                #7dd3fc;
   --c-avatar-bg:            #203a53;

@@ -14,6 +14,11 @@ const DESIGNS = ['klassisch', 'leicht'] as const
 const TEXT = 4.5
 const UI = 3
 
+/** The section icons of the sidebar: on the sidebar itself and on the hover / active fill of its rows. */
+const NAV_SECTIONS = ['dashboard', 'accounts', 'transactions', 'budget', 'goals', 'debts', 'categories', 'anomalies'] as const
+const NAV_ICON_PAIRS: TokenPair[] = NAV_SECTIONS.flatMap((section) => ['--c-sidebar-bg', '--c-sidebar-hover@--c-sidebar-bg', '--c-sidebar-active@--c-sidebar-bg']
+  .map((bg) => ({ name: `sidebar icon ${section} on ${bg} (UI)`, fg: `--c-nav-${section}`, bg, min: UI })))
+
 /** Pairs that exist in both designs (a token has the same name but another value in every theme and design). */
 const COMMON: TokenPair[] = [
   { name: 'text on page', fg: '--c-text', bg: '--c-bg', min: TEXT },
@@ -55,6 +60,7 @@ const COMMON: TokenPair[] = [
   { name: 'sidebar group label', fg: '--c-sidebar-section', bg: '--c-sidebar-bg', min: TEXT },
   { name: 'sidebar logo name', fg: '--c-sidebar-name', bg: '--c-sidebar-bg', min: TEXT },
   { name: 'sidebar icons (UI)', fg: '--c-sidebar-icon', bg: '--c-sidebar-bg', min: UI },
+  ...NAV_ICON_PAIRS,
   { name: 'sidebar accent line (UI)', fg: '--c-sidebar-accent', bg: '--c-sidebar-bg', min: UI },
   { name: 'top bar text', fg: '--c-text', bg: '--c-topbar-bg', min: TEXT },
   { name: 'top bar muted text', fg: '--c-text-3', bg: '--c-topbar-bg', min: TEXT },

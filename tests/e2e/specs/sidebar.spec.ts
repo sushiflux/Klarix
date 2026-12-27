@@ -1,6 +1,7 @@
 // The sidebar is one flat list: every page its own entry, no group "Finanzen"; the personal settings live in the user menu at the top
 // and the About page is reached from the settings page.
 import type { Locator, Page } from '@playwright/test'
+import { createAccount } from '../support/api.ts'
 import { expect, test } from '../support/test.ts'
 
 test.describe('sidebar', () => {
@@ -124,5 +125,44 @@ test.describe('sidebar: the light/dark row', () => {
     expect(a.h).toBeCloseTo(e.h, 1)
     await row.click()
     await expect(sidebar.getByRole('button', { name: 'Helles Design', exact: true })).toBeVisible()
+  })
+})
+
+// Every section icon has its own colour and keeps it on hover and when active; the neutral row (light/dark) still follows the row's colour.
+test.describe('sidebar: icon colours', () => {
+  const colour = (row: Locator) => row.locator('.cl-nav-icon').evaluate((el) => getComputedStyle(el).color)
+
+  test('each section its own colour, unchanged on hover and active; labels and the light/dark row stay neutral', async ({ page, asNewUser, api }) => {
+    await asNewUser({ path: '/' })
+    await createAccount(api)
+    await page.goto('/')
+    const sidebar = page.getByRole('complementary', { name: 'Seitenleiste' })
+    const links = page.getByRole('navigation', { name: 'Hauptnavigation' }).getByRole('link')
+    await expect(links).toHaveCount(8)
+    await expect(sidebar.locator('.cl-nav-item--disabled')).toHaveCount(0)
+    await page.mouse.move(600, 300)
+    await settled(page)
+    const rest: string[] = []
+    for (const link of await links.all()) rest.push(await colour(link))
+    expect(new Set(rest).size, 'eight different colours').toBe(8)
+    const labels = await links.locator('.cl-nav-label').evaluateAll((els) => els.slice(1).map((el) => getComputedStyle(el).color))
+    expect(new Set(labels).size, 'the labels of the inactive entries share one neutral colour').toBe(1)
+
+    const accounts = sidebar.getByRole('link', { name: 'Konten', exact: true })
+    await accounts.hover()
+    await settled(page)
+    expect(await colour(accounts), 'hover keeps the icon colour').toBe(rest[1])
+    await accounts.click()
+    await expect(accounts).toHaveClass(/active/)
+    await settled(page)
+    expect(await colour(accounts), 'active keeps the icon colour').toBe(rest[1])
+
+    const theme = sidebar.getByRole('button', { name: 'Dunkles Design', exact: true })
+    await page.mouse.move(600, 300)
+    await settled(page)
+    const neutral = await colour(theme)
+    expect(rest).not.toContain(neutral)
+    await theme.hover()
+    await expect.poll(() => colour(theme), { message: 'the neutral row switches on hover' }).not.toBe(neutral)
   })
 })

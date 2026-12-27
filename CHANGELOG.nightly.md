@@ -9,6 +9,11 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.23.8.135 (α) · Docker
+
+### Interface
+- 🔄 **Change:** Every section in the sidebar has an icon in its own color. This way you find it faster, even when the sidebar is collapsed.
+
 ## v2026.12.21.8.2102 (α) · Docker
 
 ### Dashboard
@@ -189,6 +194,11 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.23.8.135 (α) · Docker
+
+### Oberfläche
+- 🔄 **Geändert:** In der Seitenleiste hat jeder Bereich ein Symbol in eigener Farbe. So findest du ihn schneller, auch wenn die Leiste eingeklappt ist.
 
 ## v2026.12.21.8.2102 (α) · Docker
 

@@ -14,8 +14,10 @@ import { APP_NAME } from '../../constants'
 import Tip from './Tip'
 import { useBudgetOverCount } from './useBudgetOverCount'
 
-// Classes of the row parts, shared by every navigation row (leaf, locked leaf, administration, light/dark). The icon takes the
-// row's hover and active colour through the nav-hover/nav-active variants (styles/index.css); the label is hidden in the rail.
+// Classes of the row parts, shared by every navigation row (leaf, locked leaf, administration, light/dark); the label is hidden in the
+// rail. A section icon keeps its own colour (`tone` of the entry, tokens --c-nav-*) at rest, on hover and when active. The neutral rows
+// (administration, light/dark) use NAV_ICON, which takes the row's hover and active colour through the nav-hover/nav-active variants.
+const NAV_ICON_BASE = 'cl-nav-icon shrink-0'
 const NAV_ICON = 'cl-nav-icon shrink-0 text-sidebar-icon nav-hover:text-sidebar-text-h nav-active:text-sidebar-text-h leicht:nav-hover:text-primary-text leicht:nav-active:text-primary-text'
 const NAV_LABEL = 'cl-nav-label min-w-0 flex-1 wrap-anywhere rail:hidden'
 // Budgets over their plan: a small filled count behind the label (expanded, in the destructive token with its own text token: >= 4.5:1 in
@@ -28,6 +30,8 @@ interface NavLeaf {
   to: string
   icon: typeof LayoutDashboard
   labelKey: string
+  // Colour class of the section icon (a full literal, so Tailwind sees it)
+  tone: string
   end?: boolean
   // Needs at least one bank account (every page behind it assumes one)
   needsAccount?: boolean
@@ -59,23 +63,23 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
 
   // A flat list, every page its own entry, one below the other (no groups, no sub-menus)
   const entries: NavLeaf[] = ([
-    { id: 'dashboard', to: '/', icon: LayoutDashboard, labelKey: 'nav.dashboard', end: true },
-    { id: 'accounts', to: '/accounts', icon: Landmark, labelKey: 'nav.accounts' },
-    { id: 'transactions', to: '/transactions', icon: Receipt, labelKey: 'nav.transactions', needsAccount: true },
-    { id: 'budget', to: '/budget', icon: Wallet, labelKey: 'nav.budget', needsAccount: true, show: settings.featureBudgets },
-    { id: 'goals', to: '/goals', icon: PiggyBank, labelKey: 'nav.goals', needsAccount: true, show: settings.featureGoals },
-    { id: 'debts', to: '/debts', icon: CreditCard, labelKey: 'nav.debts', needsAccount: true, show: settings.featureDebts },
-    { id: 'categories', to: '/categories', icon: Tag, labelKey: 'nav.categories', needsAccount: true },
-    { id: 'anomalies', to: '/anomalies', icon: Sparkles, labelKey: 'nav.anomalies', needsAccount: true },
+    { id: 'dashboard', to: '/', icon: LayoutDashboard, labelKey: 'nav.dashboard', tone: 'text-nav-dashboard', end: true },
+    { id: 'accounts', to: '/accounts', icon: Landmark, labelKey: 'nav.accounts', tone: 'text-nav-accounts' },
+    { id: 'transactions', to: '/transactions', icon: Receipt, labelKey: 'nav.transactions', tone: 'text-nav-transactions', needsAccount: true },
+    { id: 'budget', to: '/budget', icon: Wallet, labelKey: 'nav.budget', tone: 'text-nav-budget', needsAccount: true, show: settings.featureBudgets },
+    { id: 'goals', to: '/goals', icon: PiggyBank, labelKey: 'nav.goals', tone: 'text-nav-goals', needsAccount: true, show: settings.featureGoals },
+    { id: 'debts', to: '/debts', icon: CreditCard, labelKey: 'nav.debts', tone: 'text-nav-debts', needsAccount: true, show: settings.featureDebts },
+    { id: 'categories', to: '/categories', icon: Tag, labelKey: 'nav.categories', tone: 'text-nav-categories', needsAccount: true },
+    { id: 'anomalies', to: '/anomalies', icon: Sparkles, labelKey: 'nav.anomalies', tone: 'text-nav-anomalies', needsAccount: true },
   ] as NavLeaf[]).filter(e => e.show !== false)
 
   const cls = (active: boolean, extra = '') => 'cl-nav-item' + (active ? ' active' : '') + (extra ? ' ' + extra : '')
   const lockedReason = t('nav.needsAccount')
 
-  const renderLocked = (id: string, Icon: typeof LayoutDashboard, label: string) => (
+  const renderLocked = ({ id, icon: Icon, tone }: NavLeaf, label: string) => (
     <Tip key={id} label={`${label}: ${lockedReason}`} side="right" block>
       <span className={cls(false, 'cl-nav-item--disabled')} role="link" aria-disabled="true" tabIndex={0}>
-        <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+        <Icon size={18} className={`${NAV_ICON_BASE} ${tone}`} aria-hidden="true" />
         <span className={NAV_LABEL}>{label}</span>
         <span className="cl-sr-only">{lockedReason}</span>
       </span>
@@ -85,7 +89,8 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
   const renderLeaf = (e: NavLeaf) => {
     const Icon = e.icon
     const label = t(e.labelKey)
-    if (e.needsAccount && accountsChecked && !hasAccounts) return renderLocked(e.id, Icon, label)
+    if (e.needsAccount && accountsChecked && !hasAccounts) return renderLocked(e, label)
+    const icon = <Icon size={18} className={`${NAV_ICON_BASE} ${e.tone}`} aria-hidden="true" />
     // The budget entry may carry the count of budgets over their plan; every other entry is a plain row
     const over = e.id === 'budget' ? budgetsOver : 0
     const overText = over > 0 ? t('nav.budgetOver', { count: over }) : ''
@@ -96,12 +101,10 @@ export default function Sidebar({ collapsed, onToggleCollapsed, drawer, drawerOp
           className={({ isActive }) => cls(isActive)} aria-label={rail ? named : undefined}>
           {e.id === 'budget' ? (
             <span className="relative inline-flex shrink-0">
-              <Icon size={18} className={NAV_ICON} aria-hidden="true" />
+              {icon}
               {rail && over > 0 && <span className={NAV_DOT} aria-hidden="true" />}
             </span>
-          ) : (
-            <Icon size={18} className={NAV_ICON} aria-hidden="true" />
-          )}
+          ) : icon}
           <span className={NAV_LABEL}>{label}</span>
           {!rail && over > 0 && (
             <>
