@@ -525,6 +525,25 @@ public sealed class UpdateCheckFrequencyTests : IDisposable
     }
 
     [Fact]
+    public async Task Older_entries_folded_away_on_the_release_page_are_read_like_the_others()
+    {
+        // The layout of .github/scripts/release-notes.ts: the released version is visible, the older entries are inside <details>.
+        const string notes =
+            "<a id=\"english\"></a>\n## English\n\n## v2099.1.7.2.2\n\n### Dashboard\n- ✨ **New:** Seventh feature.\n\n" +
+            "<details>\n<summary>Earlier versions</summary>\n\n## v2099.1.5.1.1\n\n### Dashboard\n- 🔄 **Change:** Fifth change.\n\n</details>\n\n---\n\n" +
+            "<a id=\"deutsch\"></a>\n## Deutsch\n\n## v2099.1.7.2.2\n\n### Dashboard\n- ✨ **Neu:** Siebte Funktion.\n\n" +
+            "<details>\n<summary>Frühere Versionen</summary>\n\n## v2099.1.5.1.1\n\n### Dashboard\n- 🔄 **Geändert:** Fünfte Änderung.\n\n</details>\n";
+
+        var status = await Service(new Feed(Feed1("v2099.1.7.2.2-nightly", notes))).CheckAsync(force: true);
+
+        var entries = status.Latest!.Entries;
+        Assert.Equal(["v2099.1.7.2.2", "v2099.1.5.1.1"], entries.Select(e => e.Version).ToArray());
+        string[] Texts(string language) => entries.Select(e => Assert.Single(Assert.Single(e.Content[language].Areas).Lines).Text).ToArray();
+        Assert.Equal(["Seventh feature.", "Fifth change."], Texts("en"));
+        Assert.Equal(["Siebte Funktion.", "Fünfte Änderung."], Texts("de"));
+    }
+
+    [Fact]
     public async Task A_release_note_in_the_older_layout_with_only_its_own_body_gives_one_entry_of_that_version()
     {
         const string notes = "## English\n\n### Dashboard\n- ✨ **New:** Only body.\n\n---\n\n## Deutsch\n\n### Dashboard\n- ✨ **Neu:** Nur der Inhalt.\n";

@@ -1,7 +1,8 @@
 // Builds the GitHub release body from a bilingual customer changelog (format: see CHANGELOG.md): the entry of the released version
 // followed by the newest older entries of the same channel, whole entries only, English and German, in the changelog layout (language
 // anchors, one `## v<version>` heading per entry), so the app's own changelog parser reads it back. The update window of the app shows
-// these entries ("what is new since the installed version"), and the app cuts release notes at 20 000 characters, so the body stays
+// these entries ("what is new since the installed version"). On the release page they are folded away (<details>), so a reader sees only
+// the released version; the parser skips the lines of the fold, also in the versions already installed. The app cuts release notes at 20 000 characters, so the body stays
 // below RELEASE_NOTES_LIMIT and never ends in the middle of an entry.
 // Shared by the release workflow and by release-notes.test.ts.
 //
@@ -21,6 +22,8 @@ export const NEUTRAL_DE = 'Keine sichtbaren Änderungen.'
 export const RELEASE_NOTES_LIMIT = 19_000
 
 const RE_ENTRY_HEADING = /^## v(\d[\d.]*)(?: \([αβ]\))?(?: · .*)?\s*$/
+// The lines render() folds the older entries with; like the app's parser, reading the notes back ignores them.
+const RE_FOLD = /^(<details>|<summary>.*<\/summary>|<\/details>)$/
 const RE_LANG_EN = /<a id="english"><\/a>/
 const RE_LANG_DE = /<a id="deutsch"><\/a>/
 
@@ -46,6 +49,7 @@ export function parseEntries(block: string): Entry[] {
   const entries: Entry[] = []
   let cur: { heading: string; id: string; lines: string[] } | null = null
   for (const line of block.split(/\r?\n/)) {
+    if (RE_FOLD.test(line)) continue
     const m = RE_ENTRY_HEADING.exec(line)
     if (m) {
       if (cur) entries.push({ heading: cur.heading, id: cur.id, body: trimBody(cur.lines) })
@@ -82,16 +86,18 @@ interface EntryPair {
   de: { heading: string; text: string }
 }
 
-function renderLanguage(anchor: string, title: string, parts: { heading: string; text: string }[]): string {
-  const entries = parts.map((p) => `${p.heading}\n\n${p.text}`).join('\n\n')
-  return `<a id="${anchor}"></a>\n## ${title}\n\n${entries}`
+function renderLanguage(anchor: string, title: string, olderLabel: string, parts: { heading: string; text: string }[]): string {
+  const [own, ...older] = parts.map((p) => `${p.heading}\n\n${p.text}`)
+  // The blank lines around the entries are needed: without them GitHub shows the Markdown inside <details> as plain text.
+  const fold = older.length > 0 ? `\n\n<details>\n<summary>${olderLabel}</summary>\n\n${older.join('\n\n')}\n\n</details>` : ''
+  return `<a id="${anchor}"></a>\n## ${title}\n\n${own}${fold}`
 }
 
 function render(pairs: EntryPair[]): string {
   return (
-    renderLanguage('english', 'English', pairs.map((p) => p.en)) +
+    renderLanguage('english', 'English', 'Earlier versions', pairs.map((p) => p.en)) +
     '\n\n---\n\n' +
-    renderLanguage('deutsch', 'Deutsch', pairs.map((p) => p.de)) +
+    renderLanguage('deutsch', 'Deutsch', 'Frühere Versionen', pairs.map((p) => p.de)) +
     '\n'
   )
 }

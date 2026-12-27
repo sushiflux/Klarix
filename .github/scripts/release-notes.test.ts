@@ -97,6 +97,18 @@ test('the newest older entries of the channel follow, in both languages, newest 
   assert.deepEqual(idsOf(de), ['2026.11.12.13.557', '2026.11.11.9.40'])
 })
 
+test('only the released version is visible on the page, the older entries are folded away in both languages', () => {
+  const notes = buildReleaseNotes(SAMPLE, '2026.11.12.13.557')
+  const visible = notes.replace(/<details>[\s\S]*?<\/details>/g, '')
+  assert.deepEqual(visible.match(/^## v.*$/gm), ['## v2026.11.12.13.557 (β) · Unraid', '## v2026.11.12.13.557 (β) · Unraid'])
+  assert.match(notes, /<details>\n<summary>Earlier versions<\/summary>\n\n## v2026\.11\.11\.9\.40\n[\s\S]*?\n\n<\/details>/)
+  assert.match(notes, /<details>\n<summary>Frühere Versionen<\/summary>\n\n## v2026\.11\.11\.9\.40\n[\s\S]*?\n\n<\/details>/)
+})
+
+test('without older entries there is no empty fold', () => {
+  assert.doesNotMatch(buildReleaseNotes(SAMPLE, '2026.11.11.9.40'), /<details>/)
+})
+
 test('entries newer than the version are not in its notes', () => {
   // The oldest entry as the released version: nothing follows it, and the newer beta must not appear.
   const notes = buildReleaseNotes(SAMPLE, '2026.11.11')
