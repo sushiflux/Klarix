@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Klarix.Api.Data;
 using Klarix.Api.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -7,11 +8,25 @@ namespace Klarix.Api.Services;
 public record MonthlyTrend(string Label, decimal Income, decimal Expenses);
 public record CategorySpendingChild(int Id, string Name, string Color, decimal Amount);
 public record CategorySpending(int Id, string Name, string Color, decimal Amount, List<CategorySpendingChild> Children);
+// One category over time. Every booking counts under the category it is booked on, never under the main category.
+// ParentId and ParentName are written as null for a main category (the app otherwise leaves null fields out).
+public record CategoryTrendSeries(
+    int Id, string Name, string Color,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] int? ParentId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.Never)] string? ParentName,
+    decimal[] Amounts);
+public record CategoryTrend(List<string> Labels, List<CategoryTrendSeries> Series);
+// Totals per main category and the same bookings over time, both built from one list so their sums cannot differ.
+public record CategorySpendingResult(List<CategorySpending> Categories, CategoryTrend Trend);
 public record MonthlyTotals(decimal Income, decimal Expenses);
 public record BudgetStatus(Budget BudgetPlan, decimal Actual, List<CategorySpendingChild> ChildBreakdown);
 
-public class DashboardService(IDbContextFactory<AppDbContext> factory)
+public class DashboardService(IDbContextFactory<AppDbContext> factory, TimeProvider? clock = null)
 {
+    // Local time, like DateTime.Now. Injectable so that tests can pin month ends and the change of year
+    // for the two time series.
+    private DateTime Now => (clock ?? TimeProvider.System).GetLocalNow().DateTime;
+
     public async Task<decimal> GetTotalBalanceAsync(int userId, int? accountId = null)
     {
         await using var db = await factory.CreateDbContextAsync();
@@ -125,11 +140,12 @@ public class DashboardService(IDbContextFactory<AppDbContext> factory)
     // Ausgaben auf einer Unterkategorie (z.B. "Steam") fließen automatisch in die Summe ihrer
     // Oberkategorie ("Games") ein — Charts zeigen standardmäßig nur die Oberkategorie-Ebene, mit
     // der Unterkategorie-Aufschlüsselung in Children für ein optionales Drilldown im Frontend.
-    public async Task<List<CategorySpending>> GetCategorySpendingAsync(int userId, int months = 1, int? accountId = null, DateTime? from = null, DateTime? to = null)
+    public async Task<CategorySpendingResult> GetCategorySpendingAsync(int userId, int months = 1, int? accountId = null, DateTime? from = null, DateTime? to = null)
     {
         await using var db = await factory.CreateDbContextAsync();
-        var rangeFrom = from ?? new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1).AddMonths(-(months - 1));
-        var rangeTo   = to   ?? DateTime.Now;
+        var now       = Now;
+        var rangeFrom = from ?? new DateTime(now.Year, now.Month, 1).AddMonths(-(months - 1));
+        var rangeTo   = to   ?? now;
         var txns = await db.Transactions
             .Include(t => t.Category)
             .Where(t => t.UserId == userId &&
@@ -145,7 +161,7 @@ public class DashboardService(IDbContextFactory<AppDbContext> factory)
         // BudgetService.GetActualSpendingAsync.
         var allCats = await db.Categories.ToDictionaryAsync(c => c.Id);
 
-        return txns
+        var categories = txns
             .GroupBy(t => t.Category!.ParentCategoryId ?? t.Category!.Id)
             .Select(g =>
             {
@@ -154,77 +170,119 @@ public class DashboardService(IDbContextFactory<AppDbContext> factory)
             })
             .OrderByDescending(c => c.Amount)
             .ToList();
+
+        // Without from/to these are the calendar months of the period. With a custom range they are its sections;
+        // if only one end is given (the app always sends both), the missing one is filled in as above, so that
+        // every booking counted in the totals falls into one of the buckets.
+        var custom = from.HasValue || to.HasValue;
+        var buckets = BuildTimeBuckets(now, months, custom ? rangeFrom : null, custom ? rangeTo : null);
+
+        return new CategorySpendingResult(categories, BuildCategoryTrend(txns, allCats, buckets));
     }
 
-    public async Task<List<MonthlyTrend>> GetMonthTrendAsync(int userId, int months = 12, int? accountId = null, DateTime? from = null, DateTime? to = null)
+    private static CategoryTrend BuildCategoryTrend(
+        List<Transaction> txns, Dictionary<int, Category> allCats, List<TimeBucket> buckets)
     {
-        await using var db = await factory.CreateDbContextAsync();
+        var series = txns
+            .GroupBy(t => t.CategoryId!.Value)
+            .Select(g =>
+            {
+                var category = g.First().Category!;
+                var amounts = new decimal[buckets.Count];
+                foreach (var t in g) amounts[buckets.FindIndex(b => b.Contains(t.Date))] += t.Amount;
+                var parentName = category.ParentCategoryId is { } parentId
+                    ? allCats.GetValueOrDefault(parentId)?.Name
+                    : null;
+                return new CategoryTrendSeries(category.Id, category.Name, category.Color, category.ParentCategoryId, parentName, amounts);
+            })
+            .OrderByDescending(s => s.Amounts.Sum())
+            .ThenBy(s => s.Id)
+            .ToList();
 
-        // Individueller Zeitraum (Datumsfilter im Dashboard) statt eines Monats-Presets: der
-        // Bereich wird in bis zu 8 gleich lange Abschnitte aufgeteilt (Wochen bei <= 8 Wochen
-        // Spanne, sonst Monate) — gleiches Prinzip wie der feste 5-Wochen-Sonderfall unten, nur
-        // dynamisch auf die tatsächlich gewählte Spanne statt fest auf "1 Monat".
+        return new CategoryTrend(buckets.Select(b => b.Label).ToList(), series);
+    }
+
+    // One section of a time series. First and Last are calendar days, both inclusive.
+    private sealed record TimeBucket(string Label, DateTime First, DateTime Last)
+    {
+        public bool Contains(DateTime date) => date.Date >= First && date.Date <= Last;
+    }
+
+    // The time axis shared by the income/expense trend and the category trend.
+    // With from and to: the range in at most 8 sections of equal length (the last one may be shorter).
+    // Otherwise: the last "months" calendar months including the current one.
+    private static List<TimeBucket> BuildTimeBuckets(DateTime now, int months, DateTime? from, DateTime? to)
+    {
+        var buckets = new List<TimeBucket>();
+
         if (from.HasValue && to.HasValue)
         {
             var rangeFrom = from.Value.Date;
             var rangeTo   = to.Value.Date;
             var totalDays = Math.Max(1, (rangeTo - rangeFrom).Days + 1);
 
-            var txnsRange = await db.Transactions
-                .Where(t => t.UserId == userId && t.Date >= rangeFrom && t.Date <= rangeTo &&
-                            (accountId == null || t.AccountId == accountId))
-                .ToListAsync();
-
             const int maxBuckets = 8;
             var bucketDays = Math.Max(1, (int)Math.Ceiling(totalDays / (double)maxBuckets));
             var bucketCount = (int)Math.Ceiling(totalDays / (double)bucketDays);
 
-            var rangeResult = new List<MonthlyTrend>();
             for (int b = 0; b < bucketCount; b++)
             {
                 var bucketStart = rangeFrom.AddDays(b * bucketDays);
-                var bucketEnd   = bucketStart.AddDays(bucketDays - 1) > rangeTo ? rangeTo : bucketStart.AddDays(bucketDays - 1);
-                var grp = txnsRange.Where(t => t.Date.Date >= bucketStart && t.Date.Date <= bucketEnd).ToList();
+                // The last section ends with the range. Its full length is never calculated: it can lie after the year 9999.
+                var bucketEnd   = b == bucketCount - 1 ? rangeTo : bucketStart.AddDays(bucketDays - 1);
                 var label = bucketDays <= 1
                     ? bucketStart.ToString("dd.MM")
                     : $"{bucketStart:dd.MM}–{bucketEnd:dd.MM}";
-                rangeResult.Add(new MonthlyTrend(
-                    label,
-                    grp.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
-                    grp.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount)));
+                buckets.Add(new TimeBucket(label, bucketStart, bucketEnd));
             }
-            return rangeResult;
+            return buckets;
         }
 
-        // "1 Monat" ist jetzt ein echter Kalendermonat (1. bis heute) wie jeder andere Monats-
-        // Preset auch — kein rollierendes Wochen-Fenster mehr. Das frühere 5-Wochen-Sonderfall
-        // (siehe Git-Historie) sollte den "am Monatsanfang wirkt's leer"-Effekt kaschieren, hat
-        // aber eine zweite, abweichende Zeitraum-Definition eingeführt, die überall dort, wo
-        // ebenfalls nach Zeitraum gefiltert wird (z.B. TransactionService.GetByTypeAndRangeAsync
-        // für die Transaktionsliste hinter der Kontostand-Kachel), von Hand synchron gehalten
-        // werden musste — genau das lief einmal auseinander und zeigte der Kachel eine andere
-        // Summe als die zugehörige Liste. Ein "wirkt am 3. leer" ist ein Erwartungsproblem, kein
-        // Bug — ein einzelner Balken für den laufenden Monat ist einfach kleiner am Monatsanfang.
-        // Immer ab dem 1. des am weitesten zurückliegenden Monats, nicht ab "heute minus N
-        // Monate" (Tag-genau) — sonst würde z.B. bei months=1 nur "ab heute" statt "ab dem 1. des
-        // laufenden Monats" gefiltert und der aktuelle Monat unvollständig gezählt.
-        var defaultFrom = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1).AddMonths(-(months - 1));
-        var txns = await db.Transactions
-            .Where(t => t.UserId == userId && t.Date >= defaultFrom &&
-                        (accountId == null || t.AccountId == accountId))
-            .ToListAsync();
-
-        var result = new List<MonthlyTrend>();
         for (int i = months - 1; i >= 0; i--)
         {
-            var m   = DateTime.Now.AddMonths(-i);
-            var grp = txns.Where(t => t.Date.Month == m.Month && t.Date.Year == m.Year).ToList();
-            result.Add(new MonthlyTrend(
+            var m     = now.AddMonths(-i);
+            var first = new DateTime(m.Year, m.Month, 1);
+            buckets.Add(new TimeBucket(
                 m.ToString("MMM", System.Globalization.CultureInfo.GetCultureInfo("de-DE")),
-                grp.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
-                grp.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount)));
+                first,
+                first.AddMonths(1).AddDays(-1)));
         }
-        return result;
+        return buckets;
+    }
+
+    public async Task<List<MonthlyTrend>> GetMonthTrendAsync(int userId, int months = 12, int? accountId = null, DateTime? from = null, DateTime? to = null)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var now = Now;
+        var query = db.Transactions.Where(t => t.UserId == userId && (accountId == null || t.AccountId == accountId));
+
+        // A custom range (date filter of the dashboard) applies only if both ends are given. Otherwise the period
+        // starts on the 1st of the earliest month, not "today minus N months", so each month is counted as a whole
+        // (including bookings of the current month that are dated later than today).
+        // TransactionService.GetByTypeAndRangeAsync lists the bookings behind the tiles with the same start, keep in step.
+        if (from.HasValue && to.HasValue)
+        {
+            var rangeFrom = from.Value.Date;
+            var rangeTo   = to.Value.Date;
+            query = query.Where(t => t.Date >= rangeFrom && t.Date <= rangeTo);
+        }
+        else
+        {
+            var defaultFrom = new DateTime(now.Year, now.Month, 1).AddMonths(-(months - 1));
+            query = query.Where(t => t.Date >= defaultFrom);
+        }
+        var txns = await query.ToListAsync();
+
+        return BuildTimeBuckets(now, months, from, to)
+            .Select(b =>
+            {
+                var grp = txns.Where(t => b.Contains(t.Date)).ToList();
+                return new MonthlyTrend(
+                    b.Label,
+                    grp.Where(t => t.Type == TransactionType.Income).Sum(t => t.Amount),
+                    grp.Where(t => t.Type == TransactionType.Expense).Sum(t => t.Amount));
+            })
+            .ToList();
     }
 
     public async Task<List<Transaction>> GetRecentTransactionsAsync(int userId, int count = 5, int? accountId = null)

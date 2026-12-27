@@ -11,6 +11,21 @@ export interface CategorySpendingRow extends CategorySpendingChild {
   children: CategorySpendingChild[]
 }
 
+/** One category over the shown period: what was booked on it directly, per bucket of `CategoryTrend.labels`. */
+export interface CategoryTrendSeries {
+  id: number
+  name: string
+  color: string
+  parentId: number | null
+  parentName: string | null
+  amounts: number[]
+}
+
+export interface CategoryTrend {
+  labels: string[]
+  series: CategoryTrendSeries[]
+}
+
 export interface DashboardData {
   balance: number
   income: number
@@ -19,6 +34,8 @@ export interface DashboardData {
   expensesYtd: number
   recurringForecast: number
   categorySpending: CategorySpendingRow[]
+  /** Missing when the server is older than the page. */
+  categoryTrend?: CategoryTrend
   trend: { label: string; income: number; expenses: number }[]
   recentTransactions: {
     id: number

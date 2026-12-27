@@ -143,6 +143,8 @@ test.describe('arrangement', () => {
         expect(cats.y).toBeGreaterThan(trend.y + trend.height)
         expect(last.y).toBeGreaterThan(cats.y + cats.height)
       }
+      // On the large screens the chart gets clearly more room than the list below it
+      if (width >= 1920) expect(trend.height).toBeGreaterThan(last.height * 1.4)
       // No recent transaction is cut off
       const cut = await recent.evaluate((el) => [...el.querySelectorAll('li')].filter((li) => li.getBoundingClientRect().bottom > el.getBoundingClientRect().bottom + 0.5).length)
       expect(cut).toBe(0)

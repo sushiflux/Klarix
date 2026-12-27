@@ -18,7 +18,7 @@
 @source "../pages/Setup2FA.tsx";
 @source "../pages/Countdown.tsx";
 @source "../pages/Dashboard.tsx";
-@source "../pages/dashboard/{BalanceSub,ChartPanels,Dialogs,EmptyState,LegendTable,RecentCard}.tsx";
+@source "../pages/dashboard/{BalanceSub,CategoryColumns,CategoryLinesChart,ChartFallback,ChartPanels,Dialogs,EmptyState,LegendTable,RecentCard}.tsx";
 @source "../pages/dashboard/txClasses.ts";
 @source "../components/charts/EChart.tsx";
 @source "../pages/Accounts.tsx";

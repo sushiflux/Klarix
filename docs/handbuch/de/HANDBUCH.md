@@ -231,13 +231,46 @@ Eine Zeile erscheint nur, wenn es dafür etwas gibt. Hat dein Konto nichts Vorge
 Die Diagramme darunter heißen **Analysen** ({{fig:dashboard-charts}}).
 
 1. Wähle den **Zeitraum** (Nummer 1): 1, 3, 6, 9 oder 12 Monate, oder **Eigener Zeitraum** mit Start- und Enddatum. Er gilt für die beiden Diagramme, nicht für die letzten Transaktionen.
-2. Im ersten Diagramm (Nummer 2) vergleichst du Einnahmen und Ausgaben pro Monat. Du kannst die Darstellung wechseln: **Balken**, **Verlauf** oder **Anteil**.
-3. Im zweiten Diagramm (Nummer 3) siehst du die Ausgaben nach Kategorie. Du kannst wechseln zwischen **Balken**, **Rose** und **Donut**.
+2. Im ersten Diagramm (Nummer 2), **Einnahmen vs. Ausgaben**, wählst du eine der fünf Ansichten.
+3. Im zweiten Diagramm (Nummer 3), **Ausgaben nach Kategorie**, wählst du ebenfalls eine von fünf Ansichten.
 4. Fährst du mit der Maus über ein Diagramm, siehst du die genauen Beträge.
+
+**Einnahmen vs. Ausgaben** hat diese Ansichten:
+
+| Ansicht | Das siehst du |
+|---|---|
+| Balken | Je Monat einen Balken für die Einnahmen und einen für die Ausgaben |
+| Verlauf | Einnahmen und Ausgaben als zwei Linien über die Zeit |
+| Differenz | Was je Monat übrig bleibt: Einnahmen minus Ausgaben. Ein Plus zeigt nach oben, ein Minus nach unten. |
+| Angespart | Die Differenzen nacheinander zusammengezählt, beginnend bei 0 am Anfang des gewählten Zeitraums |
+| Anteil | Wie sich Einnahmen und Ausgaben des ganzen Zeitraums zueinander verhalten, als Ring |
+
+Ein Beispiel für **Angespart** mit erfundenen Zahlen: Die Differenzen dreier Monate sind +200 €, −50 € und +100 €. Das Diagramm zeigt dann nacheinander +200 €, +150 € und +250 €.
+
+> [!HINWEIS] **Angespart** ist nicht dein Kontostand. Die Ansicht beginnt immer bei 0 und zählt nur, was im gewählten Zeitraum dazukam oder wegging.
+
+**Ausgaben nach Kategorie** hat diese Ansichten:
+
+| Ansicht | Das siehst du |
+|---|---|
+| Balken | Alle Kategorien untereinander, je ein waagerechter Balken |
+| Säulen | Alle Kategorien nebeneinander, je eine senkrechte Säule mit Betrag und Anteil |
+| Verlauf | Wie sich die Ausgaben der größten Kategorien über die Zeit ändern, als Linien |
+| Rose | Ein Kreisdiagramm: Je größer die Ausgabe, desto weiter reicht ihr Stück nach außen |
+| Donut | Die Anteile der Kategorien als Ring |
+
+Passen bei **Säulen** nicht alle Kategorien nebeneinander, scrollst du in der Karte seitlich.
+
+Der **Verlauf** nach Kategorie zeigt die acht größten Kategorien des Zeitraums. Alle übrigen sind zu einer Linie **Weitere** zusammengezählt. Über dem Diagramm steht die Legende, also die Liste der Linien:
+
+1. Klicke in der Legende auf einen Namen, um seine Linie auszublenden. Der Name ist dann durchgestrichen.
+2. Klicke noch einmal darauf, um die Linie wieder einzublenden.
+
+Für einen Verlauf braucht es mehr als einen Zeitabschnitt. Wähle also mindestens 3 Monate. Bei einem eigenen Zeitraum teilt Klarix in beiden Diagrammen die Zeit nicht nach Monaten, sondern in höchstens acht gleich lange Abschnitte.
 
 Jede Buchung zählt unter ihrer genauesten Kategorie. Ein Beispiel: Drei Buchungen stehen auf **Lebensmittel**, vier auf der Unterkategorie **Rewe**. Dann siehst du zwei Einträge, **Rewe** und **Lebensmittel**. Unter einer Unterkategorie steht klein, zu welcher Kategorie sie gehört.
 
-Du siehst immer alle Kategorien, die größte zuerst. Passen sie nicht alle in die Karte, scrollst du in der Liste.
+Außer im **Verlauf** siehst du immer alle Kategorien, die größte zuerst. Passen sie nicht alle in die Karte, scrollst du in der Karte.
 
 ![Zeitraum und Diagramme](bilder/dashboard-charts.png "Der Zeitraum oben, das Diagramm Einnahmen gegen Ausgaben und das Diagramm Ausgaben nach Kategorie")
 
@@ -1795,7 +1828,7 @@ Klarix läuft auf deinem eigenen Server. Du entscheidest, wer darauf zugreift.
 
 **In den Sicherungsordnern auf dem Server:** die automatischen Sicherungen der Datenbank (Ordner `backups` im Datenordner oder dein `BACKUP_PATH`) und bei Docker Compose die Sicherungen des Updaters vor einem Update. Sie enthalten die ganze Datenbank, also auch die verschlüsselten Bankzugangsdaten, aber nicht die Schlüssel. Nur der Benutzer, unter dem Klarix läuft (`PUID`), kann sie lesen.
 
-**In deinem Browser:** die Anmeldung (ein Token), die Wahl von Hell oder Dunkel, Sprache und Design, das zuletzt gewählte Konto in der Kontoauswahl, welche Hinweise der Live-Hilfe du gesehen hast, der Zustand der Seitenleiste und einige Ansichten wie der Dashboard-Zeitraum. Ein Cookie dient der Erneuerung der Anmeldung. Es ist für Skripte der Seite unsichtbar und wird nur an Klarix geschickt.
+**In deinem Browser:** die Anmeldung (ein Token), die Wahl von Hell oder Dunkel, Sprache, Design und Schriftgröße, das zuletzt gewählte Konto in der Kontoauswahl, welche Hinweise der Live-Hilfe du gesehen hast, der Zustand der Seitenleiste und einige Ansichten wie die Kontenauswahl der Kachel „Kontostand“. Zeitraum und Diagrammansichten des Dashboards liegen auf dem Server bei deinem Benutzerkonto. Ein Cookie dient der Erneuerung der Anmeldung. Es ist für Skripte der Seite unsichtbar und wird nur an Klarix geschickt.
 
 **Mit wem Klarix spricht:**
 

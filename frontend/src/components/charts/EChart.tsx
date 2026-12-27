@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ECharts, EChartsCoreOption } from 'echarts/core'
 import { echarts } from './echartsSetup'
 import { usePrefersReducedMotion, useChartTokens, type ChartTokens } from './chartTokens'
@@ -12,9 +12,23 @@ export interface ChartTable {
 
 const POINTER_EVENTS = ['pointerdown', 'pointermove', 'pointerup', 'pointerout', 'mousedown', 'mousemove', 'mouseup', 'mouseout', 'click', 'wheel']
 
+/** Size of the chart box in layout pixels, in steps of 20 so that dragging the window does not rebuild the option all the time. */
+export interface ChartSize {
+  width: number
+  height: number
+}
+
+const STEP = 20
+const sizeOf = (el: HTMLElement): ChartSize => ({
+  width: Math.round(el.clientWidth / STEP) * STEP,
+  height: Math.round(el.clientHeight / STEP) * STEP,
+})
+
 interface Props {
   /** Builds the option from the colours of the active theme. Memoise it (useMemo / useCallback) so the chart only updates when the data changes. */
-  buildOption: (tokens: ChartTokens) => EChartsCoreOption
+  buildOption: (tokens: ChartTokens, size: ChartSize) => EChartsCoreOption
+  /** The option depends on the size of the box (label form): build it again when the box changes. */
+  sized?: boolean
   /** One sentence that sums the chart up for a screen reader. */
   ariaLabel: string
   /** The same data as a visually hidden table (text alternative). */
@@ -29,11 +43,12 @@ interface Props {
  * disposed on unmount. Colours and font come from the CSS tokens and are re-read when `data-theme` or `data-design` changes.
  * Always loaded through React.lazy so the chart code stays out of the page chunk.
  */
-export default function EChart({ buildOption, ariaLabel, table, animate = true, className = '' }: Props) {
+export default function EChart({ buildOption, ariaLabel, table, animate = true, sized = false, className = '' }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<ECharts | null>(null)
   const tokens = useChartTokens()
   const reduced = usePrefersReducedMotion()
+  const [size, setSize] = useState<ChartSize>({ width: 0, height: 0 })
 
   useEffect(() => {
     const host = hostRef.current
@@ -47,7 +62,11 @@ export default function EChart({ buildOption, ariaLabel, table, animate = true, 
     for (const type of POINTER_EVENTS) host.addEventListener(type, hideOffset, true)
     const chart = echarts.init(host, undefined, { renderer: 'svg' })
     chartRef.current = chart
-    const observer = new ResizeObserver(() => chart.resize())
+    const observer = new ResizeObserver(() => {
+      chart.resize()
+      const next = sizeOf(host)
+      setSize((old) => (old.width === next.width && old.height === next.height ? old : next))
+    })
     observer.observe(host)
     return () => {
       for (const type of POINTER_EVENTS) host.removeEventListener(type, hideOffset, true)
@@ -57,11 +76,16 @@ export default function EChart({ buildOption, ariaLabel, table, animate = true, 
     }
   }, [])
 
+  // Only a sized option is built again when the box changes
+  const sizeKey = sized ? `${size.width}x${size.height}` : ''
+
   useEffect(() => {
     const chart = chartRef.current
     if (!chart) return
-    chart.setOption({ ...buildOption(tokens), animation: animate && !reduced }, true)
-  }, [buildOption, tokens, animate, reduced])
+    const host = hostRef.current
+    if (!host) return
+    chart.setOption({ ...buildOption(tokens, sizeOf(host)), animation: animate && !reduced }, true)
+  }, [buildOption, tokens, animate, reduced, sizeKey])
 
   return (
     <div className={`cl-chart relative min-h-[220px] min-w-0 flex-auto ${className}`.trim()}>

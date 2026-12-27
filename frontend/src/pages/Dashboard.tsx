@@ -10,7 +10,7 @@ import type { ScreenHints } from '../components/helper/types'
 import { useAuth } from '../context/AuthContext'
 import { useDevMode } from '../context/DevModeContext'
 import { MOCK_DASHBOARD_DATA, MOCK_DEBTS } from '../dev/mockData'
-import { setAnalyticsPeriod, setChartVariants, type ChartVariant } from '../api/dashboardLayout'
+import { setAnalyticsPeriod, setChartVariants, type CatVariant, type TrendVariant } from '../api/dashboardLayout'
 import type { DashboardData } from '../api/dashboard'
 import AccountBar from './dashboard/AccountBar'
 import EmptyState from './dashboard/EmptyState'
@@ -70,7 +70,7 @@ export default function Dashboard() {
   // With a single account there is nothing to tell apart, so titles and labels stay general
   const namedAccount = selection.canChoose ? selectedAccount : undefined
   const months = url.months ?? base?.settings.months ?? DEFAULT_MONTHS
-  const [variantOverride, setVariantOverride] = useState<{ trend?: ChartVariant; cat?: ChartVariant }>({})
+  const [variantOverride, setVariantOverride] = useState<{ trend?: TrendVariant; cat?: CatVariant }>({})
   const trendVariant = variantOverride.trend ?? base?.settings.trendVariant ?? 'bar'
   const catVariant = variantOverride.cat ?? base?.settings.catVariant ?? 'donut'
 
@@ -98,11 +98,11 @@ export default function Dashboard() {
     url.patch({ months: String(m), from: null, to: null })
     setAnalyticsPeriod(m).catch(reportSaveError)
   }
-  const changeTrendVariant = (v: ChartVariant) => {
+  const changeTrendVariant = (v: TrendVariant) => {
     setVariantOverride((o) => ({ ...o, trend: v }))
     setChartVariants({ trendVariant: v, catVariant }).catch(reportSaveError)
   }
-  const changeCatVariant = (v: ChartVariant) => {
+  const changeCatVariant = (v: CatVariant) => {
     setVariantOverride((o) => ({ ...o, cat: v }))
     setChartVariants({ trendVariant, catVariant: v }).catch(reportSaveError)
   }
@@ -255,6 +255,8 @@ export default function Dashboard() {
                 options={[
                   { value: 'bar', label: t('variant.bar') },
                   { value: 'area', label: t('variant.line') },
+                  { value: 'net', label: t('variant.net') },
+                  { value: 'saved', label: t('variant.saved') },
                   { value: 'donut', label: t('variant.share') },
                 ]}
               />
@@ -276,12 +278,14 @@ export default function Dashboard() {
                   onChange={changeCatVariant}
                   options={[
                     { value: 'bar', label: t('variant.bar') },
+                    { value: 'column', label: t('variant.columns') },
+                    { value: 'line', label: t('variant.line') },
                     { value: 'area', label: t('variant.rose') },
                     { value: 'donut', label: t('variant.donut') },
                   ]}
                 />
               </div>
-              <CategoryChart variant={catVariant} rows={categories} animate={animate} />
+              <CategoryChart variant={catVariant} rows={categories} trend={figures.categoryTrend} animate={animate} />
             </div>
           </section>
 

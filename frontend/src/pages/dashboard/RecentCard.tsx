@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next'
 import CategoryIcon from '../../components/shared/CategoryIcon'
 import type { DashboardData } from '../../api/dashboard'
 import { money, shortDate } from './format'
-import { EMPTY_CHART, TX_LIST, TX_ROW, TX_ICON, TX_INFO, TX_DESC, TX_META, TX_AMOUNT_INCOME, TX_AMOUNT_EXPENSE } from './txClasses'
+import { EMPTY_CHART, TX_LIST, TX_DESC, TX_META, TX_AMOUNT_INCOME, TX_AMOUNT_EXPENSE } from './txClasses'
+
+// Compact rows, lower than those of the dialogs: nothing here can be clicked. The inside of the text block is in dashboard-page.css.
+const ROW = 'cl-dash-tx flex items-center gap-[0.625rem] p-[0.3125rem_0] leading-[1.35] [border-bottom:1px_solid_var(--c-border)] last:[border-bottom:0]'
+const ICON = 'cl-dash-tx-icon grid h-[28px] w-[28px] flex-none place-items-center rounded-md [color:var(--tx-color)] [background:color-mix(in_srgb,var(--tx-color)_14%,transparent)]'
+const INFO = 'cl-dash-tx-info min-w-0 flex-auto'
 
 /** The latest transactions of the shown account. Rows are plain information, not links, so they carry no hover effect. */
 export default function RecentCard({ transactions, accountName }: { transactions: DashboardData['recentTransactions']; accountName?: string }) {
@@ -17,11 +22,11 @@ export default function RecentCard({ transactions, accountName }: { transactions
       {transactions.length > 0 ? (
         <ul className={TX_LIST}>
           {transactions.map((tx) => (
-            <li key={tx.id} className={TX_ROW} style={{ '--tx-color': tx.category?.color ?? 'var(--c-text-3)' } as CSSProperties}>
-              <span className={TX_ICON} aria-hidden>
-                <CategoryIcon icon={tx.category?.icon ?? 'receipt'} size={16} />
+            <li key={tx.id} className={ROW} style={{ '--tx-color': tx.category?.color ?? 'var(--c-text-3)' } as CSSProperties}>
+              <span className={ICON} aria-hidden>
+                <CategoryIcon icon={tx.category?.icon ?? 'receipt'} size={14} />
               </span>
-              <span className={TX_INFO}>
+              <span className={INFO}>
                 <span className={TX_DESC}>{tx.description}</span>
                 <span className={TX_META}>{shortDate(tx.date)}{tx.category?.name ? ` · ${tx.category.name}` : ''}</span>
                 {tx.notes && <span className={TX_META}>{tx.notes}</span>}

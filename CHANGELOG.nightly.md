@@ -9,6 +9,16 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.21.8.2102 (α) · Docker
+
+### Dashboard
+- ✨ **New:** "Expenses by category" has two new views: "Columns" shows all categories side by side, "Trend" shows how the eight largest categories develop over the chosen period. In the legend you hide and show single lines.
+- ✨ **New:** "Income vs. expenses" has two new views: "Difference" shows for each month what is left over or missing. "Saved" adds these amounts up over the chosen period.
+- 🔄 **Change:** The chart "Income vs. expenses" is larger. The latest transactions take up less space for it.
+
+### Interface
+- 🔄 **Change:** The user menu at the top right is simpler: you switch the language directly in one row, and "Sign out" only turns red when you point at it with the mouse.
+
 ## v2026.12.20.8.2498 (α) · Docker
 
 ### Dashboard
@@ -179,6 +189,16 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.21.8.2102 (α) · Docker
+
+### Dashboard
+- ✨ **Neu:** „Ausgaben nach Kategorie“ hat zwei neue Ansichten: „Säulen“ zeigt alle Kategorien nebeneinander, „Verlauf“ zeigt, wie sich die acht größten Kategorien im gewählten Zeitraum entwickeln. In der Legende blendest du einzelne Linien aus und ein.
+- ✨ **Neu:** „Einnahmen vs. Ausgaben“ hat zwei neue Ansichten: „Differenz“ zeigt für jeden Monat, was übrig bleibt oder fehlt. „Angespart“ zählt diese Beträge über den gewählten Zeitraum zusammen.
+- 🔄 **Geändert:** Das Diagramm „Einnahmen vs. Ausgaben“ ist größer. Die letzten Transaktionen brauchen dafür weniger Platz.
+
+### Oberfläche
+- 🔄 **Geändert:** Das Benutzermenü oben rechts ist schlichter: Die Sprache wechselst du direkt in einer Zeile, und „Abmelden“ wird erst rot, wenn du mit der Maus darauf zeigst.
 
 ## v2026.12.20.8.2498 (α) · Docker
 

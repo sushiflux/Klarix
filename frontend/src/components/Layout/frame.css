@@ -8,7 +8,7 @@
    Layout of these elements lives in their markup as utilities (components/Layout/*.tsx), no longer here: .cl-shell-main,
    .cl-main, .cl-announcement-text, .cl-sidebar-head, .cl-logo, .cl-logo-img, .cl-logo-wordmark, .cl-sidebar-tools, .cl-nav,
    .cl-sidebar-pinned, .cl-nav-icon, .cl-nav-label, .cl-topbar, .cl-topbar-brand, .cl-topbar-spacer, .cl-topbar-actions,
-   .cl-usergroup-text, .cl-usergroup-display, .cl-usergroup-role, .cl-usermenu-row, .cl-usermenu-label. The classes stay as hooks.
+   .cl-usergroup-text, .cl-usergroup-display, .cl-usergroup-role, .cl-usermenu-row. The classes stay as hooks.
    Utilities beat every rule of the components layer, so a new rule here or in a page file that targets one of them has no
    effect: change the utilities in the markup instead. */
 
@@ -123,21 +123,25 @@
 .cl-topbar [data-hint="manual"] { @variant to-700 { display: none; } }
 .cl-topbar-actions .cl-tip-wrap:has([data-hint="manual"]) { @variant to-600 { display: none; } }
 
-/* User group: name button + sign-out icon in ONE connected frame with a thin divider; the dropdown hangs flush under it */
+/* User group: name button + sign-out icon in ONE connected frame with a thin divider; the dropdown hangs flush under it. Light like
+   the cards and the sidebar: a hairline frame, the avatar, chevron and icons carry the recognition. The minimum width keeps the panel
+   as wide as the group and the top bar still when the role label changes with the language. */
 .cl-usergroup {
   position: relative;
   display: flex; align-items: stretch;
   height: var(--target);
+  min-width: 15rem;
   margin-left: 0.5rem;
   background: var(--c-surface);
-  border: 1px solid var(--c-border-strong);
+  border: 1px solid var(--c-border);
   border-radius: var(--r-btn);
-  @variant leicht { background: var(--c-input-bg); border-radius: var(--r-btn); }
+  @variant leicht { border-radius: var(--r-btn); }
+  @variant to-900 { min-width: 0; }
   @variant to-600 { margin-left: 0.25rem; }
 }
 .cl-usergroup.open { border-bottom-color: var(--c-surface); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .cl-usergroup-name {
-  display: flex; align-items: center; gap: 0.625rem;
+  display: flex; flex: 1 1 auto; align-items: center; gap: 0.625rem;
   padding: 0 0.625rem 0 0.5rem;
   min-width: 0;
   background: transparent; border: none; cursor: pointer;
@@ -157,23 +161,22 @@
   @variant leicht { background: var(--c-avatar-bg); color: var(--c-avatar-fg); border-radius: var(--r-btn); }
 }
 .cl-usergroup-chevron {
-  flex-shrink: 0; color: var(--c-text-3); transition: transform 0.18s ease;
+  flex-shrink: 0; margin-left: auto; color: var(--c-text-3); transition: transform 0.18s ease;
   @variant to-900 { display: none; }
 }
 .cl-usergroup.open .cl-usergroup-chevron { transform: rotate(180deg); }
-.cl-usergroup > .cl-tip-wrap { border-left: 1px solid var(--c-expense-bd); }
-/* Sign-out is no deletion, but it is the one "leave" action of the group: the soft destructive tint at rest (icon 4.8:1 or more on
-   the tint in every theme and design), the full destructive fill with the light icon on hover and keyboard focus. */
+.cl-usergroup > .cl-tip-wrap { border-left: 1px solid var(--c-border); }
+/* Sign-out is neutral at rest, like the other icons of the top bar, and turns red on hover and keyboard focus only */
 .cl-usergroup-logout {
   display: flex; align-items: center; justify-content: center;
   width: var(--target); height: 100%;
-  background: var(--c-expense-bg); border: none; cursor: pointer;
-  color: var(--c-expense);
+  background: transparent; border: none; cursor: pointer;
+  color: var(--c-text-2);
   transition: background-color 0.15s, color 0.15s;
   border-radius: 0 var(--r-btn) var(--r-btn) 0;
   @variant leicht { border-radius: 0 var(--r-btn) var(--r-btn) 0; }
 }
-.cl-usergroup-logout:hover, .cl-usergroup-logout:focus-visible { background: var(--c-danger); color: var(--c-on-danger); }
+.cl-usergroup-logout:hover, .cl-usergroup-logout:focus-visible { background: var(--c-expense-bg); color: var(--c-expense); }
 /* While the menu hangs below, the group's lower corners are square so no tint or hover shows a rounded notch */
 .cl-usergroup.open .cl-usergroup-logout, .cl-usergroup.open .cl-usergroup-name { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 
@@ -194,21 +197,36 @@
   width: max-content; min-width: calc(100% + 2px); max-width: calc(var(--app-w) - 1rem);
   z-index: 50;
   background: var(--c-surface);
-  border: 1px solid var(--c-border-strong); border-top: 1px solid var(--c-border);
+  border: 1px solid var(--c-border);
   border-radius: 0 0 var(--r-btn) var(--r-btn);
-  box-shadow: var(--s-lg);
+  box-shadow: var(--s-md);
+  clip-path: inset(0 -1rem -1rem -1rem);   /* the shadow never falls back onto the group above */
   padding: 0.25rem 0;
   @variant leicht { border-radius: 0 0 var(--r-btn) var(--r-btn); }
 }
-.cl-usermenu-item {
-  display: flex; align-items: center; gap: 0.625rem;
+/* Plain rows like the sidebar's: same height, icon size and weight, hover colours the text */
+.cl-usermenu-item, .cl-usermenu-row {
+  display: flex; align-items: center; gap: 0.75rem;
   min-height: var(--target); padding: 0 0.875rem;
-  color: var(--c-text); font-size: var(--fs-md); font-weight: 500; text-decoration: none;
+  color: var(--c-sidebar-text); font-size: var(--fs-md); font-weight: 500; text-decoration: none; white-space: nowrap;
 }
 .cl-usermenu-item:hover {
-  background: var(--c-surface-2); text-decoration: none;
-  @variant leicht { color: var(--c-primary-text); }
+  color: var(--c-sidebar-text-h); text-decoration: none;
+  @variant leicht { color: var(--c-sidebar-text-h); }
 }
+.cl-usermenu-item:focus-visible { outline-offset: -2px; }
+.cl-usermenu-row { border-top: 1px solid var(--c-border); margin-top: 0.25rem; padding-right: 0.375rem; }
+.cl-usermenu-row > svg, .cl-usermenu-item > svg { flex: none; }
+/* DE | EN without a frame of its own: the chosen one has the primary text colour and the thin accent line at its bottom edge.
+   The selectors are longer than the ones of the segmented bar, including its "Leicht" rules. */
+.cl-usermenu .cl-seg-wrap { flex: none; margin-left: auto; }
+.cl-usermenu .cl-seg[data-size] { background: transparent; border: none; border-radius: 0; }
+.cl-usermenu .cl-seg[data-size][role] .cl-seg-item {
+  min-width: 2.75rem; min-height: var(--target); padding: 0 0.625rem;
+  border: none; background: transparent; color: var(--c-text-3); font-weight: 500;
+}
+.cl-usermenu .cl-seg[data-size][role] .cl-seg-item:hover { background: transparent; color: var(--c-text); }
+.cl-usermenu .cl-seg[data-size][role] .cl-seg-item[data-active] { background: transparent; color: var(--c-text); font-weight: 600; }
 
 /* Announcement banner: laid over the content, not inserted into the flow */
 .cl-announcement {

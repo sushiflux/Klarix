@@ -21,6 +21,18 @@ export const MOCK_DASHBOARD_DATA: DashboardData = {
     ] },
     { id: 5, name: 'Versicherungen',color: '#64748b', amount: 80.12,  children: [] },
   ],
+  categoryTrend: {
+    labels: ['Mär', 'Apr', 'Mai'],
+    series: [
+      { id: 2, name: 'Miete & Nebenk.', color: '#6366f1', parentId: null, parentName: null, amounts: [260, 260, 260] },
+      { id: 1, name: 'Lebensmittel', color: '#16a34a', parentId: null, parentName: null, amounts: [141.2, 118.9, 127.3] },
+      { id: 3, name: 'Transport', color: '#d97706', parentId: null, parentName: null, amounts: [61.4, 23.6, 58.2] },
+      { id: 41, name: 'Steam', color: '#1b2838', parentId: 4, parentName: 'Freizeit', amounts: [59.9, 0, 70] },
+      { id: 42, name: 'Kino', color: '#ec4899', parentId: 4, parentName: 'Freizeit', amounts: [24, 40, 18] },
+      { id: 5, name: 'Versicherungen', color: '#64748b', parentId: null, parentName: null, amounts: [26.7, 26.71, 26.71] },
+      { id: 4, name: 'Freizeit', color: '#ec4899', parentId: null, parentName: null, amounts: [20, 10, 10] },
+    ],
+  },
   trend: [
     { label: 'Jun', income: 2300, expenses: 1920 },
     { label: 'Jul', income: 2500, expenses: 2050 },

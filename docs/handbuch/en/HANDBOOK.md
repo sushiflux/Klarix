@@ -231,13 +231,46 @@ A line appears only if there is something for it. If your account has nothing pe
 The charts below are called **Analytics** ({{fig:dashboard-charts}}).
 
 1. Choose the **period** (number 1): 1, 3, 6, 9 or 12 months, or **Custom range** with a start and an end date. It applies to the two charts, not to the latest transactions.
-2. In the first chart (number 2) you compare income and expenses per month. You can switch the view: **Bars**, **Trend** or **Share**.
-3. In the second chart (number 3) you see expenses by category. You can switch between **Bars**, **Rose** and **Donut**.
+2. In the first chart (number 2), **Income vs. expenses**, choose one of the five views.
+3. In the second chart (number 3), **Expenses by category**, choose one of five views as well.
 4. If you move the mouse over a chart, you see the exact amounts.
+
+**Income vs. expenses** has these views:
+
+| View | What you see |
+|---|---|
+| Bars | For each month one bar for income and one for expenses |
+| Trend | Income and expenses as two lines over time |
+| Difference | What is left in each month: income minus expenses. A plus points up, a minus points down. |
+| Saved | The differences added up one after the other, starting from 0 at the beginning of the chosen period |
+| Share | How income and expenses of the whole period compare, as a ring |
+
+An example for **Saved** with made-up numbers: the differences of three months are +€200, −€50 and +€100. The chart then shows +€200, +€150 and +€250 one after the other.
+
+> [!NOTE] **Saved** is not your account balance. The view always starts from 0 and counts only what was added or taken away in the chosen period.
+
+**Expenses by category** has these views:
+
+| View | What you see |
+|---|---|
+| Bars | All categories one below the other, one horizontal bar each |
+| Columns | All categories side by side, one upright column each with amount and share |
+| Trend | How the expenses of the largest categories change over time, as lines |
+| Rose | A round chart: the larger the expense, the further its slice reaches out |
+| Donut | The shares of the categories as a ring |
+
+If not all categories fit side by side in **Columns**, you scroll sideways inside the card.
+
+The **Trend** by category shows the eight largest categories of the period. All the others are added up in one line, **Others**. Above the chart is the legend, that is the list of the lines:
+
+1. Click a name in the legend to hide its line. The name is then struck through.
+2. Click it again to show the line again.
+
+A trend needs more than one period of time. So choose at least 3 months. With a custom range, Klarix does not split the time of both charts by months but into at most eight sections of equal length.
 
 Every booking counts under its most specific category. An example: three bookings are on **Groceries** and four on its subcategory **Rewe**. Then you see two entries, **Rewe** and **Groceries**. Under a subcategory you see in small print which category it belongs to.
 
-You always see all categories, the largest first. If they do not all fit into the card, you scroll inside the list.
+Except in **Trend**, you always see all categories, the largest first. If they do not all fit into the card, you scroll inside the card.
 
 ![Period and charts](bilder/dashboard-charts.png "The period at the top, the chart Income vs. expenses and the chart Expenses by category")
 
@@ -1795,7 +1828,7 @@ Klarix runs on your own server. You decide who can access it.
 
 **In the backup folders on the server:** the automatic backups of the database (folder `backups` in the data folder or your `BACKUP_PATH`) and, with Docker Compose, the updater's backups before an update. They contain the whole database, so also the encrypted bank credentials, but not the keys. Only the user Klarix runs as (`PUID`) can read them.
 
-**In your browser:** the sign-in (a token), your choice of light or dark, language and design, the account you last chose in the account selection, which hints of the live help you have seen, the state of the sidebar and some views such as the dashboard period. A cookie serves to renew the sign-in. It is invisible to the page's scripts and is sent only to Klarix.
+**In your browser:** the sign-in (a token), your choice of light or dark, language, design and text size, the account you last chose in the account selection, which hints of the live help you have seen, the state of the sidebar and some views such as the account selection of the balance tile. The period and the chart views of the dashboard are stored on the server with your user account. A cookie serves to renew the sign-in. It is invisible to the page's scripts and is sent only to Klarix.
 
 **Who Klarix talks to:**
 

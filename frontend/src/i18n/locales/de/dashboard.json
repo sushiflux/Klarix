@@ -70,7 +70,10 @@
     "line": "Verlauf",
     "share": "Anteil",
     "rose": "Rose",
-    "donut": "Donut"
+    "donut": "Donut",
+    "columns": "Säulen",
+    "net": "Differenz",
+    "saved": "Angespart"
   },
   "legend": {
     "income": "Einnahmen",
@@ -82,7 +85,12 @@
     "month": "Monat",
     "empty": "Für diesen Zeitraum gibt es noch keine Transaktionen.",
     "aria": "Einnahmen und Ausgaben über {{months}} Monate: zusammen {{income}} Einnahmen und {{expenses}} Ausgaben.",
-    "openList": "Alle Transaktionen „{{name}}“ anzeigen"
+    "openList": "Alle Transaktionen „{{name}}“ anzeigen",
+    "start": "Start",
+    "netNote": "Einnahmen minus Ausgaben je Zeitabschnitt",
+    "savedNote": "Differenzen im Zeitraum aufsummiert, ab 0 €. Nicht der Kontostand.",
+    "netAria": "Differenz aus Einnahmen und Ausgaben in {{months}} Zeitabschnitten, zusammen {{total}}.",
+    "savedAria": "Angespart im Zeitraum ab 0 € über {{months}} Zeitabschnitte, am Ende {{total}}. Nicht der Kontostand."
   },
   "cat": {
     "title": "Ausgaben nach Kategorie",
@@ -91,7 +99,15 @@
     "amount": "Betrag",
     "share": "Anteil",
     "empty": "Keine Ausgaben in diesem Zeitraum",
-    "aria": "Ausgaben in {{categories}} Kategorien, zusammen {{total}}."
+    "aria": "Ausgaben in {{categories}} Kategorien, zusammen {{total}}.",
+    "columnsArea": "Säulen der Kategorien",
+    "scrollMore": "Seitlich scrollen für alle {{n}} Kategorien",
+    "lineToggles": "Linien ein- und ausblenden",
+    "others": "Weitere",
+    "allHidden": "Alle Linien sind ausgeblendet.",
+    "oneBucket": "Nur ein Zeitabschnitt. Für einen Verlauf wähle einen längeren Zeitraum.",
+    "noTrend": "Für den Verlauf hat der Server keine Daten geliefert. Lade die Seite neu.",
+    "lineAria": "Verlauf der Ausgaben: {{categories}} Linien über {{periods}} Zeitabschnitte, zusammen {{total}}."
   },
   "range": {
     "title": "Eigener Zeitraum",
@@ -126,11 +142,11 @@
     },
     "trend": {
       "title": "Einnahmen und Ausgaben",
-      "body": "Vergleich pro Monat als Balken, Verlauf oder Anteil. Fährst du über das Diagramm, siehst du die genauen Beträge."
+      "body": "Vergleich pro Monat als Balken, Verlauf oder Anteil, dazu die Differenz je Monat und das im Zeitraum Angesparte. Fährst du über das Diagramm, siehst du die genauen Beträge."
     },
     "categories": {
       "title": "Ausgaben nach Kategorie",
-      "body": "Zeigt alle Kategorien, die größte zuerst. Buchungen auf einer Unterkategorie zählen dort, die Hauptkategorie steht klein darunter. Passen nicht alle hinein, scrollst du in der Karte."
+      "body": "Zeigt alle Kategorien, die größte zuerst. Buchungen auf einer Unterkategorie zählen dort, die Hauptkategorie steht klein darunter. Passen nicht alle hinein, scrollst du in der Karte. „Verlauf“ zeigt die acht größten über die Zeit; in der Legende blendest du einzelne Linien aus."
     },
     "recent": {
       "title": "Letzte Transaktionen",

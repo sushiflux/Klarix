@@ -70,7 +70,10 @@
     "line": "Trend",
     "share": "Share",
     "rose": "Rose",
-    "donut": "Donut"
+    "donut": "Donut",
+    "columns": "Columns",
+    "net": "Difference",
+    "saved": "Saved"
   },
   "legend": {
     "income": "Income",
@@ -82,7 +85,12 @@
     "month": "Month",
     "empty": "There are no transactions for this period yet.",
     "aria": "Income and expenses over {{months}} months: {{income}} income and {{expenses}} expenses in total.",
-    "openList": "Show all “{{name}}” transactions"
+    "openList": "Show all “{{name}}” transactions",
+    "start": "Start",
+    "netNote": "Income minus expenses per period",
+    "savedNote": "Differences of the period added up, from €0. Not the account balance.",
+    "netAria": "Difference between income and expenses in {{months}} periods, {{total}} in total.",
+    "savedAria": "Saved in the period from €0 over {{months}} periods, {{total}} at the end. Not the account balance."
   },
   "cat": {
     "title": "Expenses by category",
@@ -91,7 +99,15 @@
     "amount": "Amount",
     "share": "Share",
     "empty": "No expenses in this period",
-    "aria": "Expenses in {{categories}} categories, {{total}} in total."
+    "aria": "Expenses in {{categories}} categories, {{total}} in total.",
+    "columnsArea": "Category columns",
+    "scrollMore": "Scroll sideways for all {{n}} categories",
+    "lineToggles": "Show or hide lines",
+    "others": "Others",
+    "allHidden": "All lines are hidden.",
+    "oneBucket": "Only one period. Choose a longer range to see a trend.",
+    "noTrend": "The server sent no data for the trend. Reload the page.",
+    "lineAria": "Expenses over time: {{categories}} lines over {{periods}} periods, {{total}} in total."
   },
   "range": {
     "title": "Custom range",
@@ -126,11 +142,11 @@
     },
     "trend": {
       "title": "Income and expenses",
-      "body": "A monthly comparison as bars, trend or share. Hover over the chart to see the exact amounts."
+      "body": "A monthly comparison as bars, trend or share, plus the difference per month and what was saved in the period. Hover over the chart to see the exact amounts."
     },
     "categories": {
       "title": "Expenses by category",
-      "body": "Shows all categories, the largest first. Bookings on a sub-category count there, with its main category in small print below. If they do not all fit, scroll inside the card."
+      "body": "Shows all categories, the largest first. Bookings on a sub-category count there, with its main category in small print below. If they do not all fit, scroll inside the card. “Trend” shows the eight largest over time; switch single lines off in the legend."
     },
     "recent": {
       "title": "Latest transactions",

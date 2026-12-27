@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ChevronDown, LogOut, UserRound } from 'lucide-react'
+import { ChevronDown, Languages, LogOut, UserRound } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { useLanguage } from '../../hooks/useLanguage'
 import Segmented from '../controls/Segmented'
@@ -55,15 +55,15 @@ export default function UserMenu() {
       {open && (
         <div className="cl-usermenu" id={panelId}>
           <Link to="/profile" className="cl-usermenu-item" onClick={() => setOpenAt(null)}>
-            <UserRound size={16} aria-hidden="true" />
+            <UserRound size={18} aria-hidden="true" />
             <span>{t('nav.settings')}</span>
           </Link>
-          <div className="cl-usermenu-row flex flex-col gap-[0.375rem] p-[0.375rem_0.875rem_0.625rem]">
-            <span className="cl-usermenu-label text-sm text-text-3 [font-weight:600] [letter-spacing:0.02em]">{t('user.language')}</span>
+          <div className="cl-usermenu-row">
+            <Languages size={18} aria-hidden="true" />
+            <span aria-hidden="true">{t('user.language')}</span>
             <Segmented
               ariaLabel={t('user.language')}
               size="sm"
-              fullWidth
               value={language}
               onChange={(v: string) => setLanguage(v === 'de' ? 'de' : 'en')}
               options={[

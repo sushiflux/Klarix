@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Klarix.Api.Data.Models;
 using Klarix.Api.Services;
@@ -11,18 +12,23 @@ namespace Klarix.Api.Controllers;
 [Authorize]
 public class DashboardController(DashboardService svc) : ControllerBase
 {
+    // The answer holds one value per month and series, so the number of months has a limit (the app asks for 12 at most).
+    // frontend/src/api/dashboardLayout.ts ignores a stored period outside the same limits.
+    private const int MaxMonths = 120;
+
     private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet]
     public async Task<IActionResult> Get(
-        [FromQuery] int? accountId = null, [FromQuery] int months = 6, [FromQuery] int catMonths = 6,
+        [FromQuery] int? accountId = null,
+        [FromQuery, Range(1, MaxMonths)] int months = 6, [FromQuery, Range(1, MaxMonths)] int catMonths = 6,
         [FromQuery] DateTime? from = null, [FromQuery] DateTime? to = null)
     {
         var now      = DateTime.Now;
         var balance  = await svc.GetTotalBalanceAsync(UserId, accountId);
         var month    = await svc.GetCurrentMonthTotalsAsync(UserId, accountId);
         var ytd      = await svc.GetYearToDateTotalsAsync(UserId, accountId);
-        var cats     = await svc.GetCategorySpendingAsync(UserId, catMonths, accountId, from, to);
+        var spending = await svc.GetCategorySpendingAsync(UserId, catMonths, accountId, from, to);
         var trend    = await svc.GetMonthTrendAsync(UserId, months, accountId, from, to);
         var recent   = await svc.GetRecentTransactionsAsync(UserId, 5, accountId);
         var forecast = await svc.GetRecurringForecastAsync(UserId, accountId);
@@ -38,11 +44,12 @@ public class DashboardController(DashboardService svc) : ControllerBase
             incomeYtd   = ytd.Income,
             expensesYtd = ytd.Expenses,
             recurringForecast = forecast,
-            categorySpending = cats.Select(c => new
+            categorySpending = spending.Categories.Select(c => new
             {
                 c.Id, c.Name, c.Color, c.Amount,
                 Children = c.Children.Select(ch => new { ch.Id, ch.Name, ch.Color, ch.Amount })
             }),
+            categoryTrend = spending.Trend,
             trend    = trend.Select(t => new { t.Label, t.Income, t.Expenses }),
             recentTransactions = recent.Select(t => new
             {
@@ -66,6 +73,8 @@ public class DashboardController(DashboardService svc) : ControllerBase
     // (Analysen-Zeitraum, Chart-Darstellung je Chart-Teil). Wird weiterhin in
     // ApplicationUser.DashboardLayoutJson gespeichert (kein Schema-Wechsel nötig), enthält aber
     // nur noch dieses kleine Objekt statt des früheren vollständigen Grid-Layouts.
+    // The settings object is stored and returned as sent. The server deliberately does not know the chart
+    // variant names (trendVariant, catVariant): the frontend ignores values it does not know.
     [HttpGet("settings")]
     public async Task<IActionResult> GetSettings()
     {
