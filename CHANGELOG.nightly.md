@@ -9,7 +9,7 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
-## v2026.12.26.6.1648 (α) · Docker
+## v2026.12.27.1.10 (α) · Docker
 
 ### 🛠️ For admins
 
@@ -202,7 +202,7 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
 
-## v2026.12.26.6.1648 (α) · Docker
+## v2026.12.27.1.10 (α) · Docker
 
 ### 🛠️ Für Admins
 

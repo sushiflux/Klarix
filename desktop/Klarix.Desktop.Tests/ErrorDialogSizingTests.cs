@@ -81,6 +81,8 @@ public sealed class ErrorDialogSizingTests : IDisposable
     {
         { "de", 96, 1920, 1040 }, { "en", 96, 1366, 728 }, { "de", 120, 1366, 728 }, { "en", 144, 1366, 728 },
         { "de", 144, 1920, 1040 }, { "de", 192, 1366, 728 }, { "en", 192, 2560, 1400 },
+        // The largest window of a 1024x768 screen
+        { "en", 96, 1044, 788 }, { "de", 144, 1044, 788 }, { "en", 192, 1044, 788 },
     };
 
     [Theory]
@@ -88,6 +90,10 @@ public sealed class ErrorDialogSizingTests : IDisposable
     public void The_real_window_shows_a_long_message_in_full_or_scrolls_at_the_limit(string language, int dpi, int areaWidth, int areaHeight)
     {
         Texts.Language = language;
+        // Windows makes no window larger than the screens of the PC the test runs on, and a build machine may only have 1024x768
+        var largest = SystemInformation.MaxWindowTrackSize;
+        areaWidth = Math.Min(areaWidth, largest.Width);
+        areaHeight = Math.Min(areaHeight, largest.Height);
         var area = new Rectangle(-30000, -30000, areaWidth, areaHeight);
         OnWindow(HostErrorCode.DataFolderNotOwn, area, dpi, window =>
         {
