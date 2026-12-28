@@ -51,7 +51,12 @@ internal static class SecretsStore
         var created = new ProgramSecrets(NewSecret(), NewSecret(), null);
         try
         {
-            Save(file, created, protector);
+            PrivateFile.CreateNew(file, Serialize(created, protector));
+        }
+        catch (IOException) when (File.Exists(file))
+        {
+            // Another start created the file a moment ago: its keys count. Replacing them would make what that copy encrypts unreadable.
+            return Load(file, protector);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException)
         {
@@ -64,7 +69,7 @@ internal static class SecretsStore
     {
         try
         {
-            var plain = protector.Unprotect(File.ReadAllBytes(file));
+            var plain = protector.Unprotect(ReadAll(file));
             var payload = JsonSerializer.Deserialize<Payload>(plain, Json);
             if (payload is not { V: 1 } || !IsUsable(payload.EncryptionKey) || !IsUsable(payload.JwtSecret))
             {
@@ -78,10 +83,18 @@ internal static class SecretsStore
         }
     }
 
-    public static void Save(string file, ProgramSecrets secrets, ISecretProtector protector)
+    public static void Save(string file, ProgramSecrets secrets, ISecretProtector protector) => PrivateFile.WriteAtomic(file, Serialize(secrets, protector), ownerOnly: true);
+
+    private static byte[] Serialize(ProgramSecrets secrets, ISecretProtector protector) =>
+        protector.Protect(JsonSerializer.SerializeToUtf8Bytes(new Payload(1, secrets.EncryptionKey, secrets.JwtSecret, secrets.PreviousEncryptionKey), Json));
+
+    // Shares everything: for a moment after the rename that puts the file in place, the process that created it still holds it open for that rename
+    private static byte[] ReadAll(string file)
     {
-        var plain = JsonSerializer.SerializeToUtf8Bytes(new Payload(1, secrets.EncryptionKey, secrets.JwtSecret, secrets.PreviousEncryptionKey), Json);
-        PrivateFile.WriteAtomic(file, protector.Protect(plain), ownerOnly: true);
+        using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var content = new byte[stream.Length];
+        stream.ReadExactly(content);
+        return content;
     }
 
     private static bool IsUsable(string? secret) => secret is { Length: >= MinimumLength } && secret.Trim().Length == secret.Length;

@@ -18,6 +18,7 @@ import { closeSync, openSync, readdirSync, readFileSync, readSync, statSync } fr
 import { createHash } from 'node:crypto'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseReleaseTag, RE_MONTH, RE_NUMBER, RE_YEAR } from './release-tag.ts'
 
 export const PACK_ID = 'Klarix'
 
@@ -42,12 +43,8 @@ export interface PackInfo {
   files: string[]
 }
 
-// One numeric segment without a leading zero, at most 9 digits (the same rule as ReleaseOffers.Num).
-const NUM = '(?:0|[1-9][0-9]{0,8})'
-const MONTH = '(?:[1-9]|1[0-2])'
-const RE_TAG = new RegExp(`^v([0-9]{4})\\.(${MONTH})\\.(${NUM})(?:\\.(${NUM})\\.(${NUM}))?(?:-(nightly|beta))?$`)
 // A local build is named after the five-segment id of version.txt, with the suffix "-dev".
-const RE_LOCAL_ID = new RegExp(`^v([0-9]{4})\\.(${MONTH})\\.(${NUM})\\.(${NUM})\\.(${NUM})$`)
+const RE_LOCAL_ID = new RegExp(`^v(${RE_YEAR})\\.(${RE_MONTH})\\.(${RE_NUMBER})\\.(${RE_NUMBER})\\.(${RE_NUMBER})$`)
 
 function describe(tag: string, channel: DesktopChannel, packVersion: string): PackInfo {
   const setup = `${PACK_ID}-Setup-${tag}.exe`
@@ -69,19 +66,17 @@ function describe(tag: string, channel: DesktopChannel, packVersion: string): Pa
 
 /** The package of a release tag; throws for every tag the Windows program is not built from (beta, a stray suffix or shape). */
 export function packInfo(tag: string): PackInfo {
-  const m = RE_TAG.exec(tag)
-  if (!m) {
+  const parsed = parseReleaseTag(tag)
+  if (!parsed) {
     throw new Error(
       `Tag "${tag}" is not a tag the Windows program is built from: expected v<year>.<month>.<commit> (release) or ` +
         `v<year>.<month>.<commit>.<prompts>.<lines>-nightly.`,
     )
   }
-  const [, year, month, commit, prompts, lines, suffix] = m
-  const fiveSegments = prompts !== undefined
-  if (suffix === 'beta') throw new Error(`Tag "${tag}": the Windows program has no Beta channel (only nightly and release).`)
-  if (suffix === 'nightly' && fiveSegments) return describe(tag, 'nightly', `${year}.${month}.${commit}-alpha.${prompts}.${lines}`)
-  if (suffix === undefined && !fiveSegments) return describe(tag, 'release', `${year}.${month}.${commit}`)
-  throw new Error(`Tag "${tag}" does not fit the scheme: a release has three segments and no suffix, a nightly five segments and -nightly.`)
+  if (parsed.channel === 'beta') throw new Error(`Tag "${tag}": the Windows program has no Beta channel (only nightly and release).`)
+  const [year, month, commit, prompts, lines] = parsed.segments
+  if (parsed.channel === 'nightly') return describe(tag, 'nightly', `${year}.${month}.${commit}-alpha.${prompts}.${lines}`)
+  return describe(tag, 'release', `${year}.${month}.${commit}`)
 }
 
 /** A local build from the five-segment id of version.txt (line 2): channel "dev", never published. */

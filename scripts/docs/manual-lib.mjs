@@ -159,7 +159,7 @@ h1.chapter:first-child { margin-top: 0.5rem; }
 h2 { margin: 2.2rem 0 0.6rem; font-size: 1.35rem; } h3 { margin: 1.6rem 0 0.4rem; font-size: 1.1rem; color: var(--ink-2); }
 .section-no { color: var(--accent); margin-right: 0.3rem; }
 li { margin: 0.3rem 0; } li::marker { color: var(--accent); font-weight: 700; }
-code { font: 0.86em "JetBrains Mono", Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0.05rem 0.3rem; }
+code { font: 0.86em "JetBrains Mono", Consolas, monospace; font-variant-ligatures: none; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 0.05rem 0.3rem; }
 pre { background: var(--code-bg); color: var(--code-ink); border: 1px solid var(--line); border-left: 3px solid var(--code-line); border-radius: 6px; padding: 0.9rem 1.1rem; overflow-x: auto; }
 :root[data-theme="dark"] pre { --code-ink: #e8e8e8; --code-line: #ff7aad; }
 pre code { background: none; border: 0; padding: 0; color: inherit; }

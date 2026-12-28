@@ -35,6 +35,45 @@ public sealed class SecretsStoreTests
     }
 
     [Fact]
+    public void Two_first_starts_at_once_end_up_with_the_same_secrets_as_the_file()
+    {
+        using var temp = new TempFolder();
+        for (var round = 0; round < 60; round++)
+        {
+            var file = temp.File($@"{round}\keys\{SecretsStore.FileName}");
+            var results = new ProgramSecrets?[2];
+            var errors = new System.Collections.Concurrent.ConcurrentBag<Exception>();
+            using var together = new Barrier(2);
+            var starts = Enumerable.Range(0, 2).Select(n => new Thread(() =>
+            {
+                together.SignalAndWait();
+                // The second one a little later, in steps up to 3 ms: it then meets every stage of the first one's writing
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                while (clock.Elapsed.TotalMicroseconds < n * round * 50) { }
+                // An exception that leaves a thread of its own would hang the test run instead of failing the test
+                try { results[n] = SecretsStore.LoadOrCreate(file, new DpapiProtector()); }
+                catch (Exception ex) { errors.Add(ex); }
+            })).ToList();
+            starts.ForEach(start => start.Start());
+            starts.ForEach(start => start.Join());
+            Assert.Empty(errors);
+            var stored = SecretsStore.Load(file, new DpapiProtector());
+            Assert.All(results, secrets => Assert.Equal(stored, secrets));
+            Assert.Equal(file, Assert.Single(Directory.GetFiles(Path.GetDirectoryName(file)!)));
+        }
+    }
+
+    [Fact]
+    public void The_file_is_readable_while_the_process_that_created_it_still_holds_it_for_the_rename()
+    {
+        using var temp = new TempFolder();
+        var file = temp.File("s.dat");
+        var secrets = SecretsStore.LoadOrCreate(file, new DpapiProtector());
+        using var rename = new FileInfo(file).Create(FileMode.Open, System.Security.AccessControl.FileSystemRights.Delete, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.None, null);
+        Assert.Equal(secrets, SecretsStore.LoadOrCreate(file, new DpapiProtector()));
+    }
+
+    [Fact]
     public void Two_installations_get_different_secrets()
     {
         using var temp = new TempFolder();

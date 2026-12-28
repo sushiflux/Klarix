@@ -12,6 +12,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The published runtime (deploy/windows_desktop/build.ps1), named here so that the lock file is the same with and without -r -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <RootNamespace>Klarix.Desktop</RootNamespace>
     <AssemblyName>Klarix</AssemblyName>
     <AssemblyTitle>Klarix</AssemblyTitle>

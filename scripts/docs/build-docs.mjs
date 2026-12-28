@@ -99,8 +99,8 @@ strong, b { font-weight: 700; }
 .content li { margin: 0.9mm 0; }
 .content li::marker { color: var(--accent); font-weight: 700; }
 .content a { color: var(--accent); text-decoration: none; }
-.content code { font-family: "JetBrains Mono", Consolas, monospace; font-size: 8.2pt; background: var(--violet-soft); color: #4c1d95; border-radius: 3px; padding: 0.2mm 1.2mm; }
-.content pre { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; background: #0f0320; color: #ece6f8; border-radius: 6px; padding: 4mm 4.5mm; font-size: 7.6pt; line-height: 1.42;
+.content code { font-variant-ligatures: none; font-family: "JetBrains Mono", Consolas, monospace; font-size: 8.2pt; background: var(--violet-soft); color: #4c1d95; border-radius: 3px; padding: 0.2mm 1.2mm; }
+.content pre { font-variant-ligatures: none; font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; background: #0f0320; color: #ece6f8; border-radius: 6px; padding: 4mm 4.5mm; font-size: 7.6pt; line-height: 1.42;
   overflow: hidden; white-space: pre-wrap; break-inside: avoid; border-left: 3px solid var(--pink); }
 .content pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
 .content table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 2mm 0 4.5mm; font-size: 8.7pt; line-height: 1.45; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }

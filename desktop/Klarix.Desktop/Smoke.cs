@@ -55,9 +55,11 @@ internal static class Smoke
             }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(150));
             var paths = new DesktopPaths(dataDirectory);
-            paths.EnsureWritable();
             DesktopLog.Init(paths.LogDirectory);
+            var protection = DataFolderProtection.Apply(paths);
+            paths.EnsureWritable();
             Check(true, "Datenordner ist beschreibbar");
+            Check(protection != DataFolderProtection.Scope.Nothing, $"Datenordner ist gegen andere Konten und eingeschränkte Programme geschützt ({protection})");
 
             foreach (var file in ShippedFiles) Check(File.Exists(Path.Combine(AppContext.BaseDirectory, file)), $"Mitgelieferte Datei {file}");
             foreach (var dll in FinTsAssemblies) Check(File.Exists(Path.Combine(AppContext.BaseDirectory, dll)), $"libfintx als eigene, unveränderte Datei: {dll}");
@@ -219,7 +221,9 @@ internal static class Smoke
             }
         }
 
-        check(File.Exists(Path.Combine(paths.DataDirectory, "klarix.db")), "klarix.db liegt im Datenordner");
+        var database = Path.Combine(paths.DataDirectory, "klarix.db");
+        check(File.Exists(database), "klarix.db liegt im Datenordner");
+        check(new[] { database, database + "-wal", paths.SecretsFile }.Where(File.Exists).All(IntegrityLabel.KeepsLowIntegrityOut), "Datenbank und Schlüsselspeicher sind für Programme mit niedriger Integrität gesperrt");
         check(!File.Exists(Path.Combine(paths.DataDirectory, "setup-code.txt")), "Keine setup-code.txt im Programm");
         var proxy = server is KlarixServer klarix ? klarix.Services.GetService<FinTsEgressProxy>() : null;
         check(proxy is { IsRunning: true }, "Der FinTS-Egress-Proxy läuft");

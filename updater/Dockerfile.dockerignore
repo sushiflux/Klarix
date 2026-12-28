@@ -3,8 +3,10 @@
 # repository root, and nothing but the files the updater is built from may enter it.
 *
 
-# The program and its project file (tests and build output stay out)
+# The program, its project file, the lock file of its packages and the shared build settings (tests and build output stay out)
+!Directory.Build.props
 !updater/Klarix.Updater.csproj
+!updater/packages.lock.json
 !updater/src/
 !updater/entrypoint.sh
 !updater/Dockerfile

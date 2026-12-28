@@ -1,5 +1,6 @@
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using Klarix.Api.Data.Sqlite;
 using Klarix.Api.Desktop;
 using Klarix.Api.Hosting;
 using Microsoft.AspNetCore.Builder;
@@ -59,6 +60,8 @@ internal sealed class KlarixServerLauncher(ServerStartOptions start) : IServerLa
                 // Build checks and migrates the database: not on the UI thread
                 app = await Task.Run(() => KlarixHost.BuildAsync(new KlarixHostOptions { Edition = KlarixEdition.Desktop, Desktop = settings }, [], ct), ct);
                 await app.StartAsync(ct);
+                // In a folder shared with foreign files nothing is handed down: the files the database engine just created are protected here
+                DataFolderProtection.Apply(start.Paths, announce: false);
                 DesktopLog.Info($"Server läuft auf http://127.0.0.1:{port} (Datenordner {start.Paths.DataDirectory}).");
                 if (choice is not null && DesktopPort.Remember(start.Paths.DataDirectory, port, choice.Stored) is var (line, warning))
                 {
@@ -104,7 +107,7 @@ internal sealed class KlarixServerLauncher(ServerStartOptions start) : IServerLa
             catch (Exception ex)
             {
                 if (app is not null) await DisposeQuietly(app);
-                throw new HostException(HostErrorCode.ServerStartFailed, Describe(ex), ex);
+                throw new HostException(HostErrorCode.ServerStartFailed, (ex is KlarixStartupException { Code: "database.refused" } ? UsedByAnotherCopy(start.Paths.DataDirectory) : null) ?? Describe(ex), ex);
             }
         }
     }
@@ -112,6 +115,25 @@ internal sealed class KlarixServerLauncher(ServerStartOptions start) : IServerLa
     /// <summary>The refusals of the backend carry their own stable code and a written cause; everything else shows the exception's type and message.</summary>
     internal static string Describe(Exception ex) =>
         ex is KlarixStartupException known ? $"{known.Code}: {known.Message}" : $"{ex.GetType().Name}: {ex.Message}";
+
+    /// <summary>
+    /// The cause in plain words when another running Klarix holds the data folder, else null. The server only answers "refused, see the log" then,
+    /// and a second start that found nobody to hand over to must tell the user why it ends.
+    /// </summary>
+    internal static string? UsedByAnotherCopy(string dataDirectory)
+    {
+        using var probe = new SingleInstanceLock(new DatabaseLocation(dataDirectory));
+        try
+        {
+            return File.Exists(probe.Path) && !probe.TryAcquire()
+                ? $"Klarix läuft schon und nutzt den Datenordner {dataDirectory}. Je Datenordner kann nur ein Klarix laufen: das andere Fenster benutzen oder beenden (im Task-Manager „Klarix“) und dann neu starten."
+                : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 
     private static async Task DisposeQuietly(WebApplication app)
     {

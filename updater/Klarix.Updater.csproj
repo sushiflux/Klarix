@@ -8,6 +8,8 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
+    <!-- The published runtimes (updater/Dockerfile), named here so that the lock file is the same with and without -r -->
+    <RuntimeIdentifiers>linux-musl-x64;linux-musl-arm64</RuntimeIdentifiers>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <RootNamespace>Klarix.Updater</RootNamespace>
@@ -47,6 +49,13 @@
   <ItemGroup>
     <!-- The "db" verbs (backup, verify, fingerprint, restore ...) that the helper container runs on the app's klarix.db. -->
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+  <!-- The trimmer package is an implicit reference: the SDK adds it in the version it was released with. The lock file would then fit
+       exactly one SDK patch, and every new one would break the locked restore. The version is therefore fixed here; raise it together with the
+       SDK digest in updater/Dockerfile. -->
+  <ItemGroup>
+    <KnownILLinkPack Update="Microsoft.NET.ILLink.Tasks" ILLinkPackVersion="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>

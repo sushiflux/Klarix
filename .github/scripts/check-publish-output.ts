@@ -3,9 +3,13 @@
 // Server provider and their licence does not allow redistribution in this form (decision 2026-11-26), so this stays as a guard against
 // one slipping back in through a dependency. The database is SQLite (decision 2026-12-03): a build without its native library would
 // start and then fail on the first database access, so the files are required where the build runs.
-// Used on the Release publish output in CI, in the Windows program build (deploy/windows_desktop/build.ps1) and on the file list of the production Docker image.
+// It also fails on files that never belong into a shipped build: debug symbols (.pdb), environment files with settings or secrets (.env) and
+// certificates or private keys (.pfx, .p12, .snk, .pem, .key).
+// Used on the Release publish output in CI, in the Windows program build (deploy/windows_desktop/build.ps1: the publish folder and the finished
+// update package), before the GitHub release (the update package once more) and on the file list of the production Docker images.
 //
 //   node .github/scripts/check-publish-output.ts <publish folder>      scans the folder recursively
+//   node .github/scripts/check-publish-output.ts <package>.nupkg       lists the files inside the package (a zip archive), unpacks nothing
 //   find /app -type f | node .github/scripts/check-publish-output.ts - reads one path per line from stdin
 //
 // Optional switch, after the source:
@@ -16,12 +20,12 @@
 //
 // Only erasable TypeScript syntax is used, so the file runs with plain `node` (type stripping).
 
-import { readdirSync, readFileSync } from 'node:fs'
+import { closeSync, fstatSync, openSync, readdirSync, readFileSync, readSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-/** File-name patterns (matched against the base name, case-insensitive) that must never be in a shipped build. */
-export const FORBIDDEN: Array<{ pattern: RegExp; what: string }> = [
+/** Proprietary components (matched against the base name, case-insensitive) that must never be in a shipped build. */
+export const FORBIDDEN_COMPONENTS: Array<{ pattern: RegExp; what: string }> = [
   { pattern: /^microsoft\.data\.sqlclient/i, what: 'Microsoft.Data.SqlClient (proprietary)' },
   { pattern: /^microsoft\.identity\.client/i, what: 'Microsoft.Identity.Client (proprietary)' },
   { pattern: /^microsoft\.entityframeworkcore\.sqlserver/i, what: 'Microsoft.EntityFrameworkCore.SqlServer provider' },
@@ -30,15 +34,80 @@ export const FORBIDDEN: Array<{ pattern: RegExp; what: string }> = [
   { pattern: /^microsoft\.data\.sqlclient\.sni/i, what: 'Microsoft.Data.SqlClient.SNI native files (proprietary)' },
 ]
 
-/** Returns the offending paths with the reason; empty when the list is clean. */
-export function findForbidden(paths: string[]): Array<{ path: string; what: string }> {
+/** Files (matched against the base name, case-insensitive) that never belong into a shipped build, whatever program they come from. */
+export const FORBIDDEN_FILES: Array<{ pattern: RegExp; what: string }> = [
+  { pattern: /\.pdb$/i, what: 'debug symbols (.pdb)' },
+  { pattern: /^\.env|\.env$/i, what: 'an environment file (.env, may hold secrets)' },
+  { pattern: /\.(?:pfx|p12|snk|pem|key)$/i, what: 'a certificate or private key' },
+]
+
+function match(paths: string[], patterns: Array<{ pattern: RegExp; what: string }>): Array<{ path: string; what: string }> {
   const found: Array<{ path: string; what: string }> = []
   for (const path of paths) {
     const base = path.split('\\').join('/').split('/').pop() ?? path
-    const hit = FORBIDDEN.find((f) => f.pattern.test(base))
+    const hit = patterns.find((f) => f.pattern.test(base))
     if (hit) found.push({ path, what: hit.what })
   }
   return found
+}
+
+/** Returns the paths of proprietary components with the reason; empty when the list is clean. */
+export function findForbidden(paths: string[]): Array<{ path: string; what: string }> {
+  return match(paths, FORBIDDEN_COMPONENTS)
+}
+
+/** Returns the paths of debug symbols, environment files, certificates and keys with the reason; empty when the list is clean. */
+export function findForbiddenFiles(paths: string[]): Array<{ path: string; what: string }> {
+  return match(paths, FORBIDDEN_FILES)
+}
+
+/**
+ * The file names inside a zip archive (a .nupkg is one), read from its central directory; nothing is unpacked. An archive that needs zip64
+ * (over 4 GB or 65534 entries) or is damaged throws: a list that may be incomplete must not pass a check.
+ */
+export function listZipEntries(path: string): string[] {
+  const fd = openSync(path, 'r')
+  try {
+    const size = fstatSync(fd).size
+    const read = (position: number, length: number): Buffer => {
+      const buffer = Buffer.alloc(length)
+      let done = 0
+      while (done < length) {
+        const n = readSync(fd, buffer, done, length - done, position + done)
+        if (n === 0) throw new Error(`${path} ends too early: not a complete zip archive`)
+        done += n
+      }
+      return buffer
+    }
+    // The end record is the last 22 bytes, followed by a comment of at most 65535 bytes
+    const tailLength = Math.min(size, 22 + 0xffff)
+    const tail = read(size - tailLength, tailLength)
+    let end = -1
+    for (let i = tail.length - 22; i >= 0 && end < 0; i--) {
+      if (tail.readUInt32LE(i) === 0x06054b50 && i + 22 + tail.readUInt16LE(i + 20) === tail.length) end = i
+    }
+    if (end < 0) throw new Error(`${path} is not a zip archive`)
+    const count = tail.readUInt16LE(end + 10)
+    const directorySize = tail.readUInt32LE(end + 12)
+    const directoryStart = tail.readUInt32LE(end + 16)
+    if (count === 0xffff || directorySize === 0xffffffff || directoryStart === 0xffffffff) throw new Error(`${path} is a zip64 archive, which this check cannot read`)
+    if (directoryStart + directorySize > size) throw new Error(`${path} has a damaged directory`)
+    const directory = read(directoryStart, directorySize)
+    const names: string[] = []
+    let at = 0
+    for (let i = 0; i < count; i++) {
+      if (at + 46 > directory.length || directory.readUInt32LE(at) !== 0x02014b50) throw new Error(`${path} has a damaged directory`)
+      const nameLength = directory.readUInt16LE(at + 28)
+      const next = at + 46 + nameLength + directory.readUInt16LE(at + 30) + directory.readUInt16LE(at + 32)
+      if (next > directory.length) throw new Error(`${path} has a damaged directory`)
+      names.push(directory.toString('utf8', at + 46, at + 46 + nameLength))
+      at = next
+    }
+    if (at !== directory.length) throw new Error(`${path} has a damaged directory`)
+    return names.filter((name) => !name.endsWith('/'))
+  } finally {
+    closeSync(fd)
+  }
 }
 
 /** The native SQLite files a build must contain, by target. A portable publish keeps them under runtimes/<rid>/native/. */
@@ -75,7 +144,7 @@ function listFiles(dir: string): string[] {
 function main(argv: string[]): number {
   const [source, ...options] = argv
   if (!source) {
-    console.error('usage: check-publish-output.ts <publish folder> | - [--require-sqlite=linux|windows]')
+    console.error('usage: check-publish-output.ts <publish folder> | <package>.nupkg | - [--require-sqlite=linux|windows]')
     return 2
   }
   let sqliteTarget: string | undefined
@@ -87,17 +156,28 @@ function main(argv: string[]): number {
     }
     sqliteTarget = match[1]
   }
-  const paths = source === '-' ? readFileSync(0, 'utf-8').split(/\r?\n/).filter(Boolean) : listFiles(source)
+  let paths: string[]
+  try {
+    if (source === '-') paths = readFileSync(0, 'utf-8').split(/\r?\n/).filter(Boolean)
+    else paths = /\.nupkg$/i.test(source) ? listZipEntries(source) : listFiles(source)
+  } catch (e) {
+    console.error(`::error::${(e as Error).message}`)
+    return 2
+  }
   if (paths.length === 0) {
     console.error('::error::No files to check, the publish output is empty or the path is wrong.')
     return 2
   }
   const found = findForbidden(paths)
+  const files = findForbiddenFiles(paths)
+  for (const f of [...found, ...files]) console.error(`::error::${f.path}: ${f.what} must not be part of a shipped build.`)
   if (found.length > 0) {
-    for (const f of found) console.error(`::error::${f.path}: ${f.what} must not be part of a shipped build.`)
     console.error('::error::Klarix uses SQLite only. Find the package that pulls these components in (dotnet nuget why <package>) and remove it.')
-    return 1
   }
+  if (files.length > 0) {
+    console.error('::error::Debug symbols, environment files, certificates and keys stay out of every image and package. Release builds publish with -p:DebugType=none; find out where another file comes from and leave it out of the publish.')
+  }
+  if (found.length > 0 || files.length > 0) return 1
   if (sqliteTarget) {
     const missing = findMissingSqlite(paths, sqliteTarget)
     if (missing.length > 0) {
@@ -106,7 +186,7 @@ function main(argv: string[]): number {
       return 1
     }
   }
-  console.log(`OK: ${paths.length} files checked, none of the Microsoft SqlClient / Azure client components found${sqliteTarget ? `, native SQLite present (${sqliteTarget})` : ''}.`)
+  console.log(`OK: ${paths.length} files checked, none of the Microsoft SqlClient / Azure client components found, no debug symbols, environment or key files${sqliteTarget ? `, native SQLite present (${sqliteTarget})` : ''}.`)
   return 0
 }
 

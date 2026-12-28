@@ -1241,6 +1241,9 @@ Klarix legt alles in einem Ordner nur für dein Windows-Konto ab: `%LOCALAPPDATA
 | Ordner `logs` | die Protokolle (siehe unten) |
 | Ordner `webview` | Zwischenspeicher des Fensters |
 | `window.json`, `port.json`, `program.json` | Größe und Ort des Fensters, die gemerkte Adresse und Einstellungen wie Sprache und Kanal |
+| `instance-<Nummer>.json` | nur während Klarix läuft: damit ein zweiter Start das offene Fenster findet und nach vorn holt |
+
+**Wer den Ordner lesen kann:** Programme, die Windows mit niedrigen Rechten abschottet (zum Beispiel Teile eines Browsers), können deine Datenbank, Sicherungen, Schlüssel und Protokolle nicht lesen; normale Programme unter deinem Windows-Konto können es weiterhin. Der Zwischenspeicher des Fensters (Ordner `webview`) ist davon ausgenommen.
 
 **Die Schlüssel sind an dein Windows-Konto gebunden.** Klarix verschlüsselt damit deine Bank-PINs. Windows schützt die Datei `klarix-secrets.dat` so, dass nur dein Windows-Konto sie lesen kann. Das schützt die PINs, wenn jemand deinen Ordner kopiert. Es bedeutet auch: Eine Sicherung, die du auf einen anderen PC oder in ein anderes Windows-Konto bringst, hat die Konten und Buchungen, aber die Bank-PINs musst du dort neu eingeben.
 

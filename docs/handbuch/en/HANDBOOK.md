@@ -1241,6 +1241,9 @@ Klarix keeps everything in one folder just for your Windows account: `%LOCALAPPD
 | Folder `logs` | the logs (see below) |
 | Folder `webview` | cache of the window |
 | `window.json`, `port.json`, `program.json` | size and place of the window, the remembered address and settings such as language and channel |
+| `instance-<number>.json` | only while Klarix is running: so that a second start finds the open window and brings it to the front |
+
+**Who can read the folder:** programs that Windows isolates with low rights (for example parts of a browser) cannot read your database, backups, keys and logs; normal programs under your Windows account still can. The window's cache (folder `webview`) is the exception.
 
 **The keys are tied to your Windows account.** Klarix uses them to encrypt your bank PINs. Windows protects the file `klarix-secrets.dat` so that only your Windows account can read it. This protects the PINs if someone copies your folder. It also means: a backup that you bring to another PC or into another Windows account has the accounts and transactions, but you have to enter the bank PINs there again.
 

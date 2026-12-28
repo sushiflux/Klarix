@@ -23,17 +23,21 @@ RUN npm run build && test -s dist/handbuch/de/index.html && test -s dist/handbuc
 
 # Stage 2: build the backend. The project copies version.txt, the changelogs, LICENSE, NOTICE and THIRD-PARTY-NOTICES.md (one level above backend/) into the publish output.
 # The last step fails the build if proprietary Microsoft SqlClient / Azure client components ever end up in the output (guard against a
-# package slipping in through a dependency; SQL Server is not supported).
+# package slipping in through a dependency; SQL Server is not supported), or debug symbols, environment files, certificates or keys.
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS backend-build
 WORKDIR /src/backend
-COPY backend/*.csproj ./
-RUN dotnet restore
+# Locked restore: exactly the packages of packages.lock.json, checked by content hash. NU1004 here means that the lock file does not match the
+# project file; run "dotnet restore" on the development machine and commit the changed lock file.
+COPY Directory.Build.props /src/
+COPY backend/*.csproj backend/packages.lock.json ./
+RUN dotnet restore --locked-mode
 COPY version.txt CHANGELOG*.md LICENSE NOTICE THIRD-PARTY-NOTICES.md /src/
 COPY backend/ ./
-RUN dotnet publish -c Release --no-restore -o /app/publish
+RUN dotnet publish -c Release --no-restore -p:DebugType=none -o /app/publish
 # The image is distributed, so the licence files must sit next to the binaries (/api/about/licenses reads THIRD-PARTY-NOTICES.md there).
 RUN for f in LICENSE NOTICE THIRD-PARTY-NOTICES.md; do test -s "/app/publish/$f" || { echo "$f is missing in the publish output" >&2; exit 1; }; done
 RUN if find /app/publish -type f | grep -iE '/(Microsoft[.]Data[.]SqlClient|Microsoft[.]Identity[.]Client|Microsoft[.]EntityFrameworkCore[.]SqlServer|Microsoft[.]SqlServer[.]|Azure[.](Identity|Core))'; then echo "Microsoft SqlClient / Azure client components found in the publish output" >&2; exit 1; fi
+RUN if find /app/publish -type f | grep -iE '([.]pdb|/[.]env[^/]*|[.]env|[.](pfx|p12|snk|pem|key))$'; then echo "Debug symbols, environment files, certificates or keys found in the publish output" >&2; exit 1; fi
 
 # Stage 3: runtime image (slim, no SDK)
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime

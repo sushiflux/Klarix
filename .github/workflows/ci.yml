@@ -4,6 +4,8 @@ name: CI
 # dependency scan, licence check with freshly generated third-party notices, secret scan, workflow lint, and on Windows the program (build,
 # tests, self test).
 # The release workflow calls this file as its first job, so a tag never ships past a red gate.
+# Every action is pinned to a commit (the version stands behind it), and every NuGet restore is locked: Directory.Build.props switches the locked
+# mode on in GitHub Actions, so a packages.lock.json that does not match its project fails the job (NU1004).
 
 on:
   push:
@@ -34,9 +36,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -69,7 +73,7 @@ jobs:
           fi
 
       # The built web UI with the HTML manual: the Windows program ships it as its wwwroot (job "desktop").
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: frontend-dist
           path: frontend/dist
@@ -80,16 +84,18 @@ jobs:
     name: Backend (dotnet build)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       # Zero warnings are required. The Linux jobs build the server side only (backend, updater and their tests): Klarix.Server.slnf leaves out
       # the Windows program, which needs Windows (job "desktop").
       - name: Restore
-        run: dotnet restore Klarix.Server.slnf
+        run: dotnet restore Klarix.Server.slnf --locked-mode
 
       - name: Build (Release)
         run: dotnet build Klarix.Server.slnf --configuration Release --no-restore -warnaserror
@@ -102,10 +108,11 @@ jobs:
           dotnet tool run dotnet-ef migrations has-pending-model-changes --context SqliteAppDbContext --project backend --configuration Release --no-build
 
       # The proprietary Microsoft SqlClient / Azure client components must not slip into a shipped build through a dependency (guard,
-      # decision 2026-11-26), and the native SQLite library must be part of it for both Linux architectures of the image.
-      - name: Publish (Release) and check the output (no SqlClient / Azure components, native SQLite present)
+      # decision 2026-11-26), nor may debug symbols, environment files, certificates or keys, and the native SQLite library must be part of it
+      # for both Linux architectures of the image. Published like in the Dockerfile.
+      - name: Publish (Release) and check the output (no SqlClient / Azure components, no debug symbols or keys, native SQLite present)
         run: |
-          dotnet publish backend/Klarix.Api.csproj --configuration Release --no-restore -warnaserror --output "$RUNNER_TEMP/publish"
+          dotnet publish backend/Klarix.Api.csproj --configuration Release --no-restore -warnaserror -p:DebugType=none --output "$RUNNER_TEMP/publish"
           node .github/scripts/check-publish-output.ts "$RUNNER_TEMP/publish" --require-sqlite=linux
 
   # The Windows program (desktop/Klarix.Desktop: window, WebView2, the server inside) and its unit tests. They build and run only on Windows, so
@@ -117,23 +124,25 @@ jobs:
     needs: frontend
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: frontend-dist
           path: frontend/dist
 
       - name: Restore
-        run: dotnet restore desktop/Klarix.Desktop.Tests/Klarix.Desktop.Tests.csproj
+        run: dotnet restore desktop/Klarix.Desktop.Tests/Klarix.Desktop.Tests.csproj --locked-mode
 
       # Zero warnings are required (the project builds the program and the backend it hosts).
       - name: Build (Release)
@@ -160,9 +169,11 @@ jobs:
     name: Tests (pipeline scripts, frontend)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -185,14 +196,16 @@ jobs:
     name: Tests (backend, xUnit on SQLite)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj
+        run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --locked-mode
 
       # The test project builds the backend with it (Release, like the shipped build). The slow tests (category Slow, for example the
       # 30 seconds of continuous load on the write-ahead log) run here, too.
@@ -220,7 +233,9 @@ jobs:
       # With the variable set, tests that need the database fail instead of being skipped when it is unreachable.
       KLARIX_REQUIRE_DB_TESTS: "1"
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # A throwaway PostgreSQL for the tests (every test creates and drops its own database in it). It is started here and not as a service
       # container on purpose: a service container is created before the first step runs, and the "services" key cannot read a value
@@ -244,12 +259,12 @@ jobs:
           docker logs klarix-ci-pg
           exit 1
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
       - name: Restore
-        run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj
+        run: dotnet restore tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --locked-mode
 
       - name: Test the move (Release)
         run: dotnet test tests/Klarix.Api.Tests/Klarix.Api.Tests.csproj --configuration Release --no-restore --filter "Category=PostgresImport"
@@ -261,7 +276,9 @@ jobs:
     name: Updater (build, unit tests, image)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Is there an updater project?
         id: detect
@@ -273,7 +290,7 @@ jobs:
             echo "::notice::updater/Klarix.Updater.csproj does not exist yet; the updater checks are skipped."
           fi
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: steps.detect.outputs.exists == 'true'
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
@@ -281,8 +298,8 @@ jobs:
       - name: Restore
         if: steps.detect.outputs.exists == 'true'
         run: |
-          dotnet restore updater/Klarix.Updater.csproj
-          if [ -f updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj ]; then dotnet restore updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj; fi
+          dotnet restore updater/Klarix.Updater.csproj --locked-mode
+          if [ -f updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj ]; then dotnet restore updater/tests/Klarix.Updater.Tests/Klarix.Updater.Tests.csproj --locked-mode; fi
 
       - name: Build (Release, zero warnings)
         if: steps.detect.outputs.exists == 'true'
@@ -340,9 +357,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -350,7 +369,7 @@ jobs:
             frontend/package-lock.json
             tests/e2e/package-lock.json
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -371,7 +390,7 @@ jobs:
 
       - name: Reports, traces and backend log
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-reports
           path: |
@@ -389,9 +408,11 @@ jobs:
     name: Dependency scan and licences
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -399,7 +420,7 @@ jobs:
             frontend/package-lock.json
             tests/e2e/package-lock.json
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
@@ -407,10 +428,10 @@ jobs:
         run: |
           npm ci --prefix frontend
           npm ci --prefix tests/e2e
-          dotnet restore backend/Klarix.Api.csproj
+          dotnet restore backend/Klarix.Api.csproj --locked-mode
           # The Windows program's packages (WebView2 SDK, Velopack) belong in the third-party notices too. Only the package metadata is needed
           # (restore), nothing is built here, so Linux can do it with the Windows targeting pack switched on.
-          dotnet restore desktop/Klarix.Desktop/Klarix.Desktop.csproj -p:EnableWindowsTargeting=true
+          dotnet restore desktop/Klarix.Desktop/Klarix.Desktop.csproj --locked-mode -p:EnableWindowsTargeting=true
 
       - name: npm audit (fails on high and critical)
         run: npm audit --prefix frontend --audit-level=high
@@ -418,6 +439,11 @@ jobs:
       # The end-to-end suite is test tooling (not shipped) that runs in CI, so its packages are scanned like the frontend's.
       - name: npm audit of the end-to-end suite (fails on high and critical)
         run: npm audit --prefix tests/e2e --audit-level=high
+
+      # The same for the tests of the Windows program. They need a real window and run on the developer's machine only, so nothing is installed
+      # here; the audit reads the lock file.
+      - name: npm audit of the Windows program's end-to-end suite (fails on high and critical)
+        run: npm audit --prefix tests/e2e-desktop --package-lock-only --audit-level=high
 
       - name: NuGet vulnerabilities (fails on high and critical)
         run: |
@@ -432,7 +458,7 @@ jobs:
       - name: Third-party notices and licence policy
         run: node scripts/notices/generate.ts
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: third-party-notices
           path: THIRD-PARTY-NOTICES.md
@@ -442,7 +468,9 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # Scans the checked-out tree (not the history, an old finding there is a separate decision).
       - name: gitleaks
@@ -453,7 +481,9 @@ jobs:
     name: Workflow lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: actionlint
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -color
@@ -471,14 +501,16 @@ jobs:
     env:
       IMAGE: klarix-ci:restart
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build the image (linux/amd64)
         run: docker build -t "$IMAGE" .
 
-      # The proprietary Microsoft SqlClient / Azure client components must not be in the image, and the native SQLite library must be there
-      # for both architectures the image is published for.
-      - name: The image holds no SqlClient / Azure components and the native SQLite library
+      # The proprietary Microsoft SqlClient / Azure client components must not be in the image, nor may debug symbols, environment files,
+      # certificates or keys, and the native SQLite library must be there for both architectures the image is published for.
+      - name: The image holds no SqlClient / Azure components, no debug symbols or keys, and the native SQLite library
         run: docker run --rm --entrypoint find "$IMAGE" /app -type f | node .github/scripts/check-publish-output.ts - --require-sqlite=linux
 
       - name: Start three times on the same volume
@@ -644,11 +676,14 @@ jobs:
       OLD_IMAGE: klarix-ci:old
       NEW_IMAGE: klarix-ci:new
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The old version is checked out as it was tagged and built with its own Dockerfile.
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ env.LAST_POSTGRES_TAG }}
           path: old-release
 

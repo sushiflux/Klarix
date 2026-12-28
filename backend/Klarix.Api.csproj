@@ -4,6 +4,9 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- The Windows program publishes this project with -r win-x64. Naming the runtime here keeps the lock file the same with and without it;
+         a build without -r stays portable (the Docker image). -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <!-- Local "dotnet run" without start.ps1: secrets live in the user-secrets store outside the repo
          (dotnet user-secrets set Jwt:Secret ...), loaded automatically in Development. -->
     <!-- Fixed for good: the id names the folder of the local user-secrets store; a new id would orphan the existing one. -->

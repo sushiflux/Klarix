@@ -35,6 +35,10 @@ env:
   DOTNET_CLI_TELEMETRY_OPTOUT: "true"
   # Scanner image pinned by version and digest.
   TRIVY_IMAGE: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  # The two images that build the published ones: QEMU for arm64 (setup-qemu-action) and BuildKit (setup-buildx-action). Without a value the actions
+  # pull "binfmt:latest" and "buildkit:buildx-stable-1", whatever those are on that day.
+  BINFMT_IMAGE: tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.2@sha256:806a47f64ca083ba5729962932a9a5221cce2caf09948e20e671161835091f0c
 
 jobs:
   prepare:
@@ -52,10 +56,15 @@ jobs:
       build_desktop: ${{ steps.ctx.outputs.build_desktop }}
       image: ${{ steps.image.outputs.image }}
       updater_image: ${{ steps.image.outputs.updater_image }}
+      # Artifacts that are signed or published are handed on by their ID: every job of the run can upload an artifact of the same name again
+      # (upload-artifact, "overwrite"), but then it has another ID and the download fails.
+      release_notes_artifact: ${{ steps.release_notes.outputs.artifact-id }}
+      compose_files_artifact: ${{ steps.compose_files.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v7
+      # The only checkout that keeps its credentials: the step after next fetches the tag object.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
@@ -99,7 +108,8 @@ jobs:
           node .github/scripts/release-notes.ts "$FILE" "$VERSION" release-notes.md
           cat release-notes.md
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: release_notes
         with:
           name: release-notes
           path: release-notes.md
@@ -129,7 +139,8 @@ jobs:
           test "$(grep -c "^KLARIX_TAG=$TAG\$" compose-assets/klarix.env.example)" = "1" || { echo "::error::the KLARIX_TAG default of the settings file is not $TAG"; exit 1; }
           grep -n 'KLARIX_TAG' compose-assets/klarix.env.example
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: compose_files
         if: steps.ctx.outputs.build_image == 'true'
         with:
           name: compose-files
@@ -141,42 +152,50 @@ jobs:
     needs: prepare
     uses: ./.github/workflows/ci.yml
 
-  # The Windows program (target windows-desktop): the host is published self-contained, checked, run once with --smoke (no window), and Velopack
-  # packs the installer and the update package (deploy/windows_desktop/build.ps1). The script writes exactly five files: Klarix-Setup-<tag>.exe,
-  # its .sha256, Klarix-<pack>-<channel>-full.nupkg, releases.<channel>.json (the feed the program's updater reads) and build-result.json.
+  # The Windows program (target windows-desktop) in two jobs, so that nothing that runs foreign code (npm, NuGet, MSBuild, the self test) shares a
+  # machine with the signing certificate. deploy/windows_desktop/build.ps1 does the work of both; a local call does it in one go.
+  #   windows-build    publishes the host self-contained, checks it, runs it once with --smoke (no window) and hands over the publish folder
+  #                    with a manifest (SHA-256 of every file). It knows no secret.
+  #   windows-desktop  checks the folder against the manifest, signs and packs it with Velopack (vpk, version and content hash pinned).
+  # The cut lies before "vpk pack" because vpk signs the files before it puts them into the package and the setup afterwards.
+  # The second job writes exactly five files: Klarix-Setup-<tag>.exe, its .sha256, Klarix-<pack>-<channel>-full.nupkg, releases.<channel>.json (the
+  # feed the program's updater reads) and build-result.json.
   # Nothing is installed or started from the package. Only the channels nightly and release exist; a Beta never gets here (release-context.ts).
   # Without the signing secrets the build is unsigned (SmartScreen warns); a release stops unless that was allowed on purpose (build.ps1).
-  windows-desktop:
-    name: Windows program (Velopack)
+  windows-build:
+    name: Windows program (build and self test)
     needs: [prepare, quality]
     if: needs.prepare.outputs.build_desktop == 'true'
     runs-on: windows-latest
     permissions:
       contents: read
+    outputs:
+      manifest_sha256: ${{ steps.handover.outputs.manifest_sha256 }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
-      # The freshly generated notices (the program ships them next to Klarix.exe).
-      - uses: actions/download-artifact@v8
+      # The freshly generated notices (the program ships them next to Klarix.exe). They come from a job that runs npm and NuGet packages, so they are
+      # unpacked outside the checkout and only the one file is taken over: nothing in the artifact can replace a script or project file.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: third-party-notices
-          path: .
+          path: ${{ runner.temp }}/third-party-notices
 
-      # This version's entry and the newest older ones of the channel; Velopack embeds them in the package and the feed.
-      - uses: actions/download-artifact@v8
-        with:
-          name: release-notes
-          path: notes
+      - name: Take over the notices
+        shell: pwsh
+        run: Copy-Item -LiteralPath "$env:RUNNER_TEMP/third-party-notices/THIRD-PARTY-NOTICES.md" -Destination THIRD-PARTY-NOTICES.md -Force
 
       - name: Only nightly and release have a Windows program
         shell: pwsh
@@ -185,18 +204,83 @@ jobs:
         run: |
           if ($env:CHANNEL -ne 'nightly' -and $env:CHANNEL -ne 'release') { throw "The Windows program has no $($env:CHANNEL) channel (only nightly and release)." }
 
-      # Frontend build (web UI and HTML manual), publish, checks, self test, vpk pack, release folder and its gate check.
-      - name: Build, self test and pack (Velopack)
+      # Frontend build (web UI and HTML manual), publish, checks, self test, manifest of the publish folder.
+      - name: Build and self test
         shell: pwsh
         env:
           TAG: ${{ github.ref_name }}
+        run: ./deploy/windows_desktop/build.ps1 -Tag $env:TAG -Smoke -NoPack
+
+      # The hash of the manifest goes past the artifact, as a job output: whoever exchanged the artifact could not exchange this too.
+      - name: Hash of the manifest
+        id: handover
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath artifacts/desktop/publish-manifest.json).Hash.ToLowerInvariant()
+          "manifest_sha256=$hash" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-publish
+          path: |
+            artifacts/desktop/publish/
+            artifacts/desktop/publish-manifest.json
+          # Every file counts: one that upload-artifact left out as hidden would fail the check of the next job
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  windows-desktop:
+    name: Windows program (sign and pack, Velopack)
+    needs: [prepare, windows-build]
+    if: needs.prepare.outputs.build_desktop == 'true'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.desktop_release.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Node only runs the check scripts of the repository. No package is installed and no cache is restored in this job.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          package-manager-cache: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # publish/ and publish-manifest.json of the windows-build job
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: desktop-publish
+          path: artifacts/desktop
+
+      # This version's entry and the newest older ones of the channel; Velopack embeds them in the package and the feed.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.release_notes_artifact }}
+          path: notes
+
+      # Check of the handed-over files, vpk pack (signs with the certificate, if there is one), release folder and its gate check. The secrets
+      # exist only in the environment of this step; build.ps1 takes them out of it before it starts any other program.
+      - name: Check, sign and pack (Velopack)
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+          MANIFEST_SHA256: ${{ needs.windows-build.outputs.manifest_sha256 }}
           SIGN_PFX_BASE64: ${{ secrets.WINDOWS_SIGN_PFX_BASE64 }}
           SIGN_PFX_PASSWORD: ${{ secrets.WINDOWS_SIGN_PFX_PASSWORD }}
           ALLOW_UNSIGNED: ${{ vars.ALLOW_UNSIGNED_INSTALLER }}
-        run: ./deploy/windows_desktop/build.ps1 -Tag $env:TAG -Smoke -ReleaseNotes notes/release-notes.md
+        run: ./deploy/windows_desktop/build.ps1 -Tag $env:TAG -PackOnly -ManifestHash $env:MANIFEST_SHA256 -ReleaseNotes notes/release-notes.md
 
       # The setup and the package are compressed already.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: desktop_release
         with:
           name: desktop-release
           path: artifacts/desktop/release/
@@ -219,17 +303,24 @@ jobs:
     env:
       STAGING: ${{ needs.prepare.outputs.image }}:scan-${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/download-artifact@v8
+      # Unpacked outside the checkout, and only the one file is taken over: the artifact comes from a job that runs npm and NuGet packages and
+      # must not be able to replace the Dockerfile or a script of this job, which may write packages.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: third-party-notices
-          path: .
+          path: ${{ runner.temp }}/third-party-notices
+
+      - name: Take over the notices
+        run: cp "${RUNNER_TEMP}/third-party-notices/THIRD-PARTY-NOTICES.md" THIRD-PARTY-NOTICES.md
 
       # Labels only: version (= the Docker version tag), source, created, revision, title.
       - name: Image labels
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ needs.prepare.outputs.image }}
           flavor: latest=false
@@ -239,10 +330,14 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
 
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: ${{ env.BINFMT_IMAGE }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -250,7 +345,7 @@ jobs:
 
       - name: Build and push to the staging tag (linux/amd64, linux/arm64)
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         env:
           # The build record (.dockerbuild workflow artifact) holds BuildKit's own provenance of the build even with
           # provenance: false, so it is not uploaded; the job summary stays.
@@ -269,10 +364,9 @@ jobs:
           # address) in the public image. The image carries only its layers and labels.
           provenance: false
           sbom: false
+          # No layer cache: GitHub keeps caches per tag, so a new tag never finds one, and other jobs of the run could write into it.
           build-args: |
             KLARIX_CHANNEL=${{ needs.prepare.outputs.channel }}
-          cache-from: type=gha,scope=klarix-image
-          cache-to: type=gha,scope=klarix-image,mode=max
 
       # The image must not contain the proprietary Microsoft SqlClient / Azure client components (decision 2026-11-26), and it must carry the
       # native SQLite library, on either architecture.
@@ -318,17 +412,24 @@ jobs:
     env:
       STAGING: ${{ needs.prepare.outputs.updater_image }}:scan-${{ github.sha }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/download-artifact@v8
+      # Unpacked outside the checkout, and only the one file is taken over: the artifact comes from a job that runs npm and NuGet packages and
+      # must not be able to replace the Dockerfile or a script of this job, which may write packages.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: third-party-notices
-          path: .
+          path: ${{ runner.temp }}/third-party-notices
+
+      - name: Take over the notices
+        run: cp "${RUNNER_TEMP}/third-party-notices/THIRD-PARTY-NOTICES.md" THIRD-PARTY-NOTICES.md
 
       # Labels only: version (= the Docker version tag), source, created, revision, title.
       - name: Image labels
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ needs.prepare.outputs.updater_image }}
           flavor: latest=false
@@ -338,10 +439,14 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
 
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          image: ${{ env.BINFMT_IMAGE }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -349,7 +454,7 @@ jobs:
 
       - name: Build and push to the staging tag (linux/amd64, linux/arm64)
         id: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         env:
           # The build record (.dockerbuild workflow artifact) holds BuildKit's own provenance of the build even with
           # provenance: false, so it is not uploaded; the job summary stays.
@@ -368,10 +473,9 @@ jobs:
           # address) in the public image. The image carries only its layers and labels.
           provenance: false
           sbom: false
+          # No layer cache, for the same reason as in image-scan.
           build-args: |
             KLARIX_CHANNEL=${{ needs.prepare.outputs.channel }}
-          cache-from: type=gha,scope=klarix-updater-image
-          cache-to: type=gha,scope=klarix-updater-image,mode=max
 
       # The updater image must not contain the proprietary Microsoft SqlClient / Azure client components either (it never should).
       - name: No Microsoft SqlClient / Azure client components in the image
@@ -419,16 +523,20 @@ jobs:
     permissions:
       contents: read
       packages: read
+    outputs:
+      artifact: ${{ steps.image_sources.outputs.artifact-id }}
     env:
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -464,7 +572,8 @@ jobs:
             tar -tzf "$f" | grep -q '/SOURCES\.md$' || { echo "::error::$f has no SOURCES.md"; exit 1; }
           done
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: image_sources
         with:
           name: image-sources
           path: sources/*.tar.gz
@@ -483,9 +592,11 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        with:
+          driver-opts: image=${{ env.BUILDKIT_IMAGE }}
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -538,48 +649,53 @@ jobs:
     concurrency:
       group: release-publish-${{ needs.prepare.outputs.channel }}
       cancel-in-progress: false
+    # The token that may write to the repository is only in the environment of the three steps that call gh.
     env:
-      GH_TOKEN: ${{ github.token }}
       TAG: ${{ github.ref_name }}
     steps:
       # The check scripts of the repository (the publish job needs no build).
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-notes
+          artifact-ids: ${{ needs.prepare.outputs.release_notes_artifact }}
           path: out
 
       # The Windows program: setup, its checksum file, the update package and the update feed of the channel (windows-desktop job).
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.windows-desktop.result == 'success'
         with:
-          name: desktop-release
+          artifact-ids: ${{ needs.windows-desktop.outputs.artifact }}
           path: desktop-release
 
       # The ready Compose file and its settings file of the Docker target (built in the prepare job).
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.prepare.outputs.build_image == 'true'
         with:
-          name: compose-files
+          artifact-ids: ${{ needs.prepare.outputs.compose_files_artifact }}
           path: out
 
       # The source code of the two images (GPL, LGPL, MPL), collected by the sources job.
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: needs.sources.result == 'success'
         with:
-          name: image-sources
+          artifact-ids: ${{ needs.sources.outputs.artifact }}
           path: out
 
       # Before anything exists: the Windows files must be exactly what the tag says (names from the tag, build-result.json, one full package in
       # the feed with the right id, version, size and hashes, .sha256 equal to the setup). A wrong build stops here.
       - name: Check the Windows program files
         if: needs.windows-desktop.result == 'success'
-        run: node .github/scripts/desktop-release.ts check desktop-release "$TAG"
+        run: |
+          node .github/scripts/desktop-release.ts check desktop-release "$TAG"
+          # exactly one package is there (checked above): no proprietary components, debug symbols, environment or key files in it
+          node .github/scripts/check-publish-output.ts desktop-release/*-full.nupkg --require-sqlite=windows
 
       - name: Collect the assets
         env:
@@ -608,6 +724,7 @@ jobs:
       - name: Create the release as a draft
         id: draft
         env:
+          GH_TOKEN: ${{ github.token }}
           TITLE: ${{ needs.prepare.outputs.readable }}
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
@@ -630,6 +747,7 @@ jobs:
       # digest GitHub reports for an asset; where it reports none, the asset is downloaded and hashed here). A difference deletes the draft.
       - name: Compare the draft with the uploaded files
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.draft.outputs.id }}
         run: |
           mapfile -t ASSETS < "${RUNNER_TEMP}/assets.txt"
@@ -658,6 +776,7 @@ jobs:
 
       - name: Publish the release
         env:
+          GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ steps.draft.outputs.id }}
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |

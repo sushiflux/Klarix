@@ -12,8 +12,10 @@
 
 import { readFileSync, appendFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { parseReleaseTag } from './release-tag.ts'
+import type { ReleaseChannel } from './release-tag.ts'
 
-export type Channel = 'nightly' | 'beta' | 'release'
+export type Channel = ReleaseChannel
 
 export interface ReleaseContext {
   tag: string
@@ -45,14 +47,9 @@ const REMOVED_PLATFORMS: Record<string, string> = {
   'windows-server': 'windows-server was removed (2026-12-02); use windows-desktop.',
 }
 
-const RE_PRERELEASE = /^v(\d{4}\.(?:[1-9]|1[0-2])\.\d+\.\d+\.\d+)-(nightly|beta)$/
-const RE_RELEASE = /^v(\d{4}\.(?:[1-9]|1[0-2])\.\d+)$/
-
 export function parseTag(tag: string): { channel: Channel; version: string } {
-  const pre = RE_PRERELEASE.exec(tag)
-  if (pre) return { channel: pre[2] as Channel, version: pre[1] }
-  const rel = RE_RELEASE.exec(tag)
-  if (rel) return { channel: 'release', version: rel[1] }
+  const parsed = parseReleaseTag(tag)
+  if (parsed) return { channel: parsed.channel, version: parsed.version }
   throw new Error(
     `Tag "${tag}" does not match the version scheme: expected v<year>.<month>.<commit> (release) ` +
       `or v<year>.<month>.<commit>.<prompts>.<lines>-nightly|-beta. Old -rc<N> tags are history and are not rebuilt.`,

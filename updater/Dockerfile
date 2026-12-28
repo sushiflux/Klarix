@@ -21,16 +21,19 @@ FROM docker:29-cli@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8f
 FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0@sha256:d50f6bd1a60bcc7a16eb0ea542e5663a7ddba5308a35f106c53e5c4465873831 AS build
 ARG TARGETARCH
 WORKDIR /src
-# The project file first, so that the restore layer is cached until a package changes. The same publish properties are given to the
-# restore: PublishTrimmed pulls the trimmer package, and a restore without it would break "--no-restore" below.
-COPY updater/Klarix.Updater.csproj updater/
+# The project file and its lock file first, so that the restore layer is cached until a package changes. The restore is locked: exactly the
+# packages of packages.lock.json, checked by content hash (NU1004 = the lock file does not match the project file: run "dotnet restore" on the
+# development machine and commit it). The same publish properties are given to the restore: a restore without them would break "--no-restore"
+# below. The runtime is a property and not "-r", because "dotnet restore -r" replaces the list of runtimes the lock file was made for.
+COPY Directory.Build.props ./
+COPY updater/Klarix.Updater.csproj updater/packages.lock.json updater/
 RUN case "$TARGETARCH" in \
       amd64) rid=linux-musl-x64 ;; \
       arm64) rid=linux-musl-arm64 ;; \
       *) echo "Unsupported architecture: $TARGETARCH" >&2; exit 1 ;; \
     esac \
  && echo "$rid" > /rid \
- && dotnet restore updater/Klarix.Updater.csproj -r "$rid" -p:PublishSingleFile=true -p:PublishTrimmed=true
+ && dotnet restore updater/Klarix.Updater.csproj --locked-mode -p:RuntimeIdentifier="$rid" -p:PublishSingleFile=true -p:PublishTrimmed=true
 # The updater compiles the version order and the update protocol of the app (one source of truth), and reads version.txt.
 COPY backend/Versioning/ backend/Versioning/
 COPY updater/src/ updater/src/

@@ -28,18 +28,19 @@ internal static class Program
 
         // The data folder names its own instance: a copy on another data folder (a test run) never meets the installed program
         var dataOverride = DesktopPaths.DataDirectoryOverride();
+        var paths = DesktopPaths.Resolve(options);
         // A second start asks the running copy to show itself; when that copy is still closing (or does not answer) it waits a bounded time for
         // the instance and then starts normally, so a quick close-and-reopen is not lost
-        var (instance, _) = SingleInstance.Handover(
+        var (instance, handover) = SingleInstance.Handover(
             () => SingleInstance.TryAcquire(options.Dev, dataOverride),
-            () => SingleInstance.SignalRunning(options.Dev, dataOverride),
-            wait => SingleInstance.TryAcquire(options.Dev, dataOverride, wait),
-            SingleInstance.HandoverWait);
+            () => SingleInstance.SignalRunning(paths.InstanceFile),
+            wait => SingleInstance.TryAcquire(options.Dev, dataOverride, wait));
+        if (handover == SingleInstance.HandoverOutcome.StartUnguarded) instance = SingleInstance.Unguarded();
         if (instance is null) return 0;
         using var heldInstance = instance;
 
-        var paths = DesktopPaths.Resolve(options);
         DesktopLog.Init(paths.LogDirectory);
+        if (handover == SingleInstance.HandoverOutcome.StartUnguarded) DesktopLog.Warn(SingleInstance.UnguardedLog);
         if (options.DevRefused) DesktopLog.Warn(DesktopOptions.DevRefusedLog);
 
         // A test run never opens a window on the main screen and never works on the real data folder: it shows nothing and says why in the log
@@ -70,6 +71,8 @@ internal static class Program
 
         try
         {
+            // Before anything of value is written or opened
+            DataFolderProtection.Apply(paths);
             paths.EnsureWritable();
         }
         catch (HostException ex)
@@ -101,7 +104,7 @@ internal static class Program
 
         var launcher = new KlarixServerLauncher(new ServerStartOptions(paths, options, channel, settings.InstallationChannel!, host, new DpapiProtector(), feed.Source));
         using var window = new MainWindow(options, paths, launcher, host, settings);
-        instance.Listen(() =>
+        instance.Listen(paths.InstanceFile, () =>
         {
             // Closing: say so, the second start then waits for this copy to end instead of relying on a window that never comes
             if (window.ShutdownStarted) return false;

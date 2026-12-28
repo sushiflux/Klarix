@@ -36,13 +36,15 @@ jobs:
     env:
       TAG: ${{ inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -55,7 +57,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]{4}\.[0-9]{1,2}\.[0-9]+(\.[0-9]+\.[0-9]+-(nightly|beta))?$'; then
+          # The one tag check of the pipeline (release-tag.ts), without the comparison with version.txt: the tag is an older one
+          if ! node .github/scripts/release-context.ts "$TAG" - > /dev/null; then
             echo "::error::'$TAG' is not a release tag of this repository (v<year>.<month>.<commit> or v<id>-nightly|-beta)"; exit 1
           fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null || { echo "::error::the release $TAG does not exist"; exit 1; }
@@ -101,7 +104,7 @@ jobs:
           archives=(sources/klarix-*-sources.tar.gz)
           test "${#archives[@]}" -ge 1 || { echo "::error::no source archive was created"; exit 1; }
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: image-sources
           path: sources/*.tar.gz
@@ -118,14 +121,15 @@ jobs:
       contents: write
     env:
       TAG: ${{ inputs.tag }}
-      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: image-sources
           path: out
 
       - name: Upload to the release of the tag
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           shopt -s nullglob
           archives=(out/klarix-*-sources.tar.gz)

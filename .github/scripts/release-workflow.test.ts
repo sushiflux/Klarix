@@ -1,13 +1,16 @@
 // Run with: node --test .github/scripts/
 // Guards the release workflow against publishing build metadata: every docker/build-push-action step attaches no provenance
 // or SBOM attestation to the public image and uploads no build record artifact. Also pins the shape of the two-image release (the app
-// and the updater are scanned in parallel and promoted together) and of the customer Compose assets.
+// and the updater are scanned in parallel and promoted together) and of the customer Compose assets, and the supply chain rules of all
+// workflows: actions pinned by commit, no stored checkout credentials, tokens and secrets only in the steps that need them, locked restores.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const workflowPath = fileURLToPath(new URL('../workflows/release.yml', import.meta.url))
+const repoFile = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
 
 // Returns the text of every step that uses docker/build-push-action (from its "- " line up to the next step or job).
 export function buildPushSteps(yaml: string): string[] {
@@ -132,7 +135,7 @@ test('the GitHub release waits for the image promotion and carries the customer 
   const publish = jobBlock(yaml, 'publish')
   assert.ok(publish, 'publish must exist')
   assert.match(publish, /^    needs: \[prepare, quality, windows-desktop, sources, image-push\]$/m)
-  assert.match(publish, /name: compose-files/)
+  assert.match(publish, /artifact-ids: \$\{\{ needs\.prepare\.outputs\.compose_files_artifact \}\}/)
   assert.match(publish, /out\/klarix-compose\.yaml/)
   assert.match(publish, /out\/klarix\.env\.example/)
 })
@@ -201,7 +204,7 @@ test('no image reaches a release tag without its source code, and no release is 
   // a selected image target needs its sources; "skipped" counts only when the tag selected no image (see the job graph test below)
   assert.ok(publishCondition.includes("needs.prepare.outputs.build_image == 'true' && needs.sources.result == 'success'"), 'a failed sources job stops the release')
   assert.ok(publishCondition.includes("needs.prepare.outputs.build_image != 'true' && needs.sources.result == 'skipped'"), 'skipped sources only without images')
-  assert.match(publish, /name: image-sources/)
+  assert.match(publish, /artifact-ids: \$\{\{ needs\.sources\.outputs\.artifact \}\}/)
   // the two archives (klarix-<tag>-sources.tar.gz and klarix-updater-<tag>-sources.tar.gz) are release assets; a missing one is an error
   assert.match(publish, /archives=\(out\/klarix-\*-sources\.tar\.gz\)\n\s+ASSETS\+=\("\$\{archives\[@\]\}"\)/)
   assert.match(publish, /the source archives of the two images are missing/)
@@ -252,6 +255,9 @@ test('the backfill workflow is started by hand for one tag, collects with the sa
   // the tag input never reaches a shell as an expression: it travels as an environment variable and is validated
   assert.doesNotMatch(backfill.replace(/^\s*(TAG|group): .*$/gm, ''), /\$\{\{ inputs\.tag \}\}/)
   assert.match(backfill, /is not a release tag of this repository/)
+  // with the one tag check of the pipeline; "grep" looks at single lines and would let a second line through
+  assert.match(backfill, /if ! node \.github\/scripts\/release-context\.ts "\$TAG" - > \/dev\/null; then/)
+  assert.doesNotMatch(backfill, /grep -Eq/)
   // contents: write is given to the upload job only, which does nothing but attach the archives
   assert.equal(backfill.match(/contents: write/g)?.length, 1)
   const upload = backfill.slice(backfill.indexOf('\n  upload:'))
@@ -269,29 +275,58 @@ test('there is no installer job any more: the old Windows Server installer (IIS,
   assert.doesNotMatch(withoutComments, /windows_server|windows-server|Inno Setup|INNO_|iscc|build_installer/i)
 })
 
-test('the windows-desktop job runs on Windows after the quality gate, only for the target, and builds with the script of the repository', () => {
+test('the windows-build job builds and tests the program on Windows after the quality gate, only for the target, without any secret', () => {
+  const job = jobBlock(yaml, 'windows-build')
+  assert.ok(job, 'windows-build must exist')
+  assert.match(job, /^    needs: \[prepare, quality\]$/m)
+  assert.match(job, /^    if: needs\.prepare\.outputs\.build_desktop == 'true'$/m)
+  assert.match(job, /^    runs-on: windows-latest$/m)
+  assert.match(job, /^      contents: read$/m)
+  assert.doesNotMatch(job, /write/)
+  assert.match(job, /\.\/deploy\/windows_desktop\/build\.ps1 -Tag \$env:TAG -Smoke -NoPack$/m)
+  assert.match(job, /^          TAG: \$\{\{ github\.ref_name \}\}$/m, 'the tag reaches the script as an environment variable, never as an expression in the command')
+  // the fresh notices come from an earlier job; nothing but nightly and release has a Windows program
+  assert.match(job, /name: third-party-notices/)
+  assert.match(job, /\$env:CHANNEL -ne 'nightly' -and \$env:CHANNEL -ne 'release'/)
+  // npm, NuGet, MSBuild and the self test run here: neither the certificate nor any other secret may be named in this job
+  assert.doesNotMatch(job, /secrets\.|SIGN_PFX|github\.token|GH_TOKEN/)
+  // the finished files and their manifest are handed over, the hash of the manifest past the artifact
+  assert.match(job, /^      manifest_sha256: \$\{\{ steps\.handover\.outputs\.manifest_sha256 \}\}$/m)
+  assert.match(job, /name: desktop-publish\n\s+path: \|\n\s+artifacts\/desktop\/publish\/\n\s+artifacts\/desktop\/publish-manifest\.json\n/)
+  assert.match(job, /include-hidden-files: true\n\s+if-no-files-found: error/)
+  // no image build here: the attestation rules of the build steps do not apply, and none may slip in
+  assert.doesNotMatch(job, /build-push-action|docker\//)
+})
+
+test('the windows-desktop job only checks, signs and packs the files of windows-build', () => {
   const job = jobBlock(yaml, 'windows-desktop')
   assert.ok(job, 'windows-desktop must exist')
-  assert.match(job, /^    needs: \[prepare, quality\]$/m)
+  assert.match(job, /^    needs: \[prepare, windows-build\]$/m)
   assert.match(job, /^    if: needs\.prepare\.outputs\.build_desktop == 'true'$/m)
   assert.match(job, /^    runs-on: windows-latest$/m)
   // read-only: the job publishes nothing, the publish job does
   assert.match(job, /^      contents: read$/m)
   assert.doesNotMatch(job, /write/)
-  assert.match(job, /\.\/deploy\/windows_desktop\/build\.ps1 -Tag \$env:TAG -Smoke -ReleaseNotes notes\/release-notes\.md/)
-  assert.match(job, /^          TAG: \$\{\{ github\.ref_name \}\}$/m, 'the tag reaches the script as an environment variable, never as an expression in the command')
-  // the fresh notices and the release notes of this version come from earlier jobs
-  assert.match(job, /name: third-party-notices/)
-  assert.match(job, /name: release-notes/)
-  // nothing but nightly and release has a Windows program
-  assert.match(job, /\$env:CHANNEL -ne 'nightly' -and \$env:CHANNEL -ne 'release'/)
+  assert.match(job, /name: desktop-publish\n\s+path: artifacts\/desktop\n/)
+  assert.match(job, /artifact-ids: \$\{\{ needs\.prepare\.outputs\.release_notes_artifact \}\}\n\s+path: notes\n/)
+  assert.match(job, /^          MANIFEST_SHA256: \$\{\{ needs\.windows-build\.outputs\.manifest_sha256 \}\}$/m)
+  assert.match(job, /\.\/deploy\/windows_desktop\/build\.ps1 -Tag \$env:TAG -PackOnly -ManifestHash \$env:MANIFEST_SHA256 -ReleaseNotes notes\/release-notes\.md$/m)
+  assert.match(job, /^          TAG: \$\{\{ github\.ref_name \}\}$/m)
+  // nothing is built and no cache of another run is restored next to the certificate
+  const code = job.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
+  assert.doesNotMatch(code, /npm|npx|dotnet (?:restore|build|publish|test)|-Smoke|actions\/cache|^\s+cache:/m)
+  assert.match(code, /package-manager-cache: false/)
   // one artifact with the five files; a missing file fails the job
   assert.match(job, /name: desktop-release\n\s+path: artifacts\/desktop\/release\/\n\s+if-no-files-found: error/)
-  // the signing secrets live in the build step only
-  assert.equal(yaml.match(/WINDOWS_SIGN_PFX_BASE64/g)?.length, 1)
-  assert.equal(yaml.match(/WINDOWS_SIGN_PFX_PASSWORD/g)?.length, 1)
+  // the signing secrets live in the environment of the one step that signs, nowhere else in any workflow
+  const steps = stepsOf(job)
+  const signing = steps.filter((s) => /WINDOWS_SIGN/.test(s))
+  assert.equal(signing.length, 1)
+  assert.match(signing[0], /build\.ps1 -Tag \$env:TAG -PackOnly/)
+  const everything = WORKFLOWS.map((w) => w.text).join('\n')
+  assert.equal(everything.match(/WINDOWS_SIGN_PFX_BASE64/g)?.length, 1)
+  assert.equal(everything.match(/WINDOWS_SIGN_PFX_PASSWORD/g)?.length, 1)
   assert.match(job, /ALLOW_UNSIGNED: \$\{\{ vars\.ALLOW_UNSIGNED_INSTALLER \}\}/)
-  // no image build here: the attestation rules of the build steps do not apply, and none may slip in
   assert.doesNotMatch(job, /build-push-action|docker\//)
 })
 
@@ -339,8 +374,11 @@ test('the publishing gate: files checked before any release exists, a draft, the
 
 test('the publish job needs the repository scripts: checkout and Node are there', () => {
   const publish = jobBlock(yaml, 'publish')!
-  assert.match(publish, /- uses: actions\/checkout@v7/)
-  assert.match(publish, /- uses: actions\/setup-node@v7/)
+  assert.match(publish, /- uses: actions\/checkout@/)
+  assert.match(publish, /- uses: actions\/setup-node@/)
+  // the finished update package is looked into once more before a release exists
+  const check = publish.indexOf('check-publish-output.ts desktop-release/*-full.nupkg --require-sqlite=windows')
+  assert.ok(check > 0 && check < publish.indexOf('gh release create'))
 })
 
 test('both workflows build the server side with the solution filter on Linux and the desktop projects only on Windows', () => {
@@ -434,7 +472,7 @@ export function simulate(jobs: Map<string, JobSpec>, outputs: Record<string, Rec
 test('the publishing gate holds for every target selection and every failing job: a release is published only when nothing failed', () => {
   const jobs = jobGraph(yaml)
   const names = [...jobs.keys()]
-  for (const required of ['prepare', 'quality', 'windows-desktop', 'image-scan', 'updater-scan', 'sources', 'image-push', 'publish']) {
+  for (const required of ['prepare', 'quality', 'windows-build', 'windows-desktop', 'image-scan', 'updater-scan', 'sources', 'image-push', 'publish']) {
     assert.ok(names.includes(required), `job ${required} is missing`)
   }
   const selections = [
@@ -455,6 +493,7 @@ test('the publishing gate holds for every target selection and every failing job
       if (failed !== 'image-push') assert.equal(results.get('image-push'), pushExpected, label)
       // a selected target really ran when nothing failed
       if (!somethingFailed) {
+        assert.equal(results.get('windows-build'), selection.build_desktop === 'true' ? 'success' : 'skipped', label)
         assert.equal(results.get('windows-desktop'), selection.build_desktop === 'true' ? 'success' : 'skipped', label)
         assert.equal(results.get('sources'), selection.build_image === 'true' ? 'success' : 'skipped', label)
       }
@@ -468,11 +507,185 @@ test('the job graph model knows how GitHub skips: a failed dependency skips a pl
   assert.deepEqual(Object.fromEntries(r), { a: 'failure', b: 'skipped', c: 'success' })
 })
 
-test('every scanner and lint image of the workflows is pinned by version and digest', () => {
-  const ci = readFileSync(fileURLToPath(new URL('../workflows/ci.yml', import.meta.url)), 'utf8').replace(/\r\n/g, '\n')
+test('every scanner, lint and build image of the workflows is pinned by version and digest', () => {
+  const ci = repoFile('.github/workflows/ci.yml')
   const pins = [...`${yaml}\n${ci}`.matchAll(/^  ([A-Z_]+_IMAGE): (.*)$/gm)].map((m) => ({ name: m[1], value: m[2].trim() }))
-  for (const name of ['TRIVY_IMAGE', 'GITLEAKS_IMAGE', 'ACTIONLINT_IMAGE']) assert.ok(pins.some((p) => p.name === name), `${name} is missing`)
+  for (const name of ['TRIVY_IMAGE', 'GITLEAKS_IMAGE', 'ACTIONLINT_IMAGE', 'BINFMT_IMAGE', 'BUILDKIT_IMAGE']) assert.ok(pins.some((p) => p.name === name), `${name} is missing`)
   for (const p of pins) assert.match(p.value, /^[a-z0-9./_-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$/, `${p.name} is not pinned by digest: ${p.value}`)
+  // the two Docker actions would pull a moving tag without these inputs
+  for (const step of WORKFLOWS.flatMap((w) => w.steps)) {
+    if (/uses: docker\/setup-qemu-action@/.test(step)) assert.match(step, /^\s+image: \$\{\{ env\.BINFMT_IMAGE \}\}$/m)
+    if (/uses: docker\/setup-buildx-action@/.test(step)) assert.match(step, /^\s+driver-opts: image=\$\{\{ env\.BUILDKIT_IMAGE \}\}$/m)
+  }
+})
+
+// ---- supply chain: actions, credentials, tokens, package locks
+
+/** The text of every step of a workflow or job: from its "      - " line up to the next line at that depth or further out. */
+export function stepsOf(text: string): string[] {
+  const steps: string[] = []
+  let current: string[] | undefined
+  for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+    const first = /^      - /.test(line)
+    if (first || (line.trim() !== '' && line.search(/\S/) <= 6)) {
+      if (current) steps.push(current.join('\n'))
+      current = first ? [] : undefined
+    }
+    current?.push(line)
+  }
+  if (current) steps.push(current.join('\n'))
+  return steps
+}
+
+/** Every "uses:" of a workflow that is not pinned as owner/name@<40 hex digits> # v<major>.<minor>.<patch>; workflows of this repository (./) are exempt. */
+export function unpinnedUses(text: string): string[] {
+  const out: string[] = []
+  for (const line of text.replace(/\r\n/g, '\n').split('\n')) {
+    // also the forms this repository does not use (quoted key, flow mapping), so that none slips past the guard; comments do not count
+    const m = /^(?!\s*#).*?(?:^|[\s{,-])["']?uses["']?\s*:\s*(.*)$/.exec(line)
+    if (!m) continue
+    if (/^\.\/[\w./-]+$/.test(m[1].trim())) continue
+    if (!/^[\w.-]+(?:\/[\w.-]+)+@[0-9a-f]{40} # v\d+\.\d+\.\d+$/.test(m[1])) out.push(line.trim())
+  }
+  return out
+}
+
+const WORKFLOWS = readdirSync(fileURLToPath(new URL('../workflows/', import.meta.url)))
+  .filter((name) => /\.ya?ml$/.test(name))
+  .map((name) => {
+    const text = repoFile(`.github/workflows/${name}`)
+    return { name, text, steps: stepsOf(text) }
+  })
+
+test('every action is pinned to a full commit SHA with its exact version behind it', () => {
+  assert.ok(WORKFLOWS.length >= 3)
+  for (const w of WORKFLOWS) assert.deepEqual(unpinnedUses(w.text), [], w.name)
+  // one action has one pin in all workflows
+  const pins = new Map<string, Set<string>>()
+  for (const m of WORKFLOWS.map((w) => w.text).join('\n').matchAll(/uses: ([\w.-]+(?:\/[\w.-]+)+)@(.*)$/gm)) pins.set(m[1], (pins.get(m[1]) ?? new Set()).add(m[2]))
+  assert.ok(pins.size >= 10)
+  for (const [action, versions] of pins) assert.equal(versions.size, 1, `${action} is used in different versions: ${[...versions].join(', ')}`)
+})
+
+test('the pin guard sees tags, branches, short hashes, missing versions and unusual spellings', () => {
+  const sha = 'a'.repeat(40)
+  for (const bad of [
+    '      - uses: actions/checkout@v7', '        uses: actions/checkout@main', `      - uses: actions/checkout@${sha}`, `      - uses: actions/checkout@${sha} # v7`,
+    `      - uses: actions/checkout@${sha.slice(0, 12)} # v7.0.1`, '      - uses: "actions/checkout@v7"', '      - "uses": actions/checkout@v7', '      - { uses: actions/checkout@v7 }',
+    '      - uses: docker://alpine:3', `      - uses: other/repo/.github/workflows/x.yml@v1`, '      - uses: actions/checkout',
+  ]) assert.equal(unpinnedUses(bad).length, 1, bad)
+  for (const good of [`      - uses: actions/checkout@${sha} # v7.0.1`, `        uses: a/b/sub/dir@${sha} # v1.2.3`, '    uses: ./.github/workflows/ci.yml', '      # uses: actions/checkout@v7']) {
+    assert.deepEqual(unpinnedUses(good), [], good)
+  }
+})
+
+test('no checkout leaves its credentials behind, except the one that fetches the tag object', () => {
+  for (const w of WORKFLOWS) {
+    const checkouts = w.steps.filter((s) => /uses: actions\/checkout@/.test(s))
+    const keeping = checkouts.filter((s) => !/^\s+persist-credentials: false$/m.test(s))
+    assert.equal(keeping.length, w.name === 'release.yml' ? 1 : 0, w.name)
+  }
+  const prepare = stepsOf(jobBlock(yaml, 'prepare')!)
+  assert.ok(prepare.some((s) => /uses: actions\/checkout@/.test(s) && !/persist-credentials/.test(s)))
+  assert.ok(prepare.some((s) => /git fetch --force --no-tags origin/.test(s)))
+  // no other step talks to the remote with git
+  const others = WORKFLOWS.flatMap((w) => w.steps).filter((s) => /\bgit (?:fetch|push|pull|clone|ls-remote)\b/.test(s))
+  assert.equal(others.length, 1)
+})
+
+test('no artifact is unpacked over the checkout, where it could replace the scripts and Dockerfiles that run afterwards', () => {
+  // the folders of the checkout that hold nothing of the repository; everything else goes below the runner's temporary folder
+  const own = ['artifacts/desktop', 'notes', 'out', 'desktop-release', 'frontend/dist']
+  let seen = 0
+  for (const w of WORKFLOWS) {
+    for (const step of w.steps.filter((s) => /uses: actions\/download-artifact@/.test(s))) {
+      seen++
+      const path = /^          path: (.*)$/m.exec(step)?.[1] ?? '.'
+      assert.ok(own.includes(path) || /^\$\{\{ runner\.temp \}\}\/[\w-]+$/.test(path), `${w.name}: an artifact is unpacked to "${path}"`)
+    }
+  }
+  assert.ok(seen >= 11)
+  // the notices are made by a job that runs npm and NuGet packages: exactly this one file is taken over
+  for (const name of ['windows-build', 'image-scan', 'updater-scan']) {
+    const job = jobBlock(yaml, name)!
+    assert.match(job, /name: third-party-notices\n\s+path: \$\{\{ runner\.temp \}\}\/third-party-notices\n/, name)
+    assert.match(job, /^\s+run: (?:cp|Copy-Item) .*third-party-notices\/THIRD-PARTY-NOTICES\.md/m, name)
+  }
+})
+
+test('what is published or signed is taken by artifact ID or hash, never by a name another job could have uploaded again', () => {
+  const jobs = [...jobGraph(yaml).keys()]
+  const downloads = jobs.flatMap((job) => stepsOf(jobBlock(yaml, job)!).filter((s) => /uses: actions\/download-artifact@/.test(s)).map((step) => ({ job, step })))
+  // by name only: the notices (one text file) and the publish folder (checked against the manifest hash of the job output)
+  const byName = downloads.filter(({ step }) => /^          name: /m.test(step)).map(({ job, step }) => `${job}: ${/^          name: (.*)$/m.exec(step)![1]}`)
+  assert.deepEqual(byName.sort(), ['image-scan: third-party-notices', 'updater-scan: third-party-notices', 'windows-build: third-party-notices', 'windows-desktop: desktop-publish'])
+  // every ID is the output of the upload step in the job that made the artifact
+  const ids = downloads.flatMap(({ job, step }) => [...step.matchAll(/^          artifact-ids: (.*)$/gm)].map((m) => ({ job, id: m[1] })))
+  assert.equal(ids.length, downloads.length - byName.length)
+  assert.deepEqual(ids.filter((i) => i.job === 'publish').length, 4)
+  for (const { job, id } of ids) {
+    const [, source, output] = /^\$\{\{ needs\.([\w-]+)\.outputs\.(\w+) \}\}$/.exec(id) ?? []
+    assert.ok(source, `${job}: ${id}`)
+    const block = jobBlock(yaml, source)!
+    const step = new RegExp(`^      ${output}: \\$\\{\\{ steps\\.(\\w+)\\.outputs\\.artifact-id \\}\\}$`, 'm').exec(block)?.[1]
+    assert.ok(step, `${source} has no output ${output} with an artifact ID`)
+    const upload = stepsOf(block).filter((s) => new RegExp(`^        id: ${step}$`, 'm').test(s))
+    assert.equal(upload.length, 1, `${source}: ${step}`)
+    assert.match(upload[0], /uses: actions\/upload-artifact@/)
+    assert.ok(jobGraph(yaml).get(job)!.needs.includes(source), `${job} must need ${source}`)
+  }
+})
+
+test('the published images are built without a layer cache that other jobs could have written', () => {
+  for (const step of buildPushSteps(yaml)) assert.doesNotMatch(step, /^\s+cache-(?:from|to):/m)
+})
+
+test('files with certificates, keys or settings never enter the build context of the app image', () => {
+  const ignored = repoFile('.dockerignore').split('\n')
+  for (const pattern of ['**/.env', '**/.env.*', '**/*.pfx', '**/*.p12', '**/*.snk', '**/*.pem', '**/*.key']) assert.ok(ignored.includes(pattern), pattern)
+})
+
+test('GH_TOKEN is only in the environment of the steps that call gh', () => {
+  for (const w of WORKFLOWS) {
+    const inSteps = w.steps.filter((s) => /^          GH_TOKEN: /m.test(s))
+    assert.equal(w.text.match(/^\s*GH_TOKEN:/gm)?.length ?? 0, inSteps.length, `${w.name}: GH_TOKEN is set for a job or the whole workflow`)
+    for (const s of w.steps) assert.equal(/^          GH_TOKEN: /m.test(s), /(?:^|[\s(])gh (?:api|release)\b/m.test(s.replace(/^\s*#.*$/gm, '')), s)
+    // the default of every workflow is read-only
+    assert.match(w.text, /^permissions:\n  contents: read\n\n/m, w.name)
+  }
+})
+
+test('every restore is locked: lock files for all projects, locked mode in GitHub Actions and in both images', () => {
+  const props = repoFile('Directory.Build.props')
+  assert.match(props, /<RestorePackagesWithLockFile>true<\/RestorePackagesWithLockFile>/)
+  assert.match(props, /<RestoreLockedMode Condition="'\$\(GITHUB_ACTIONS\)' == 'true'">true<\/RestoreLockedMode>/)
+  const projects = [...repoFile('Klarix.slnx').matchAll(/<Project Path="([^"]+)"/g)].map((m) => m[1])
+  assert.ok(projects.length >= 6)
+  for (const project of projects) {
+    const lock = JSON.parse(repoFile(`${project.replace(/[^/]+$/, '')}packages.lock.json`)) as { version: number; dependencies: Record<string, Record<string, { type: string; contentHash?: string }>> }
+    assert.ok(Object.keys(lock.dependencies).length > 0, project)
+    for (const [target, packages] of Object.entries(lock.dependencies)) {
+      for (const [id, entry] of Object.entries(packages)) if (entry.type !== 'Project') assert.ok(entry.contentHash, `${project} ${target}: ${id} has no content hash`)
+    }
+  }
+  for (const dockerfile of ['Dockerfile', 'updater/Dockerfile']) {
+    const restores = repoFile(dockerfile).split('\n').filter((l) => !/^#/.test(l) && /dotnet restore/.test(l))
+    assert.equal(restores.length, 1, dockerfile)
+    assert.match(restores[0], /--locked-mode/, dockerfile)
+    assert.match(repoFile(dockerfile), /^COPY Directory\.Build\.props /m, dockerfile)
+  }
+  for (const line of WORKFLOWS.flatMap((w) => w.text.split('\n')).filter((l) => !/^\s*#/.test(l) && /dotnet restore/.test(l))) {
+    assert.equal(line.match(/dotnet restore/g)?.length, line.match(/--locked-mode/g)?.length, line)
+  }
+})
+
+test('the packages of every npm folder of the repository are audited', () => {
+  const list = spawnSync('git', ['ls-files', '*package-lock.json'], { cwd: fileURLToPath(new URL('../../', import.meta.url)), encoding: 'utf8' })
+  assert.equal(list.status, 0, list.stderr)
+  const folders = list.stdout.split('\n').filter(Boolean).map((f) => f.replace(/\/package-lock\.json$/, ''))
+  assert.ok(folders.includes('frontend') && folders.includes('tests/e2e') && folders.includes('tests/e2e-desktop'))
+  const dependencies = jobBlock(repoFile('.github/workflows/ci.yml'), 'dependencies')!
+  for (const folder of folders) assert.match(dependencies, new RegExp(`npm audit --prefix ${folder}(?: --package-lock-only)? --audit-level=high$`, 'm'), folder)
 })
 
 test('build.ps1 takes the signing secrets out of the environment before npm, MSBuild or the self test run', () => {
@@ -480,7 +693,7 @@ test('build.ps1 takes the signing secrets out of the environment before npm, MSB
   const code = script.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
   const removal = code.search(/^Remove-Item -Path Env:\\SIGN_PFX_BASE64, Env:\\SIGN_PFX_PASSWORD\b/m)
   assert.ok(removal >= 0, 'the two secrets must be removed from the environment')
-  for (const marker of ['& node $helper', '& npm ci', '& dotnet @publishArgs', 'Start-Process', '& dotnet tool restore', '& dotnet @vpkArgs']) {
+  for (const marker of ['& node $helper', '& npm ci', '& dotnet @publishArgs', 'Start-Process', '& node $handover', '& node $contentCheck', '& dotnet tool restore', '& dotnet @vpkArgs']) {
     const at = code.indexOf(marker)
     assert.ok(at > removal, `${marker} must run after the secrets left the environment`)
   }
@@ -488,4 +701,25 @@ test('build.ps1 takes the signing secrets out of the environment before npm, MSB
   assert.equal(code.match(/\$env:SIGN_PFX_BASE64/g)?.length, 1)
   assert.equal(code.match(/\$env:SIGN_PFX_PASSWORD/g)?.length, 1)
   assert.ok(code.indexOf('$env:SIGN_PFX_BASE64') < removal && code.indexOf('$env:SIGN_PFX_PASSWORD') < removal)
+})
+
+test('build.ps1 leaves the libfintx DLLs unsigned: NOTICE promises them unmodified', () => {
+  const script = repoFile('deploy/windows_desktop/build.ps1')
+  const pattern = /'--signExclude', '([^']+)'/.exec(script)?.[1]
+  assert.ok(pattern, 'vpk gets --signExclude')
+  const excluded = new RegExp(pattern)
+  for (const name of ['libfintx.FinTS.dll', 'libfintx.Globals.dll']) assert.match(`C:\\publish\\${name}`, excluded)
+  for (const name of ['Klarix.exe', 'Klarix.Api.dll', 'libfintx.exe']) assert.doesNotMatch(`C:\\publish\\${name}`, excluded)
+})
+
+test('build.ps1 checks the vpk package and the handed-over files before the certificate is written, and removes it afterwards', () => {
+  const script = repoFile('deploy/windows_desktop/build.ps1')
+  const code = script.split('\n').filter((l) => !/^\s*#/.test(l)).join('\n')
+  const order = ['& node $handover @verifyArgs', '& dotnet tool restore', 'if ($vpkHash -cne $VpkContentHash)', '[IO.File]::WriteAllBytes($pfx', '& dotnet @vpkArgs', 'Remove-Item -LiteralPath $pfx'].map((m) => code.indexOf(m))
+  assert.ok(order.every((i) => i >= 0), order.join(', '))
+  assert.deepEqual([...order].sort((a, b) => a - b), order)
+  assert.match(code, /\} finally \{\n\s+Pop-Location\n\s+if \(\$pfx -and/)
+  assert.match(code, /\$VpkContentHash = '[A-Za-z0-9+/]{86}=='/)
+  // the build half ends before the first line of the signing half
+  assert.ok(code.indexOf('if (-not $PackOnly) {') < code.indexOf('& npm ci') && code.indexOf('Start-Process') < code.indexOf('$needed in $publishDir, $manifest'))
 })

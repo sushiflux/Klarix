@@ -28,6 +28,9 @@ internal sealed class DesktopPaths(string dataDirectory)
 
     public string PortFile => DesktopPort.FilePath(DataDirectory);
 
+    /// <summary>Where a second start finds the running copy (see <see cref="SingleInstance"/>). One per Windows session: a program cannot show its window in another one.</summary>
+    public string InstanceFile => Path.Combine(DataDirectory, $"instance-{System.Diagnostics.Process.GetCurrentProcess().SessionId}.json");
+
     public string ProgramSettingsFile => Path.Combine(DataDirectory, ProgramSettings.FileName);
 
     /// <summary>Stands in for the registry entry of "Start with Windows" in a test run (contract 3.10).</summary>

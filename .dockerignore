@@ -7,9 +7,14 @@
 # Secrets, local state and VCS data never enter the build context
 .git
 .github
-.env
-.env.*
+**/.env
+**/.env.*
 !.env.example
+**/*.pfx
+**/*.p12
+**/*.snk
+**/*.pem
+**/*.key
 .secrets
 .backups
 .run
