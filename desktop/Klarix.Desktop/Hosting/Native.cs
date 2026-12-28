@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace Klarix.Desktop.Hosting;
 
@@ -83,6 +84,26 @@ internal static partial class Native
 
     [LibraryImport("shell32.dll", StringMarshalling = StringMarshalling.Utf16)]
     internal static partial int SetCurrentProcessExplicitAppUserModelID(string appId);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial SafeFileHandle CreateFile(string name, uint access, FileShare share, nint security, FileMode mode, uint flags, nint template);
+
+    [LibraryImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial uint GetFinalPathNameByHandle(SafeFileHandle file, [Out] char[] path, uint size, uint flags);
+
+    /// <summary>
+    /// The one path Windows itself has for a file or folder (<c>\\?\</c> form): links, <c>subst</c> drives and short names anywhere in it are resolved.
+    /// Null when it is missing, cannot be opened or lies on a drive that does not tell. Opens it without any access right, so nothing is changed.
+    /// </summary>
+    internal static string? FinalPath(string path)
+    {
+        const uint backupSemantics = 0x02000000; // needed to open a folder
+        using var handle = CreateFile(path, 0, FileShare.ReadWrite | FileShare.Delete, 0, FileMode.Open, backupSemantics, 0);
+        if (handle.IsInvalid) return null;
+        var buffer = new char[short.MaxValue + 1];
+        var length = GetFinalPathNameByHandle(handle, buffer, (uint)buffer.Length, 0);
+        return length == 0 || length >= buffer.Length ? null : new string(buffer, 0, (int)length);
+    }
 
     /// <summary>
     /// The program is a windowed exe without a console. A command-line run (<c>--smoke</c>) attaches to the console it was started from so its

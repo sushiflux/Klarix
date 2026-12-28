@@ -39,7 +39,9 @@ internal static class Program
         if (instance is null) return 0;
         using var heldInstance = instance;
 
-        DesktopLog.Init(paths.LogDirectory);
+        // Before the first write, and the log is one: a refused folder stays exactly as it is. Without Init the lines below go nowhere; the dialog says everything.
+        var refusal = DataFolderCheck.Run();
+        if (refusal is null) DesktopLog.Init(paths.LogDirectory);
         if (handover == SingleInstance.HandoverOutcome.StartUnguarded) DesktopLog.Warn(SingleInstance.UnguardedLog);
         if (options.DevRefused) DesktopLog.Warn(DesktopOptions.DevRefusedLog);
 
@@ -68,6 +70,14 @@ internal static class Program
         Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
         Application.ThreadException += (_, e) => Dialogs.ShowError(null, HostErrorCode.UnexpectedUiError, e.Exception.ToString());
         AppDomain.CurrentDomain.UnhandledException += (_, e) => DesktopLog.Error($"Unbehandelter Fehler: {e.ExceptionObject}");
+
+        if (refusal is not null)
+        {
+            // Windows offers to change the rights of a folder it cannot open, so there is no button for an unreadable one
+            var open = refusal.Found.Kind == DataFolderProtection.ForeignKind.Unreadable ? null : new DialogAction(Texts.OpenDataFolder, () => OpenFolder(paths.DataDirectory));
+            Dialogs.ShowError(null, HostErrorCode.DataFolderNotOwn, refusal.Details, open, Texts.DataFolderFinding(refusal));
+            return 1;
+        }
 
         try
         {

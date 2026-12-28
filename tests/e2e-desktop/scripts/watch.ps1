@@ -1,6 +1,6 @@
 <#
-  Win32 helper of the desktop end-to-end suite (tests\e2e-desktop). Windows PowerShell 5.1 compatible, read-only: it never activates,
-  moves or changes a window; output is ASCII-only JSON.
+  Win32 helper of the desktop end-to-end suite (tests\e2e-desktop). Windows PowerShell 5.1 compatible; it never activates or moves a window and
+  only the actions restore and close change one; output is ASCII-only JSON.
 
   -Action monitors
       Prints the monitors as JSON: [{device, primary, left, top, right, bottom}] in physical pixels, and "chosen": the monitor the program's
@@ -8,8 +8,14 @@
       one, else the largest other one). Exit code 3 when there is no monitor besides the primary one: then nothing may ever open.
 
   -Action restore -Hwnd 0x...
-      The one write action: shows a minimised window again in its last size and position WITHOUT activating it (ShowWindow SW_SHOWNOACTIVATE),
+      Shows a minimised window again in its last size and position WITHOUT activating it (ShowWindow SW_SHOWNOACTIVATE),
       which is what a click on its taskbar button does for a person; the test windows have no taskbar button, so the suite does it.
+
+  -Action texts -Hwnd 0x...
+      Prints the texts of all controls inside a window of the program as a JSON list (the program's own dialogs are no web pages).
+
+  -Action close -Hwnd 0x...
+      Asks a window of the program to close (WM_CLOSE), like its close button; nothing is activated or clicked.
 
   -Action watch -StateFile S -LogFile L -RootsFile R -StopFile X
       Runs until the stop file exists. Every 20 ms it reads the foreground window; every change is appended to the log file as one JSON line
@@ -21,7 +27,7 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][ValidateSet('monitors', 'watch', 'restore')][string]$Action,
+    [Parameter(Mandatory = $true)][ValidateSet('monitors', 'watch', 'restore', 'texts', 'close')][string]$Action,
     [string]$StateFile,
     [string]$LogFile,
     [string]$RootsFile,
@@ -78,6 +84,9 @@ public static class KlarixWin
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent, EnumWindowsProc cb, IntPtr l);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessageTimeoutW(IntPtr h, uint msg, IntPtr w, StringBuilder l, uint flags, uint ms, out IntPtr result);
+    [DllImport("user32.dll")] static extern bool PostMessageW(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
     [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int index);
@@ -101,6 +110,24 @@ public static class KlarixWin
     {
         return ShowWindow(new IntPtr(Convert.ToInt64(hwnd.Replace("0x", ""), 16)), 4);
     }
+
+    static IntPtr Handle(string hwnd) { return new IntPtr(Convert.ToInt64(hwnd.Replace("0x", ""), 16)); }
+
+    // WM_GETTEXT with a time limit: GetWindowText does not read the controls of another process
+    public static string TextsJson(string hwnd)
+    {
+        var texts = new List<string>();
+        EnumChildWindows(Handle(hwnd), delegate(IntPtr child, IntPtr l)
+        {
+            var sb = new StringBuilder(32768);
+            IntPtr length;
+            if (SendMessageTimeoutW(child, 0x000D, new IntPtr(sb.Capacity), sb, 2, 2000, out length) != IntPtr.Zero && sb.Length > 0) texts.Add("\"" + Esc(sb.ToString()) + "\"");
+            return true;
+        }, IntPtr.Zero);
+        return "[" + string.Join(",", texts.ToArray()) + "]";
+    }
+
+    public static bool Close(string hwnd) { return PostMessageW(Handle(hwnd), 0x0010, IntPtr.Zero, IntPtr.Zero); }
 
     static string Esc(string s)
     {
@@ -381,6 +408,18 @@ if ($Action -eq 'monitors') {
 if ($Action -eq 'restore') {
     if (-not $Hwnd) { throw 'restore needs -Hwnd' }
     [void][KlarixWin]::RestoreNoActivate($Hwnd)
+    exit 0
+}
+
+if ($Action -eq 'texts') {
+    if (-not $Hwnd) { throw 'texts needs -Hwnd' }
+    Write-Output ([KlarixWin]::TextsJson($Hwnd))
+    exit 0
+}
+
+if ($Action -eq 'close') {
+    if (-not $Hwnd) { throw 'close needs -Hwnd' }
+    if (-not [KlarixWin]::Close($Hwnd)) { throw "the window $Hwnd could not be asked to close" }
     exit 0
 }
 

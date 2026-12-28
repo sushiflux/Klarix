@@ -1251,6 +1251,44 @@ Klarix legt alles in einem Ordner nur für dein Windows-Konto ab: `%LOCALAPPDATA
 
 **Protokolle:** Klarix schreibt für jeden Tag eine Datei `klarix-<Jahr>-<Monat>-<Tag>.log` in den Ordner `logs`. Eine Datei wird höchstens 10 MB groß, Dateien älter als 14 Tage löscht Klarix. Passwörter und Bank-PINs schreibt Klarix nicht ins Protokoll. Den Ordner öffnest du mit **Protokolle öffnen**. Die Dateien helfen dir und dem Projekt bei der Fehlersuche.
 
+### Ein eigener Datenordner an anderer Stelle
+
+Normalerweise brauchst du das nicht: Klarix benutzt den Ordner oben. Willst du die Daten an einer anderen Stelle haben, nennst du Klarix den Ordner in einer **Umgebungsvariable**. Das ist eine Einstellung von Windows, die Programme beim Start lesen. Sie heißt `KLARIX_DESKTOP_DATA_DIR`.
+
+**Der Ordner muss Klarix allein gehören.** Liegt dort etwas Fremdes, kann Klarix deine Daten nicht durchgehend vor anderen Konten und Programmen schützen. Deshalb startet Klarix dann nicht. Es zeigt den Code `KLX-DESK-DATA-03` und hat in dem Ordner nichts verändert. Das gilt für diese Fälle:
+
+| Was Klarix findet | Was das heißt |
+|---|---|
+| Fremde Dateien oder Ordner | Alles, was nicht von Klarix stammt, auch in den Unterordnern von Klarix. Die Dateien `desktop.ini` und `Thumbs.db`, die der Explorer selbst anlegt, zählen nicht. |
+| Eine Umleitung an einen anderen Ort | Eine Junction, ein symbolischer Link (beides Verweise auf einen anderen Ordner oder eine andere Datei) oder ein Platzhalter eines Cloud-Speichers im Ordner. |
+| Der Besitz eines anderen Windows-Kontos | Der Ordner oder etwas darin gehört einem anderen Konto. |
+| Die oberste Ebene eines Laufwerks | Zum Beispiel `D:\`. Dort legt auch Windows eigene Dateien ab. |
+| Etwas, das sich nicht prüfen lässt | Klarix darf den Ordner oder einen Eintrag nicht ansehen. |
+
+Das Fenster mit der Meldung nennt den Ordner, den ersten Fund und den Grund. Der Standardordner `%LOCALAPPDATA%\SushiFlux\Klarix` wird nie abgelehnt. Hast du bisher einen Ordner benutzt, in dem auch andere Dateien liegen, erscheint die Meldung beim nächsten Start. Deine Daten sind noch da. Du ziehst sie nur um.
+
+**So richtest du einen eigenen Ordner ein:**
+
+1. Beende Klarix.
+2. Lege auf einem Laufwerk dieses PCs einen neuen, leeren Ordner nur für Klarix an, zum Beispiel `D:\Klarix-Daten`.
+3. Liegen schon Daten von Klarix in einem anderen Ordner, nimm sie mit (siehe unten).
+4. Gib in der Suche des Startmenüs „Umgebungsvariablen“ ein und öffne **Umgebungsvariablen für dieses Konto bearbeiten**.
+5. Lege eine neue Variable mit dem Namen `KLARIX_DESKTOP_DATA_DIR` an. Gibt es sie schon, bearbeite sie.
+6. Trage als Wert den vollständigen Pfad des Ordners ein und bestätige.
+7. Starte Klarix. Meldet Klarix noch den alten Ordner, melde dich einmal bei Windows ab und wieder an.
+
+**Daten mitnehmen:** Verschiebe **alles von Klarix zusammen** in den neuen Ordner:
+
+- alle Dateien, deren Name mit `klarix.db` beginnt,
+- die Dateien `klarix-database.json`, `klarix.lock`, `program.json`, `port.json` und `window.json`,
+- die Ordner `keys`, `backups`, `logs` und `webview`.
+
+Fremde Dateien bleiben zurück, auch solche, die in diesen Ordnern liegen. Gehört etwas einem anderen Windows-Konto, **kopiere** die Dateien, statt sie zu verschieben: Erst die Kopien gehören deinem Konto.
+
+> [!WARNUNG] Vergiss den Ordner `keys` nicht. Ohne ihn sind gespeicherte Bank-PINs nicht mehr lesbar. Bleib außerdem bei demselben Windows-Konto, denn nur damit lassen sich die Schlüssel öffnen.
+
+> [!HINWEIS] Lege auch später nichts Eigenes in diesen Ordner, sonst startet Klarix beim nächsten Mal nicht. Nimm keinen Ordner unter `%LOCALAPPDATA%\Klarix`: Dort ist das Programm installiert, und beim Deinstallieren wird dieser Ordner gelöscht. Einen eigenen Datenordner auf einem lokalen Laufwerk dürfen danach nur dein Konto, Windows selbst und die Administratoren öffnen. Auf Netzlaufwerken und Datenträgern mit FAT oder exFAT kann Klarix ihn nicht schützen.
+
 ### Mit Windows starten
 
 Klarix kann beim Anmelden bei Windows von selbst starten. Es startet dann **minimiert in der Taskleiste**. Der Schalter ist ab Werk **aus**.
@@ -1330,6 +1368,7 @@ Kann Klarix nicht starten oder fällt etwas aus, zeigt es ein eigenes Fenster mi
 | `KLX-DESK-START-01` | Der Hintergrunddienst von Klarix ist nicht hochgekommen (Datenbank, Port oder Schlüssel). | Öffne mit **Protokolle öffnen** die neueste Protokolldatei. Dort steht die Ursache. |
 | `KLX-DESK-START-02` | Der Hintergrunddienst läuft, aber die Oberfläche wurde nicht geladen oder hat sich nicht gemeldet. | Starte Klarix neu. Hilft das nicht, nenne dem Projekt den Code und die technischen Details. |
 | `KLX-DESK-DATA-01` | Der Datenordner lässt sich nicht beschreiben (Rechte, voller Datenträger oder von einem anderen Programm gesperrt). | Prüfe den Ordner über **Datenordner öffnen** und den freien Platz. Starte Klarix neu. |
+| `KLX-DESK-DATA-03` | „Klarix kann diesen Datenordner nicht verwenden“: Der in `KLARIX_DESKTOP_DATA_DIR` genannte Ordner gehört Klarix nicht allein. Klarix wurde nicht gestartet und hat nichts verändert. | Lege einen eigenen, leeren Ordner an und ziehe deine Daten dorthin um (Abschnitt 16.4, „Ein eigener Datenordner an anderer Stelle“). Die Schritte stehen auch im Fenster. |
 | `KLX-DESK-DATA-02` | Die Schlüsseldatei `klarix-secrets.dat` ist beschädigt oder gehört zu einem anderen Windows-Konto. Klarix überschreibt sie nicht, damit die gespeicherten Bank-PINs nicht verloren gehen. | Melde dich mit dem ursprünglichen Windows-Konto an. Gibt es das nicht mehr: Sichere die Datei, lösche sie und gib die Bank-PINs neu ein. |
 | `KLX-DESK-RUN-01` | Der Hintergrunddienst von Klarix wurde unerwartet beendet (Titel „Der Hintergrunddienst von Klarix wurde unerwartet beendet“). | Starte Klarix neu. Die Ursache steht im Protokoll. |
 | `KLX-DESK-RUN-02` | Der Browser-Teil des Fensters (WebView2) ist ausgefallen. | Starte Klarix neu. |

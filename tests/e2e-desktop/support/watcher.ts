@@ -133,13 +133,26 @@ export function mainWindow(): WinInfo | undefined {
   return windows.length === 1 ? windows[0] : undefined
 }
 
-/**
- * Shows a minimised window again without activating it. The test windows have no taskbar button, so this stands in for the click on it. The
- * helper script is the only place that writes to a window, and only with SW_SHOWNOACTIVATE.
- */
+/** One action of the helper script on a window of the program; the script is the only place that touches a window, and it never activates one. */
+function windowAction(action: 'restore' | 'texts' | 'close', hwnd: string): string {
+  const result = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(SUITE_DIR, 'scripts', 'watch.ps1'), '-Action', action, '-Hwnd', hwnd], { encoding: 'utf8', windowsHide: true })
+  if (result.status !== 0) throw new Error(`${action} of ${hwnd} failed: ${result.stderr}`)
+  return result.stdout
+}
+
+/** Shows a minimised window again without activating it. The test windows have no taskbar button, so this stands in for the click on it. */
 export function restoreWithoutActivation(hwnd: string) {
-  const result = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(SUITE_DIR, 'scripts', 'watch.ps1'), '-Action', 'restore', '-Hwnd', hwnd], { encoding: 'utf8', windowsHide: true })
-  if (result.status !== 0) throw new Error(`restore of ${hwnd} failed: ${result.stderr}`)
+  windowAction('restore', hwnd)
+}
+
+/** The texts of all controls of a native window of the program (its error dialog is no web page). */
+export function controlTexts(hwnd: string): string[] {
+  return JSON.parse(windowAction('texts', hwnd)) as string[]
+}
+
+/** Asks a native window of the program to close, like its close button. */
+export function closeWindow(hwnd: string) {
+  windowAction('close', hwnd)
 }
 
 /** The bounds of the monitor the run's window belongs on (physical pixels). */

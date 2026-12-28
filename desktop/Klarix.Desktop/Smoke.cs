@@ -13,7 +13,7 @@ namespace Klarix.Desktop;
 /// <summary>
 /// <c>--smoke</c>: the program's self test for CI (contract 5.5), without a window. It starts the server exactly as the window does (desktop
 /// edition, a free loopback port, a fresh data folder) and prints one line per check and the result; exit code 0 = everything passed,
-/// 1 = something failed. The data folder is the one <c>KLARIX_DESKTOP_DATA_DIR</c> names (CI) or a fresh temporary one that is deleted
+/// 1 = something failed. The data folder is the one <c>KLARIX_DESKTOP_DATA_DIR</c> names (CI; refused when it is not Klarix's alone) or a fresh temporary one that is deleted
 /// afterwards; the real <c>%LOCALAPPDATA%\SushiFlux\Klarix</c> is never touched.
 /// <para>
 /// A smoke run is never an installed copy, so it also proves that such a copy reports "cannot update itself" (state <c>unsupported</c>, reason
@@ -51,6 +51,11 @@ internal static class Smoke
             if (DesktopPaths.IsInsideRealDataRoot(dataDirectory, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)))
             {
                 Check(false, $"Der Datenordner {dataDirectory} liegt im echten Datenordner - der Smoke-Test arbeitet nur auf einem eigenen Ordner");
+                return Finish(failures);
+            }
+            if (DataFolderCheck.Run() is { } refusal)
+            {
+                Check(false, $"Datenordner abgelehnt, nichts verändert: {HostErrors.Code(HostErrorCode.DataFolderNotOwn)}: {Texts.DataFolderFinding(refusal).ReplaceLineEndings(" ")}");
                 return Finish(failures);
             }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(150));

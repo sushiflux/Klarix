@@ -1251,6 +1251,44 @@ Klarix keeps everything in one folder just for your Windows account: `%LOCALAPPD
 
 **Logs:** for every day Klarix writes a file `klarix-<year>-<month>-<day>.log` into the folder `logs`. A file is at most 10 MB large, and Klarix deletes files older than 14 days. Klarix does not write passwords or bank PINs into the log. You open the folder with **Open logs**. The files help you and the project when looking for a fault.
 
+### A data folder of your own somewhere else
+
+Normally you do not need this: Klarix uses the folder above. If you want the data somewhere else, you tell Klarix the folder in an **environment variable**. This is a Windows setting that programs read when they start. It is called `KLARIX_DESKTOP_DATA_DIR`.
+
+**The folder must be Klarix's alone.** If something else is in it, Klarix cannot protect your data from other accounts and programs at all times. So Klarix does not start then. It shows the code `KLX-DESK-DATA-03` and has changed nothing in the folder. This applies in these cases:
+
+| What Klarix finds | What it means |
+|---|---|
+| Other files or folders | Anything that is not Klarix's, also inside Klarix's subfolders. The files `desktop.ini` and `Thumbs.db`, which File Explorer creates by itself, do not count. |
+| A redirection to another place | A junction, a symbolic link (both point to another folder or file) or a placeholder of a cloud storage in the folder. |
+| Ownership by another Windows account | The folder or something in it belongs to another account. |
+| The top level of a drive | For example `D:\`. Windows keeps files of its own there. |
+| Something that cannot be checked | Klarix is not allowed to look at the folder or at an entry. |
+
+The window with the message names the folder, the first thing found and the reason. The standard folder `%LOCALAPPDATA%\SushiFlux\Klarix` is never refused. If you have used a folder that also holds other files, the message appears at the next start. Your data is still there. You only move it.
+
+**How to set up a folder of its own:**
+
+1. Quit Klarix.
+2. On a drive of this PC, create a new, empty folder just for Klarix, for example `D:\Klarix-Data`.
+3. If another folder already holds data from Klarix, take it with you (see below).
+4. Type "environment variables" into the search of the Start menu and open **Edit environment variables for your account**.
+5. Create a new variable with the name `KLARIX_DESKTOP_DATA_DIR`. If it already exists, edit it.
+6. Enter the full path of the folder as the value and confirm.
+7. Start Klarix. If Klarix still names the old folder, sign out of Windows once and sign in again.
+
+**Taking your data with you:** move **everything of Klarix's together** into the new folder:
+
+- all files whose name begins with `klarix.db`,
+- the files `klarix-database.json`, `klarix.lock`, `program.json`, `port.json` and `window.json`,
+- the folders `keys`, `backups`, `logs` and `webview`.
+
+Files that are not Klarix's stay behind, also those inside these folders. If something belongs to another Windows account, **copy** the files instead of moving them: only the copies belong to your account.
+
+> [!WARNING] Do not forget the folder `keys`. Without it, stored bank PINs can no longer be read. Also stay with the same Windows account, because only that account can open the keys.
+
+> [!NOTE] Do not put anything of your own into this folder later, or Klarix will not start the next time. Do not use a folder under `%LOCALAPPDATA%\Klarix`: the program is installed there, and uninstalling deletes that folder. A data folder of your own on a local drive can afterwards be opened only by your account, Windows itself and the administrators. On network drives and drives with FAT or exFAT, Klarix cannot protect it.
+
 ### Start with Windows
 
 Klarix can start by itself when you sign in to Windows. It then starts **minimised in the taskbar**. The switch is **off** by default.
@@ -1330,6 +1368,7 @@ If Klarix cannot start or something fails, it shows its own window with a **code
 | `KLX-DESK-START-01` | The background service of Klarix did not come up (database, port or keys). | Open the newest log file with **Open logs**. The cause is in it. |
 | `KLX-DESK-START-02` | The background service is running, but the interface did not load or did not report in. | Start Klarix again. If that does not help, give the project the code and the technical details. |
 | `KLX-DESK-DATA-01` | The data folder cannot be written to (permissions, full drive or locked by another program). | Check the folder with **Open data folder** and the free space. Start Klarix again. |
+| `KLX-DESK-DATA-03` | "Klarix cannot use this data folder": the folder named in `KLARIX_DESKTOP_DATA_DIR` is not Klarix's alone. Klarix was not started and has changed nothing. | Create an empty folder of its own and move your data there (section 16.4, "A data folder of your own somewhere else"). The window shows the steps as well. |
 | `KLX-DESK-DATA-02` | The key file `klarix-secrets.dat` is damaged or belongs to another Windows account. Klarix does not overwrite it, so that the stored bank PINs are not lost. | Sign in with the original Windows account. If it no longer exists: back up the file, delete it and enter the bank PINs again. |
 | `KLX-DESK-RUN-01` | The background service of Klarix stopped unexpectedly (title "The Klarix background service stopped unexpectedly"). | Start Klarix again. The cause is in the log. |
 | `KLX-DESK-RUN-02` | The browser part of the window (WebView2) failed. | Start Klarix again. |

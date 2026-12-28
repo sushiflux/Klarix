@@ -23,7 +23,7 @@ public sealed class DataFolderProtectionTests : IDisposable
     private DataFolderProtection.Scope ApplyWithForeignOwner(string folder, string path) => DataFolderProtection.Apply(new DesktopPaths(folder), _temp.File("standard"), _warnings.Add,
         entry => string.Equals(entry.FullName, path, StringComparison.OrdinalIgnoreCase) ? new SecurityIdentifier("S-1-5-21-1-2-3-1001") : WindowsIdentity.GetCurrent().User);
 
-    private static string Write(params string[] parts)
+    internal static string Write(params string[] parts)
     {
         var file = Path.Combine(parts);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -31,7 +31,7 @@ public sealed class DataFolderProtectionTests : IDisposable
         return file;
     }
 
-    private static void AllowEveryone(string path)
+    internal static void AllowEveryone(string path)
     {
         if (Directory.Exists(path))
         {
@@ -49,9 +49,9 @@ public sealed class DataFolderProtectionTests : IDisposable
         Directory.Exists(path) ? new DirectoryInfo(path).GetAccessControl() : new FileInfo(path).GetAccessControl();
 
     /// <summary>Rights, owner and label in one text, to prove that something was not touched at all.</summary>
-    private static string Everything(string path) => Security(path).GetSecurityDescriptorSddlForm(AccessControlSections.Access | AccessControlSections.Owner) + IntegrityLabel.Read(path);
+    internal static string Everything(string path) => Security(path).GetSecurityDescriptorSddlForm(AccessControlSections.Access | AccessControlSections.Owner) + IntegrityLabel.Read(path);
 
-    private static void AssertPrivate(string path)
+    internal static void AssertPrivate(string path)
     {
         SecurityIdentifier[] ours = [WindowsIdentity.GetCurrent().User!, new(WellKnownSidType.LocalSystemSid, null), new(WellKnownSidType.BuiltinAdministratorsSid, null)];
         var accounts = Security(path).GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().Select(rule => rule.IdentityReference).Distinct().ToList();
@@ -59,7 +59,7 @@ public sealed class DataFolderProtectionTests : IDisposable
         Assert.All(accounts, account => Assert.Contains(account, ours));
     }
 
-    private static void Junction(string link, string target)
+    internal static void Junction(string link, string target)
     {
         using var process = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true })!;
         process.WaitForExit();

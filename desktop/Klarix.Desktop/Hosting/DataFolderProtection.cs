@@ -13,8 +13,10 @@ namespace Klarix.Desktop.Hosting;
 /// <item>for a folder the user chose (<c>KLARIX_DESKTOP_DATA_DIR</c>) or a development run also its own rights: this user, SYSTEM and the administrators, nothing inherited
 /// from the parent. The standard folder lies in the user's profile and has those rights already.</item>
 /// </list>
-/// The whole folder is only touched when everything in it is Klarix's (or it is empty). Otherwise the folder and every foreign file stay exactly
-/// as they are and only Klarix's own files are protected one by one. Nothing here ever stops the program: what does not work is one warning in the log.
+/// A folder named by <c>KLARIX_DESKTOP_DATA_DIR</c> that holds something foreign never gets here: <see cref="DataFolderCheck"/> refuses the start before
+/// anything is written. The standard folder and the development folder are never refused. When one of them holds something foreign, or something foreign appears in a chosen
+/// folder after that check, the folder and every foreign file stay exactly as they are and only Klarix's own files are protected one by one.
+/// <see cref="Apply(DesktopPaths, bool)"/> itself never stops the program: what does not work is one warning in the log.
 /// </summary>
 internal static partial class DataFolderProtection
 {
@@ -28,10 +30,35 @@ internal static partial class DataFolderProtection
         Nothing,
     }
 
+    /// <summary>Why a folder is not Klarix's alone.</summary>
+    internal enum ForeignKind
+    {
+        /// <summary>A name Klarix never writes.</summary>
+        Name,
+        /// <summary>A link or another reparse point: what is behind it is not looked at.</summary>
+        Link,
+        /// <summary>It belongs to another Windows account, which can give itself access at any time.</summary>
+        Owner,
+        /// <summary>It could not be looked at.</summary>
+        Unreadable,
+        /// <summary>The folder is the root of a drive, which Windows uses as well.</summary>
+        DriveRoot,
+    }
+
+    /// <param name="Cause">The technical cause: Windows' own message, or the SID of the owner.</param>
+    internal sealed record Foreign(string Path, ForeignKind Kind, string? Cause = null);
+
     private const string WebViewFolder = "webview";
+    private const string LiteralPrefix = @"\\?\";
+    private const string LiteralSharePrefix = @"\\?\UNC\";
+
+    private static readonly SecurityIdentifier Me = WindowsIdentity.GetCurrent().User!;
+    private static readonly SecurityIdentifier LocalSystem = new(WellKnownSidType.LocalSystemSid, null);
+    private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
 
     // Everything Klarix writes into its data folder, as a path relative to it. The files of the server: DatabaseLocation, BackupKinds,
-    // SetupCodeService and the data protection keys. One name that does not match makes the folder a shared one, so new files have to be added here.
+    // SetupCodeService and the data protection keys. One name that does not match makes the folder a foreign one, and a chosen folder is then refused at the
+    // next start: every new file, also a temporary one a crash can leave behind, has to be added here.
     // Exact on purpose: "Klarix-Invoice.pdf" or a folder "klarix-photos" is the user's own and must keep its rights.
     [GeneratedRegex(
         @"^(klarix[^/]*\.db[^/]*|klarix-database\.json(\.tmp)?|klarix\.lock|setup-code\.txt|\.write-test-\d+\.tmp|(port|program|window|autostart\.test|instance-\d+)\.json(\.tmp)?" +
@@ -44,9 +71,13 @@ internal static partial class DataFolderProtection
     [GeneratedRegex(@"^(keys|logs|backups(/(auto(/(recent|daily))?|before-migration|manual|before-restore))?|webview(/EBWebView)?)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OwnFolder();
 
+    // Written by Windows Explorer without being asked (folder view, thumbnails). They make no folder a foreign one, but they are not Klarix's either.
+    [GeneratedRegex(@"^(desktop\.ini|thumbs\.db)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex ExplorerFile();
+
     /// <summary>
     /// Protects the data folder before the server opens the database. <paramref name="announce"/> is false for the repetition right after the
-    /// server's start, which only has to catch the files the database engine created meanwhile in a shared folder.
+    /// server's start, which only has to catch the files the database engine created meanwhile next to foreign ones.
     /// </summary>
     public static Scope Apply(DesktopPaths paths, bool announce = true) =>
         Apply(paths, DesktopPaths.StandardDataDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)), announce ? DesktopLog.Warn : _ => { });
@@ -58,7 +89,7 @@ internal static partial class DataFolderProtection
         {
             Directory.CreateDirectory(paths.DataDirectory);
             // A link to a folder: the rights belong to the folder it leads to
-            var root = Path.TrimEndingDirectorySeparator(new DirectoryInfo(paths.DataDirectory).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? paths.DataDirectory);
+            var root = RealFolder(paths.DataDirectory);
             var drive = Path.GetPathRoot(root)!;
             if (!KeepsRights(drive))
             {
@@ -67,11 +98,11 @@ internal static partial class DataFolderProtection
             }
 
             // A standard folder that was moved away through a link has left the profile, and with it the profile's rights
-            var inProfile = SameFolder(root, standardDirectory) && new DirectoryInfo(Path.GetDirectoryName(root)!).LinkTarget is null;
+            var inProfile = SameRealFolder(root, standardDirectory) && new DirectoryInfo(standardDirectory).LinkTarget is null && new DirectoryInfo(Path.GetDirectoryName(standardDirectory)!).LinkTarget is null;
             var run = new Run(root, ownRights: !inProfile, ownerOf ?? Owner);
-            // Created now, so in a shared folder they are protected before anything is written into them
+            // Created now, so next to foreign files they are protected before anything is written into them
             foreach (var folder in new[] { paths.KeysDirectory, paths.BackupDirectory, paths.LogDirectory, paths.WebViewDirectory }) run.Create(folder);
-            var foreign = SameFolder(root, drive) ? drive : run.FirstForeign(root);
+            var foreign = SameFolder(root, drive) ? new Foreign(drive, ForeignKind.DriveRoot) : run.Contents.FirstForeign(root);
             if (foreign is not null && new DirectoryInfo(paths.BackupDirectory).LinkTarget is null)
             {
                 // Next to foreign files the backup folder hands nothing down either: each of its subfolders is protected for itself
@@ -80,7 +111,7 @@ internal static partial class DataFolderProtection
             run.Protect(root, whole: foreign is null, insideProtected: false);
             if (foreign is not null)
             {
-                warn($"Im Datenordner {root} liegt nicht nur Klarix (z. B. {foreign}). Die Rechte des Ordners bleiben deshalb unverändert, geschützt sind nur die Dateien von Klarix; empfohlen ist ein eigener, leerer Ordner.");
+                warn($"Im Datenordner {root} liegt nicht nur Klarix (z. B. {foreign.Path}). Die Rechte des Ordners bleiben deshalb unverändert, geschützt sind nur die Dateien von Klarix; empfohlen ist ein eigener, leerer Ordner.");
             }
             if (run.Failures.Count > 0)
             {
@@ -99,23 +130,127 @@ internal static partial class DataFolderProtection
     /// <summary>Only a local drive with NTFS or ReFS. On a network share the accounts of this PC may mean nothing to the server: rights set there could lock the user out.</summary>
     internal static bool KeepsRights(string driveRoot)
     {
-        if (driveRoot.StartsWith(@"\\", StringComparison.Ordinal)) return false;
-        var drive = new DriveInfo(driveRoot);
+        // A drive in the literal spelling (\\?\C:\) is still a drive, everything else with two backslashes is a share
+        var root = driveRoot.StartsWith(LiteralPrefix, StringComparison.Ordinal) ? driveRoot[LiteralPrefix.Length..] : driveRoot;
+        if (root.Length < 2 || root[1] != ':') return false;
+        var drive = new DriveInfo(root);
         return drive.DriveType != DriveType.Network && drive.DriveFormat is "NTFS" or "ReFS";
     }
 
-    private static bool SameFolder(string one, string other) =>
+    /// <summary>
+    /// The folder as Windows itself names it: a link, a <c>subst</c> drive, a short name or a <c>\\?\</c> spelling anywhere in the path leads to the same
+    /// result, so rights, drive and content are always judged at the place the files really go to. Of a missing folder, the existing part is resolved.
+    /// </summary>
+    internal static string RealFolder(string folder)
+    {
+        var full = Path.GetFullPath(folder);
+        if (Native.FinalPath(full) is { } final) return Path.TrimEndingDirectorySeparator(WithoutPrefix(final));
+        if (Path.GetDirectoryName(full) is not { } parent) return full;
+        // There, but Windows does not tell: a link to nowhere, or a drive without this feature (some RAM disks)
+        if (Directory.Exists(full)) return Path.TrimEndingDirectorySeparator(new DirectoryInfo(full).ResolveLinkTarget(returnFinalTarget: true)?.FullName ?? full);
+        return Path.Combine(RealFolder(parent), Path.GetFileName(full));
+    }
+
+    // Without the prefix Windows drops dots and spaces at the end of a name and would mean another folder: such a path keeps it
+    private static string WithoutPrefix(string path)
+    {
+        var plain = path.StartsWith(LiteralSharePrefix, StringComparison.OrdinalIgnoreCase) ? @"\\" + path[LiteralSharePrefix.Length..]
+            : path.StartsWith(LiteralPrefix, StringComparison.Ordinal) ? path[LiteralPrefix.Length..] : path;
+        return Path.IsPathFullyQualified(plain) && Path.GetFullPath(plain) == plain ? plain : path;
+    }
+
+    /// <summary>The same path, taken by Windows character by character: only so a name that ends with a dot or a space is found.</summary>
+    private static string Literal(string path) =>
+        path.StartsWith(LiteralPrefix, StringComparison.Ordinal) ? path : path.StartsWith(@"\\", StringComparison.Ordinal) ? LiteralSharePrefix + path[2..] : LiteralPrefix + path;
+
+    /// <summary>Two spellings of the same folder, links included.</summary>
+    internal static bool SameRealFolder(string one, string other)
+    {
+        if (SameFolder(one, other)) return true;
+        try { return SameFolder(RealFolder(one), RealFolder(other)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    internal static bool SameFolder(string one, string other) =>
         string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(one)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(other)), StringComparison.OrdinalIgnoreCase);
 
-    private static SecurityIdentifier? Owner(FileSystemInfo entry) =>
+    internal static SecurityIdentifier? Owner(FileSystemInfo entry) =>
         (entry is DirectoryInfo folder ? (FileSystemSecurity)folder.GetAccessControl(AccessControlSections.Owner) : ((FileInfo)entry).GetAccessControl(AccessControlSections.Owner))
         .GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
 
+    private static bool IsUs(IdentityReference account) => account.Equals(Me) || account.Equals(LocalSystem) || account.Equals(Administrators);
+
+    private static bool IsLink(FileSystemInfo entry) => entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
+
+    /// <summary>
+    /// What lies in the data folder; only reads. Without <paramref name="checkNames"/> and <paramref name="checkOwners"/> only links count as foreign:
+    /// the standard folder is Klarix's by definition and gets no rights of its own.
+    /// </summary>
+    internal sealed class FolderContents(string root, bool checkNames, bool checkOwners, Func<FileSystemInfo, SecurityIdentifier?> ownerOf)
+    {
+        /// <summary>The first thing in <paramref name="folder"/> or below that is not Klarix's, null when there is none. An entry that disappears meanwhile does not count.</summary>
+        public Foreign? FirstForeign(string folder)
+        {
+            try
+            {
+                // Somebody else's folder, e.g. a second Windows account that shares it: its owner must not be shut out
+                if (ForeignOwner(new DirectoryInfo(folder)) is { } foreignFolder) return foreignFolder;
+                foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos())
+                {
+                    var foreign = IsLink(entry) ? new Foreign(entry.FullName, ForeignKind.Link)
+                        : checkNames && !IsOwn(entry) && !IsFromExplorer(entry) ? new Foreign(entry.FullName, ForeignKind.Name)
+                        // A file another account put here under one of our names stays that account's: its owner can always give itself access again
+                        : ForeignOwner(entry);
+                    if (foreign is not null)
+                    {
+                        if (IsGone(entry.FullName)) continue;
+                        return foreign;
+                    }
+                    if (entry is DirectoryInfo && !IsWebViewProfile(entry.FullName) && FirstForeign(entry.FullName) is { } deeper) return deeper;
+                }
+                return null;
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return IsGone(folder) ? null : new Foreign(folder, ForeignKind.Unreadable, ex.Message);
+            }
+        }
+
+        // A name that ends with a dot or a space is never Klarix's: Windows would look at the one without it instead
+        public bool IsOwn(FileSystemInfo entry) => entry.Name[^1] is not ('.' or ' ') && (entry is DirectoryInfo ? OwnFolder() : OwnFile()).IsMatch(Path.GetRelativePath(root, entry.FullName).Replace('\\', '/'));
+
+        private static bool IsFromExplorer(FileSystemInfo entry) => entry is FileInfo && ExplorerFile().IsMatch(entry.Name);
+
+        private Foreign? ForeignOwner(FileSystemInfo entry)
+        {
+            if (!checkOwners) return null;
+            try
+            {
+                var owner = ownerOf(entry);
+                if (owner is null) return new Foreign(entry.FullName, ForeignKind.Unreadable);
+                return IsUs(owner) ? null : new Foreign(entry.FullName, ForeignKind.Owner, owner.Value);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                return IsGone(entry.FullName) ? null : new Foreign(entry.FullName, ForeignKind.Unreadable, ex.Message);
+            }
+        }
+
+        // The runtime's own tree: thousands of files with names Klarix does not know
+        private bool IsWebViewProfile(string path) => SameFolder(path, Path.Combine(root, WebViewFolder, "EBWebView"));
+
+        // Only "not found" means gone: an entry that is there but refuses to be looked at must not pass as harmless
+        private static bool IsGone(string path)
+        {
+            try { File.GetAttributes(Literal(path)); return false; }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return true; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        }
+    }
+
     private sealed class Run(string root, bool ownRights, Func<FileSystemInfo, SecurityIdentifier?> ownerOf)
     {
-        private static readonly SecurityIdentifier System = new(WellKnownSidType.LocalSystemSid, null);
-        private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
-        private readonly SecurityIdentifier _me = WindowsIdentity.GetCurrent().User!;
+        public FolderContents Contents { get; } = new(root, checkNames: ownRights, checkOwners: ownRights, ownerOf);
 
         public List<string> Failures { get; } = [];
 
@@ -124,30 +259,6 @@ internal static partial class DataFolderProtection
         {
             try { Directory.CreateDirectory(folder); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Failures.Add($"{folder}: {ex.Message}"); }
-        }
-
-        /// <summary>
-        /// The first entry below <paramref name="folder"/> that is not Klarix's, null when there is none. Links count as foreign: what is behind them
-        /// is not looked at. The standard folder is Klarix's by definition and gets no rights of its own, so there only a link counts.
-        /// </summary>
-        public string? FirstForeign(string folder)
-        {
-            try
-            {
-                // Somebody else's folder, e.g. a second Windows account that shares it: its owner must not be shut out
-                if (ownRights && !IsOwnedByUs(new DirectoryInfo(folder))) return folder;
-                foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos())
-                {
-                    // A file another account put here under one of our names stays that account's: its owner can always give itself access again
-                    if (IsLink(entry) || (ownRights && (!IsOwn(entry) || !IsOwnedByUs(entry)))) return entry.FullName;
-                    if (entry is DirectoryInfo && !IsWebViewProfile(entry.FullName) && FirstForeign(entry.FullName) is { } deeper) return deeper;
-                }
-                return null;
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                return folder;
-            }
         }
 
         /// <summary>
@@ -171,12 +282,12 @@ internal static partial class DataFolderProtection
             }
             foreach (var entry in entries)
             {
-                if (IsLink(entry) || !IsOwn(entry)) continue;
+                if (IsLink(entry) || !Contents.IsOwn(entry)) continue;
                 if (IsWebView(entry.FullName))
                 {
-                    if (!whole && FirstForeign(entry.FullName) is null) ProtectWebView(entry.FullName, insideProtected: false);
+                    if (!whole && Contents.FirstForeign(entry.FullName) is null) ProtectWebView(entry.FullName, insideProtected: false);
                 }
-                else if (entry is DirectoryInfo) Protect(entry.FullName, whole || FirstForeign(entry.FullName) is null, insideProtected: whole);
+                else if (entry is DirectoryInfo) Protect(entry.FullName, whole || Contents.FirstForeign(entry.FullName) is null, insideProtected: whole);
                 else ProtectEntry(entry.FullName, directory: false, insideProtected: whole);
             }
         }
@@ -209,7 +320,7 @@ internal static partial class DataFolderProtection
             FileSystemSecurity own = directory ? new DirectorySecurity() : new FileSecurity();
             own.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
             var inherit = directory ? InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit : InheritanceFlags.None;
-            foreach (var account in new[] { _me, System, Administrators })
+            foreach (var account in new[] { Me, LocalSystem, Administrators })
             {
                 own.AddAccessRule(new FileSystemAccessRule(account, FileSystemRights.FullControl, inherit, PropagationFlags.None, AccessControlType.Allow));
             }
@@ -225,12 +336,10 @@ internal static partial class DataFolderProtection
                 .Where(rule => rule.AccessControlType == AccessControlType.Allow).ToList();
             return (insideProtected || security.AreAccessRulesProtected)
                 && allowed.All(rule => IsUs(rule.IdentityReference))
-                && allowed.Any(rule => rule.IdentityReference.Equals(_me) && rule.FileSystemRights.HasFlag(FileSystemRights.FullControl));
+                && allowed.Any(rule => rule.IdentityReference.Equals(Me) && rule.FileSystemRights.HasFlag(FileSystemRights.FullControl));
         }
 
         private bool IsOwnedByUs(FileSystemInfo entry) => ownerOf(entry) is { } owner && IsUs(owner);
-
-        private bool IsUs(IdentityReference account) => account.Equals(_me) || account.Equals(System) || account.Equals(Administrators);
 
         private void Guarded(string path, Action protect)
         {
@@ -242,13 +351,6 @@ internal static partial class DataFolderProtection
             }
         }
 
-        private bool IsOwn(FileSystemInfo entry) => (entry is DirectoryInfo ? OwnFolder() : OwnFile()).IsMatch(Path.GetRelativePath(root, entry.FullName).Replace('\\', '/'));
-
         private bool IsWebView(string path) => SameFolder(path, Path.Combine(root, WebViewFolder));
-
-        // The runtime's own tree: thousands of files with names Klarix does not know
-        private bool IsWebViewProfile(string path) => SameFolder(path, Path.Combine(root, WebViewFolder, "EBWebView"));
-
-        private static bool IsLink(FileSystemInfo entry) => entry.Attributes.HasFlag(FileAttributes.ReparsePoint);
     }
 }

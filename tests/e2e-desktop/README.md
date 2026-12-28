@@ -60,10 +60,11 @@ that is not the main one.
 | `09-smoke` | `Klarix.exe --smoke` exits 0 |
 | `10-external-links` | a click on the manual link is exactly one logged external open and the window stays; `window.open` from a script without a gesture is blocked |
 | `11-start-unattached` | a start with no DevTools connection shows the UI by itself (log: interface loaded, no `KLX-DESK-START-02`) |
+| `12-foreign-data-folder` | a data folder with a foreign file: the program and `--smoke` refuse it (`KLX-DESK-DATA-03`, exit code 1), the folder stays as it was; the way out the dialog describes works, keys included |
 
 
 ## Files
 
 `playwright.config.ts` (one worker, serial), `scripts/global-setup.ts` / `global-teardown.ts` (monitor, watcher, totals),
 `scripts/watch.ps1` (Win32 helper), `support/program.ts` (start with or without the DevTools connection, host log, teardown), `support/watcher.ts` (foreground and window
-state, `guarded`), `support/suite.ts` (per-spec program, house rules: no native dialog, no uncaught page error), `support/ui.ts` (sign-in steps).
+state, `guarded`, texts of the program's own dialogs), `support/suite.ts` (per-spec program, house rules: no native dialog, no uncaught page error), `support/ui.ts` (sign-in steps).

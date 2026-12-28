@@ -1,4 +1,5 @@
 using System.Globalization;
+using Klarix.Api.Data.Sqlite;
 using Klarix.Desktop.Hosting;
 using Klarix.Desktop.Ui;
 
@@ -18,7 +19,7 @@ public sealed class TextsTests : IDisposable
     {
         var codes = Enum.GetValues<HostErrorCode>().Select(HostErrors.Code).ToList();
         Assert.Equal(
-            ["KLX-DESK-DATA-01", "KLX-DESK-DATA-02", "KLX-DESK-RUN-01", "KLX-DESK-RUN-02", "KLX-DESK-START-01", "KLX-DESK-START-02", "KLX-DESK-UI-01", "KLX-DESK-UPD-01", "KLX-DESK-WV-01"],
+            ["KLX-DESK-DATA-01", "KLX-DESK-DATA-02", "KLX-DESK-DATA-03", "KLX-DESK-RUN-01", "KLX-DESK-RUN-02", "KLX-DESK-START-01", "KLX-DESK-START-02", "KLX-DESK-UI-01", "KLX-DESK-UPD-01", "KLX-DESK-WV-01"],
             codes.Order().ToArray());
         Assert.Equal(codes.Count, codes.Distinct().Count());
     }
@@ -38,6 +39,42 @@ public sealed class TextsTests : IDisposable
         Assert.DoesNotContain("KLX-DESK", titleDe + descriptionDe + titleEn + descriptionEn);
         // The user never reads "Server": the program is one program, its inner part is called the background service
         Assert.DoesNotContain("server", (titleDe + descriptionDe + titleEn + descriptionEn).ToLowerInvariant());
+    }
+
+    [Theory]
+    [InlineData((int)DataFolderProtection.ForeignKind.Name, "nicht zu Klarix gehört", "not Klarix's")]
+    [InlineData((int)DataFolderProtection.ForeignKind.Link, "Umleitung", "redirection")]
+    [InlineData((int)DataFolderProtection.ForeignKind.Owner, "anderen Windows-Konto", "another Windows account")]
+    [InlineData((int)DataFolderProtection.ForeignKind.Unreadable, "nicht prüfen. Ursache: Zugriff verweigert", "cannot check")]
+    [InlineData((int)DataFolderProtection.ForeignKind.DriveRoot, "oberste Ebene eines Laufwerks", "top level of a drive")]
+    public void A_refused_data_folder_names_the_folder_the_entry_and_the_real_reason(int value, string reasonDe, string reasonEn)
+    {
+        var kind = (DataFolderProtection.ForeignKind)value;
+        var refusal = new DataFolderRefusal(@"D:\Shared", new DataFolderProtection.Foreign(@"D:\Shared\entry", kind, "Zugriff verweigert"), AboutFolder: false);
+        foreach (var (language, reason) in new[] { ("de", reasonDe), ("en", reasonEn) })
+        {
+            Texts.Language = language;
+            var text = Texts.DataFolderFinding(refusal);
+            Assert.Contains(@": D:\Shared" + Environment.NewLine, text);
+            Assert.Contains(reason, text);
+            if (kind != DataFolderProtection.ForeignKind.DriveRoot) Assert.Contains(@"D:\Shared\entry", text);
+            // Another owner or an unreadable folder is not called a foreign file
+            if (kind != DataFolderProtection.ForeignKind.Name) Assert.DoesNotContain(language == "de" ? "nicht zu Klarix gehört" : "not Klarix's", text);
+            if (kind is DataFolderProtection.ForeignKind.Owner or DataFolderProtection.ForeignKind.Unreadable) Assert.DoesNotContain("entry", Texts.DataFolderFinding(refusal with { AboutFolder = true }));
+        }
+        Assert.Contains(@"D:\Shared\entry", refusal.Details);
+    }
+
+    [Theory]
+    [InlineData("de")]
+    [InlineData("en")]
+    public void The_way_out_of_a_refused_folder_names_the_variable_and_everything_that_has_to_come_along(string language)
+    {
+        Texts.Language = language;
+        var text = Texts.Description(HostErrorCode.DataFolderNotOwn);
+        var paths = new DesktopPaths(@"C:\data");
+        foreach (var path in new[] { paths.KeysDirectory, paths.BackupDirectory, paths.LogDirectory, paths.WebViewDirectory, paths.ProgramSettingsFile, paths.PortFile, paths.WindowStateFile }) Assert.Contains(Path.GetFileName(path), text);
+        foreach (var name in new[] { DatabaseLocation.FileName, DatabaseLocation.MarkerFileName, DatabaseLocation.LockFileName, DesktopPaths.DataDirectoryVariable }) Assert.Contains(name, text);
     }
 
     [Fact]

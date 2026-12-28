@@ -9,6 +9,13 @@
 
 What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ New · 🔄 Change · 🔧 Fix · 🔒 Security · 🗑️ Removed · ⚠️ Deprecated.
 
+## v2026.12.26.6.1648 (α) · Docker
+
+### 🛠️ For admins
+
+**Administration**
+- 🔧 **Fix:** In the app administration under "System", the button "Clear cache" stays at the left edge again and no longer jumps when a message appears.
+
 ## v2026.12.23.8.135 (α) · Docker
 
 ### Interface
@@ -194,6 +201,13 @@ What is new in the nightly builds of Klarix, newest first, grouped by area: ✨ 
 ## Deutsch
 
 Was in den Nightly-Builds von Klarix neu ist, die neueste zuerst, nach Bereichen gruppiert: ✨ Neu · 🔄 Geändert · 🔧 Behoben · 🔒 Sicherheit · 🗑️ Entfernt · ⚠️ Veraltet.
+
+## v2026.12.26.6.1648 (α) · Docker
+
+### 🛠️ Für Admins
+
+**Verwaltung**
+- 🔧 **Behoben:** In der App-Administration unter „System“ steht der Knopf „Zwischenspeicher leeren“ wieder fest am linken Rand und springt nicht mehr, wenn eine Meldung erscheint.
 
 ## v2026.12.23.8.135 (α) · Docker
 

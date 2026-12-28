@@ -60,7 +60,7 @@ internal sealed class KlarixServerLauncher(ServerStartOptions start) : IServerLa
                 // Build checks and migrates the database: not on the UI thread
                 app = await Task.Run(() => KlarixHost.BuildAsync(new KlarixHostOptions { Edition = KlarixEdition.Desktop, Desktop = settings }, [], ct), ct);
                 await app.StartAsync(ct);
-                // In a folder shared with foreign files nothing is handed down: the files the database engine just created are protected here
+                // Next to foreign files (standard or development folder, or put there since the start) nothing is handed down: the files the database engine just created are protected here
                 DataFolderProtection.Apply(start.Paths, announce: false);
                 DesktopLog.Info($"Server läuft auf http://127.0.0.1:{port} (Datenordner {start.Paths.DataDirectory}).");
                 if (choice is not null && DesktopPort.Remember(start.Paths.DataDirectory, port, choice.Stored) is var (line, warning))

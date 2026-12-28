@@ -4,7 +4,7 @@ namespace Klarix.Desktop.Hosting;
 /// Where the program keeps its files (contract 2.5). Normal use: <c>%LOCALAPPDATA%\SushiFlux\Klarix</c>. Never
 /// <c>%LOCALAPPDATA%\Klarix</c>: that is Velopack's install folder, which an uninstall deletes with everything in it. A development run
 /// uses <c>.data/desktop</c> in the repository; tests and E2E name their own folder in <c>KLARIX_DESKTOP_DATA_DIR</c>, which also gives
-/// that copy its own single-instance id and port file.
+/// that copy its own single-instance id and port file. Such a folder must be Klarix's alone (<see cref="DataFolderCheck"/>).
 /// </summary>
 internal sealed class DesktopPaths(string dataDirectory)
 {
@@ -43,10 +43,13 @@ internal sealed class DesktopPaths(string dataDirectory)
     /// <summary><c>%LOCALAPPDATA%\SushiFlux\Klarix</c> for the given local application data folder.</summary>
     public static string StandardDataDirectory(string localAppData) => Path.Combine(localAppData, Brand.Company, Brand.ProductName);
 
+    /// <summary>The data folder of a development run in the given source checkout.</summary>
+    public static string DevelopmentDataDirectory(string repositoryRoot) => Path.Combine(repositoryRoot, ".data", "desktop");
+
     public static DesktopPaths Resolve(DesktopOptions options)
     {
         if (DataDirectoryOverride() is { } fromEnvironment) return new DesktopPaths(fromEnvironment);
-        if (options.Dev && FindRepositoryRoot() is { } root) return new DesktopPaths(Path.Combine(root, ".data", "desktop"));
+        if (options.Dev && FindRepositoryRoot() is { } root) return new DesktopPaths(DevelopmentDataDirectory(root));
         return new DesktopPaths(StandardDataDirectory(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)));
     }
 
@@ -62,11 +65,19 @@ internal sealed class DesktopPaths(string dataDirectory)
 
     /// <summary>
     /// A test run (inactive test window) must never touch the real data folder of the person who runs it. True when
-    /// <paramref name="folder"/> is the standard data folder or lies inside <c>%LOCALAPPDATA%\SushiFlux</c>.
+    /// <paramref name="folder"/> is the standard data folder or lies inside <c>%LOCALAPPDATA%\SushiFlux</c>, also through a link or another spelling.
     /// </summary>
     public static bool IsInsideRealDataRoot(string folder, string localAppData)
     {
-        var root = Path.GetFullPath(Path.Combine(localAppData, Brand.Company)).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        var root = Path.Combine(localAppData, Brand.Company);
+        if (IsInside(folder, root)) return true;
+        try { return IsInside(DataFolderProtection.RealFolder(folder), DataFolderProtection.RealFolder(root)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static bool IsInside(string folder, string parent)
+    {
+        var root = Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var candidate = Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         return candidate.StartsWith(root, StringComparison.OrdinalIgnoreCase);
     }
