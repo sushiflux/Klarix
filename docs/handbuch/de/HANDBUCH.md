@@ -94,7 +94,7 @@ Klarix besteht auf jeder Seite aus drei Teilen ({{fig:layout}}):
 
 ![Der Aufbau von Klarix](bilder/layout.png "Das Dashboard mit der Seitenleiste links, der Kopfleiste oben und dem Inhalt")
 
-In der Seitenleiste stehen alle Seiten untereinander. Jede Seite hat einen eigenen Eintrag:
+In der Seitenleiste stehen alle Seiten untereinander. Jede Seite hat einen eigenen Eintrag mit einem Symbol in eigener Farbe. So findest du sie auch in der schmalen Leiste schnell wieder:
 
 | Eintrag | Wofür er da ist |
 |---|---|

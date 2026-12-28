@@ -94,7 +94,7 @@ On every page Klarix has three parts ({{fig:layout}}):
 
 ![The layout of Klarix](bilder/layout.png "The dashboard with the sidebar on the left, the top bar at the top and the content")
 
-In the sidebar all pages stand one below the other. Every page has its own entry:
+In the sidebar all pages stand one below the other. Every page has its own entry with a symbol in its own colour. That makes it easy to find in the narrow bar as well:
 
 | Entry | What it is for |
 |---|---|

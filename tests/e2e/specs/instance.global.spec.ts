@@ -169,8 +169,18 @@ test.describe('password policy', () => {
 test.describe('cache', () => {
   test('"Zwischenspeicher leeren" confirms in place', async ({ page, asAdmin }) => {
     await loadedAfter(page, '/app-settings', () => asAdmin('/admin?tab=system'))
-    await page.getByRole('button', { name: 'Zwischenspeicher leeren' }).click()
+    // The button stands at the left edge of its row at every width, before and after the message (it used to drift with the text length)
+    const button = page.getByRole('button', { name: 'Zwischenspeicher leeren' })
+    const expectAtLeftEdge = async (state: string) => {
+      for (const width of [1440, 1100, 768, 390]) {
+        await page.setViewportSize({ width, height: 900 })
+        await expect.poll(() => button.evaluate((el) => Math.round(Math.abs(el.getBoundingClientRect().left - el.parentElement!.getBoundingClientRect().left))), { message: `${state}, ${width} px` }).toBeLessThanOrEqual(1)
+      }
+    }
+    await expectAtLeftEdge('before')
+    await button.click()
     await expect(successMessage(page, 'Zwischenspeicher geleert.')).toBeVisible()
+    await expectAtLeftEdge('after')
     expect(new URL(page.url()).searchParams.get('tab')).toBe('system')
   })
 })
